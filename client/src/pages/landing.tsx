@@ -1,15 +1,8 @@
-import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { FileText, Users, Calculator, Zap, CheckCircle, ArrowRight } from "lucide-react";
-import AuthPage from "./auth";
 
 export default function LandingPage() {
-  const [showAuth, setShowAuth] = useState(false);
-
-  if (showAuth) {
-    return <AuthPage />;
-  }
 
   return (
     <div className="min-h-screen bg-background">
@@ -21,11 +14,11 @@ export default function LandingPage() {
             <span className="text-2xl font-bold">QuoteBuilder Pro</span>
           </div>
           <div className="flex items-center space-x-4">
-            <Button variant="ghost" onClick={() => setShowAuth(true)} data-testid="button-sign-in">
-              Sign In
+            <Button variant="ghost" asChild data-testid="button-sign-in">
+              <a href="/login">Sign In</a>
             </Button>
-            <Button onClick={() => setShowAuth(true)} data-testid="button-get-started">
-              Get Started
+            <Button asChild data-testid="button-get-started">
+              <a href="/login">Get Started</a>
             </Button>
           </div>
         </div>
@@ -41,8 +34,8 @@ export default function LandingPage() {
             Create accurate, professional quotes effortlessly across industries: from construction and manufacturing to events and creative services.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Button size="lg" className="text-lg px-8 py-3" onClick={() => setShowAuth(true)} data-testid="button-start-quoting">
-              Start Quoting Now <ArrowRight className="ml-2 h-5 w-5" />
+            <Button size="lg" className="text-lg px-8 py-3" asChild data-testid="button-start-quoting">
+              <a href="/login">Start Quoting Now <ArrowRight className="ml-2 h-5 w-5" /></a>
             </Button>
             <Button size="lg" variant="outline" className="text-lg px-8 py-3" data-testid="button-learn-more">
               Learn More

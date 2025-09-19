@@ -143,7 +143,7 @@ export default function QuoteEditor() {
         <header className="bg-card border-b border-border px-4 md:px-6 py-4">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div className="flex items-center space-x-4">
-              <Button variant="ghost" size="sm" onClick={() => navigate("/")} data-testid="button-back">
+              <Button variant="ghost" size="sm" onClick={() => navigate("/dashboard")} data-testid="button-back">
                 <ArrowLeft className="mr-2 h-4 w-4" />
                 Back to Quotes
               </Button>

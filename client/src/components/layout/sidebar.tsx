@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 import { apiRequest } from "@/lib/queryClient";
 
 const navigationItems = [
-  { href: "/", icon: FileText, label: "Quotes", count: true },
+  { href: "/dashboard", icon: FileText, label: "Quotes", count: true },
   { href: "/clients", icon: Users, label: "Clients" },
   { href: "/templates", icon: Settings, label: "Templates" },
   { href: "/reports", icon: BarChart3, label: "Reports" },

@@ -59,7 +59,7 @@ export default function CompanySetupPage() {
     onSuccess: () => {
       toast({ title: "Company profile created successfully" });
       queryClient.invalidateQueries({ queryKey: ["/api/company"] });
-      navigate("/");
+      navigate("/dashboard");
     },
     onError: (error: any) => {
       toast({ 
@@ -78,7 +78,7 @@ export default function CompanySetupPage() {
     onSuccess: () => {
       toast({ title: "Company profile updated successfully" });
       queryClient.invalidateQueries({ queryKey: ["/api/company"] });
-      navigate("/");
+      navigate("/dashboard");
     },
     onError: (error: any) => {
       toast({ 

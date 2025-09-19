@@ -16,7 +16,7 @@ import LandingPage from "@/pages/landing";
 function AuthenticatedRouter() {
   return (
     <Switch>
-      <Route path="/" component={Dashboard} />
+      <Route path="/dashboard" component={Dashboard} />
       <Route path="/quotes/new" component={QuoteEditor} />
       <Route path="/quotes/:id/edit" component={QuoteEditor} />
       <Route path="/clients" component={ClientsPage} />
@@ -29,6 +29,18 @@ function AuthenticatedRouter() {
 }
 
 function Router() {
+  return (
+    <Switch>
+      <Route path="/" component={LandingPage} />
+      <Route path="/login" component={AuthPage} />
+      <Route>
+        <AuthenticatedRoute />
+      </Route>
+    </Switch>
+  );
+}
+
+function AuthenticatedRoute() {
   const { data: userData, isLoading: authLoading } = useQuery({
     queryKey: ["/api/auth/me"],
     retry: false,
@@ -53,7 +65,8 @@ function Router() {
 
   const user = (userData as any)?.user;
   if (!user) {
-    return <LandingPage />;
+    window.location.href = '/login';
+    return null;
   }
 
   // Check if user needs to set up company profile
@@ -70,7 +83,8 @@ function Router() {
 
   const company = (companyData as any)?.company;
   if (!company && window.location.pathname !== '/company-setup') {
-    return <CompanySetupPage />;
+    window.location.href = '/company-setup';
+    return null;
   }
 
   return <AuthenticatedRouter />;

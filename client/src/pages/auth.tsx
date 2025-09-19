@@ -26,7 +26,7 @@ export default function AuthPage() {
     },
     onSuccess: () => {
       toast({ title: "Login successful" });
-      window.location.reload();
+      window.location.href = "/dashboard";
     },
     onError: (error: any) => {
       toast({ 
@@ -44,7 +44,7 @@ export default function AuthPage() {
     },
     onSuccess: () => {
       toast({ title: "Registration successful" });
-      window.location.reload();
+      window.location.href = "/dashboard";
     },
     onError: (error: any) => {
       toast({ 
