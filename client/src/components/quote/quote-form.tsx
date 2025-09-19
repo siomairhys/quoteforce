@@ -160,12 +160,14 @@ export default function QuoteForm({ quote, onSave, onSend, isLoading }: QuoteFor
               <div className="grid grid-cols-2 gap-8">
                 <div>
                   <Label className="text-sm text-gray-600 font-medium">Invoice No*</Label>
-                  <Input 
-                    value={quote?.number || "A00001"} 
-                    disabled 
-                    className="border-0 border-b-2 border-gray-200 rounded-none px-0 pb-2 bg-transparent text-lg font-medium"
-                    data-testid="input-invoice-number"
-                  />
+                  <div className="border-b-2 border-gray-200 pb-2">
+                    <Input 
+                      value={quote?.number || "A00001"} 
+                      disabled 
+                      className="border-0 rounded-none px-0 bg-transparent text-lg font-medium"
+                      data-testid="input-invoice-number"
+                    />
+                  </div>
                 </div>
                 <div>
                   <Label className="text-sm text-gray-600 font-medium">Invoice Date*</Label>
