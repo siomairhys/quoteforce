@@ -11,6 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Checkbox } from "@/components/ui/checkbox";
 import LineItemEditor from "@/components/quote/line-item-editor";
 import { QuoteWithDetails, Client } from "@shared/schema";
 
@@ -44,6 +45,7 @@ interface QuoteFormProps {
 
 export default function QuoteForm({ quote, onSave, onSend, isLoading }: QuoteFormProps) {
   const [lineItems, setLineItems] = useState<any[]>(quote?.lineItems || []);
+  const [showShippingDetails, setShowShippingDetails] = useState(false);
   
   // Extract clientId from URL params for "Quote Again" functionality
   const urlParams = new URLSearchParams(window.location.search);
@@ -464,49 +466,181 @@ export default function QuoteForm({ quote, onSave, onSend, isLoading }: QuoteFor
           </div>
         </div>
 
-        {/* Currency & VAT Configuration */}
+        {/* Shipping Details Checkbox */}
         <div className="mb-8">
-          <div className="flex justify-between items-center mb-4">
+          <div className="flex items-center gap-2 mb-4">
+            <Checkbox 
+              id="shipping-details"
+              checked={showShippingDetails}
+              onCheckedChange={(checked) => setShowShippingDetails(checked === true)}
+              data-testid="checkbox-shipping-details"
+            />
+            <Label htmlFor="shipping-details" className="text-gray-700 font-medium cursor-pointer">
+              Add Shipping Details
+            </Label>
+          </div>
+          
+          {/* Shipping Details Form */}
+          {showShippingDetails && (
+            <div className="grid grid-cols-2 gap-8 mb-8 p-6 border border-gray-200 rounded-lg bg-gray-50">
+              {/* Shipped From */}
+              <div>
+                <h3 className="text-lg font-semibold text-gray-900 mb-4 border-b border-gray-300 pb-2">Shipped From</h3>
+                <div className="space-y-4">
+                  <div className="text-sm text-gray-600">Same as your business address</div>
+                  
+                  <Input 
+                    placeholder="Business / Freelancer Name"
+                    className="bg-white"
+                    data-testid="input-shipped-from-name"
+                  />
+                  
+                  <Select>
+                    <SelectTrigger className="bg-white">
+                      <SelectValue placeholder="Select Country" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Philippines">Philippines</SelectItem>
+                      <SelectItem value="USA">United States</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  
+                  <Input 
+                    placeholder="Address (optional)"
+                    className="bg-white"
+                    data-testid="input-shipped-from-address"
+                  />
+                  
+                  <div className="grid grid-cols-2 gap-4">
+                    <Input 
+                      placeholder="City (optional)"
+                      className="bg-white"
+                      data-testid="input-shipped-from-city"
+                    />
+                    <Input 
+                      placeholder="Postal Code / ZIP Code"
+                      className="bg-white"
+                      data-testid="input-shipped-from-postal"
+                    />
+                  </div>
+                  
+                  <Input 
+                    placeholder="State (optional)"
+                    className="bg-white"
+                    data-testid="input-shipped-from-state"
+                  />
+                  
+                  <div className="flex items-center gap-2 text-sm text-purple-600 hover:text-purple-800 cursor-pointer">
+                    <Plus className="h-4 w-4" />
+                    <span>Add More Fields</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Shipped To */}
+              <div>
+                <h3 className="text-lg font-semibold text-gray-900 mb-4 border-b border-gray-300 pb-2">Shipped To</h3>
+                <div className="space-y-4">
+                  <Select>
+                    <SelectTrigger className="bg-white">
+                      <SelectValue placeholder="Select a Shipping Address" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="same-as-client">Same as client's address</SelectItem>
+                      <SelectItem value="custom">Custom Address</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  
+                  <div className="text-sm text-gray-600">Same as client's address</div>
+                  
+                  <Input 
+                    placeholder="Client's business name"
+                    className="bg-white"
+                    data-testid="input-shipped-to-name"
+                  />
+                  
+                  <Select>
+                    <SelectTrigger className="bg-white">
+                      <SelectValue placeholder="Select Country" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Philippines">Philippines</SelectItem>
+                      <SelectItem value="USA">United States</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  
+                  <Input 
+                    placeholder="Address (optional)"
+                    className="bg-white"
+                    data-testid="input-shipped-to-address"
+                  />
+                  
+                  <div className="grid grid-cols-2 gap-4">
+                    <Input 
+                      placeholder="City (optional)"
+                      className="bg-white"
+                      data-testid="input-shipped-to-city"
+                    />
+                    <Input 
+                      placeholder="Postal Code / ZIP Code"
+                      className="bg-white"
+                      data-testid="input-shipped-to-postal"
+                    />
+                  </div>
+                  
+                  <Input 
+                    placeholder="State (optional)"
+                    className="bg-white"
+                    data-testid="input-shipped-to-state"
+                  />
+                  
+                  <div className="flex items-center gap-2 mb-4">
+                    <Checkbox id="save-to-client" />
+                    <Label htmlFor="save-to-client" className="text-sm text-gray-600">Save to client details</Label>
+                  </div>
+                  
+                  <div className="flex items-center gap-2 text-sm text-purple-600 hover:text-purple-800 cursor-pointer">
+                    <Plus className="h-4 w-4" />
+                    <span>Add More Fields</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Currency & VAT Configuration - Aligned Layout */}
+          <div className="flex items-center justify-center gap-8 py-4">
             <Button
               type="button"
               variant="outline"
-              className="text-gray-600"
+              className="text-purple-600 border-purple-200 flex items-center gap-2"
             >
-              Add Shipping Details
+              <Settings className="h-4 w-4" />
+              Configure VAT
             </Button>
-            <div className="flex items-center gap-4">
-              <div className="flex items-center gap-2">
-                <Label className="text-sm text-gray-600">Currency*</Label>
-                <Select defaultValue="PHP">
-                  <SelectTrigger className="w-48">
-                    <SelectValue placeholder="Philippine Peso(PHP, ₱)" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="PHP">Philippine Peso(PHP, ₱)</SelectItem>
-                    <SelectItem value="USD">US Dollar(USD, $)</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              
-              <Button
-                type="button"
-                variant="outline"
-                className="text-purple-600 border-purple-200"
-              >
-                <Settings className="h-4 w-4 mr-2" />
-                Edit Columns/Formulas
-              </Button>
+            
+            <div className="flex items-center gap-2">
+              <Label className="text-sm text-gray-600 font-medium">Currency*</Label>
+              <Select defaultValue="PHP">
+                <SelectTrigger className="w-56">
+                  <SelectValue placeholder="Philippine Peso(PHP, ₱)" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="PHP">Philippine Peso(PHP, ₱)</SelectItem>
+                  <SelectItem value="USD">US Dollar(USD, $)</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
+            
+            <Button
+              type="button"
+              variant="outline"
+              className="text-purple-600 border-purple-200 flex items-center gap-2"
+            >
+              <Settings className="h-4 w-4" />
+              Edit Columns/Formulas
+            </Button>
           </div>
-          
-          <Button
-            type="button"
-            variant="outline"
-            className="text-purple-600 border-purple-200"
-          >
-            <Settings className="h-4 w-4 mr-2" />
-            Configure VAT
-          </Button>
         </div>
 
         {/* Items Table */}
