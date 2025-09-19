@@ -833,10 +833,6 @@ export default function QuoteForm({ quote, onSave, onSend, isLoading }: QuoteFor
             <Plus className="h-4 w-4" />
             <span>Add More Fields</span>
           </div>
-          <div className="flex items-center gap-2 text-sm text-purple-600 hover:text-purple-800 cursor-pointer">
-            <span>💬</span>
-            <span>Show Total In Words</span>
-          </div>
           
           {/* Signature */}
           <div className="max-w-md ml-auto border border-dashed border-purple-300 rounded-lg p-6 text-center">
