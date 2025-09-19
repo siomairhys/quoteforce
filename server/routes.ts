@@ -2,6 +2,261 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { insertUserSchema, insertCompanySchema, insertClientSchema, insertQuoteSchema, insertLineItemSchema, updateCompanySchema, updateClientSchema, updateQuoteSchema, updateLineItemSchema } from "@shared/schema";
+import puppeteer from "puppeteer";
+
+function generateQuoteHTML(quote: any, company: any): string {
+  const formatCurrency = (amount: string | number) => {
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: 'USD'
+    }).format(parseFloat(amount.toString()));
+  };
+
+  const formatDate = (date: string | Date) => {
+    return new Date(date).toLocaleDateString('en-US', {
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric'
+    });
+  };
+
+  return `
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <meta charset="utf-8">
+      <title>Quote ${quote.number}</title>
+      <style>
+        * {
+          margin: 0;
+          padding: 0;
+          box-sizing: border-box;
+        }
+        body {
+          font-family: 'Arial', sans-serif;
+          line-height: 1.6;
+          color: #333;
+          background: #fff;
+        }
+        .container {
+          max-width: 800px;
+          margin: 0 auto;
+          padding: 20px;
+        }
+        .header {
+          display: flex;
+          justify-content: space-between;
+          align-items: flex-start;
+          margin-bottom: 40px;
+          border-bottom: 3px solid #2563eb;
+          padding-bottom: 20px;
+        }
+        .company-info {
+          flex: 1;
+        }
+        .company-name {
+          font-size: 28px;
+          font-weight: bold;
+          color: #2563eb;
+          margin-bottom: 10px;
+        }
+        .company-details {
+          color: #666;
+          font-size: 14px;
+        }
+        .quote-info {
+          text-align: right;
+        }
+        .quote-number {
+          font-size: 24px;
+          font-weight: bold;
+          color: #2563eb;
+          margin-bottom: 10px;
+        }
+        .quote-details {
+          color: #666;
+          font-size: 14px;
+        }
+        .client-section {
+          margin-bottom: 30px;
+        }
+        .section-title {
+          font-size: 18px;
+          font-weight: bold;
+          color: #2563eb;
+          margin-bottom: 15px;
+          border-bottom: 1px solid #e5e7eb;
+          padding-bottom: 5px;
+        }
+        .client-info {
+          background: #f8fafc;
+          padding: 15px;
+          border-radius: 8px;
+          border-left: 4px solid #2563eb;
+        }
+        .line-items {
+          margin-bottom: 30px;
+        }
+        .items-table {
+          width: 100%;
+          border-collapse: collapse;
+          margin-top: 15px;
+        }
+        .items-table th {
+          background: #2563eb;
+          color: white;
+          padding: 12px;
+          text-align: left;
+          font-weight: bold;
+        }
+        .items-table td {
+          padding: 10px 12px;
+          border-bottom: 1px solid #e5e7eb;
+        }
+        .items-table tr:nth-child(even) {
+          background: #f8fafc;
+        }
+        .text-right {
+          text-align: right;
+        }
+        .totals {
+          margin-top: 20px;
+          text-align: right;
+        }
+        .totals-table {
+          margin-left: auto;
+          border-collapse: collapse;
+        }
+        .totals-table td {
+          padding: 8px 15px;
+          border-bottom: 1px solid #e5e7eb;
+        }
+        .totals-table .total-row {
+          font-weight: bold;
+          font-size: 18px;
+          background: #2563eb;
+          color: white;
+        }
+        .terms-section {
+          margin-top: 40px;
+          padding-top: 20px;
+          border-top: 1px solid #e5e7eb;
+        }
+        .terms-content {
+          background: #f8fafc;
+          padding: 15px;
+          border-radius: 8px;
+          font-size: 14px;
+          color: #666;
+        }
+        .footer {
+          margin-top: 40px;
+          text-align: center;
+          color: #666;
+          font-size: 12px;
+          border-top: 1px solid #e5e7eb;
+          padding-top: 20px;
+        }
+      </style>
+    </head>
+    <body>
+      <div class="container">
+        <div class="header">
+          <div class="company-info">
+            <div class="company-name">${company.name}</div>
+            <div class="company-details">
+              ${company.address || ''}<br>
+              ${company.phone ? `Phone: ${company.phone}<br>` : ''}
+              ${company.email ? `Email: ${company.email}` : ''}
+            </div>
+          </div>
+          <div class="quote-info">
+            <div class="quote-number">QUOTE #${quote.number}</div>
+            <div class="quote-details">
+              Date: ${formatDate(quote.createdAt)}<br>
+              ${quote.validUntil ? `Valid Until: ${formatDate(quote.validUntil)}<br>` : ''}
+              Status: ${quote.status.charAt(0).toUpperCase() + quote.status.slice(1)}
+            </div>
+          </div>
+        </div>
+
+        <div class="client-section">
+          <div class="section-title">Bill To</div>
+          <div class="client-info">
+            <strong>${quote.client.name}</strong><br>
+            ${quote.client.email || ''}<br>
+            ${quote.client.company || ''}<br>
+            ${quote.client.address || ''}
+          </div>
+        </div>
+
+        <div class="line-items">
+          <div class="section-title">Project: ${quote.title}</div>
+          ${quote.description ? `<p style="margin-bottom: 15px; color: #666;">${quote.description}</p>` : ''}
+          
+          <table class="items-table">
+            <thead>
+              <tr>
+                <th>Description</th>
+                <th class="text-right">Qty</th>
+                <th class="text-right">Rate</th>
+                <th class="text-right">Amount</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${quote.lineItems.map((item: any) => `
+                <tr>
+                  <td>${item.description}</td>
+                  <td class="text-right">${item.quantity}</td>
+                  <td class="text-right">${formatCurrency(item.price)}</td>
+                  <td class="text-right">${formatCurrency(item.amount)}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+
+          <div class="totals">
+            <table class="totals-table">
+              <tr>
+                <td>Subtotal:</td>
+                <td>${formatCurrency(quote.subtotal)}</td>
+              </tr>
+              ${parseFloat(quote.taxRate) > 0 ? `
+              <tr>
+                <td>Tax (${quote.taxRate}%):</td>
+                <td>${formatCurrency(quote.taxAmount)}</td>
+              </tr>
+              ` : ''}
+              <tr class="total-row">
+                <td>Total:</td>
+                <td>${formatCurrency(quote.total)}</td>
+              </tr>
+            </table>
+          </div>
+        </div>
+
+        ${quote.terms || quote.notes ? `
+        <div class="terms-section">
+          ${quote.terms ? `
+          <div class="section-title">Terms & Conditions</div>
+          <div class="terms-content">${quote.terms}</div>
+          ` : ''}
+          ${quote.notes ? `
+          <div class="section-title" style="margin-top: 20px;">Notes</div>
+          <div class="terms-content">${quote.notes}</div>
+          ` : ''}
+        </div>
+        ` : ''}
+
+        <div class="footer">
+          <p>Thank you for your business!</p>
+          <p>This quote is valid until ${quote.validUntil ? formatDate(quote.validUntil) : '30 days from issue date'}</p>
+        </div>
+      </div>
+    </body>
+    </html>
+  `;
+}
 import bcrypt from "bcrypt";
 import session from "express-session";
 
@@ -212,6 +467,86 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "Quote not found" });
       }
       res.json({ quote });
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  // PDF generation endpoint
+  app.get("/api/quotes/:id/pdf", requireAuth, async (req, res) => {
+    try {
+      const quote = await storage.getQuote(req.params.id, req.session.userId!);
+      if (!quote) {
+        return res.status(404).json({ message: "Quote not found" });
+      }
+
+      const company = await storage.getCompanyByUserId(req.session.userId!);
+      if (!company) {
+        return res.status(400).json({ message: "Company setup required" });
+      }
+
+      const browser = await puppeteer.launch({ headless: true });
+      const page = await browser.newPage();
+
+      const htmlContent = generateQuoteHTML(quote, company);
+      await page.setContent(htmlContent, { waitUntil: 'networkidle0' });
+      
+      const pdf = await page.pdf({
+        format: 'A4',
+        printBackground: true,
+        margin: {
+          top: '20mm',
+          right: '15mm',
+          bottom: '20mm',
+          left: '15mm'
+        }
+      });
+
+      await browser.close();
+
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename="Quote-${quote.number}.pdf"`);
+      res.send(pdf);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  // Public PDF endpoint
+  app.get("/api/quotes/public/:token/pdf", async (req, res) => {
+    try {
+      const quote = await storage.getQuoteByToken(req.params.token);
+      if (!quote) {
+        return res.status(404).json({ message: "Quote not found" });
+      }
+
+      const company = await storage.getCompanyByUserId(quote.userId);
+      if (!company) {
+        return res.status(400).json({ message: "Company data not found" });
+      }
+
+      const browser = await puppeteer.launch({ headless: true });
+      const page = await browser.newPage();
+
+      const htmlContent = generateQuoteHTML(quote, company);
+      await page.setContent(htmlContent, { waitUntil: 'networkidle0' });
+      
+      const pdf = await page.pdf({
+        format: 'A4',
+        printBackground: true,
+        margin: {
+          top: '20mm',
+          right: '15mm',
+          bottom: '20mm',
+          left: '15mm'
+        }
+      });
+
+      await browser.close();
+
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename="Quote-${quote.number}.pdf"`);
+      res.send(pdf);
     } catch (error: any) {
       res.status(500).json({ message: error.message });
     }

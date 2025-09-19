@@ -1,27 +1,38 @@
-// PDF generation utility - placeholder for future implementation
-// This would integrate with libraries like jsPDF or React-PDF
+// PDF generation utility using backend API
 
 export async function generateQuotePDF(quote: any): Promise<Blob> {
-  // For now, return a simple text file
-  // In a real implementation, this would generate a proper PDF
-  const content = `
-QUOTE #${quote.number}
+  try {
+    const response = await fetch(`/api/quotes/${quote.id}/pdf`, {
+      method: 'GET',
+      credentials: 'include'
+    });
 
-Company: ${quote.company?.name || 'Company Name'}
-Client: ${quote.client?.name || 'Client Name'}
-Date: ${new Date(quote.createdAt).toLocaleDateString()}
+    if (!response.ok) {
+      throw new Error(`Failed to generate PDF: ${response.statusText}`);
+    }
 
-Project: ${quote.title}
+    return await response.blob();
+  } catch (error) {
+    console.error('Error generating PDF:', error);
+    throw error;
+  }
+}
 
-Line Items:
-${quote.lineItems?.map((item: any, index: number) => 
-  `${index + 1}. ${item.description} - $${parseFloat(item.total).toFixed(2)}`
-).join('\n') || 'No line items'}
+export async function generatePublicQuotePDF(token: string): Promise<Blob> {
+  try {
+    const response = await fetch(`/api/quotes/public/${token}/pdf`, {
+      method: 'GET'
+    });
 
-Total: $${parseFloat(quote.total || '0').toFixed(2)}
-  `;
+    if (!response.ok) {
+      throw new Error(`Failed to generate PDF: ${response.statusText}`);
+    }
 
-  return new Blob([content], { type: 'text/plain' });
+    return await response.blob();
+  } catch (error) {
+    console.error('Error generating public PDF:', error);
+    throw error;
+  }
 }
 
 export function downloadPDF(blob: Blob, filename: string) {
@@ -33,4 +44,12 @@ export function downloadPDF(blob: Blob, filename: string) {
   a.click();
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
+}
+
+export function getPublicShareUrl(token: string): string {
+  return `${window.location.origin}/api/quotes/public/${token}`;
+}
+
+export function getPublicPDFUrl(token: string): string {
+  return `${window.location.origin}/api/quotes/public/${token}/pdf`;
 }

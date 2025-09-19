@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useLocation, useParams } from "wouter";
-import { Save, Send, X, ArrowLeft } from "lucide-react";
+import { Save, Send, X, ArrowLeft, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import Sidebar from "@/components/layout/sidebar";
@@ -10,12 +10,14 @@ import QuotePreview from "@/components/quote/quote-preview";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { InsertQuote, QuoteWithDetails } from "@shared/schema";
+import { generateQuotePDF, downloadPDF } from "@/lib/pdf-generator";
 
 export default function QuoteEditor() {
   const { id } = useParams();
   const [, navigate] = useLocation();
   const { toast } = useToast();
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
+  const [isGeneratingPDF, setIsGeneratingPDF] = useState(false);
   
   const isEditing = !!id;
 
@@ -66,6 +68,32 @@ export default function QuoteEditor() {
       });
     },
   });
+
+  const handleDownloadPDF = async () => {
+    if (!quote) {
+      toast({
+        title: "Unable to generate PDF",
+        description: "Please save the quote first",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    setIsGeneratingPDF(true);
+    try {
+      const pdfBlob = await generateQuotePDF(quote);
+      downloadPDF(pdfBlob, `Quote-${quote.number}.pdf`);
+      toast({ title: "PDF downloaded successfully" });
+    } catch (error: any) {
+      toast({
+        title: "Error generating PDF",
+        description: error.message,
+        variant: "destructive"
+      });
+    } finally {
+      setIsGeneratingPDF(false);
+    }
+  };
 
   const handleSave = async (quoteData: any, lineItems: any[]) => {
     if (isEditing) {
@@ -139,6 +167,17 @@ export default function QuoteEditor() {
               >
                 Preview
               </Button>
+              {isEditing && quote && (
+                <Button
+                  variant="outline"
+                  onClick={handleDownloadPDF}
+                  disabled={isGeneratingPDF}
+                  data-testid="button-download-pdf"
+                >
+                  <Download className="mr-2 h-4 w-4" />
+                  {isGeneratingPDF ? "Generating..." : "Download PDF"}
+                </Button>
+              )}
               <Button
                 variant="outline"
                 disabled={createQuoteMutation.isPending || updateQuoteMutation.isPending}
