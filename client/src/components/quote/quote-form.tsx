@@ -234,7 +234,7 @@ export default function QuoteForm({ quote, onSave, onSend, isLoading }: QuoteFor
               />
               
               <div className="flex gap-2">
-                <div className="flex items-center bg-gray-50 border rounded-md px-3 py-2 text-sm">
+                <div className="flex items-center border rounded-md px-3 py-2 text-sm bg-gray-50 h-10 min-w-[80px]">
                   🇵🇭 +63
                 </div>
                 <Input 
@@ -339,7 +339,7 @@ export default function QuoteForm({ quote, onSave, onSend, isLoading }: QuoteFor
               />
 
               <div className="flex gap-2">
-                <div className="flex items-center border rounded-md px-3 py-2 text-sm bg-gray-50">
+                <div className="flex items-center border rounded-md px-3 py-2 text-sm bg-gray-50 h-10 min-w-[80px]">
                   🇵🇭 +63
                 </div>
                 <FormField
