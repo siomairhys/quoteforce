@@ -55,7 +55,7 @@ export default function QuotesPage() {
   return (
     <ResponsiveLayout>
       {/* Header */}
-      <header className="bg-card border-b border-border px-4 md:px-6 py-4">
+      <header className="bg-card border-b border-border px-4 md:px-6 py-6">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
             <h2 className="text-2xl font-bold" data-testid="page-title">All Quotes</h2>

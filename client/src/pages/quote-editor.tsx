@@ -140,7 +140,7 @@ export default function QuoteEditor() {
       
       <div className="flex-1 flex flex-col overflow-hidden">
         {/* Header */}
-        <header className="bg-card border-b border-border px-4 md:px-6 py-4">
+        <header className="bg-card border-b border-border px-4 md:px-6 py-6">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div className="flex items-center space-x-4">
               <Button variant="ghost" size="sm" onClick={() => navigate("/dashboard")} data-testid="button-back">

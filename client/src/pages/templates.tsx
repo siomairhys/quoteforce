@@ -8,7 +8,7 @@ export default function TemplatesPage() {
       
       <div className="flex-1 flex flex-col overflow-hidden">
         {/* Header */}
-        <header className="bg-card border-b border-border px-6 py-4">
+        <header className="bg-card border-b border-border px-4 md:px-6 py-6">
           <div>
             <h2 className="text-2xl font-bold" data-testid="page-title">Templates</h2>
             <p className="text-sm text-muted-foreground" data-testid="page-description">
