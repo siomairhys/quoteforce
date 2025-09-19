@@ -211,10 +211,10 @@ export default function QuoteForm({ quote, onSave, onSend, isLoading }: QuoteFor
         </div>
 
         {/* Billed By & Billed To Information */}
-        <div className="grid grid-cols-2 gap-12 mb-12">
+        <div className="grid grid-cols-2 gap-8 mb-12 p-6 border border-gray-200 rounded-lg bg-gray-50">
           {/* Billed By */}
           <div>
-            <h3 className="text-lg font-semibold text-gray-900 mb-2">Billed By</h3>
+            <h3 className="text-lg font-semibold text-gray-900 mb-4 border-b border-gray-300 pb-2">Billed By</h3>
             <p className="text-sm text-gray-500 mb-6">Your Details</p>
             
             <div className="space-y-4">
@@ -231,7 +231,7 @@ export default function QuoteForm({ quote, onSave, onSend, isLoading }: QuoteFor
                 value={company?.name || ""} 
                 disabled 
                 placeholder="Your Business Name (required)"
-                className="bg-gray-50"
+                className="bg-white"
                 data-testid="input-company-name"
               />
               
@@ -242,7 +242,7 @@ export default function QuoteForm({ quote, onSave, onSend, isLoading }: QuoteFor
                 <Input 
                   value={company?.phone || ""} 
                   disabled 
-                  className="bg-gray-50"
+                  className="bg-white"
                   data-testid="input-company-phone"
                 />
               </div>
@@ -251,7 +251,7 @@ export default function QuoteForm({ quote, onSave, onSend, isLoading }: QuoteFor
                 value={company?.address || ""} 
                 disabled 
                 placeholder="Address (optional)"
-                className="bg-gray-50"
+                className="bg-white"
                 data-testid="input-company-address"
               />
               
@@ -260,14 +260,14 @@ export default function QuoteForm({ quote, onSave, onSend, isLoading }: QuoteFor
                   value={company?.city || ""} 
                   disabled 
                   placeholder="City (optional)"
-                  className="bg-gray-50"
+                  className="bg-white"
                   data-testid="input-company-city"
                 />
                 <Input 
                   value={company?.postalCode || ""} 
                   disabled 
                   placeholder="Postal Code / ZIP Code"
-                  className="bg-gray-50"
+                  className="bg-white"
                   data-testid="input-company-postal"
                 />
               </div>
@@ -276,7 +276,7 @@ export default function QuoteForm({ quote, onSave, onSend, isLoading }: QuoteFor
                 value={company?.state || ""} 
                 disabled 
                 placeholder="State (optional)"
-                className="bg-gray-50"
+                className="bg-white"
                 data-testid="input-company-state"
               />
               
@@ -294,7 +294,7 @@ export default function QuoteForm({ quote, onSave, onSend, isLoading }: QuoteFor
 
           {/* Billed To */}
           <div>
-            <h3 className="text-lg font-semibold text-gray-900 mb-2">Billed To</h3>
+            <h3 className="text-lg font-semibold text-gray-900 mb-4 border-b border-gray-300 pb-2">Billed To</h3>
             <p className="text-sm text-gray-500 mb-6">Client's Details</p>
             
             <div className="space-y-4">
@@ -305,7 +305,7 @@ export default function QuoteForm({ quote, onSave, onSend, isLoading }: QuoteFor
                   <FormItem>
                     <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
-                        <SelectTrigger data-testid="select-client-country">
+                        <SelectTrigger className="bg-white" data-testid="select-client-country">
                           <SelectValue placeholder="Philippines" />
                         </SelectTrigger>
                       </FormControl>
@@ -332,6 +332,7 @@ export default function QuoteForm({ quote, onSave, onSend, isLoading }: QuoteFor
                         placeholder="Client's Business Name (required)" 
                         {...field}
                         disabled={!!form.watch("clientId")}
+                        className="bg-white"
                         data-testid="input-client-name"
                       />
                     </FormControl>
@@ -341,7 +342,7 @@ export default function QuoteForm({ quote, onSave, onSend, isLoading }: QuoteFor
               />
 
               <div className="flex gap-2">
-                <div className="flex items-center border rounded-md px-3 py-2 text-sm bg-gray-50 h-10 min-w-[80px]">
+                <div className="flex items-center border rounded-md px-3 py-2 text-sm bg-white h-10 min-w-[80px]">
                   🇵🇭 +63
                 </div>
                 <FormField
@@ -353,6 +354,7 @@ export default function QuoteForm({ quote, onSave, onSend, isLoading }: QuoteFor
                         <Input 
                           {...field}
                           disabled={!!form.watch("clientId")}
+                          className="bg-white"
                           data-testid="input-client-phone"
                         />
                       </FormControl>
@@ -372,6 +374,7 @@ export default function QuoteForm({ quote, onSave, onSend, isLoading }: QuoteFor
                         placeholder="Address (optional)" 
                         {...field}
                         disabled={!!form.watch("clientId")}
+                        className="bg-white"
                         data-testid="input-client-address"
                       />
                     </FormControl>
@@ -391,6 +394,7 @@ export default function QuoteForm({ quote, onSave, onSend, isLoading }: QuoteFor
                           placeholder="City (optional)" 
                           {...field}
                           disabled={!!form.watch("clientId")}
+                          className="bg-white"
                           data-testid="input-client-city"
                         />
                       </FormControl>
@@ -408,6 +412,7 @@ export default function QuoteForm({ quote, onSave, onSend, isLoading }: QuoteFor
                           placeholder="Postal Code / ZIP Code" 
                           {...field}
                           disabled={!!form.watch("clientId")}
+                          className="bg-white"
                           data-testid="input-client-postal"
                         />
                       </FormControl>
@@ -427,6 +432,7 @@ export default function QuoteForm({ quote, onSave, onSend, isLoading }: QuoteFor
                         placeholder="State (optional)" 
                         {...field}
                         disabled={!!form.watch("clientId")}
+                        className="bg-white"
                         data-testid="input-client-state"
                       />
                     </FormControl>
