@@ -8,7 +8,8 @@ import { cn } from "@/lib/utils";
 import { apiRequest } from "@/lib/queryClient";
 
 const navigationItems = [
-  { href: "/dashboard", icon: FileText, label: "Quotes", count: true },
+  { href: "/dashboard", icon: BarChart3, label: "Dashboard" },
+  { href: "/quotes", icon: FileText, label: "Quotes", count: true },
   { href: "/clients", icon: Users, label: "Clients" },
   { href: "/templates", icon: Settings, label: "Templates" },
   { href: "/reports", icon: BarChart3, label: "Reports" },
@@ -43,16 +44,16 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   };
 
   return (
-    <div className="flex flex-col h-full bg-card">
+    <div className="flex flex-col h-full bg-sidebar text-sidebar-foreground">
       {/* Logo and Company */}
-      <div className="p-6 border-b border-border">
+      <div className="p-6 border-b border-sidebar-border">
         <div className="flex items-center space-x-3">
-          <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
-            <FileText className="text-primary-foreground h-4 w-4" />
+          <div className="w-8 h-8 bg-sidebar-primary rounded-lg flex items-center justify-center">
+            <FileText className="text-sidebar-primary-foreground h-4 w-4" />
           </div>
           <div>
-            <h1 className="text-lg font-semibold" data-testid="app-title">QuoteBuilder Pro</h1>
-            <p className="text-xs text-muted-foreground" data-testid="company-name">
+            <h1 className="text-lg font-semibold text-sidebar-foreground" data-testid="app-title">QuoteBuilder Pro</h1>
+            <p className="text-xs text-sidebar-foreground/60" data-testid="company-name">
               {company?.name || "Your Company"}
             </p>
           </div>
@@ -61,24 +62,24 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
 
       {/* Navigation */}
       <nav className="flex-1 p-4">
-        <div className="space-y-2">
+        <div className="space-y-1">
           {navigationItems.map((item) => {
             const isActive = location === item.href;
             return (
               <Link key={item.href} href={item.href}>
                 <Button
-                  variant={isActive ? "default" : "ghost"}
+                  variant="ghost"
                   className={cn(
-                    "w-full justify-start",
-                    isActive && "bg-primary text-primary-foreground"
+                    "w-full justify-start h-10 px-4 text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
+                    isActive && "bg-sidebar-primary text-sidebar-primary-foreground hover:bg-sidebar-primary/90 hover:text-sidebar-primary-foreground"
                   )}
                   onClick={() => onNavigate?.()}
                   data-testid={`nav-${item.label.toLowerCase()}`}
                 >
                   <item.icon className="mr-3 h-4 w-4" />
-                  <span>{item.label}</span>
+                  <span className="font-medium">{item.label}</span>
                   {item.count && quotesCount > 0 && (
-                    <span className="ml-auto bg-primary-foreground text-primary text-xs px-2 py-1 rounded-full">
+                    <span className="ml-auto bg-sidebar-primary text-sidebar-primary-foreground text-xs px-2 py-0.5 rounded-full font-medium">
                       {quotesCount}
                     </span>
                   )}
@@ -89,7 +90,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
         </div>
 
         <div className="mt-8">
-          <h3 className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-3">
+          <h3 className="text-xs font-medium text-sidebar-foreground/60 uppercase tracking-wider mb-3 px-4">
             Recent Quotes
           </h3>
           <div className="space-y-1">
@@ -97,13 +98,13 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
               <Link key={quote.id} href={`/quotes/${quote.id}/edit`}>
                 <Button
                   variant="ghost"
-                  className="w-full justify-start p-3 h-auto"
+                  className="w-full justify-start p-3 h-auto text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
                   onClick={() => onNavigate?.()}
                   data-testid={`recent-quote-${quote.id}`}
                 >
                   <div className="text-left">
                     <div className="font-medium text-sm">{quote.number}</div>
-                    <div className="text-xs text-muted-foreground">{quote.client.name}</div>
+                    <div className="text-xs text-sidebar-foreground/50">{quote.client.name}</div>
                   </div>
                 </Button>
               </Link>
@@ -113,18 +114,18 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
       </nav>
 
       {/* User Profile */}
-      <div className="p-4 border-t border-border">
+      <div className="p-4 border-t border-sidebar-border">
         <div className="flex items-center space-x-3">
-          <div className="w-8 h-8 bg-gradient-to-br from-primary to-accent rounded-full flex items-center justify-center">
-            <span className="text-primary-foreground text-sm font-medium" data-testid="user-initials">
+          <div className="w-8 h-8 bg-gradient-to-br from-sidebar-primary to-accent rounded-full flex items-center justify-center">
+            <span className="text-sidebar-primary-foreground text-sm font-medium" data-testid="user-initials">
               {user?.username?.charAt(0).toUpperCase() || "U"}
             </span>
           </div>
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-medium truncate" data-testid="user-name">
+            <p className="text-sm font-medium truncate text-sidebar-foreground" data-testid="user-name">
               {user?.username || "User"}
             </p>
-            <p className="text-xs text-muted-foreground truncate" data-testid="user-email">
+            <p className="text-xs text-sidebar-foreground/50 truncate" data-testid="user-email">
               {user?.email || "user@example.com"}
             </p>
           </div>
@@ -132,6 +133,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
             variant="ghost"
             size="sm"
             onClick={handleLogout}
+            className="text-sidebar-foreground/80 hover:text-sidebar-foreground hover:bg-sidebar-accent"
             data-testid="button-logout"
           >
             <LogOut className="h-4 w-4" />
@@ -173,7 +175,7 @@ export function MobileNav() {
 
 export default function Sidebar() {
   return (
-    <div className="hidden md:flex md:w-64 md:flex-col md:border-r md:border-border">
+    <div className="hidden md:flex md:w-64 md:flex-col md:border-r md:border-sidebar-border bg-sidebar">
       <SidebarContent />
     </div>
   );

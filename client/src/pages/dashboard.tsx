@@ -1,20 +1,14 @@
-import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "wouter";
-import { Plus, Search, Edit2, Copy, Download, Share2, FileText, Users, Clock, CheckCircle, DollarSign } from "lucide-react";
+import { Plus, TrendingUp, FileText, Users, DollarSign, Calendar, ArrowUpRight, Eye, BarChart3 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import ResponsiveLayout from "@/components/layout/responsive-layout";
 import { QuoteWithDetails } from "@shared/schema";
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
 
 export default function Dashboard() {
-  const [searchTerm, setSearchTerm] = useState("");
-  const [statusFilter, setStatusFilter] = useState("all");
-  const [clientFilter, setClientFilter] = useState("all");
-
   const { data: quotesData, isLoading } = useQuery({
     queryKey: ["/api/quotes"],
   });
@@ -23,70 +17,113 @@ export default function Dashboard() {
     queryKey: ["/api/clients"],
   });
 
-  const quotes = (quotesData as any)?.quotes || [];
-  const clients = (clientsData as any)?.clients || [];
-
-  // Filter quotes
-  const filteredQuotes = quotes.filter((quote: QuoteWithDetails) => {
-    const matchesSearch = quote.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         quote.number.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         quote.client.name.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesStatus = statusFilter === "all" || quote.status === statusFilter;
-    const matchesClient = clientFilter === "all" || quote.clientId === clientFilter;
-    
-    return matchesSearch && matchesStatus && matchesClient;
+  const { data: userData } = useQuery({
+    queryKey: ["/api/auth/me"],
   });
 
-  // Calculate stats
-  const stats = {
-    totalQuotes: quotes.length,
-    pendingQuotes: quotes.filter((q: QuoteWithDetails) => q.status === "pending").length,
-    approvedQuotes: quotes.filter((q: QuoteWithDetails) => q.status === "approved").length,
-    totalValue: quotes.reduce((sum: number, q: QuoteWithDetails) => sum + parseFloat(q.total || "0"), 0),
-  };
+  const quotes = (quotesData as any)?.quotes || [];
+  const clients = (clientsData as any)?.clients || [];
+  const user = (userData as any)?.user;
 
-  const getStatusBadge = (status: string) => {
+  // Calculate dashboard metrics
+  const currentMonth = new Date().getMonth();
+  const currentYear = new Date().getFullYear();
+  
+  const thisMonthQuotes = quotes.filter((q: QuoteWithDetails) => {
+    const quoteDate = new Date(q.createdAt!);
+    return quoteDate.getMonth() === currentMonth && quoteDate.getFullYear() === currentYear;
+  });
+  
+  const approvedQuotes = quotes.filter((q: QuoteWithDetails) => q.status === "approved");
+  const pendingQuotes = quotes.filter((q: QuoteWithDetails) => q.status === "pending");
+  
+  const metrics = {
+    totalReceivables: approvedQuotes.reduce((sum: number, q: QuoteWithDetails) => sum + parseFloat(q.total || "0"), 0),
+    overdueAmount: 0, // Placeholder - would need due date logic
+    thisMonthQuotes: thisMonthQuotes.length,
+    thisMonthValue: thisMonthQuotes.reduce((sum: number, q: QuoteWithDetails) => sum + parseFloat(q.total || "0"), 0),
+    pendingValue: pendingQuotes.reduce((sum: number, q: QuoteWithDetails) => sum + parseFloat(q.total || "0"), 0),
+    totalClients: clients.length,
+  };
+  
+  // Recent activity (avoid mutation of query cache data)
+  const recentQuotes = [...quotes]
+    .sort((a: QuoteWithDetails, b: QuoteWithDetails) => 
+      new Date(b.createdAt!).getTime() - new Date(a.createdAt!).getTime())
+    .slice(0, 5);
+  
+  // Chart data preparation
+  const monthlyData = [];
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  
+  for (let i = 0; i < 6; i++) {
+    const month = new Date();
+    month.setMonth(month.getMonth() - i);
+    const monthIndex = month.getMonth();
+    
+    const monthQuotes = quotes.filter((q: QuoteWithDetails) => {
+      const quoteDate = new Date(q.createdAt!);
+      return quoteDate.getMonth() === monthIndex && quoteDate.getFullYear() === month.getFullYear();
+    });
+    
+    const monthValue = monthQuotes.reduce((sum: number, q: QuoteWithDetails) => 
+      sum + parseFloat(q.total || "0"), 0);
+    
+    monthlyData.unshift({
+      month: months[monthIndex],
+      value: monthValue,
+      count: monthQuotes.length
+    });
+  }
+  
+  // Status distribution for pie chart
+  const statusData = [
+    { name: 'Approved', value: approvedQuotes.length, color: '#10B981' },
+    { name: 'Pending', value: pendingQuotes.length, color: '#F59E0B' },
+    { name: 'Draft', value: quotes.filter((q: QuoteWithDetails) => q.status === 'draft').length, color: '#6B7280' },
+    { name: 'Rejected', value: quotes.filter((q: QuoteWithDetails) => q.status === 'rejected').length, color: '#EF4444' }
+  ].filter(item => item.value > 0);
+
+  const getStatusColor = (status: string) => {
     switch (status) {
-      case "draft":
-        return <Badge variant="secondary" data-testid={`status-${status}`}>Draft</Badge>;
-      case "pending":
-        return <Badge className="bg-accent/10 text-accent hover:bg-accent/20" data-testid={`status-${status}`}>Pending</Badge>;
-      case "approved":
-        return <Badge className="bg-green-100 text-green-800 hover:bg-green-200" data-testid={`status-${status}`}>Approved</Badge>;
-      case "rejected":
-        return <Badge variant="destructive" data-testid={`status-${status}`}>Rejected</Badge>;
-      default:
-        return <Badge variant="outline" data-testid={`status-${status}`}>{status}</Badge>;
+      case "approved": return "text-green-600";
+      case "pending": return "text-yellow-600";
+      case "rejected": return "text-red-600";
+      default: return "text-gray-600";
     }
+  };
+  
+  const formatCurrency = (amount: number) => {
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: 'USD'
+    }).format(amount);
   };
 
   return (
     <ResponsiveLayout>
-        {/* Header */}
-      <header className="bg-card border-b border-border px-4 md:px-6 py-4">
+      {/* Header */}
+      <header className="bg-card border-b border-border px-4 md:px-6 py-6">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
-            <h2 className="text-2xl font-bold" data-testid="page-title">Quotes</h2>
-            <p className="text-sm text-muted-foreground" data-testid="page-description">
-              Manage and create professional quotes for your clients
+            <h1 className="text-3xl font-bold mb-2" data-testid="page-title">
+              Hello, {user?.username || 'Demo User'}
+            </h1>
+            <p className="text-muted-foreground" data-testid="page-description">
+              Here's what's happening with your business today.
             </p>
           </div>
-          <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-            <div className="relative">
-              <Input
-                type="search"
-                placeholder="Search quotes..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full sm:w-64 pl-10"
-                data-testid="input-search"
-              />
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
-            </div>
+          <div className="flex items-center gap-3">
             <Link href="/quotes/new">
               <Button data-testid="button-new-quote">
                 <Plus className="mr-2 h-4 w-4" />
                 New Quote
+              </Button>
+            </Link>
+            <Link href="/quotes">
+              <Button variant="outline" data-testid="button-view-quotes">
+                <FileText className="mr-2 h-4 w-4" />
+                View All Quotes
               </Button>
             </Link>
           </div>
@@ -94,190 +131,324 @@ export default function Dashboard() {
       </header>
 
       <div className="flex-1 overflow-auto p-4 md:p-6">
-        {/* Stats */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+        {/* Key Metrics */}
+        <div className="mb-8">
+          <div className="flex items-center justify-between mb-6">
+            <h2 className="text-xl font-semibold">Total Receivables</h2>
+            <Button variant="outline" size="sm" data-testid="button-new-receivable">
+              <Plus className="mr-2 h-4 w-4" />
+              New
+            </Button>
+          </div>
+          
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
             <Card>
               <CardContent className="p-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm text-muted-foreground">Total Quotes</p>
-                    <p className="text-2xl font-bold" data-testid="stat-total-quotes">{stats.totalQuotes}</p>
-                  </div>
-                  <div className="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center">
-                    <FileText className="text-primary h-5 w-5" />
-                  </div>
+                <div className="space-y-2">
+                  <p className="text-sm text-muted-foreground">OVERDUE</p>
+                  <p className="text-2xl font-bold" data-testid="stat-overdue">
+                    {formatCurrency(metrics.overdueAmount)}
+                  </p>
+                  <p className="text-xs text-muted-foreground">0 Days</p>
                 </div>
               </CardContent>
             </Card>
 
             <Card>
               <CardContent className="p-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm text-muted-foreground">Pending</p>
-                    <p className="text-2xl font-bold" data-testid="stat-pending-quotes">{stats.pendingQuotes}</p>
-                  </div>
-                  <div className="w-10 h-10 bg-accent/10 rounded-lg flex items-center justify-center">
-                    <Clock className="text-accent h-5 w-5" />
-                  </div>
+                <div className="space-y-2">
+                  <p className="text-sm text-muted-foreground">NOT DUE</p>
+                  <p className="text-2xl font-bold" data-testid="stat-not-due">
+                    {formatCurrency(0)}
+                  </p>
+                  <p className="text-xs text-muted-foreground">30 Days</p>
                 </div>
               </CardContent>
             </Card>
 
             <Card>
               <CardContent className="p-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm text-muted-foreground">Approved</p>
-                    <p className="text-2xl font-bold text-green-600" data-testid="stat-approved-quotes">{stats.approvedQuotes}</p>
-                  </div>
-                  <div className="w-10 h-10 bg-green-50 rounded-lg flex items-center justify-center">
-                    <CheckCircle className="text-green-600 h-5 w-5" />
-                  </div>
+                <div className="space-y-2">
+                  <p className="text-sm text-muted-foreground">TOTAL</p>
+                  <p className="text-2xl font-bold text-orange-600" data-testid="stat-total-receivables">
+                    {formatCurrency(metrics.totalReceivables)}
+                  </p>
+                  <p className="text-xs text-muted-foreground">Current</p>
                 </div>
               </CardContent>
             </Card>
 
             <Card>
               <CardContent className="p-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm text-muted-foreground">Total Value</p>
-                    <p className="text-2xl font-bold" data-testid="stat-total-value">
-                      ${stats.totalValue.toLocaleString()}
-                    </p>
-                  </div>
-                  <div className="w-10 h-10 bg-green-50 rounded-lg flex items-center justify-center">
-                    <DollarSign className="text-green-600 h-5 w-5" />
-                  </div>
+                <div className="space-y-2">
+                  <p className="text-sm text-muted-foreground">PENDING VALUE</p>
+                  <p className="text-2xl font-bold" data-testid="stat-pending-value">
+                    {formatCurrency(metrics.pendingValue)}
+                  </p>
+                  <p className="text-xs text-muted-foreground">Awaiting approval</p>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardContent className="p-4">
+                <div className="space-y-2">
+                  <p className="text-sm text-muted-foreground">THIS MONTH</p>
+                  <p className="text-2xl font-bold" data-testid="stat-this-month">
+                    {formatCurrency(metrics.thisMonthValue)}
+                  </p>
+                  <p className="text-xs text-green-600 flex items-center">
+                    <ArrowUpRight className="w-3 h-3 mr-1" />
+                    {metrics.thisMonthQuotes} quotes
+                  </p>
                 </div>
               </CardContent>
             </Card>
           </div>
+        </div>
 
-          {/* Filters */}
-          <div className="flex items-center space-x-4 mb-6">
-            <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger className="w-48" data-testid="select-status-filter">
-                <SelectValue placeholder="All Statuses" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Statuses</SelectItem>
-                <SelectItem value="draft">Draft</SelectItem>
-                <SelectItem value="pending">Pending</SelectItem>
-                <SelectItem value="approved">Approved</SelectItem>
-                <SelectItem value="rejected">Rejected</SelectItem>
-              </SelectContent>
-            </Select>
+        {/* Charts and Analytics Section */}
+        <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 mb-6">
+          {/* Sales Trend Chart */}
+          <Card className="xl:col-span-2">
+            <CardHeader className="pb-3">
+              <CardTitle className="text-lg font-medium flex items-center justify-between">
+                <span className="flex items-center">
+                  <BarChart3 className="mr-2 h-5 w-5 text-primary" />
+                  Sales and Revenue
+                </span>
+                <Button variant="outline" size="sm" data-testid="button-fiscal-year-filter">
+                  This Fiscal Year ▼
+                </Button>
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="h-64">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={monthlyData}>
+                    <CartesianGrid strokeDasharray="3 3" className="opacity-30" />
+                    <XAxis 
+                      dataKey="month" 
+                      axisLine={false}
+                      tickLine={false}
+                      className="text-xs fill-muted-foreground"
+                    />
+                    <YAxis 
+                      axisLine={false}
+                      tickLine={false}
+                      className="text-xs fill-muted-foreground"
+                      tickFormatter={(value) => `$${(value / 1000).toFixed(0)}k`}
+                    />
+                    <Bar 
+                      dataKey="value" 
+                      fill="hsl(var(--primary))" 
+                      radius={[4, 4, 0, 0]}
+                    />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+              <div className="grid grid-cols-3 gap-4 mt-4 pt-4 border-t">
+                <div className="text-center">
+                  <div className="text-lg font-bold text-green-600" data-testid="total-sales">
+                    {formatCurrency(monthlyData.reduce((sum, month) => sum + month.value, 0))}
+                  </div>
+                  <div className="text-xs text-muted-foreground">Total Sales</div>
+                </div>
+                <div className="text-center">
+                  <div className="text-lg font-bold" data-testid="monthly-avg">
+                    {formatCurrency(monthlyData.reduce((sum, month) => sum + month.value, 0) / 6)}
+                  </div>
+                  <div className="text-xs text-muted-foreground">Monthly Avg</div>
+                </div>
+                <div className="text-center">
+                  <div className="text-lg font-bold text-blue-600" data-testid="quote-avg">
+                    {monthlyData.reduce((sum, month) => sum + month.count, 0)}
+                  </div>
+                  <div className="text-xs text-muted-foreground">Total Quotes</div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
 
-            <Select value={clientFilter} onValueChange={setClientFilter}>
-              <SelectTrigger className="w-48" data-testid="select-client-filter">
-                <SelectValue placeholder="All Clients" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Clients</SelectItem>
-                {clients.map((client: any) => (
-                  <SelectItem key={client.id} value={client.id}>
-                    {client.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          {/* Quotes Table */}
+          {/* Status Distribution */}
           <Card>
-            <CardContent className="p-0">
-              <div className="overflow-x-auto">
-                <table className="w-full">
-                  <thead className="bg-muted/50">
-                    <tr>
-                      <th className="text-left p-4 font-medium text-sm text-muted-foreground">Quote #</th>
-                      <th className="text-left p-4 font-medium text-sm text-muted-foreground">Client</th>
-                      <th className="text-left p-4 font-medium text-sm text-muted-foreground">Date</th>
-                      <th className="text-left p-4 font-medium text-sm text-muted-foreground">Total</th>
-                      <th className="text-left p-4 font-medium text-sm text-muted-foreground">Status</th>
-                      <th className="text-left p-4 font-medium text-sm text-muted-foreground">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border">
-                    {isLoading ? (
-                      <tr>
-                        <td colSpan={6} className="p-8 text-center text-muted-foreground">
-                          Loading quotes...
-                        </td>
-                      </tr>
-                    ) : filteredQuotes.length === 0 ? (
-                      <tr>
-                        <td colSpan={6} className="p-8 text-center text-muted-foreground">
-                          {quotes.length === 0 ? "No quotes found. Create your first quote!" : "No quotes match your filters."}
-                        </td>
-                      </tr>
-                    ) : (
-                      filteredQuotes.map((quote: QuoteWithDetails) => (
-                        <tr key={quote.id} className="hover:bg-muted/30 transition-colors" data-testid={`row-quote-${quote.id}`}>
-                          <td className="p-4">
-                            <div className="font-medium text-primary" data-testid={`text-quote-number-${quote.id}`}>
-                              {quote.number}
-                            </div>
-                            <div className="text-xs text-muted-foreground" data-testid={`text-quote-title-${quote.id}`}>
-                              {quote.title}
-                            </div>
-                          </td>
-                          <td className="p-4">
-                            <div className="font-medium" data-testid={`text-client-name-${quote.id}`}>
-                              {quote.client.name}
-                            </div>
-                            <div className="text-sm text-muted-foreground" data-testid={`text-client-email-${quote.id}`}>
-                              {quote.client.email}
-                            </div>
-                          </td>
-                          <td className="p-4">
-                            <div className="text-sm" data-testid={`text-quote-date-${quote.id}`}>
-                              {new Date(quote.createdAt!).toLocaleDateString()}
-                            </div>
-                            <div className="text-xs text-muted-foreground" data-testid={`text-quote-valid-until-${quote.id}`}>
-                              Valid until {quote.validUntil ? new Date(quote.validUntil).toLocaleDateString() : "N/A"}
-                            </div>
-                          </td>
-                          <td className="p-4">
-                            <div className="font-medium" data-testid={`text-quote-total-${quote.id}`}>
-                              ${parseFloat(quote.total || "0").toFixed(2)}
-                            </div>
-                            <div className="text-xs text-muted-foreground" data-testid={`text-line-item-count-${quote.id}`}>
-                              {quote.lineItems.length} line items
-                            </div>
-                          </td>
-                          <td className="p-4">
-                            {getStatusBadge(quote.status)}
-                          </td>
-                          <td className="p-4">
-                            <div className="flex items-center space-x-2">
-                              <Link href={`/quotes/${quote.id}/edit`}>
-                                <Button variant="ghost" size="sm" data-testid={`button-edit-quote-${quote.id}`}>
-                                  <Edit2 className="h-4 w-4" />
-                                </Button>
-                              </Link>
-                              <Button variant="ghost" size="sm" data-testid={`button-duplicate-quote-${quote.id}`}>
-                                <Copy className="h-4 w-4" />
-                              </Button>
-                              <Button variant="ghost" size="sm" data-testid={`button-download-quote-${quote.id}`}>
-                                <Download className="h-4 w-4" />
-                              </Button>
-                              <Button variant="ghost" size="sm" data-testid={`button-share-quote-${quote.id}`}>
-                                <Share2 className="h-4 w-4" />
-                              </Button>
-                            </div>
-                          </td>
-                        </tr>
-                      ))
-                    )}
-                  </tbody>
-                </table>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-lg font-medium">Quote Status</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="h-48 flex items-center justify-center">
+                {statusData.length > 0 ? (
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <Pie
+                        data={statusData}
+                        cx="50%"
+                        cy="50%"
+                        outerRadius={60}
+                        innerRadius={30}
+                        paddingAngle={5}
+                        dataKey="value"
+                      >
+                        {statusData.map((entry, index) => (
+                          <Cell key={`cell-${index}`} fill={entry.color} />
+                        ))}
+                      </Pie>
+                    </PieChart>
+                  </ResponsiveContainer>
+                ) : (
+                  <div className="text-center text-muted-foreground">
+                    No quote data available
+                  </div>
+                )}
+              </div>
+              <div className="space-y-2 mt-4">
+                {statusData.map((item, index) => (
+                  <div key={index} className="flex items-center justify-between">
+                    <div className="flex items-center">
+                      <div 
+                        className="w-3 h-3 rounded-full mr-2" 
+                        style={{ backgroundColor: item.color }}
+                      />
+                      <span className="text-sm">{item.name}</span>
+                    </div>
+                    <span className="text-sm font-medium">{item.value}</span>
+                  </div>
+                ))}
               </div>
             </CardContent>
           </Card>
         </div>
+
+        {/* Business Overview Cards */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+          <Card>
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-muted-foreground">Active Clients</p>
+                  <p className="text-2xl font-bold" data-testid="active-clients">
+                    {metrics.totalClients}
+                  </p>
+                </div>
+                <div className="w-12 h-12 bg-blue-50 rounded-lg flex items-center justify-center">
+                  <Users className="text-blue-600 h-6 w-6" />
+                </div>
+              </div>
+              <div className="mt-4 flex items-center text-green-600 text-sm">
+                <ArrowUpRight className="w-4 h-4 mr-1" />
+                +12% from last month
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-muted-foreground">Success Rate</p>
+                  <p className="text-2xl font-bold" data-testid="success-rate">
+                    {quotes.length > 0 ? Math.round((approvedQuotes.length / quotes.length) * 100) : 0}%
+                  </p>
+                </div>
+                <div className="w-12 h-12 bg-green-50 rounded-lg flex items-center justify-center">
+                  <TrendingUp className="text-green-600 h-6 w-6" />
+                </div>
+              </div>
+              <div className="mt-2">
+                <div className="w-full bg-muted rounded-full h-2">
+                  <div 
+                    className="bg-green-500 h-2 rounded-full transition-all duration-300" 
+                    style={{ 
+                      width: `${quotes.length > 0 ? (approvedQuotes.length / quotes.length) * 100 : 0}%` 
+                    }}
+                  />
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-muted-foreground">Avg Quote Value</p>
+                  <p className="text-2xl font-bold" data-testid="avg-quote-value">
+                    {formatCurrency(approvedQuotes.length > 0 ? metrics.totalReceivables / approvedQuotes.length : 0)}
+                  </p>
+                </div>
+                <div className="w-12 h-12 bg-orange-50 rounded-lg flex items-center justify-center">
+                  <DollarSign className="text-orange-600 h-6 w-6" />
+                </div>
+              </div>
+              <div className="mt-4 flex items-center text-orange-600 text-sm">
+                <TrendingUp className="w-4 h-4 mr-1" />
+                {approvedQuotes.length} approved quotes
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Recent Activity */}
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="text-lg font-medium flex items-center justify-between">
+              <span className="flex items-center">
+                <Calendar className="mr-2 h-5 w-5 text-primary" />
+                Recent Activity
+              </span>
+              <Link href="/quotes">
+                <Button variant="ghost" size="sm" data-testid="button-view-all-activity">
+                  <Eye className="mr-2 h-4 w-4" />
+                  View All
+                </Button>
+              </Link>
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {isLoading ? (
+              <div className="text-center py-8 text-muted-foreground">
+                Loading recent activity...
+              </div>
+            ) : recentQuotes.length === 0 ? (
+              <div className="text-center py-8 text-muted-foreground">
+                No recent activity. Create your first quote to get started!
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {recentQuotes.map((quote: QuoteWithDetails, index: number) => (
+                  <div 
+                    key={quote.id} 
+                    className="flex items-center justify-between p-4 border border-border rounded-lg hover:bg-muted/30 transition-colors"
+                    data-testid={`recent-activity-${quote.id}`}
+                  >
+                    <div className="flex items-center space-x-3">
+                      <div className="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center">
+                        <FileText className="text-primary h-5 w-5" />
+                      </div>
+                      <div>
+                        <div className="font-medium" data-testid={`activity-title-${quote.id}`}>
+                          {quote.title}
+                        </div>
+                        <div className="text-sm text-muted-foreground">
+                          {quote.client.name} • {new Date(quote.createdAt!).toLocaleDateString()}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="text-right">
+                      <div className="font-medium">
+                        {formatCurrency(parseFloat(quote.total || "0"))}
+                      </div>
+                      <div className={`text-sm font-medium capitalize ${getStatusColor(quote.status)}`}>
+                        {quote.status}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
     </ResponsiveLayout>
   );
 }

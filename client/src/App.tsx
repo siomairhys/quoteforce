@@ -5,6 +5,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
 import Dashboard from "@/pages/dashboard";
+import QuotesPage from "@/pages/quotes";
 import QuoteEditor from "@/pages/quote-editor";
 import ClientsPage from "@/pages/clients";
 import TemplatesPage from "@/pages/templates";
@@ -17,6 +18,7 @@ function AuthenticatedRouter() {
   return (
     <Switch>
       <Route path="/dashboard" component={Dashboard} />
+      <Route path="/quotes" component={QuotesPage} />
       <Route path="/quotes/new" component={QuoteEditor} />
       <Route path="/quotes/:id/edit" component={QuoteEditor} />
       <Route path="/clients" component={ClientsPage} />
