@@ -3,7 +3,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useQuery } from "@tanstack/react-query";
-import { Plus, Calendar } from "lucide-react";
+import { Plus, Calendar, Edit2, Upload, Settings, FileText, Mail, Paperclip, Plus as AddIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -144,167 +144,201 @@ export default function QuoteForm({ quote, onSave, onSend, isLoading }: QuoteFor
   };
 
   return (
-    <div className="p-6 space-y-8">
+    <div className="max-w-5xl mx-auto p-8 bg-white min-h-screen">
       <Form {...form}>
-        {/* Billed By & Billed To Information */}
-        <div className="grid grid-cols-2 gap-8">
-          {/* Billed By (Company Info) */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-muted-foreground text-sm font-medium uppercase tracking-wide">
-                Billed By - Your Details
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div>
-                <Select disabled value="Philippines">
-                  <SelectTrigger data-testid="select-company-country">
-                    <SelectValue placeholder="Select country" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="Philippines">🇵🇭 Philippines</SelectItem>
-                  </SelectContent>
-                </Select>
+        {/* Header Section */}
+        <div className="flex justify-between items-start mb-12">
+          <div className="space-y-6">
+            {/* Invoice Title */}
+            <div className="flex items-center gap-3">
+              <h1 className="text-4xl font-bold text-gray-900">Invoice</h1>
+              <Edit2 className="h-5 w-5 text-gray-400 cursor-pointer hover:text-gray-600" />
+            </div>
+            
+            {/* Invoice Details */}
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 gap-8">
+                <div>
+                  <Label className="text-sm text-gray-600 font-medium">Invoice No*</Label>
+                  <Input 
+                    value={quote?.number || "A00001"} 
+                    disabled 
+                    className="border-0 border-b-2 border-gray-200 rounded-none px-0 bg-transparent text-lg font-medium"
+                    data-testid="input-invoice-number"
+                  />
+                </div>
+                <div>
+                  <Label className="text-sm text-gray-600 font-medium">Invoice Date*</Label>
+                  <div className="flex items-center gap-2 border-b-2 border-gray-200 pb-2">
+                    <Input 
+                      type="date" 
+                      defaultValue={new Date().toISOString().split('T')[0]}
+                      className="border-0 rounded-none px-0 bg-transparent text-lg"
+                      data-testid="input-invoice-date"
+                    />
+                    <Calendar className="h-4 w-4 text-gray-400" />
+                  </div>
+                </div>
               </div>
               
-              <div>
-                <Input 
-                  value={company?.name || ""} 
-                  disabled 
-                  placeholder="Your Business Name (required)"
-                  data-testid="input-company-name"
-                />
+              {/* Additional Options */}
+              <div className="space-y-3">
+                <div className="flex items-center gap-2 text-sm text-purple-600 hover:text-purple-800 cursor-pointer">
+                  <Plus className="h-4 w-4" />
+                  <span>Add due date</span>
+                </div>
+                <div className="flex items-center gap-2 text-sm text-purple-600 hover:text-purple-800 cursor-pointer">
+                  <Plus className="h-4 w-4" />
+                  <span>Add More Fields</span>
+                </div>
               </div>
+            </div>
+          </div>
+          
+          {/* Business Logo Area */}
+          <div className="w-80 h-48 border-2 border-dashed border-gray-200 rounded-lg flex flex-col items-center justify-center bg-gray-50 hover:bg-gray-100 transition-colors cursor-pointer">
+            <Upload className="h-12 w-12 text-gray-300 mb-3" />
+            <div className="text-center">
+              <p className="text-lg font-medium text-gray-500 mb-1">Add Business Logo</p>
+              <p className="text-sm text-gray-400">Resolution up to 1080x1080px.</p>
+              <p className="text-sm text-gray-400">PNG or JPEG file.</p>
+            </div>
+          </div>
+        </div>
+
+        {/* Billed By & Billed To Information */}
+        <div className="grid grid-cols-2 gap-12 mb-12">
+          {/* Billed By */}
+          <div>
+            <h3 className="text-lg font-semibold text-gray-900 mb-2">Billed By</h3>
+            <p className="text-sm text-gray-500 mb-6">Your Details</p>
+            
+            <div className="space-y-4">
+              <Select disabled value="Philippines">
+                <SelectTrigger className="w-full" data-testid="select-company-country">
+                  <SelectValue placeholder="Philippines" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Philippines">Philippines</SelectItem>
+                </SelectContent>
+              </Select>
+              
+              <Input 
+                value={company?.name || ""} 
+                disabled 
+                placeholder="Your Business Name (required)"
+                className="bg-gray-50"
+                data-testid="input-company-name"
+              />
               
               <div className="flex gap-2">
-                <div className="flex items-center border border-border rounded-md px-3 py-2">
-                  <span className="text-sm text-muted-foreground">🇵🇭 +63</span>
+                <div className="flex items-center bg-gray-50 border rounded-md px-3 py-2 text-sm">
+                  🇵🇭 +63
                 </div>
                 <Input 
                   value={company?.phone || ""} 
                   disabled 
-                  placeholder="Phone number"
+                  className="bg-gray-50"
                   data-testid="input-company-phone"
                 />
               </div>
               
-              <div>
-                <Input 
-                  value={company?.address || ""} 
-                  disabled 
-                  placeholder="Address (optional)"
-                  data-testid="input-company-address"
-                />
-              </div>
+              <Input 
+                value={company?.address || ""} 
+                disabled 
+                placeholder="Address (optional)"
+                className="bg-gray-50"
+                data-testid="input-company-address"
+              />
               
               <div className="grid grid-cols-2 gap-4">
                 <Input 
                   value={company?.city || ""} 
                   disabled 
                   placeholder="City (optional)"
+                  className="bg-gray-50"
                   data-testid="input-company-city"
                 />
                 <Input 
                   value={company?.postalCode || ""} 
                   disabled 
                   placeholder="Postal Code / ZIP Code"
+                  className="bg-gray-50"
                   data-testid="input-company-postal"
                 />
               </div>
               
-              <div>
-                <Input 
-                  value={company?.state || ""} 
-                  disabled 
-                  placeholder="State (optional)"
-                  data-testid="input-company-state"
-                />
+              <Input 
+                value={company?.state || ""} 
+                disabled 
+                placeholder="State (optional)"
+                className="bg-gray-50"
+                data-testid="input-company-state"
+              />
+              
+              <div className="flex items-center gap-2 text-sm text-purple-600 hover:text-purple-800 cursor-pointer">
+                <Mail className="h-4 w-4" />
+                <span>Add Email</span>
               </div>
               
-              <div>
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <span>📧</span>
-                  <span>Add Email</span>
-                </div>
+              <div className="flex items-center gap-2 text-sm text-purple-600 hover:text-purple-800 cursor-pointer">
+                <Plus className="h-4 w-4" />
+                <span>Add Custom Fields</span>
               </div>
-            </CardContent>
-          </Card>
+            </div>
+          </div>
 
-          {/* Billed To (Client Info) */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-muted-foreground text-sm font-medium uppercase tracking-wide">
-                Billed To - Client's Details
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div>
-                <FormField
-                  control={form.control}
-                  name="clientCountry"
-                  render={({ field }) => (
-                    <FormItem>
-                      <Select onValueChange={field.onChange} value={field.value}>
-                        <FormControl>
-                          <SelectTrigger data-testid="select-client-country">
-                            <SelectValue placeholder="Select country" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          <SelectItem value="Philippines">🇵🇭 Philippines</SelectItem>
-                          <SelectItem value="United States">🇺🇸 United States</SelectItem>
-                          <SelectItem value="Canada">🇨🇦 Canada</SelectItem>
-                          <SelectItem value="United Kingdom">🇬🇧 United Kingdom</SelectItem>
-                          <SelectItem value="Australia">🇦🇺 Australia</SelectItem>
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-              
-              <div>
-                <FormField
-                  control={form.control}
-                  name="clientName"
-                  render={({ field }) => (
-                    <FormItem>
+          {/* Billed To */}
+          <div>
+            <h3 className="text-lg font-semibold text-gray-900 mb-2">Billed To</h3>
+            <p className="text-sm text-gray-500 mb-6">Client's Details</p>
+            
+            <div className="space-y-4">
+              <FormField
+                control={form.control}
+                name="clientCountry"
+                render={({ field }) => (
+                  <FormItem>
+                    <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
-                        <Input 
-                          placeholder="Client's Business Name (required)" 
-                          {...field}
-                          disabled={!!form.watch("clientId")}
-                          data-testid="input-client-name"
-                        />
+                        <SelectTrigger data-testid="select-client-country">
+                          <SelectValue placeholder="Philippines" />
+                        </SelectTrigger>
                       </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-
-              {/* Show existing client info if selected */}
-              {form.watch("clientId") && (
-                <div className="bg-muted/20 p-3 rounded-md">
-                  <div className="text-sm font-medium mb-2">Selected Client:</div>
-                  {(() => {
-                    const selectedClient = clients.find((c: Client) => c.id === form.watch("clientId"));
-                    return selectedClient ? (
-                      <div className="text-sm space-y-1">
-                        <div><strong>{selectedClient.name}</strong></div>
-                        {selectedClient.email && <div>📧 {selectedClient.email}</div>}
-                        {selectedClient.phone && <div>📞 {selectedClient.phone}</div>}
-                        {selectedClient.address && <div>🏠 {selectedClient.address}</div>}
-                      </div>
-                    ) : null;
-                  })()}
-                </div>
-              )}
+                      <SelectContent>
+                        <SelectItem value="Philippines">Philippines</SelectItem>
+                        <SelectItem value="United States">United States</SelectItem>
+                        <SelectItem value="Canada">Canada</SelectItem>
+                        <SelectItem value="United Kingdom">United Kingdom</SelectItem>
+                        <SelectItem value="Australia">Australia</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
               
+              <FormField
+                control={form.control}
+                name="clientName"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormControl>
+                      <Input 
+                        placeholder="Client's Business Name (required)" 
+                        {...field}
+                        disabled={!!form.watch("clientId")}
+                        data-testid="input-client-name"
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
               <div className="flex gap-2">
-                <div className="flex items-center border border-border rounded-md px-3 py-2">
-                  <span className="text-sm text-muted-foreground">🇵🇭 +63</span>
+                <div className="flex items-center border rounded-md px-3 py-2 text-sm bg-gray-50">
+                  🇵🇭 +63
                 </div>
                 <FormField
                   control={form.control}
@@ -313,7 +347,6 @@ export default function QuoteForm({ quote, onSave, onSend, isLoading }: QuoteFor
                     <FormItem className="flex-1">
                       <FormControl>
                         <Input 
-                          placeholder="Phone number" 
                           {...field}
                           disabled={!!form.watch("clientId")}
                           data-testid="input-client-phone"
@@ -325,25 +358,23 @@ export default function QuoteForm({ quote, onSave, onSend, isLoading }: QuoteFor
                 />
               </div>
               
-              <div>
-                <FormField
-                  control={form.control}
-                  name="clientAddress"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormControl>
-                        <Input 
-                          placeholder="Address (optional)" 
-                          {...field}
-                          disabled={!!form.watch("clientId")}
-                          data-testid="input-client-address"
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
+              <FormField
+                control={form.control}
+                name="clientAddress"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormControl>
+                      <Input 
+                        placeholder="Address (optional)" 
+                        {...field}
+                        disabled={!!form.watch("clientId")}
+                        data-testid="input-client-address"
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
               
               <div className="grid grid-cols-2 gap-4">
                 <FormField
@@ -382,18 +413,39 @@ export default function QuoteForm({ quote, onSave, onSend, isLoading }: QuoteFor
                 />
               </div>
               
-              <div>
+              <FormField
+                control={form.control}
+                name="clientState"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormControl>
+                      <Input 
+                        placeholder="State (optional)" 
+                        {...field}
+                        disabled={!!form.watch("clientId")}
+                        data-testid="input-client-state"
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <div className="flex items-center gap-2 text-sm text-purple-600 hover:text-purple-800 cursor-pointer">
+                <Mail className="h-4 w-4" />
                 <FormField
                   control={form.control}
-                  name="clientState"
+                  name="clientEmail"
                   render={({ field }) => (
-                    <FormItem>
+                    <FormItem className="flex-1">
                       <FormControl>
                         <Input 
-                          placeholder="State (optional)" 
+                          type="email"
+                          placeholder="Add Email" 
                           {...field}
                           disabled={!!form.watch("clientId")}
-                          data-testid="input-client-state"
+                          className="border-0 bg-transparent p-0"
+                          data-testid="input-client-email"
                         />
                       </FormControl>
                       <FormMessage />
@@ -402,133 +454,168 @@ export default function QuoteForm({ quote, onSave, onSend, isLoading }: QuoteFor
                 />
               </div>
               
-              <div>
-                <FormField
-                  control={form.control}
-                  name="clientEmail"
-                  render={({ field }) => (
-                    <FormItem>
-                      <div className="flex items-center gap-2">
-                        <span className="text-sm text-muted-foreground">📧</span>
-                        <FormControl>
-                          <Input 
-                            type="email"
-                            placeholder="Add Email" 
-                            {...field}
-                            disabled={!!form.watch("clientId")}
-                            data-testid="input-client-email"
-                          />
-                        </FormControl>
-                      </div>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+              <div className="flex items-center gap-2 text-sm text-purple-600 hover:text-purple-800 cursor-pointer">
+                <Plus className="h-4 w-4" />
+                <span>Add Custom Fields</span>
               </div>
-              
-              <div>
-                <div className="flex items-center gap-2 text-sm text-blue-600 hover:text-blue-800 cursor-pointer">
-                  <span>+</span>
-                  <span>Add Custom Fields</span>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+            </div>
+          </div>
         </div>
 
-        {/* Quote Details */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Quote Details</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="grid grid-cols-3 gap-4">
-              <FormField
-                control={form.control}
-                name="title"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Project Title</FormLabel>
-                    <FormControl>
-                      <Input 
-                        placeholder="Enter project title" 
-                        {...field} 
-                        data-testid="input-project-title"
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="validUntil"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Valid Until</FormLabel>
-                    <FormControl>
-                      <Input 
-                        type="date" 
-                        {...field} 
-                        data-testid="input-valid-until"
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="taxRate"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Tax Rate (%)</FormLabel>
-                    <FormControl>
-                      <Input 
-                        type="number" 
-                        step="0.01" 
-                        placeholder="0" 
-                        {...field} 
-                        data-testid="input-tax-rate"
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-
-            <FormField
-              control={form.control}
-              name="description"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Description</FormLabel>
-                  <FormControl>
-                    <Textarea 
-                      placeholder="Enter project description" 
-                      {...field} 
-                      rows={3}
-                      data-testid="textarea-project-description"
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          </CardContent>
-        </Card>
-
-        {/* Line Items */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center justify-between">
-              Line Items
+        {/* Currency & VAT Configuration */}
+        <div className="mb-8">
+          <div className="flex justify-between items-center mb-4">
+            <Button
+              type="button"
+              variant="outline"
+              className="text-gray-600"
+            >
+              Add Shipping Details
+            </Button>
+            <div className="flex items-center gap-4">
+              <div className="flex items-center gap-2">
+                <Label className="text-sm text-gray-600">Currency*</Label>
+                <Select defaultValue="PHP">
+                  <SelectTrigger className="w-48">
+                    <SelectValue placeholder="Philippine Peso(PHP, ₱)" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="PHP">Philippine Peso(PHP, ₱)</SelectItem>
+                    <SelectItem value="USD">US Dollar(USD, $)</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              
               <Button
                 type="button"
                 variant="outline"
+                className="text-purple-600 border-purple-200"
+              >
+                <Settings className="h-4 w-4 mr-2" />
+                Edit Columns/Formulas
+              </Button>
+            </div>
+          </div>
+          
+          <Button
+            type="button"
+            variant="outline"
+            className="text-purple-600 border-purple-200"
+          >
+            <Settings className="h-4 w-4 mr-2" />
+            Configure VAT
+          </Button>
+        </div>
+
+        {/* Items Table */}
+        <div className="mb-8">
+          {/* Table Header */}
+          <div className="grid grid-cols-12 gap-4 bg-purple-600 text-white p-4 rounded-t-lg text-sm font-medium">
+            <div className="col-span-3">Item</div>
+            <div className="col-span-1">VAT Rate</div>
+            <div className="col-span-1">Quantity</div>
+            <div className="col-span-1">Rate</div>
+            <div className="col-span-2">Amount</div>
+            <div className="col-span-1">VAT</div>
+            <div className="col-span-2">Total</div>
+            <div className="col-span-1"></div>
+          </div>
+          
+          {/* Table Row */}
+          <div className="border border-t-0 rounded-b-lg">
+            <div className="grid grid-cols-12 gap-4 p-4 items-center border-b">
+              <div className="col-span-3">
+                <Input 
+                  placeholder="Item Name"
+                  className="border-0 bg-transparent p-0 text-base"
+                  defaultValue="Item Name"
+                  data-testid="input-item-name"
+                />
+                <div className="mt-2 space-y-2">
+                  <div className="flex items-center gap-2 text-sm text-purple-600 hover:text-purple-800 cursor-pointer">
+                    <FileText className="h-4 w-4" />
+                    <span>Add Description</span>
+                  </div>
+                  <div className="flex items-center gap-2 text-sm text-purple-600 hover:text-purple-800 cursor-pointer">
+                    <Upload className="h-4 w-4" />
+                    <span>Add Thumbnail</span>
+                  </div>
+                  <div className="flex items-center gap-2 text-sm text-purple-600 hover:text-purple-800 cursor-pointer">
+                    <Settings className="h-4 w-4" />
+                    <span>Add Unit</span>
+                  </div>
+                  <Select defaultValue="Product">
+                    <SelectTrigger className="w-32 h-8">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Product">Product</SelectItem>
+                      <SelectItem value="Service">Service</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+              <div className="col-span-1">
+                <Input 
+                  defaultValue="12"
+                  className="text-center border-0 bg-transparent p-0"
+                  data-testid="input-vat-rate"
+                />
+                <div className="text-center text-sm text-gray-500">%</div>
+              </div>
+              <div className="col-span-1">
+                <Input 
+                  defaultValue="1"
+                  className="text-center border-0 bg-transparent p-0"
+                  data-testid="input-quantity"
+                />
+              </div>
+              <div className="col-span-1">
+                <Input 
+                  defaultValue="₱1"
+                  className="text-center border-0 bg-transparent p-0"
+                  data-testid="input-rate"
+                />
+              </div>
+              <div className="col-span-2">
+                <Input 
+                  defaultValue="₱1.00"
+                  className="text-center border-0 bg-transparent p-0"
+                  data-testid="input-amount"
+                />
+              </div>
+              <div className="col-span-1">
+                <Input 
+                  defaultValue="₱0.12"
+                  className="text-center border-0 bg-transparent p-0"
+                  data-testid="input-vat"
+                />
+              </div>
+              <div className="col-span-2">
+                <Input 
+                  defaultValue="₱1.12"
+                  className="text-center border-0 bg-transparent p-0 font-semibold"
+                  data-testid="input-total"
+                />
+              </div>
+              <div className="col-span-1">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="text-gray-400 hover:text-gray-600"
+                >
+                  ×
+                </Button>
+              </div>
+            </div>
+            
+            {/* Add New Line */}
+            <div className="p-4 text-center">
+              <Button
+                type="button"
+                variant="ghost"
+                className="text-purple-600 hover:text-purple-800"
                 onClick={() => setLineItems([...lineItems, {
                   description: "",
                   details: "",
@@ -540,100 +627,183 @@ export default function QuoteForm({ quote, onSave, onSend, isLoading }: QuoteFor
                 }])}
                 data-testid="button-add-line-item"
               >
-                <Plus className="mr-2 h-4 w-4" />
-                Add Line Item
+                <Plus className="h-4 w-4 mr-2" />
+                Add New Line
               </Button>
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <LineItemEditor
-              lineItems={lineItems}
-              onChange={setLineItems}
-            />
-          </CardContent>
-        </Card>
+            </div>
+          </div>
+        </div>
 
-        {/* Quote Totals */}
-        <Card>
-          <CardContent className="pt-6">
-            <div className="max-w-md ml-auto space-y-3">
-              <div className="flex justify-between text-sm">
-                <span>Subtotal:</span>
-                <span data-testid="text-subtotal">${subtotal.toFixed(2)}</span>
+        {/* Totals Section */}
+        <div className="mb-12">
+          <div className="max-w-md ml-auto space-y-4">
+            <div className="space-y-3">
+              <div className="flex justify-between text-base">
+                <span>Amount</span>
+                <span className="font-semibold" data-testid="text-subtotal">₱1.00</span>
               </div>
-              <div className="flex justify-between text-sm">
-                <span>Tax ({taxRate}%):</span>
-                <span data-testid="text-tax-amount">${taxAmount.toFixed(2)}</span>
+              <div className="flex justify-between text-base">
+                <span>VAT</span>
+                <span className="font-semibold" data-testid="text-tax-amount">₱0.12</span>
               </div>
-              <div className="border-t border-border pt-3">
-                <div className="flex justify-between text-lg font-bold">
-                  <span>Total:</span>
-                  <span data-testid="text-total">${total.toFixed(2)}</span>
+              
+              <div className="space-y-2 pt-2">
+                <div className="flex items-center gap-2 text-sm text-purple-600 hover:text-purple-800 cursor-pointer">
+                  <Plus className="h-4 w-4" />
+                  <span>Add Discounts/Additional Charges</span>
+                </div>
+                <div className="flex items-center gap-2 text-sm text-gray-500 cursor-pointer">
+                  <span>👁</span>
+                  <span>Hide Totals</span>
+                </div>
+                <div className="flex items-center gap-2 space-x-4">
+                  <label className="flex items-center gap-2 text-sm text-gray-500">
+                    <input type="radio" name="rounding" />
+                    <span>Round Up</span>
+                  </label>
+                  <label className="flex items-center gap-2 text-sm text-gray-500">
+                    <input type="radio" name="rounding" />
+                    <span>Round Down</span>
+                  </label>
+                </div>
+                <div className="flex items-center gap-2 text-sm text-gray-500">
+                  <input type="checkbox" />
+                  <span>Summarise Total Quantity</span>
                 </div>
               </div>
             </div>
-          </CardContent>
-        </Card>
+            
+            <div className="border-t-2 border-gray-200 pt-4">
+              <div className="flex justify-between items-center">
+                <div>
+                  <span className="text-2xl font-bold">Total</span>
+                  <span className="text-lg text-gray-500 ml-2">(PHP)</span>
+                </div>
+                <span className="text-2xl font-bold" data-testid="text-total">₱1.12</span>
+              </div>
+            </div>
+          </div>
+        </div>
 
-        {/* Terms and Notes */}
-        <div className="grid grid-cols-2 gap-8">
+        {/* Additional Options */}
+        <div className="mb-8 space-y-4">
+          <div className="flex items-center gap-2 text-sm text-purple-600 hover:text-purple-800 cursor-pointer">
+            <Plus className="h-4 w-4" />
+            <span>Add More Fields</span>
+          </div>
+          <div className="flex items-center gap-2 text-sm text-purple-600 hover:text-purple-800 cursor-pointer">
+            <span>💬</span>
+            <span>Show Total In Words</span>
+          </div>
+          
+          {/* Signature */}
+          <div className="max-w-md ml-auto border border-dashed border-purple-300 rounded-lg p-6 text-center">
+            <div className="flex items-center justify-center gap-2 text-purple-600 hover:text-purple-800 cursor-pointer">
+              <Edit2 className="h-4 w-4" />
+              <span>Add Signature</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Action Sections */}
+        <div className="grid grid-cols-3 gap-6 mb-8">
+          <div className="border border-purple-200 rounded-lg p-6 text-center hover:bg-purple-50 transition-colors cursor-pointer">
+            <FileText className="h-8 w-8 text-purple-600 mx-auto mb-3" />
+            <div className="text-purple-600 font-medium">Add Terms & Conditions</div>
+          </div>
+          
+          <div className="border border-purple-200 rounded-lg p-6 text-center hover:bg-purple-50 transition-colors cursor-pointer">
+            <FileText className="h-8 w-8 text-purple-600 mx-auto mb-3" />
+            <div className="text-purple-600 font-medium">Add Notes</div>
+          </div>
+          
+          <div className="border border-purple-200 rounded-lg p-6 text-center hover:bg-purple-50 transition-colors cursor-pointer">
+            <Paperclip className="h-8 w-8 text-purple-600 mx-auto mb-3" />
+            <div className="text-purple-600 font-medium">Add Attachments</div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-6 mb-8">
+          <div className="border border-purple-200 rounded-lg p-6 text-center hover:bg-purple-50 transition-colors cursor-pointer">
+            <FileText className="h-8 w-8 text-purple-600 mx-auto mb-3" />
+            <div className="text-purple-600 font-medium">Add Additional Info</div>
+          </div>
+          
+          <div className="border border-purple-200 rounded-lg p-6 text-center hover:bg-purple-50 transition-colors cursor-pointer">
+            <Mail className="h-8 w-8 text-purple-600 mx-auto mb-3" />
+            <div className="text-purple-600 font-medium">Add Contact Details</div>
+          </div>
+        </div>
+
+        {/* Hidden Form Fields for Compatibility */}
+        <div className="hidden">
+          <FormField
+            control={form.control}
+            name="title"
+            render={({ field }) => (
+              <FormItem>
+                <FormControl>
+                  <Input {...field} />
+                </FormControl>
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="description"
+            render={({ field }) => (
+              <FormItem>
+                <FormControl>
+                  <Textarea {...field} />
+                </FormControl>
+              </FormItem>
+            )}
+          />
           <FormField
             control={form.control}
             name="terms"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Terms & Conditions</FormLabel>
                 <FormControl>
-                  <Textarea 
-                    placeholder="Enter terms and conditions" 
-                    {...field} 
-                    rows={6}
-                    data-testid="textarea-terms"
-                  />
+                  <Textarea {...field} />
                 </FormControl>
-                <FormMessage />
               </FormItem>
             )}
           />
-
           <FormField
             control={form.control}
             name="notes"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Additional Notes</FormLabel>
                 <FormControl>
-                  <Textarea 
-                    placeholder="Any additional notes or comments" 
-                    {...field} 
-                    rows={6}
-                    data-testid="textarea-notes"
-                  />
+                  <Textarea {...field} />
                 </FormControl>
-                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="taxRate"
+            render={({ field }) => (
+              <FormItem>
+                <FormControl>
+                  <Input {...field} />
+                </FormControl>
               </FormItem>
             )}
           />
         </div>
 
-        {/* Action Buttons */}
-        <div className="flex justify-end space-x-4">
+        {/* Action Button */}
+        <div className="text-center">
           <Button
             type="button"
-            variant="outline"
             onClick={form.handleSubmit(handleSave)}
             disabled={isLoading}
+            className="bg-pink-600 hover:bg-pink-700 text-white px-8 py-3 text-lg rounded-lg"
             data-testid="button-save-quote"
           >
-            Save Draft
-          </Button>
-          <Button
-            type="button"
-            onClick={form.handleSubmit(handleSend)}
-            disabled={isLoading}
-            data-testid="button-send-quote"
-          >
-            Send Quote
+            {isLoading ? "Saving..." : "Save & Continue"}
           </Button>
         </div>
       </Form>
