@@ -160,22 +160,22 @@ export default function QuoteForm({ quote, onSave, onSend, isLoading }: QuoteFor
               <div className="grid grid-cols-2 gap-8">
                 <div>
                   <Label className="text-sm text-gray-600 font-medium">Invoice No*</Label>
-                  <div className="border-b-2 border-gray-200 pb-1">
+                  <div className="flex items-center gap-2 border-b-2 border-gray-200 pb-1 min-h-[40px]">
                     <Input 
                       value={quote?.number || "A00001"} 
                       disabled 
-                      className="border-0 rounded-none px-0 py-1 bg-transparent text-lg font-medium h-auto"
+                      className="border-0 rounded-none px-0 py-1 bg-transparent text-lg font-medium h-auto flex-1"
                       data-testid="input-invoice-number"
                     />
                   </div>
                 </div>
                 <div>
                   <Label className="text-sm text-gray-600 font-medium">Invoice Date*</Label>
-                  <div className="flex items-center gap-2 border-b-2 border-gray-200 pb-1">
+                  <div className="flex items-center gap-2 border-b-2 border-gray-200 pb-1 min-h-[40px]">
                     <Input 
                       type="date" 
                       defaultValue={new Date().toISOString().split('T')[0]}
-                      className="border-0 rounded-none px-0 py-1 bg-transparent text-lg h-auto"
+                      className="border-0 rounded-none px-0 py-1 bg-transparent text-lg h-auto flex-1"
                       data-testid="input-invoice-date"
                     />
                     <Calendar className="h-4 w-4 text-gray-400" />
