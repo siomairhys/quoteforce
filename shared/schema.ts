@@ -1,4 +1,4 @@
-import { sql } from "drizzle-orm";
+import { sql, relations } from "drizzle-orm";
 import { pgTable, text, varchar, integer, decimal, timestamp, boolean } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
@@ -38,6 +38,7 @@ export const quotes = pgTable("quotes", {
   userId: varchar("user_id").notNull().references(() => users.id),
   clientId: varchar("client_id").notNull().references(() => clients.id),
   number: text("number").notNull().unique(),
+  publicToken: varchar("public_token").unique().default(sql`gen_random_uuid()`),
   title: text("title").notNull(),
   description: text("description"),
   status: text("status").notNull().default("draft"), // "draft", "pending", "approved", "rejected"
@@ -90,6 +91,32 @@ export const insertLineItemSchema = createInsertSchema(lineItems).omit({
   id: true,
 });
 
+// Secure update schemas - exclude ownership and system fields
+export const updateCompanySchema = createInsertSchema(companies).omit({
+  id: true,
+  userId: true,
+  createdAt: true,
+}).partial();
+
+export const updateClientSchema = createInsertSchema(clients).omit({
+  id: true,
+  userId: true,
+  createdAt: true,
+}).partial();
+
+export const updateQuoteSchema = createInsertSchema(quotes).omit({
+  id: true,
+  userId: true,
+  number: true,
+  createdAt: true,
+  updatedAt: true,
+}).partial();
+
+export const updateLineItemSchema = createInsertSchema(lineItems).omit({
+  id: true,
+  quoteId: true, // Prevent reassignment
+}).partial();
+
 // Types
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
@@ -115,3 +142,47 @@ export type QuoteWithDetails = Quote & {
 export type UserWithCompany = User & {
   company?: Company;
 };
+
+// Relations
+export const usersRelations = relations(users, ({ one, many }) => ({
+  company: one(companies, {
+    fields: [users.id],
+    references: [companies.userId],
+  }),
+  clients: many(clients),
+  quotes: many(quotes),
+}));
+
+export const companiesRelations = relations(companies, ({ one }) => ({
+  user: one(users, {
+    fields: [companies.userId],
+    references: [users.id],
+  }),
+}));
+
+export const clientsRelations = relations(clients, ({ one, many }) => ({
+  user: one(users, {
+    fields: [clients.userId],
+    references: [users.id],
+  }),
+  quotes: many(quotes),
+}));
+
+export const quotesRelations = relations(quotes, ({ one, many }) => ({
+  user: one(users, {
+    fields: [quotes.userId],
+    references: [users.id],
+  }),
+  client: one(clients, {
+    fields: [quotes.clientId],
+    references: [clients.id],
+  }),
+  lineItems: many(lineItems),
+}));
+
+export const lineItemsRelations = relations(lineItems, ({ one }) => ({
+  quote: one(quotes, {
+    fields: [lineItems.quoteId],
+    references: [quotes.id],
+  }),
+}));

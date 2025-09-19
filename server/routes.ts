@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertUserSchema, insertCompanySchema, insertClientSchema, insertQuoteSchema, insertLineItemSchema } from "@shared/schema";
+import { insertUserSchema, insertCompanySchema, insertClientSchema, insertQuoteSchema, insertLineItemSchema, updateCompanySchema, updateClientSchema, updateQuoteSchema, updateLineItemSchema } from "@shared/schema";
 import bcrypt from "bcrypt";
 import session from "express-session";
 
@@ -123,7 +123,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.put("/api/company/:id", requireAuth, async (req, res) => {
     try {
-      const company = await storage.updateCompany(req.params.id, req.body);
+      const updateData = updateCompanySchema.parse(req.body);
+      const company = await storage.updateCompany(req.params.id, updateData, req.session.userId!);
       if (!company) {
         return res.status(404).json({ message: "Company not found" });
       }
@@ -159,7 +160,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.put("/api/clients/:id", requireAuth, async (req, res) => {
     try {
-      const client = await storage.updateClient(req.params.id, req.body);
+      const updateData = updateClientSchema.parse(req.body);
+      const client = await storage.updateClient(req.params.id, updateData, req.session.userId!);
       if (!client) {
         return res.status(404).json({ message: "Client not found" });
       }
@@ -171,7 +173,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.delete("/api/clients/:id", requireAuth, async (req, res) => {
     try {
-      const success = await storage.deleteClient(req.params.id);
+      const success = await storage.deleteClient(req.params.id, req.session.userId!);
       if (!success) {
         return res.status(404).json({ message: "Client not found" });
       }
@@ -193,7 +195,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get("/api/quotes/:id", requireAuth, async (req, res) => {
     try {
-      const quote = await storage.getQuote(req.params.id);
+      const quote = await storage.getQuote(req.params.id, req.session.userId!);
       if (!quote) {
         return res.status(404).json({ message: "Quote not found" });
       }
@@ -203,9 +205,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/quotes/public/:number", async (req, res) => {
+  app.get("/api/quotes/public/:token", async (req, res) => {
     try {
-      const quote = await storage.getQuoteByNumber(req.params.number);
+      const quote = await storage.getQuoteByToken(req.params.token);
       if (!quote) {
         return res.status(404).json({ message: "Quote not found" });
       }
@@ -246,7 +248,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         requestData.validUntil = new Date(requestData.validUntil);
       }
       
-      const quote = await storage.updateQuote(req.params.id, requestData);
+      const updateData = updateQuoteSchema.parse(requestData);
+      const quote = await storage.updateQuote(req.params.id, updateData, req.session.userId!);
       if (!quote) {
         return res.status(404).json({ message: "Quote not found" });
       }
@@ -258,7 +261,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.delete("/api/quotes/:id", requireAuth, async (req, res) => {
     try {
-      const success = await storage.deleteQuote(req.params.id);
+      const success = await storage.deleteQuote(req.params.id, req.session.userId!);
       if (!success) {
         return res.status(404).json({ message: "Quote not found" });
       }
@@ -276,7 +279,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         quoteId: req.params.quoteId
       });
       
-      const lineItem = await storage.createLineItem(lineItemData);
+      const lineItem = await storage.createLineItem(lineItemData, req.session.userId!);
       res.json({ lineItem });
     } catch (error: any) {
       res.status(400).json({ message: error.message });
@@ -285,7 +288,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.put("/api/line-items/:id", requireAuth, async (req, res) => {
     try {
-      const lineItem = await storage.updateLineItem(req.params.id, req.body);
+      const updateData = updateLineItemSchema.parse(req.body);
+      const lineItem = await storage.updateLineItem(req.params.id, updateData, req.session.userId!);
       if (!lineItem) {
         return res.status(404).json({ message: "Line item not found" });
       }
@@ -297,7 +301,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.delete("/api/line-items/:id", requireAuth, async (req, res) => {
     try {
-      const success = await storage.deleteLineItem(req.params.id);
+      const success = await storage.deleteLineItem(req.params.id, req.session.userId!);
       if (!success) {
         return res.status(404).json({ message: "Line item not found" });
       }

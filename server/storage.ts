@@ -1,4 +1,6 @@
-import { type User, type InsertUser, type Company, type InsertCompany, type Client, type InsertClient, type Quote, type InsertQuote, type LineItem, type InsertLineItem, type QuoteWithDetails } from "@shared/schema";
+import { type User, type InsertUser, type Company, type InsertCompany, type Client, type InsertClient, type Quote, type InsertQuote, type LineItem, type InsertLineItem, type QuoteWithDetails, users, companies, clients, quotes, lineItems } from "@shared/schema";
+import { eq, and, desc } from "drizzle-orm";
+import { db } from "./db";
 import { randomUUID } from "crypto";
 
 export interface IStorage {
@@ -11,271 +13,322 @@ export interface IStorage {
   // Companies
   getCompanyByUserId(userId: string): Promise<Company | undefined>;
   createCompany(company: InsertCompany): Promise<Company>;
-  updateCompany(id: string, company: Partial<Company>): Promise<Company | undefined>;
+  updateCompany(id: string, company: Partial<Company>, userId: string): Promise<Company | undefined>;
 
   // Clients
   getClientsByUserId(userId: string): Promise<Client[]>;
-  getClient(id: string): Promise<Client | undefined>;
+  getClient(id: string, userId: string): Promise<Client | undefined>;
   createClient(client: InsertClient): Promise<Client>;
-  updateClient(id: string, client: Partial<Client>): Promise<Client | undefined>;
-  deleteClient(id: string): Promise<boolean>;
+  updateClient(id: string, client: Partial<Client>, userId: string): Promise<Client | undefined>;
+  deleteClient(id: string, userId: string): Promise<boolean>;
 
   // Quotes
   getQuotesByUserId(userId: string): Promise<QuoteWithDetails[]>;
-  getQuote(id: string): Promise<QuoteWithDetails | undefined>;
+  getQuote(id: string, userId: string): Promise<QuoteWithDetails | undefined>;
   getQuoteByNumber(number: string): Promise<QuoteWithDetails | undefined>;
+  getQuoteByToken(token: string): Promise<QuoteWithDetails | undefined>;
   createQuote(quote: InsertQuote): Promise<Quote>;
-  updateQuote(id: string, quote: Partial<Quote>): Promise<Quote | undefined>;
-  deleteQuote(id: string): Promise<boolean>;
+  updateQuote(id: string, quote: Partial<Quote>, userId: string): Promise<Quote | undefined>;
+  deleteQuote(id: string, userId: string): Promise<boolean>;
   getNextQuoteNumber(userId: string): Promise<string>;
 
   // Line Items
-  getLineItemsByQuoteId(quoteId: string): Promise<LineItem[]>;
-  createLineItem(lineItem: InsertLineItem): Promise<LineItem>;
-  updateLineItem(id: string, lineItem: Partial<LineItem>): Promise<LineItem | undefined>;
-  deleteLineItem(id: string): Promise<boolean>;
-  deleteLineItemsByQuoteId(quoteId: string): Promise<boolean>;
+  getLineItemsByQuoteId(quoteId: string, userId: string): Promise<LineItem[]>;
+  createLineItem(lineItem: InsertLineItem, userId: string): Promise<LineItem>;
+  updateLineItem(id: string, lineItem: Partial<LineItem>, userId: string): Promise<LineItem | undefined>;
+  deleteLineItem(id: string, userId: string): Promise<boolean>;
+  deleteLineItemsByQuoteId(quoteId: string, userId: string): Promise<boolean>;
 }
 
-export class MemStorage implements IStorage {
-  private users: Map<string, User> = new Map();
-  private companies: Map<string, Company> = new Map();
-  private clients: Map<string, Client> = new Map();
-  private quotes: Map<string, Quote> = new Map();
-  private lineItems: Map<string, LineItem> = new Map();
-
+export class DatabaseStorage implements IStorage {
   // Users
   async getUser(id: string): Promise<User | undefined> {
-    return this.users.get(id);
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user || undefined;
   }
 
   async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(user => user.username === username);
+    const [user] = await db.select().from(users).where(eq(users.username, username));
+    return user || undefined;
   }
 
   async getUserByEmail(email: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(user => user.email === email);
+    const [user] = await db.select().from(users).where(eq(users.email, email));
+    return user || undefined;
   }
 
   async createUser(insertUser: InsertUser): Promise<User> {
-    const id = randomUUID();
-    const user: User = { 
-      ...insertUser, 
-      id, 
-      role: insertUser.role || 'user',
-      createdAt: new Date() 
-    };
-    this.users.set(id, user);
+    const [user] = await db.insert(users).values(insertUser).returning();
     return user;
   }
 
   // Companies
   async getCompanyByUserId(userId: string): Promise<Company | undefined> {
-    return Array.from(this.companies.values()).find(company => company.userId === userId);
+    const [company] = await db.select().from(companies).where(eq(companies.userId, userId));
+    return company || undefined;
   }
 
   async createCompany(insertCompany: InsertCompany): Promise<Company> {
-    const id = randomUUID();
-    const company: Company = { 
-      ...insertCompany, 
-      id, 
-      email: insertCompany.email || null,
-      phone: insertCompany.phone || null,
-      address: insertCompany.address || null,
-      logo: insertCompany.logo || null,
-      createdAt: new Date() 
-    };
-    this.companies.set(id, company);
+    const [company] = await db.insert(companies).values(insertCompany).returning();
     return company;
   }
 
-  async updateCompany(id: string, updates: Partial<Company>): Promise<Company | undefined> {
-    const company = this.companies.get(id);
-    if (!company) return undefined;
-    
-    const updated = { ...company, ...updates };
-    this.companies.set(id, updated);
-    return updated;
+  async updateCompany(id: string, updates: Partial<Company>, userId: string): Promise<Company | undefined> {
+    const [updated] = await db.update(companies).set(updates).where(and(eq(companies.id, id), eq(companies.userId, userId))).returning();
+    return updated || undefined;
   }
 
   // Clients
   async getClientsByUserId(userId: string): Promise<Client[]> {
-    return Array.from(this.clients.values()).filter(client => client.userId === userId);
+    return await db.select().from(clients).where(eq(clients.userId, userId));
   }
 
-  async getClient(id: string): Promise<Client | undefined> {
-    return this.clients.get(id);
+  async getClient(id: string, userId: string): Promise<Client | undefined> {
+    const [client] = await db.select().from(clients).where(and(eq(clients.id, id), eq(clients.userId, userId)));
+    return client || undefined;
   }
 
   async createClient(insertClient: InsertClient): Promise<Client> {
-    const id = randomUUID();
-    const client: Client = { 
-      ...insertClient, 
-      id, 
-      email: insertClient.email || null,
-      phone: insertClient.phone || null,
-      address: insertClient.address || null,
-      createdAt: new Date() 
-    };
-    this.clients.set(id, client);
+    const [client] = await db.insert(clients).values(insertClient).returning();
     return client;
   }
 
-  async updateClient(id: string, updates: Partial<Client>): Promise<Client | undefined> {
-    const client = this.clients.get(id);
-    if (!client) return undefined;
-    
-    const updated = { ...client, ...updates };
-    this.clients.set(id, updated);
-    return updated;
+  async updateClient(id: string, updates: Partial<Client>, userId: string): Promise<Client | undefined> {
+    const [updated] = await db.update(clients).set(updates).where(and(eq(clients.id, id), eq(clients.userId, userId))).returning();
+    return updated || undefined;
   }
 
-  async deleteClient(id: string): Promise<boolean> {
-    return this.clients.delete(id);
+  async deleteClient(id: string, userId: string): Promise<boolean> {
+    const result = await db.delete(clients).where(and(eq(clients.id, id), eq(clients.userId, userId)));
+    return result.rowCount !== null && result.rowCount > 0;
   }
 
   // Quotes
   async getQuotesByUserId(userId: string): Promise<QuoteWithDetails[]> {
-    const userQuotes = Array.from(this.quotes.values()).filter(quote => quote.userId === userId);
-    
+    const quotesWithClients = await db
+      .select({
+        quote: quotes,
+        client: clients
+      })
+      .from(quotes)
+      .innerJoin(clients, eq(quotes.clientId, clients.id))
+      .where(eq(quotes.userId, userId))
+      .orderBy(desc(quotes.createdAt));
+
     const quotesWithDetails: QuoteWithDetails[] = [];
-    for (const quote of userQuotes) {
-      const client = this.clients.get(quote.clientId);
-      const lineItems = Array.from(this.lineItems.values())
-        .filter(item => item.quoteId === quote.id)
-        .sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0));
+    for (const { quote, client } of quotesWithClients) {
+      const quoteLineItems = await db
+        .select()
+        .from(lineItems)
+        .where(eq(lineItems.quoteId, quote.id))
+        .orderBy(lineItems.sortOrder);
       
-      if (client) {
-        quotesWithDetails.push({
-          ...quote,
-          client,
-          lineItems
-        });
-      }
+      quotesWithDetails.push({
+        ...quote,
+        client,
+        lineItems: quoteLineItems
+      });
     }
     
-    return quotesWithDetails.sort((a, b) => new Date(b.createdAt!).getTime() - new Date(a.createdAt!).getTime());
+    return quotesWithDetails;
   }
 
-  async getQuote(id: string): Promise<QuoteWithDetails | undefined> {
-    const quote = this.quotes.get(id);
-    if (!quote) return undefined;
+  async getQuote(id: string, userId: string): Promise<QuoteWithDetails | undefined> {
+    const [result] = await db
+      .select({
+        quote: quotes,
+        client: clients
+      })
+      .from(quotes)
+      .innerJoin(clients, eq(quotes.clientId, clients.id))
+      .where(and(eq(quotes.id, id), eq(quotes.userId, userId)));
 
-    const client = this.clients.get(quote.clientId);
-    const lineItems = Array.from(this.lineItems.values())
-      .filter(item => item.quoteId === quote.id)
-      .sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0));
+    if (!result) return undefined;
 
-    if (!client) return undefined;
+    const quoteLineItems = await db
+      .select()
+      .from(lineItems)
+      .where(eq(lineItems.quoteId, id))
+      .orderBy(lineItems.sortOrder);
 
     return {
-      ...quote,
-      client,
-      lineItems
+      ...result.quote,
+      client: result.client,
+      lineItems: quoteLineItems
     };
   }
 
   async getQuoteByNumber(number: string): Promise<QuoteWithDetails | undefined> {
-    const quote = Array.from(this.quotes.values()).find(q => q.number === number);
-    if (!quote) return undefined;
+    const [result] = await db
+      .select({
+        quote: quotes,
+        client: clients
+      })
+      .from(quotes)
+      .innerJoin(clients, eq(quotes.clientId, clients.id))
+      .where(eq(quotes.number, number));
 
-    const client = this.clients.get(quote.clientId);
-    const lineItems = Array.from(this.lineItems.values())
-      .filter(item => item.quoteId === quote.id)
-      .sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0));
+    if (!result) return undefined;
 
-    if (!client) return undefined;
+    const quoteLineItems = await db
+      .select()
+      .from(lineItems)
+      .where(eq(lineItems.quoteId, result.quote.id))
+      .orderBy(lineItems.sortOrder);
 
     return {
-      ...quote,
-      client,
-      lineItems
+      ...result.quote,
+      client: result.client,
+      lineItems: quoteLineItems
+    };
+  }
+
+  async getQuoteByToken(token: string): Promise<QuoteWithDetails | undefined> {
+    const [result] = await db
+      .select({
+        quote: quotes,
+        client: clients
+      })
+      .from(quotes)
+      .innerJoin(clients, eq(quotes.clientId, clients.id))
+      .where(eq(quotes.publicToken, token));
+
+    if (!result) return undefined;
+
+    const quoteLineItems = await db
+      .select()
+      .from(lineItems)
+      .where(eq(lineItems.quoteId, result.quote.id))
+      .orderBy(lineItems.sortOrder);
+
+    return {
+      ...result.quote,
+      client: result.client,
+      lineItems: quoteLineItems
     };
   }
 
   async createQuote(insertQuote: InsertQuote): Promise<Quote> {
-    const id = randomUUID();
-    const now = new Date();
-    const quote: Quote = { 
-      ...insertQuote, 
-      id, 
-      description: insertQuote.description || null,
-      status: insertQuote.status || "draft",
-      subtotal: insertQuote.subtotal || "0",
-      taxRate: insertQuote.taxRate || "0",
-      taxAmount: insertQuote.taxAmount || "0",
-      total: insertQuote.total || "0",
-      terms: insertQuote.terms || null,
-      notes: insertQuote.notes || null,
-      validUntil: insertQuote.validUntil || null,
-      createdAt: now,
-      updatedAt: now
-    };
-    this.quotes.set(id, quote);
+    // Validate clientId belongs to user
+    const client = await this.getClient(insertQuote.clientId, insertQuote.userId);
+    if (!client) {
+      throw new Error("Client not found or does not belong to user");
+    }
+    
+    const [quote] = await db.insert(quotes).values(insertQuote).returning();
     return quote;
   }
 
-  async updateQuote(id: string, updates: Partial<Quote>): Promise<Quote | undefined> {
-    const quote = this.quotes.get(id);
-    if (!quote) return undefined;
+  async updateQuote(id: string, updates: Partial<Quote>, userId: string): Promise<Quote | undefined> {
+    // Validate clientId belongs to user if it's being updated
+    if (updates.clientId) {
+      const client = await this.getClient(updates.clientId, userId);
+      if (!client) {
+        throw new Error("Client not found or does not belong to user");
+      }
+    }
     
-    const updated = { ...quote, ...updates, updatedAt: new Date() };
-    this.quotes.set(id, updated);
-    return updated;
+    const [updated] = await db.update(quotes).set({
+      ...updates,
+      updatedAt: new Date()
+    }).where(and(eq(quotes.id, id), eq(quotes.userId, userId))).returning();
+    return updated || undefined;
   }
 
-  async deleteQuote(id: string): Promise<boolean> {
-    // Also delete associated line items
-    await this.deleteLineItemsByQuoteId(id);
-    return this.quotes.delete(id);
+  async deleteQuote(id: string, userId: string): Promise<boolean> {
+    // First verify quote ownership
+    const quote = await this.getQuote(id, userId);
+    if (!quote) {
+      return false;
+    }
+    
+    // Delete associated line items first
+    await this.deleteLineItemsByQuoteId(id, userId);
+    
+    const result = await db.delete(quotes).where(and(eq(quotes.id, id), eq(quotes.userId, userId)));
+    return result.rowCount !== null && result.rowCount > 0;
   }
 
   async getNextQuoteNumber(userId: string): Promise<string> {
-    const userQuotes = Array.from(this.quotes.values()).filter(quote => quote.userId === userId);
     const year = new Date().getFullYear();
+    const userQuotes = await db
+      .select({ number: quotes.number })
+      .from(quotes)
+      .where(eq(quotes.userId, userId));
+    
     const yearQuotes = userQuotes.filter(quote => quote.number.includes(`-${year}-`));
     const nextNumber = yearQuotes.length + 1;
     return `Q-${year}-${nextNumber.toString().padStart(3, '0')}`;
   }
 
   // Line Items
-  async getLineItemsByQuoteId(quoteId: string): Promise<LineItem[]> {
-    return Array.from(this.lineItems.values())
-      .filter(item => item.quoteId === quoteId)
-      .sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0));
+  async getLineItemsByQuoteId(quoteId: string, userId: string): Promise<LineItem[]> {
+    // Verify quote ownership first
+    const quote = await this.getQuote(quoteId, userId);
+    if (!quote) {
+      throw new Error("Quote not found or does not belong to user");
+    }
+    
+    return await db
+      .select()
+      .from(lineItems)
+      .where(eq(lineItems.quoteId, quoteId))
+      .orderBy(lineItems.sortOrder);
   }
 
-  async createLineItem(insertLineItem: InsertLineItem): Promise<LineItem> {
-    const id = randomUUID();
-    const lineItem: LineItem = { 
-      ...insertLineItem, 
-      id,
-      details: insertLineItem.details || null,
-      unit: insertLineItem.unit || "ea",
-      sortOrder: insertLineItem.sortOrder || 0
-    };
-    this.lineItems.set(id, lineItem);
+  async createLineItem(insertLineItem: InsertLineItem, userId: string): Promise<LineItem> {
+    // Verify quote ownership first
+    const quote = await this.getQuote(insertLineItem.quoteId, userId);
+    if (!quote) {
+      throw new Error("Quote not found or does not belong to user");
+    }
+    
+    const [lineItem] = await db.insert(lineItems).values(insertLineItem).returning();
     return lineItem;
   }
 
-  async updateLineItem(id: string, updates: Partial<LineItem>): Promise<LineItem | undefined> {
-    const lineItem = this.lineItems.get(id);
-    if (!lineItem) return undefined;
+  async updateLineItem(id: string, updates: Partial<LineItem>, userId: string): Promise<LineItem | undefined> {
+    // Get the line item and verify quote ownership
+    const [existingLineItem] = await db.select().from(lineItems).where(eq(lineItems.id, id));
+    if (!existingLineItem) {
+      return undefined;
+    }
     
-    const updated = { ...lineItem, ...updates };
-    this.lineItems.set(id, updated);
-    return updated;
+    const quote = await this.getQuote(existingLineItem.quoteId, userId);
+    if (!quote) {
+      throw new Error("Line item's quote not found or does not belong to user");
+    }
+    
+    const [updated] = await db.update(lineItems).set(updates).where(eq(lineItems.id, id)).returning();
+    return updated || undefined;
   }
 
-  async deleteLineItem(id: string): Promise<boolean> {
-    return this.lineItems.delete(id);
+  async deleteLineItem(id: string, userId: string): Promise<boolean> {
+    // Get the line item and verify quote ownership
+    const [existingLineItem] = await db.select().from(lineItems).where(eq(lineItems.id, id));
+    if (!existingLineItem) {
+      return false;
+    }
+    
+    const quote = await this.getQuote(existingLineItem.quoteId, userId);
+    if (!quote) {
+      throw new Error("Line item's quote not found or does not belong to user");
+    }
+    
+    const result = await db.delete(lineItems).where(eq(lineItems.id, id));
+    return result.rowCount !== null && result.rowCount > 0;
   }
 
-  async deleteLineItemsByQuoteId(quoteId: string): Promise<boolean> {
-    const lineItems = Array.from(this.lineItems.values()).filter(item => item.quoteId === quoteId);
-    lineItems.forEach(item => this.lineItems.delete(item.id));
-    return true;
+  async deleteLineItemsByQuoteId(quoteId: string, userId: string): Promise<boolean> {
+    // Verify quote ownership first
+    const quote = await this.getQuote(quoteId, userId);
+    if (!quote) {
+      return false;
+    }
+    
+    const result = await db.delete(lineItems).where(eq(lineItems.quoteId, quoteId));
+    return result.rowCount !== null && result.rowCount >= 0;
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new DatabaseStorage();
