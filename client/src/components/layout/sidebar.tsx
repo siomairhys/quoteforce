@@ -16,7 +16,7 @@ const navigationItems = [
 ];
 
 function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
-  const [location] = useLocation();
+  const [location, setLocation] = useLocation();
   
   const { data: quotesData } = useQuery({
     queryKey: ["/api/quotes"],
@@ -37,7 +37,8 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const handleLogout = async () => {
     try {
       await apiRequest("POST", "/api/auth/logout");
-      window.location.reload();
+      // Use SPA navigation to redirect to landing page
+      setLocation("/");
     } catch (error) {
       console.error("Logout failed:", error);
     }
