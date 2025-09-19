@@ -11,6 +11,7 @@ import TemplatesPage from "@/pages/templates";
 import ReportsPage from "@/pages/reports";
 import AuthPage from "@/pages/auth";
 import CompanySetupPage from "@/pages/company-setup";
+import LandingPage from "@/pages/landing";
 
 function AuthenticatedRouter() {
   return (
@@ -52,7 +53,7 @@ function Router() {
 
   const user = (userData as any)?.user;
   if (!user) {
-    return <AuthPage />;
+    return <LandingPage />;
   }
 
   // Check if user needs to set up company profile
