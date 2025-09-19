@@ -31,9 +31,27 @@ export default function QuoteEditor() {
 
   // Create quote mutation
   const createQuoteMutation = useMutation({
-    mutationFn: async (data: InsertQuote) => {
-      const response = await apiRequest("POST", "/api/quotes", data);
-      return response.json();
+    mutationFn: async ({ quoteData, lineItems }: { quoteData: InsertQuote; lineItems: any[] }) => {
+      // First create the quote
+      const quoteResponse = await apiRequest("POST", "/api/quotes", quoteData);
+      const { quote } = await quoteResponse.json();
+      
+      // Then create line items if any
+      if (lineItems && lineItems.length > 0) {
+        for (const lineItem of lineItems) {
+          await apiRequest("POST", `/api/quotes/${quote.id}/line-items`, {
+            description: lineItem.description || "Item",
+            details: lineItem.details || "",
+            quantity: parseFloat(lineItem.quantity || "1"),
+            unitPrice: parseFloat(lineItem.unitPrice || "0"),
+            total: parseFloat(lineItem.total || "0"),
+            unit: lineItem.unit || "ea",
+            sortOrder: lineItem.sortOrder || 0
+          });
+        }
+      }
+      
+      return { quote };
     },
     onSuccess: () => {
       toast({ title: "Quote created successfully" });
@@ -102,7 +120,7 @@ export default function QuoteEditor() {
         lineItems
       });
     } else {
-      createQuoteMutation.mutate(quoteData);
+      createQuoteMutation.mutate({ quoteData, lineItems });
     }
   };
 
@@ -118,7 +136,7 @@ export default function QuoteEditor() {
         lineItems
       });
     } else {
-      createQuoteMutation.mutate(dataToSend);
+      createQuoteMutation.mutate({ quoteData: dataToSend, lineItems });
     }
   };
 

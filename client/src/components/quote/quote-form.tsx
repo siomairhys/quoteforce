@@ -651,113 +651,13 @@ export default function QuoteForm({ quote, onSave, onSend, isLoading }: QuoteFor
 
         {/* Items Table */}
         <div className="mb-8">
-          {/* Table Header */}
-          <div className="grid grid-cols-12 gap-4 bg-purple-600 text-white p-4 rounded-t-lg text-sm font-medium">
-            <div className="col-span-3">Item</div>
-            <div className="col-span-1">VAT Rate</div>
-            <div className="col-span-1">Quantity</div>
-            <div className="col-span-1">Rate</div>
-            <div className="col-span-2">Amount</div>
-            <div className="col-span-1">VAT</div>
-            <div className="col-span-2">Total</div>
-            <div className="col-span-1"></div>
-          </div>
-          
-          {/* Table Row */}
-          <div className="border border-t-0 rounded-b-lg">
-            <div className="grid grid-cols-12 gap-4 p-4 items-center border-b">
-              <div className="col-span-3">
-                <Input 
-                  placeholder="Item Name"
-                  className="border-0 bg-transparent p-0 text-base"
-                  defaultValue="Item Name"
-                  data-testid="input-item-name"
-                />
-                <div className="mt-2 space-y-2">
-                  <div className="flex items-center gap-2 text-sm text-purple-600 hover:text-purple-800 cursor-pointer">
-                    <FileText className="h-4 w-4" />
-                    <span>Add Description</span>
-                  </div>
-                  <div className="flex items-center gap-2 text-sm text-purple-600 hover:text-purple-800 cursor-pointer">
-                    <Upload className="h-4 w-4" />
-                    <span>Add Thumbnail</span>
-                  </div>
-                  <div className="flex items-center gap-2 text-sm text-purple-600 hover:text-purple-800 cursor-pointer">
-                    <Settings className="h-4 w-4" />
-                    <span>Add Unit</span>
-                  </div>
-                  <Select defaultValue="Product">
-                    <SelectTrigger className="w-32 h-8">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="Product">Product</SelectItem>
-                      <SelectItem value="Service">Service</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-              <div className="col-span-1">
-                <Input 
-                  defaultValue="12"
-                  className="text-center border-0 bg-transparent p-0"
-                  data-testid="input-vat-rate"
-                />
-                <div className="text-center text-sm text-gray-500">%</div>
-              </div>
-              <div className="col-span-1">
-                <Input 
-                  defaultValue="1"
-                  className="text-center border-0 bg-transparent p-0"
-                  data-testid="input-quantity"
-                />
-              </div>
-              <div className="col-span-1">
-                <Input 
-                  defaultValue="₱1"
-                  className="text-center border-0 bg-transparent p-0"
-                  data-testid="input-rate"
-                />
-              </div>
-              <div className="col-span-2">
-                <Input 
-                  defaultValue="₱1.00"
-                  className="text-center border-0 bg-transparent p-0"
-                  data-testid="input-amount"
-                />
-              </div>
-              <div className="col-span-1">
-                <Input 
-                  defaultValue="₱0.12"
-                  className="text-center border-0 bg-transparent p-0"
-                  data-testid="input-vat"
-                />
-              </div>
-              <div className="col-span-2">
-                <Input 
-                  defaultValue="₱1.12"
-                  className="text-center border-0 bg-transparent p-0 font-semibold"
-                  data-testid="input-total"
-                />
-              </div>
-              <div className="col-span-1">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="text-gray-400 hover:text-gray-600"
-                >
-                  ×
-                </Button>
-              </div>
-            </div>
-            
-            {/* Add New Line */}
-            <div className="p-4 text-center">
+          <div className="space-y-4">
+            <div className="flex justify-between items-center">
+              <h3 className="text-lg font-semibold">Line Items</h3>
               <Button
                 type="button"
-                variant="ghost"
-                className="text-purple-600 hover:text-purple-800"
+                variant="outline"
+                className="text-purple-600 border-purple-200"
                 onClick={() => setLineItems([...lineItems, {
                   description: "",
                   details: "",
@@ -770,9 +670,14 @@ export default function QuoteForm({ quote, onSave, onSend, isLoading }: QuoteFor
                 data-testid="button-add-line-item"
               >
                 <Plus className="h-4 w-4 mr-2" />
-                Add New Line
+                Add Line Item
               </Button>
             </div>
+            
+            <LineItemEditor 
+              lineItems={lineItems}
+              onChange={setLineItems}
+            />
           </div>
         </div>
 
@@ -781,12 +686,12 @@ export default function QuoteForm({ quote, onSave, onSend, isLoading }: QuoteFor
           <div className="max-w-md ml-auto space-y-4">
             <div className="space-y-3">
               <div className="flex justify-between text-base">
-                <span>Amount</span>
-                <span className="font-semibold" data-testid="text-subtotal">₱1.00</span>
+                <span>Subtotal</span>
+                <span className="font-semibold" data-testid="text-subtotal">₱{subtotal.toFixed(2)}</span>
               </div>
               <div className="flex justify-between text-base">
-                <span>VAT</span>
-                <span className="font-semibold" data-testid="text-tax-amount">₱0.12</span>
+                <span>Tax ({taxRate}%)</span>
+                <span className="font-semibold" data-testid="text-tax-amount">₱{taxAmount.toFixed(2)}</span>
               </div>
               
               <div className="space-y-2 pt-2">
@@ -821,7 +726,7 @@ export default function QuoteForm({ quote, onSave, onSend, isLoading }: QuoteFor
                   <span className="text-2xl font-bold">Total</span>
                   <span className="text-lg text-gray-500 ml-2">(PHP)</span>
                 </div>
-                <span className="text-2xl font-bold" data-testid="text-total">₱1.12</span>
+                <span className="text-2xl font-bold" data-testid="text-total">₱{total.toFixed(2)}</span>
               </div>
             </div>
           </div>
