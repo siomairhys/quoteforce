@@ -1,7 +1,9 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useLocation } from "wouter";
-import { FileText, Users, Settings, BarChart3, LogOut } from "lucide-react";
+import { FileText, Users, Settings, BarChart3, LogOut, Menu, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import { apiRequest } from "@/lib/queryClient";
 
@@ -12,7 +14,7 @@ const navigationItems = [
   { href: "/reports", icon: BarChart3, label: "Reports" },
 ];
 
-export default function Sidebar() {
+function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const [location] = useLocation();
   
   const { data: quotesData } = useQuery({
@@ -41,7 +43,7 @@ export default function Sidebar() {
   };
 
   return (
-    <div className="w-64 bg-card border-r border-border flex flex-col">
+    <div className="flex flex-col h-full bg-card">
       {/* Logo and Company */}
       <div className="p-6 border-b border-border">
         <div className="flex items-center space-x-3">
@@ -70,6 +72,7 @@ export default function Sidebar() {
                     "w-full justify-start",
                     isActive && "bg-primary text-primary-foreground"
                   )}
+                  onClick={() => onNavigate?.()}
                   data-testid={`nav-${item.label.toLowerCase()}`}
                 >
                   <item.icon className="mr-3 h-4 w-4" />
@@ -95,6 +98,7 @@ export default function Sidebar() {
                 <Button
                   variant="ghost"
                   className="w-full justify-start p-3 h-auto"
+                  onClick={() => onNavigate?.()}
                   data-testid={`recent-quote-${quote.id}`}
                 >
                   <div className="text-left">
@@ -134,6 +138,43 @@ export default function Sidebar() {
           </Button>
         </div>
       </div>
+    </div>
+  );
+}
+
+export function MobileNav() {
+  const [open, setOpen] = useState(false);
+
+  const handleNavigate = () => {
+    setOpen(false);
+  };
+
+  return (
+    <div className="md:hidden">
+      <Sheet open={open} onOpenChange={setOpen}>
+        <SheetTrigger asChild>
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-9 w-9 p-0"
+            data-testid="mobile-nav-trigger"
+          >
+            <Menu className="h-4 w-4" />
+            <span className="sr-only">Toggle navigation menu</span>
+          </Button>
+        </SheetTrigger>
+        <SheetContent side="left" className="w-64 p-0">
+          <SidebarContent onNavigate={handleNavigate} />
+        </SheetContent>
+      </Sheet>
+    </div>
+  );
+}
+
+export default function Sidebar() {
+  return (
+    <div className="hidden md:flex md:w-64 md:flex-col md:border-r md:border-border">
+      <SidebarContent />
     </div>
   );
 }

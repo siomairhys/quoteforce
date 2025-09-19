@@ -7,7 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import Sidebar from "@/components/layout/sidebar";
+import ResponsiveLayout from "@/components/layout/responsive-layout";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useForm } from "react-hook-form";
@@ -136,10 +136,7 @@ export default function ClientsPage() {
   };
 
   return (
-    <div className="flex h-screen">
-      <Sidebar />
-      
-      <div className="flex-1 flex flex-col overflow-hidden">
+    <ResponsiveLayout>
         {/* Header */}
         <header className="bg-card border-b border-border px-6 py-4">
           <div className="flex items-center justify-between">
@@ -230,7 +227,6 @@ export default function ClientsPage() {
             </div>
           )}
         </div>
-      </div>
 
       {/* Client Dialog */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
@@ -337,6 +333,6 @@ export default function ClientsPage() {
           </Form>
         </DialogContent>
       </Dialog>
-    </div>
+    </ResponsiveLayout>
   );
 }

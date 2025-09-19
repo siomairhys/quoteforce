@@ -4,7 +4,7 @@ import { useLocation, useParams } from "wouter";
 import { Save, Send, X, ArrowLeft, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import Sidebar from "@/components/layout/sidebar";
+import ResponsiveLayout from "@/components/layout/responsive-layout";
 import QuoteForm from "@/components/quote/quote-form";
 import QuotePreview from "@/components/quote/quote-preview";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -124,26 +124,24 @@ export default function QuoteEditor() {
 
   if (isEditing && isLoading) {
     return (
-      <div className="flex h-screen">
-        <Sidebar />
+      <ResponsiveLayout>
         <div className="flex-1 flex items-center justify-center">
           <div className="text-center">
             <div className="text-lg font-medium">Loading quote...</div>
             <div className="text-sm text-muted-foreground">Please wait while we fetch the quote details.</div>
           </div>
         </div>
-      </div>
+      </ResponsiveLayout>
     );
   }
 
   return (
-    <div className="flex h-screen">
-      <Sidebar />
+    <ResponsiveLayout>
       
       <div className="flex-1 flex flex-col overflow-hidden">
         {/* Header */}
-        <header className="bg-card border-b border-border px-6 py-4">
-          <div className="flex items-center justify-between">
+        <header className="bg-card border-b border-border px-4 md:px-6 py-4">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div className="flex items-center space-x-4">
               <Button variant="ghost" size="sm" onClick={() => navigate("/")} data-testid="button-back">
                 <ArrowLeft className="mr-2 h-4 w-4" />
@@ -159,7 +157,7 @@ export default function QuoteEditor() {
               </div>
             </div>
             
-            <div className="flex items-center space-x-3">
+            <div className="flex flex-wrap items-center gap-3">
               <Button
                 variant="outline"
                 onClick={() => setIsPreviewOpen(true)}
@@ -222,6 +220,6 @@ export default function QuoteEditor() {
           <QuotePreview quote={quote} />
         </DialogContent>
       </Dialog>
-    </div>
+    </ResponsiveLayout>
   );
 }

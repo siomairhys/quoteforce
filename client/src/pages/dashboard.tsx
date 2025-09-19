@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import Sidebar from "@/components/layout/sidebar";
+import ResponsiveLayout from "@/components/layout/responsive-layout";
 import { QuoteWithDetails } from "@shared/schema";
 
 export default function Dashboard() {
@@ -61,44 +61,41 @@ export default function Dashboard() {
   };
 
   return (
-    <div className="flex h-screen">
-      <Sidebar />
-      
-      <div className="flex-1 flex flex-col overflow-hidden">
+    <ResponsiveLayout>
         {/* Header */}
-        <header className="bg-card border-b border-border px-6 py-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-2xl font-bold" data-testid="page-title">Quotes</h2>
-              <p className="text-sm text-muted-foreground" data-testid="page-description">
-                Manage and create professional quotes for your clients
-              </p>
-            </div>
-            <div className="flex items-center space-x-3">
-              <div className="relative">
-                <Input
-                  type="search"
-                  placeholder="Search quotes..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-64 pl-10"
-                  data-testid="input-search"
-                />
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
-              </div>
-              <Link href="/quotes/new">
-                <Button data-testid="button-new-quote">
-                  <Plus className="mr-2 h-4 w-4" />
-                  New Quote
-                </Button>
-              </Link>
-            </div>
+      <header className="bg-card border-b border-border px-4 md:px-6 py-4">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <h2 className="text-2xl font-bold" data-testid="page-title">Quotes</h2>
+            <p className="text-sm text-muted-foreground" data-testid="page-description">
+              Manage and create professional quotes for your clients
+            </p>
           </div>
-        </header>
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+            <div className="relative">
+              <Input
+                type="search"
+                placeholder="Search quotes..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="w-full sm:w-64 pl-10"
+                data-testid="input-search"
+              />
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
+            </div>
+            <Link href="/quotes/new">
+              <Button data-testid="button-new-quote">
+                <Plus className="mr-2 h-4 w-4" />
+                New Quote
+              </Button>
+            </Link>
+          </div>
+        </div>
+      </header>
 
-        <div className="flex-1 overflow-auto p-6">
-          {/* Stats */}
-          <div className="grid grid-cols-4 gap-4 mb-6">
+      <div className="flex-1 overflow-auto p-4 md:p-6">
+        {/* Stats */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
             <Card>
               <CardContent className="p-4">
                 <div className="flex items-center justify-between">
@@ -281,7 +278,6 @@ export default function Dashboard() {
             </CardContent>
           </Card>
         </div>
-      </div>
-    </div>
+    </ResponsiveLayout>
   );
 }
