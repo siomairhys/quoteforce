@@ -163,7 +163,7 @@ export default function QuoteForm({ quote, onSave, onSend, isLoading }: QuoteFor
                   <Input 
                     value={quote?.number || "A00001"} 
                     disabled 
-                    className="border-0 border-b-2 border-gray-200 rounded-none px-0 bg-transparent text-lg font-medium"
+                    className="border-0 border-b-2 border-gray-200 rounded-none px-0 pb-2 bg-transparent text-lg font-medium"
                     data-testid="input-invoice-number"
                   />
                 </div>
