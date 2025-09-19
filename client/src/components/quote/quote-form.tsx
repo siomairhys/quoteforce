@@ -827,14 +827,8 @@ export default function QuoteForm({ quote, onSave, onSend, isLoading }: QuoteFor
           </div>
         </div>
 
-        {/* Additional Options */}
-        <div className="mb-8 space-y-4">
-          <div className="flex items-center gap-2 text-sm text-purple-600 hover:text-purple-800 cursor-pointer">
-            <Plus className="h-4 w-4" />
-            <span>Add More Fields</span>
-          </div>
-          
-          {/* Signature */}
+        {/* Signature */}
+        <div className="mb-8">
           <div className="max-w-md ml-auto border border-dashed border-purple-300 rounded-lg p-6 text-center">
             <div className="flex items-center justify-center gap-2 text-purple-600 hover:text-purple-800 cursor-pointer">
               <Edit2 className="h-4 w-4" />
