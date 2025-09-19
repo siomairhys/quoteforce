@@ -115,25 +115,25 @@ export default function Dashboard() {
   return (
     <ResponsiveLayout>
       {/* Header */}
-      <header className="bg-card border-b border-border px-4 md:px-6 py-6">
+      <header className="bg-white border-b border-gray-200 px-4 md:px-6 py-6">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
-            <h1 className="text-3xl font-bold mb-2" data-testid="page-title">
+            <h1 className="text-3xl font-bold text-gray-900 mb-2" data-testid="page-title">
               Hello, {user?.username || 'Demo User'}
             </h1>
-            <p className="text-muted-foreground" data-testid="page-description">
+            <p className="text-gray-600" data-testid="page-description">
               Here's what's happening with your business today.
             </p>
           </div>
           <div className="flex items-center gap-3">
             <Link href="/quotes/new">
-              <Button data-testid="button-new-quote">
+              <Button className="bg-blue-600 hover:bg-blue-700 text-white" data-testid="button-new-quote">
                 <Plus className="mr-2 h-4 w-4" />
                 New Quote
               </Button>
             </Link>
             <Link href="/quotes">
-              <Button variant="outline" data-testid="button-view-quotes">
+              <Button variant="outline" className="border-gray-300 text-gray-700 hover:bg-gray-50" data-testid="button-view-quotes">
                 <FileText className="mr-2 h-4 w-4" />
                 View All Quotes
               </Button>
@@ -142,71 +142,71 @@ export default function Dashboard() {
         </div>
       </header>
 
-      <div className="flex-1 overflow-auto p-4 md:p-6">
+      <div className="flex-1 overflow-auto p-4 md:p-6 bg-gray-50">
         {/* Key Metrics */}
         <div className="mb-8">
           <div className="flex items-center justify-between mb-6">
-            <h2 className="text-xl font-semibold">Total Receivables</h2>
-            <Button variant="outline" size="sm" data-testid="button-new-receivable">
+            <h2 className="text-xl font-semibold text-gray-900">Total Receivables</h2>
+            <Button className="bg-blue-600 hover:bg-blue-700 text-white" size="sm" data-testid="button-new-receivable">
               <Plus className="mr-2 h-4 w-4" />
               New
             </Button>
           </div>
           
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
-            <Card>
+            <Card className="bg-white border-gray-200 shadow-sm hover:shadow-md transition-shadow">
               <CardContent className="p-4">
                 <div className="space-y-2">
-                  <p className="text-sm text-muted-foreground">OVERDUE</p>
-                  <p className="text-2xl font-bold" data-testid="stat-overdue">
+                  <p className="text-sm text-gray-600 font-medium">OVERDUE</p>
+                  <p className="text-2xl font-bold text-gray-900" data-testid="stat-overdue">
                     {formatCurrency(metrics.overdueAmount)}
                   </p>
-                  <p className="text-xs text-muted-foreground">0 Days</p>
+                  <p className="text-xs text-gray-500">0 Days</p>
                 </div>
               </CardContent>
             </Card>
 
-            <Card>
+            <Card className="bg-white border-gray-200 shadow-sm hover:shadow-md transition-shadow">
               <CardContent className="p-4">
                 <div className="space-y-2">
-                  <p className="text-sm text-muted-foreground">NOT DUE</p>
-                  <p className="text-2xl font-bold" data-testid="stat-not-due">
+                  <p className="text-sm text-gray-600 font-medium">NOT DUE</p>
+                  <p className="text-2xl font-bold text-gray-900" data-testid="stat-not-due">
                     {formatCurrency(0)}
                   </p>
-                  <p className="text-xs text-muted-foreground">30 Days</p>
+                  <p className="text-xs text-gray-500">30 Days</p>
                 </div>
               </CardContent>
             </Card>
 
-            <Card>
+            <Card className="bg-white border-gray-200 shadow-sm hover:shadow-md transition-shadow">
               <CardContent className="p-4">
                 <div className="space-y-2">
-                  <p className="text-sm text-muted-foreground">TOTAL</p>
-                  <p className="text-2xl font-bold text-orange-600" data-testid="stat-total-receivables">
+                  <p className="text-sm text-gray-600 font-medium">TOTAL</p>
+                  <p className="text-2xl font-bold text-blue-600" data-testid="stat-total-receivables">
                     {formatCurrency(metrics.totalReceivables)}
                   </p>
-                  <p className="text-xs text-muted-foreground">Current</p>
+                  <p className="text-xs text-gray-500">Current</p>
                 </div>
               </CardContent>
             </Card>
 
-            <Card>
+            <Card className="bg-white border-gray-200 shadow-sm hover:shadow-md transition-shadow">
               <CardContent className="p-4">
                 <div className="space-y-2">
-                  <p className="text-sm text-muted-foreground">PENDING VALUE</p>
-                  <p className="text-2xl font-bold" data-testid="stat-pending-value">
+                  <p className="text-sm text-gray-600 font-medium">PENDING VALUE</p>
+                  <p className="text-2xl font-bold text-gray-900" data-testid="stat-pending-value">
                     {formatCurrency(metrics.pendingValue)}
                   </p>
-                  <p className="text-xs text-muted-foreground">Awaiting approval</p>
+                  <p className="text-xs text-gray-500">Awaiting approval</p>
                 </div>
               </CardContent>
             </Card>
 
-            <Card>
+            <Card className="bg-white border-gray-200 shadow-sm hover:shadow-md transition-shadow">
               <CardContent className="p-4">
                 <div className="space-y-2">
-                  <p className="text-sm text-muted-foreground">THIS MONTH</p>
-                  <p className="text-2xl font-bold" data-testid="stat-this-month">
+                  <p className="text-sm text-gray-600 font-medium">THIS MONTH</p>
+                  <p className="text-2xl font-bold text-gray-900" data-testid="stat-this-month">
                     {formatCurrency(metrics.thisMonthValue)}
                   </p>
                   <p className="text-xs text-green-600 flex items-center">
@@ -222,14 +222,14 @@ export default function Dashboard() {
         {/* Charts and Analytics Section */}
         <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 mb-6">
           {/* Sales Trend Chart */}
-          <Card className="xl:col-span-2">
+          <Card className="xl:col-span-2 bg-white border-gray-200 shadow-sm">
             <CardHeader className="pb-3">
-              <CardTitle className="text-lg font-medium flex items-center justify-between">
+              <CardTitle className="text-lg font-semibold text-gray-900 flex items-center justify-between">
                 <span className="flex items-center">
-                  <BarChart3 className="mr-2 h-5 w-5 text-primary" />
+                  <BarChart3 className="mr-2 h-5 w-5 text-blue-600" />
                   Sales and Revenue
                 </span>
-                <Button variant="outline" size="sm" data-testid="button-fiscal-year-filter">
+                <Button variant="outline" className="border-gray-300 text-gray-700 hover:bg-gray-50" size="sm" data-testid="button-fiscal-year-filter">
                   This Fiscal Year ▼
                 </Button>
               </CardTitle>
@@ -253,39 +253,39 @@ export default function Dashboard() {
                     />
                     <Bar 
                       dataKey="value" 
-                      fill="hsl(var(--primary))" 
+                      fill="#2563eb" 
                       radius={[4, 4, 0, 0]}
                     />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
-              <div className="grid grid-cols-3 gap-4 mt-4 pt-4 border-t">
+              <div className="grid grid-cols-3 gap-4 mt-4 pt-4 border-t border-gray-200">
                 <div className="text-center">
                   <div className="text-lg font-bold text-green-600" data-testid="total-sales">
                     {formatCurrency(monthlyData.reduce((sum, month) => sum + month.value, 0))}
                   </div>
-                  <div className="text-xs text-muted-foreground">Total Sales</div>
+                  <div className="text-xs text-gray-500">Total Sales</div>
                 </div>
                 <div className="text-center">
-                  <div className="text-lg font-bold" data-testid="monthly-avg">
+                  <div className="text-lg font-bold text-gray-900" data-testid="monthly-avg">
                     {formatCurrency(monthlyData.reduce((sum, month) => sum + month.value, 0) / 6)}
                   </div>
-                  <div className="text-xs text-muted-foreground">Monthly Avg</div>
+                  <div className="text-xs text-gray-500">Monthly Avg</div>
                 </div>
                 <div className="text-center">
                   <div className="text-lg font-bold text-blue-600" data-testid="quote-avg">
                     {monthlyData.reduce((sum, month) => sum + month.count, 0)}
                   </div>
-                  <div className="text-xs text-muted-foreground">Total Quotes</div>
+                  <div className="text-xs text-gray-500">Total Quotes</div>
                 </div>
               </div>
             </CardContent>
           </Card>
 
           {/* Status Distribution */}
-          <Card>
+          <Card className="bg-white border-gray-200 shadow-sm">
             <CardHeader className="pb-3">
-              <CardTitle className="text-lg font-medium">Quote Status</CardTitle>
+              <CardTitle className="text-lg font-semibold text-gray-900">Quote Status</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="h-48 flex items-center justify-center">
@@ -308,7 +308,7 @@ export default function Dashboard() {
                     </PieChart>
                   </ResponsiveContainer>
                 ) : (
-                  <div className="text-center text-muted-foreground">
+                  <div className="text-center text-gray-500">
                     No quote data available
                   </div>
                 )}
@@ -333,16 +333,16 @@ export default function Dashboard() {
 
         {/* Business Overview Cards */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
-          <Card>
+          <Card className="bg-white border-gray-200 shadow-sm hover:shadow-md transition-shadow">
             <CardContent className="p-6">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm text-muted-foreground">Active Clients</p>
-                  <p className="text-2xl font-bold" data-testid="active-clients">
+                  <p className="text-sm text-gray-600 font-medium">Active Clients</p>
+                  <p className="text-2xl font-bold text-gray-900" data-testid="active-clients">
                     {metrics.totalClients}
                   </p>
                 </div>
-                <div className="w-12 h-12 bg-blue-50 rounded-lg flex items-center justify-center">
+                <div className="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center">
                   <Users className="text-blue-600 h-6 w-6" />
                 </div>
               </div>
@@ -353,21 +353,21 @@ export default function Dashboard() {
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className="bg-white border-gray-200 shadow-sm hover:shadow-md transition-shadow">
             <CardContent className="p-6">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm text-muted-foreground">Success Rate</p>
-                  <p className="text-2xl font-bold" data-testid="success-rate">
+                  <p className="text-sm text-gray-600 font-medium">Success Rate</p>
+                  <p className="text-2xl font-bold text-gray-900" data-testid="success-rate">
                     {quotes.length > 0 ? Math.round((approvedQuotes.length / quotes.length) * 100) : 0}%
                   </p>
                 </div>
-                <div className="w-12 h-12 bg-green-50 rounded-lg flex items-center justify-center">
+                <div className="w-12 h-12 bg-green-100 rounded-xl flex items-center justify-center">
                   <TrendingUp className="text-green-600 h-6 w-6" />
                 </div>
               </div>
               <div className="mt-2">
-                <div className="w-full bg-muted rounded-full h-2">
+                <div className="w-full bg-gray-200 rounded-full h-2">
                   <div 
                     className="bg-green-500 h-2 rounded-full transition-all duration-300" 
                     style={{ 
@@ -379,16 +379,16 @@ export default function Dashboard() {
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className="bg-white border-gray-200 shadow-sm hover:shadow-md transition-shadow">
             <CardContent className="p-6">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm text-muted-foreground">Avg Quote Value</p>
-                  <p className="text-2xl font-bold" data-testid="avg-quote-value">
+                  <p className="text-sm text-gray-600 font-medium">Avg Quote Value</p>
+                  <p className="text-2xl font-bold text-gray-900" data-testid="avg-quote-value">
                     {formatCurrency(approvedQuotes.length > 0 ? metrics.totalReceivables / approvedQuotes.length : 0)}
                   </p>
                 </div>
-                <div className="w-12 h-12 bg-orange-50 rounded-lg flex items-center justify-center">
+                <div className="w-12 h-12 bg-orange-100 rounded-xl flex items-center justify-center">
                   <DollarSign className="text-orange-600 h-6 w-6" />
                 </div>
               </div>
@@ -401,15 +401,15 @@ export default function Dashboard() {
         </div>
 
         {/* Recent Activity */}
-        <Card>
+        <Card className="bg-white border-gray-200 shadow-sm">
           <CardHeader className="pb-3">
-            <CardTitle className="text-lg font-medium flex items-center justify-between">
+            <CardTitle className="text-lg font-semibold text-gray-900 flex items-center justify-between">
               <span className="flex items-center">
-                <Calendar className="mr-2 h-5 w-5 text-primary" />
+                <Calendar className="mr-2 h-5 w-5 text-blue-600" />
                 Recent Activity
               </span>
               <Link href="/quotes">
-                <Button variant="ghost" size="sm" data-testid="button-view-all-activity">
+                <Button variant="ghost" className="text-gray-600 hover:text-gray-900 hover:bg-gray-100" size="sm" data-testid="button-view-all-activity">
                   <Eye className="mr-2 h-4 w-4" />
                   View All
                 </Button>
@@ -418,11 +418,11 @@ export default function Dashboard() {
           </CardHeader>
           <CardContent>
             {isLoading ? (
-              <div className="text-center py-8 text-muted-foreground">
+              <div className="text-center py-8 text-gray-500">
                 Loading recent activity...
               </div>
             ) : recentQuotes.length === 0 ? (
-              <div className="text-center py-8 text-muted-foreground">
+              <div className="text-center py-8 text-gray-500">
                 No recent activity. Create your first quote to get started!
               </div>
             ) : (
@@ -430,24 +430,24 @@ export default function Dashboard() {
                 {recentQuotes.map((quote: QuoteWithDetails, index: number) => (
                   <div 
                     key={quote.id} 
-                    className="flex items-center justify-between p-4 border border-border rounded-lg hover:bg-muted/30 transition-colors"
+                    className="flex items-center justify-between p-4 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors"
                     data-testid={`recent-activity-${quote.id}`}
                   >
                     <div className="flex items-center space-x-3">
-                      <div className="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center">
-                        <FileText className="text-primary h-5 w-5" />
+                      <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
+                        <FileText className="text-blue-600 h-5 w-5" />
                       </div>
                       <div>
-                        <div className="font-medium" data-testid={`activity-title-${quote.id}`}>
+                        <div className="font-medium text-gray-900" data-testid={`activity-title-${quote.id}`}>
                           {quote.title}
                         </div>
-                        <div className="text-sm text-muted-foreground">
+                        <div className="text-sm text-gray-500">
                           {quote.client.name} • {new Date(quote.createdAt!).toLocaleDateString()}
                         </div>
                       </div>
                     </div>
                     <div className="text-right">
-                      <div className="font-medium">
+                      <div className="font-medium text-gray-900">
                         {formatCurrency(parseFloat(quote.total || "0"))}
                       </div>
                       <div className={`text-sm font-medium capitalize ${getStatusColor(quote.status)}`}>
