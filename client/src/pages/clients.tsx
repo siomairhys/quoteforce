@@ -1,11 +1,14 @@
 import { useState } from "react";
+import { useLocation } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { Plus, Edit2, Trash2 } from "lucide-react";
+import { Plus, Edit2, Trash2, MoreVertical, FileText, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Badge } from "@/components/ui/badge";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import ResponsiveLayout from "@/components/layout/responsive-layout";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -28,12 +31,25 @@ export default function ClientsPage() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingClient, setEditingClient] = useState<any>(null);
   const { toast } = useToast();
+  const [, navigate] = useLocation();
 
   const { data: clientsData, isLoading } = useQuery({
     queryKey: ["/api/clients"],
   });
 
+  const { data: quotesData } = useQuery({
+    queryKey: ["/api/quotes"],
+  });
+
   const clients = (clientsData as any)?.clients || [];
+  const quotes = (quotesData as any)?.quotes || [];
+
+  // Get quotes for each client (sorted by creation date, most recent first)
+  const getClientQuotes = (clientId: string) => {
+    return quotes
+      .filter((quote: any) => quote.clientId === clientId)
+      .sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  };
 
   const form = useForm<ClientFormData>({
     resolver: zodResolver(clientFormSchema),
@@ -135,6 +151,10 @@ export default function ClientsPage() {
     }
   };
 
+  const handleQuoteAgain = (clientId: string) => {
+    navigate(`/quotes/new?clientId=${clientId}`);
+  };
+
   return (
     <ResponsiveLayout>
         {/* Header */}
@@ -175,54 +195,124 @@ export default function ClientsPage() {
                   </Button>
                 </div>
               ) : (
-                clients.map((client: any) => (
-                  <Card key={client.id} data-testid={`card-client-${client.id}`}>
-                    <CardHeader className="pb-3">
-                      <CardTitle className="flex items-center justify-between">
-                        <span data-testid={`text-client-name-${client.id}`}>{client.name}</span>
-                        <div className="flex space-x-1">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => openEditDialog(client)}
-                            data-testid={`button-edit-client-${client.id}`}
-                          >
-                            <Edit2 className="h-4 w-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => handleDelete(client.id)}
-                            className="text-destructive hover:text-destructive"
-                            data-testid={`button-delete-client-${client.id}`}
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </div>
-                      </CardTitle>
-                    </CardHeader>
-                    <CardContent className="space-y-2">
-                      {client.email && (
-                        <div data-testid={`text-client-email-${client.id}`}>
-                          <strong>Email:</strong> {client.email}
-                        </div>
-                      )}
-                      {client.phone && (
-                        <div data-testid={`text-client-phone-${client.id}`}>
-                          <strong>Phone:</strong> {client.phone}
-                        </div>
-                      )}
-                      {client.address && (
-                        <div data-testid={`text-client-address-${client.id}`}>
-                          <strong>Address:</strong>
-                          <div className="whitespace-pre-line text-sm text-muted-foreground mt-1">
-                            {client.address}
+                clients.map((client: any) => {
+                  const clientQuotes = getClientQuotes(client.id);
+                  const recentQuote = clientQuotes[0]; // Most recent quote
+                  
+                  return (
+                    <Card key={client.id} data-testid={`card-client-${client.id}`}>
+                      <CardHeader className="pb-3">
+                        <CardTitle className="flex items-center justify-between">
+                          <span data-testid={`text-client-name-${client.id}`}>{client.name}</span>
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="h-8 w-8 p-0"
+                                data-testid={`button-client-menu-${client.id}`}
+                              >
+                                <MoreVertical className="h-4 w-4" />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                              <DropdownMenuItem
+                                onClick={() => handleQuoteAgain(client.id)}
+                                data-testid={`menu-quote-again-${client.id}`}
+                              >
+                                <FileText className="mr-2 h-4 w-4" />
+                                Quote Again
+                              </DropdownMenuItem>
+                              <DropdownMenuItem
+                                onClick={() => openEditDialog(client)}
+                                data-testid={`menu-edit-client-${client.id}`}
+                              >
+                                <Edit2 className="mr-2 h-4 w-4" />
+                                Edit Client
+                              </DropdownMenuItem>
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem
+                                onClick={() => handleDelete(client.id)}
+                                className="text-destructive focus:text-destructive"
+                                data-testid={`menu-delete-client-${client.id}`}
+                              >
+                                <Trash2 className="mr-2 h-4 w-4" />
+                                Delete Client
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        </CardTitle>
+                      </CardHeader>
+                      <CardContent className="space-y-3">
+                        {client.email && (
+                          <div data-testid={`text-client-email-${client.id}`}>
+                            <strong>Email:</strong> {client.email}
                           </div>
+                        )}
+                        {client.phone && (
+                          <div data-testid={`text-client-phone-${client.id}`}>
+                            <strong>Phone:</strong> {client.phone}
+                          </div>
+                        )}
+                        {client.address && (
+                          <div data-testid={`text-client-address-${client.id}`}>
+                            <strong>Address:</strong>
+                            <div className="whitespace-pre-line text-sm text-muted-foreground mt-1">
+                              {client.address}
+                            </div>
+                          </div>
+                        )}
+                        
+                        {/* Quote History */}
+                        <div className="border-t pt-3">
+                          <div className="flex items-center justify-between mb-2">
+                            <span className="text-sm font-medium text-muted-foreground">
+                              Quote History
+                            </span>
+                            <Badge variant="secondary" data-testid={`badge-quote-count-${client.id}`}>
+                              {clientQuotes.length} quote{clientQuotes.length !== 1 ? 's' : ''}
+                            </Badge>
+                          </div>
+                          
+                          {clientQuotes.length > 0 ? (
+                            <div className="space-y-2">
+                              {recentQuote && (
+                                <div className="text-xs bg-muted/50 p-2 rounded" data-testid={`recent-quote-${client.id}`}>
+                                  <div className="flex items-center justify-between">
+                                    <span className="font-medium">{recentQuote.number}</span>
+                                    <Badge 
+                                      variant={recentQuote.status === 'approved' ? 'default' : 'secondary'}
+                                      className="text-xs"
+                                    >
+                                      {recentQuote.status}
+                                    </Badge>
+                                  </div>
+                                  <div className="text-muted-foreground mt-1">
+                                    {recentQuote.title} • ${recentQuote.total}
+                                  </div>
+                                  <div className="flex items-center text-muted-foreground mt-1">
+                                    <Clock className="mr-1 h-3 w-3" />
+                                    {new Date(recentQuote.createdAt).toLocaleDateString()}
+                                  </div>
+                                </div>
+                              )}
+                              
+                              {clientQuotes.length > 1 && (
+                                <div className="text-xs text-muted-foreground text-center">
+                                  +{clientQuotes.length - 1} more quote{clientQuotes.length - 1 !== 1 ? 's' : ''}
+                                </div>
+                              )}
+                            </div>
+                          ) : (
+                            <div className="text-xs text-muted-foreground text-center py-2">
+                              No quotes yet
+                            </div>
+                          )}
                         </div>
-                      )}
-                    </CardContent>
-                  </Card>
-                ))
+                      </CardContent>
+                    </Card>
+                  );
+                })
               )}
             </div>
           )}

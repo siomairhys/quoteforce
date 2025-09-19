@@ -17,7 +17,16 @@ import { QuoteWithDetails, Client } from "@shared/schema";
 const quoteFormSchema = z.object({
   title: z.string().min(1, "Title is required"),
   description: z.string().optional(),
-  clientId: z.string().min(1, "Client is required"),
+  clientId: z.string().optional(),
+  // Client details for inline creation
+  clientName: z.string().optional(),
+  clientEmail: z.string().optional(),
+  clientPhone: z.string().optional(),
+  clientAddress: z.string().optional(),
+  clientCity: z.string().optional(),
+  clientState: z.string().optional(),
+  clientPostalCode: z.string().optional(),
+  clientCountry: z.string().default("Philippines"),
   validUntil: z.string().optional(),
   terms: z.string().optional(),
   notes: z.string().optional(),
@@ -35,6 +44,10 @@ interface QuoteFormProps {
 
 export default function QuoteForm({ quote, onSave, onSend, isLoading }: QuoteFormProps) {
   const [lineItems, setLineItems] = useState<any[]>(quote?.lineItems || []);
+  
+  // Extract clientId from URL params for "Quote Again" functionality
+  const urlParams = new URLSearchParams(window.location.search);
+  const clientIdFromUrl = urlParams.get('clientId');
 
   const { data: clientsData } = useQuery({
     queryKey: ["/api/clients"],
@@ -52,7 +65,15 @@ export default function QuoteForm({ quote, onSave, onSend, isLoading }: QuoteFor
     defaultValues: {
       title: quote?.title || "",
       description: quote?.description || "",
-      clientId: quote?.clientId || "",
+      clientId: quote?.clientId || clientIdFromUrl || "",
+      clientName: quote?.client?.name || "",
+      clientEmail: quote?.client?.email || "",
+      clientPhone: quote?.client?.phone || "",
+      clientAddress: quote?.client?.address || "",
+      clientCity: quote?.client?.city || "",
+      clientState: quote?.client?.state || "",
+      clientPostalCode: quote?.client?.postalCode || "",
+      clientCountry: quote?.client?.country || "Philippines",
       validUntil: quote?.validUntil ? new Date(quote.validUntil).toISOString().split('T')[0] : "",
       terms: quote?.terms || "",
       notes: quote?.notes || "",
@@ -67,23 +88,57 @@ export default function QuoteForm({ quote, onSave, onSend, isLoading }: QuoteFor
   const total = subtotal + taxAmount;
 
   const handleSave = (formData: QuoteFormData) => {
+    // Validate that we have either clientId or client details
+    if (!formData.clientId && !formData.clientName) {
+      form.setError("clientName", { message: "Client name is required" });
+      return;
+    }
+
     const quoteData = {
       ...formData,
       subtotal: subtotal.toString(),
       taxAmount: taxAmount.toString(),
       total: total.toString(),
       validUntil: formData.validUntil ? new Date(formData.validUntil) : undefined,
+      // Include client data for automatic creation
+      clientData: formData.clientName ? {
+        name: formData.clientName,
+        email: formData.clientEmail || "",
+        phone: formData.clientPhone || "",
+        address: formData.clientAddress || "",
+        city: formData.clientCity || "",
+        state: formData.clientState || "",
+        postalCode: formData.clientPostalCode || "",
+        country: formData.clientCountry || "Philippines",
+      } : null
     };
     onSave(quoteData, lineItems);
   };
 
   const handleSend = (formData: QuoteFormData) => {
+    // Validate that we have either clientId or client details
+    if (!formData.clientId && !formData.clientName) {
+      form.setError("clientName", { message: "Client name is required" });
+      return;
+    }
+
     const quoteData = {
       ...formData,
       subtotal: subtotal.toString(),
       taxAmount: taxAmount.toString(),
       total: total.toString(),
       validUntil: formData.validUntil ? new Date(formData.validUntil) : undefined,
+      // Include client data for automatic creation
+      clientData: formData.clientName ? {
+        name: formData.clientName,
+        email: formData.clientEmail || "",
+        phone: formData.clientPhone || "",
+        address: formData.clientAddress || "",
+        city: formData.clientCity || "",
+        state: formData.clientState || "",
+        postalCode: formData.clientPostalCode || "",
+        country: formData.clientCountry || "Philippines",
+      } : null
     };
     onSend(quoteData, lineItems);
   };
@@ -91,121 +146,292 @@ export default function QuoteForm({ quote, onSave, onSend, isLoading }: QuoteFor
   return (
     <div className="p-6 space-y-8">
       <Form {...form}>
-        {/* Company & Client Information */}
+        {/* Billed By & Billed To Information */}
         <div className="grid grid-cols-2 gap-8">
-          {/* Company Info */}
+          {/* Billed By (Company Info) */}
           <Card>
             <CardHeader>
-              <CardTitle>Company Information</CardTitle>
+              <CardTitle className="text-muted-foreground text-sm font-medium uppercase tracking-wide">
+                Billed By - Your Details
+              </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <div>
-                <Label>Company Name</Label>
+                <Select disabled value="Philippines">
+                  <SelectTrigger data-testid="select-company-country">
+                    <SelectValue placeholder="Select country" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Philippines">🇵🇭 Philippines</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              
+              <div>
                 <Input 
                   value={company?.name || ""} 
                   disabled 
+                  placeholder="Your Business Name (required)"
                   data-testid="input-company-name"
                 />
               </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <Label>Email</Label>
-                  <Input 
-                    value={company?.email || ""} 
-                    disabled 
-                    data-testid="input-company-email"
-                  />
+              
+              <div className="flex gap-2">
+                <div className="flex items-center border border-border rounded-md px-3 py-2">
+                  <span className="text-sm text-muted-foreground">🇵🇭 +63</span>
                 </div>
-                <div>
-                  <Label>Phone</Label>
-                  <Input 
-                    value={company?.phone || ""} 
-                    disabled 
-                    data-testid="input-company-phone"
-                  />
-                </div>
+                <Input 
+                  value={company?.phone || ""} 
+                  disabled 
+                  placeholder="Phone number"
+                  data-testid="input-company-phone"
+                />
               </div>
+              
               <div>
-                <Label>Address</Label>
-                <Textarea 
+                <Input 
                   value={company?.address || ""} 
                   disabled 
-                  rows={3}
-                  data-testid="textarea-company-address"
+                  placeholder="Address (optional)"
+                  data-testid="input-company-address"
                 />
+              </div>
+              
+              <div className="grid grid-cols-2 gap-4">
+                <Input 
+                  value={company?.city || ""} 
+                  disabled 
+                  placeholder="City (optional)"
+                  data-testid="input-company-city"
+                />
+                <Input 
+                  value={company?.postalCode || ""} 
+                  disabled 
+                  placeholder="Postal Code / ZIP Code"
+                  data-testid="input-company-postal"
+                />
+              </div>
+              
+              <div>
+                <Input 
+                  value={company?.state || ""} 
+                  disabled 
+                  placeholder="State (optional)"
+                  data-testid="input-company-state"
+                />
+              </div>
+              
+              <div>
+                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <span>📧</span>
+                  <span>Add Email</span>
+                </div>
               </div>
             </CardContent>
           </Card>
 
-          {/* Client Info */}
+          {/* Billed To (Client Info) */}
           <Card>
             <CardHeader>
-              <CardTitle>Client Information</CardTitle>
+              <CardTitle className="text-muted-foreground text-sm font-medium uppercase tracking-wide">
+                Billed To - Client's Details
+              </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <FormField
-                control={form.control}
-                name="clientId"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Client</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
-                      <FormControl>
-                        <SelectTrigger data-testid="select-client">
-                          <SelectValue placeholder="Select a client" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {clients.map((client: Client) => (
-                          <SelectItem key={client.id} value={client.id}>
-                            {client.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+              <div>
+                <FormField
+                  control={form.control}
+                  name="clientCountry"
+                  render={({ field }) => (
+                    <FormItem>
+                      <Select onValueChange={field.onChange} value={field.value}>
+                        <FormControl>
+                          <SelectTrigger data-testid="select-client-country">
+                            <SelectValue placeholder="Select country" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="Philippines">🇵🇭 Philippines</SelectItem>
+                          <SelectItem value="United States">🇺🇸 United States</SelectItem>
+                          <SelectItem value="Canada">🇨🇦 Canada</SelectItem>
+                          <SelectItem value="United Kingdom">🇬🇧 United Kingdom</SelectItem>
+                          <SelectItem value="Australia">🇦🇺 Australia</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
               
+              <div>
+                <FormField
+                  control={form.control}
+                  name="clientName"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormControl>
+                        <Input 
+                          placeholder="Client's Business Name (required)" 
+                          {...field}
+                          disabled={!!form.watch("clientId")}
+                          data-testid="input-client-name"
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+
+              {/* Show existing client info if selected */}
               {form.watch("clientId") && (
-                <>
+                <div className="bg-muted/20 p-3 rounded-md">
+                  <div className="text-sm font-medium mb-2">Selected Client:</div>
                   {(() => {
                     const selectedClient = clients.find((c: Client) => c.id === form.watch("clientId"));
                     return selectedClient ? (
-                      <>
-                        <div className="grid grid-cols-2 gap-4">
-                          <div>
-                            <Label>Email</Label>
-                            <Input 
-                              value={selectedClient.email || ""} 
-                              disabled 
-                              data-testid="input-client-email"
-                            />
-                          </div>
-                          <div>
-                            <Label>Phone</Label>
-                            <Input 
-                              value={selectedClient.phone || ""} 
-                              disabled 
-                              data-testid="input-client-phone"
-                            />
-                          </div>
-                        </div>
-                        <div>
-                          <Label>Address</Label>
-                          <Textarea 
-                            value={selectedClient.address || ""} 
-                            disabled 
-                            rows={3}
-                            data-testid="textarea-client-address"
-                          />
-                        </div>
-                      </>
+                      <div className="text-sm space-y-1">
+                        <div><strong>{selectedClient.name}</strong></div>
+                        {selectedClient.email && <div>📧 {selectedClient.email}</div>}
+                        {selectedClient.phone && <div>📞 {selectedClient.phone}</div>}
+                        {selectedClient.address && <div>🏠 {selectedClient.address}</div>}
+                      </div>
                     ) : null;
                   })()}
-                </>
+                </div>
               )}
+              
+              <div className="flex gap-2">
+                <div className="flex items-center border border-border rounded-md px-3 py-2">
+                  <span className="text-sm text-muted-foreground">🇵🇭 +63</span>
+                </div>
+                <FormField
+                  control={form.control}
+                  name="clientPhone"
+                  render={({ field }) => (
+                    <FormItem className="flex-1">
+                      <FormControl>
+                        <Input 
+                          placeholder="Phone number" 
+                          {...field}
+                          disabled={!!form.watch("clientId")}
+                          data-testid="input-client-phone"
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+              
+              <div>
+                <FormField
+                  control={form.control}
+                  name="clientAddress"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormControl>
+                        <Input 
+                          placeholder="Address (optional)" 
+                          {...field}
+                          disabled={!!form.watch("clientId")}
+                          data-testid="input-client-address"
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+              
+              <div className="grid grid-cols-2 gap-4">
+                <FormField
+                  control={form.control}
+                  name="clientCity"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormControl>
+                        <Input 
+                          placeholder="City (optional)" 
+                          {...field}
+                          disabled={!!form.watch("clientId")}
+                          data-testid="input-client-city"
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="clientPostalCode"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormControl>
+                        <Input 
+                          placeholder="Postal Code / ZIP Code" 
+                          {...field}
+                          disabled={!!form.watch("clientId")}
+                          data-testid="input-client-postal"
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+              
+              <div>
+                <FormField
+                  control={form.control}
+                  name="clientState"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormControl>
+                        <Input 
+                          placeholder="State (optional)" 
+                          {...field}
+                          disabled={!!form.watch("clientId")}
+                          data-testid="input-client-state"
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+              
+              <div>
+                <FormField
+                  control={form.control}
+                  name="clientEmail"
+                  render={({ field }) => (
+                    <FormItem>
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm text-muted-foreground">📧</span>
+                        <FormControl>
+                          <Input 
+                            type="email"
+                            placeholder="Add Email" 
+                            {...field}
+                            disabled={!!form.watch("clientId")}
+                            data-testid="input-client-email"
+                          />
+                        </FormControl>
+                      </div>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+              
+              <div>
+                <div className="flex items-center gap-2 text-sm text-blue-600 hover:text-blue-800 cursor-pointer">
+                  <span>+</span>
+                  <span>Add Custom Fields</span>
+                </div>
+              </div>
             </CardContent>
           </Card>
         </div>

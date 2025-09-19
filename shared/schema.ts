@@ -30,6 +30,10 @@ export const clients = pgTable("clients", {
   email: text("email"),
   phone: text("phone"),
   address: text("address"),
+  city: text("city"),
+  state: text("state"),
+  postalCode: text("postal_code"),
+  country: text("country").default("Philippines"),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
