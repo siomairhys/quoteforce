@@ -1,4 +1,4 @@
-import { Switch, Route } from "wouter";
+import { Switch, Route, useLocation } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
@@ -43,6 +43,7 @@ function Router() {
 }
 
 function AuthenticatedRoute() {
+  const [, setLocation] = useLocation();
   const { data: userData, isLoading: authLoading } = useQuery({
     queryKey: ["/api/auth/me"],
     retry: false,
@@ -67,8 +68,7 @@ function AuthenticatedRoute() {
 
   const user = (userData as any)?.user;
   if (!user) {
-    window.location.href = '/login';
-    return null;
+    return <AuthPage />;
   }
 
   // Check if user needs to set up company profile
@@ -85,7 +85,8 @@ function AuthenticatedRoute() {
 
   const company = (companyData as any)?.company;
   if (!company && window.location.pathname !== '/company-setup') {
-    window.location.href = '/company-setup';
+    // Use SPA navigation to keep URL in sync
+    setLocation('/company-setup');
     return null;
   }
 

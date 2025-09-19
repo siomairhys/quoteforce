@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "wouter";
 import { Plus, TrendingUp, FileText, Users, DollarSign, Calendar, ArrowUpRight, Eye, BarChart3 } from "lucide-react";
@@ -25,64 +26,75 @@ export default function Dashboard() {
   const clients = (clientsData as any)?.clients || [];
   const user = (userData as any)?.user;
 
-  // Calculate dashboard metrics
-  const currentMonth = new Date().getMonth();
-  const currentYear = new Date().getFullYear();
-  
-  const thisMonthQuotes = quotes.filter((q: QuoteWithDetails) => {
-    const quoteDate = new Date(q.createdAt!);
-    return quoteDate.getMonth() === currentMonth && quoteDate.getFullYear() === currentYear;
-  });
-  
-  const approvedQuotes = quotes.filter((q: QuoteWithDetails) => q.status === "approved");
-  const pendingQuotes = quotes.filter((q: QuoteWithDetails) => q.status === "pending");
-  
-  const metrics = {
-    totalReceivables: approvedQuotes.reduce((sum: number, q: QuoteWithDetails) => sum + parseFloat(q.total || "0"), 0),
-    overdueAmount: 0, // Placeholder - would need due date logic
-    thisMonthQuotes: thisMonthQuotes.length,
-    thisMonthValue: thisMonthQuotes.reduce((sum: number, q: QuoteWithDetails) => sum + parseFloat(q.total || "0"), 0),
-    pendingValue: pendingQuotes.reduce((sum: number, q: QuoteWithDetails) => sum + parseFloat(q.total || "0"), 0),
-    totalClients: clients.length,
-  };
-  
-  // Recent activity (avoid mutation of query cache data)
-  const recentQuotes = [...quotes]
-    .sort((a: QuoteWithDetails, b: QuoteWithDetails) => 
-      new Date(b.createdAt!).getTime() - new Date(a.createdAt!).getTime())
-    .slice(0, 5);
-  
-  // Chart data preparation
-  const monthlyData = [];
-  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  
-  for (let i = 0; i < 6; i++) {
-    const month = new Date();
-    month.setMonth(month.getMonth() - i);
-    const monthIndex = month.getMonth();
+  // Memoized calculations to prevent re-computation on every render
+  const { metrics, recentQuotes, monthlyData, statusData, approvedQuotes } = useMemo(() => {
+    // Calculate dashboard metrics
+    const currentMonth = new Date().getMonth();
+    const currentYear = new Date().getFullYear();
     
-    const monthQuotes = quotes.filter((q: QuoteWithDetails) => {
+    const thisMonthQuotes = quotes.filter((q: QuoteWithDetails) => {
       const quoteDate = new Date(q.createdAt!);
-      return quoteDate.getMonth() === monthIndex && quoteDate.getFullYear() === month.getFullYear();
+      return quoteDate.getMonth() === currentMonth && quoteDate.getFullYear() === currentYear;
     });
     
-    const monthValue = monthQuotes.reduce((sum: number, q: QuoteWithDetails) => 
-      sum + parseFloat(q.total || "0"), 0);
+    const approvedQuotes = quotes.filter((q: QuoteWithDetails) => q.status === "approved");
+    const pendingQuotes = quotes.filter((q: QuoteWithDetails) => q.status === "pending");
     
-    monthlyData.unshift({
-      month: months[monthIndex],
-      value: monthValue,
-      count: monthQuotes.length
-    });
-  }
-  
-  // Status distribution for pie chart
-  const statusData = [
-    { name: 'Approved', value: approvedQuotes.length, color: '#10B981' },
-    { name: 'Pending', value: pendingQuotes.length, color: '#F59E0B' },
-    { name: 'Draft', value: quotes.filter((q: QuoteWithDetails) => q.status === 'draft').length, color: '#6B7280' },
-    { name: 'Rejected', value: quotes.filter((q: QuoteWithDetails) => q.status === 'rejected').length, color: '#EF4444' }
-  ].filter(item => item.value > 0);
+    const calculatedMetrics = {
+      totalReceivables: approvedQuotes.reduce((sum: number, q: QuoteWithDetails) => sum + parseFloat(q.total || "0"), 0),
+      overdueAmount: 0, // Placeholder - would need due date logic
+      thisMonthQuotes: thisMonthQuotes.length,
+      thisMonthValue: thisMonthQuotes.reduce((sum: number, q: QuoteWithDetails) => sum + parseFloat(q.total || "0"), 0),
+      pendingValue: pendingQuotes.reduce((sum: number, q: QuoteWithDetails) => sum + parseFloat(q.total || "0"), 0),
+      totalClients: clients.length,
+    };
+    
+    // Recent activity (avoid mutation of query cache data)
+    const calculatedRecentQuotes = [...quotes]
+      .sort((a: QuoteWithDetails, b: QuoteWithDetails) => 
+        new Date(b.createdAt!).getTime() - new Date(a.createdAt!).getTime())
+      .slice(0, 5);
+    
+    // Chart data preparation
+    const calculatedMonthlyData = [];
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    
+    for (let i = 0; i < 6; i++) {
+      const month = new Date();
+      month.setMonth(month.getMonth() - i);
+      const monthIndex = month.getMonth();
+      
+      const monthQuotes = quotes.filter((q: QuoteWithDetails) => {
+        const quoteDate = new Date(q.createdAt!);
+        return quoteDate.getMonth() === monthIndex && quoteDate.getFullYear() === month.getFullYear();
+      });
+      
+      const monthValue = monthQuotes.reduce((sum: number, q: QuoteWithDetails) => 
+        sum + parseFloat(q.total || "0"), 0);
+      
+      calculatedMonthlyData.unshift({
+        month: months[monthIndex],
+        value: monthValue,
+        count: monthQuotes.length
+      });
+    }
+    
+    // Status distribution for pie chart
+    const calculatedStatusData = [
+      { name: 'Approved', value: approvedQuotes.length, color: '#10B981' },
+      { name: 'Pending', value: pendingQuotes.length, color: '#F59E0B' },
+      { name: 'Draft', value: quotes.filter((q: QuoteWithDetails) => q.status === 'draft').length, color: '#6B7280' },
+      { name: 'Rejected', value: quotes.filter((q: QuoteWithDetails) => q.status === 'rejected').length, color: '#EF4444' }
+    ].filter(item => item.value > 0);
+
+    return {
+      metrics: calculatedMetrics,
+      recentQuotes: calculatedRecentQuotes,
+      monthlyData: calculatedMonthlyData,
+      statusData: calculatedStatusData,
+      approvedQuotes
+    };
+  }, [quotes, clients]);
 
   const getStatusColor = (status: string) => {
     switch (status) {

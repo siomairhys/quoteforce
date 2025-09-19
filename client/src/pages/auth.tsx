@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
+import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -10,6 +11,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 
 export default function AuthPage() {
+  const [, setLocation] = useLocation();
   const [loginForm, setLoginForm] = useState({ username: "", password: "" });
   const [registerForm, setRegisterForm] = useState({ 
     username: "", 
@@ -26,7 +28,8 @@ export default function AuthPage() {
     },
     onSuccess: () => {
       toast({ title: "Login successful" });
-      window.location.href = "/dashboard";
+      // Use SPA navigation instead of page reload
+      setLocation("/dashboard");
     },
     onError: (error: any) => {
       toast({ 
@@ -44,7 +47,8 @@ export default function AuthPage() {
     },
     onSuccess: () => {
       toast({ title: "Registration successful" });
-      window.location.href = "/dashboard";
+      // Use SPA navigation instead of page reload
+      setLocation("/dashboard");
     },
     onError: (error: any) => {
       toast({ 
