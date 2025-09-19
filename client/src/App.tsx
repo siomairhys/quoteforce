@@ -10,6 +10,7 @@ import ClientsPage from "@/pages/clients";
 import TemplatesPage from "@/pages/templates";
 import ReportsPage from "@/pages/reports";
 import AuthPage from "@/pages/auth";
+import CompanySetupPage from "@/pages/company-setup";
 
 function AuthenticatedRouter() {
   return (
@@ -20,18 +21,25 @@ function AuthenticatedRouter() {
       <Route path="/clients" component={ClientsPage} />
       <Route path="/templates" component={TemplatesPage} />
       <Route path="/reports" component={ReportsPage} />
+      <Route path="/company-setup" component={CompanySetupPage} />
       <Route component={NotFound} />
     </Switch>
   );
 }
 
 function Router() {
-  const { data: userData, isLoading } = useQuery({
+  const { data: userData, isLoading: authLoading } = useQuery({
     queryKey: ["/api/auth/me"],
     retry: false,
   });
 
-  if (isLoading) {
+  const { data: companyData, isLoading: companyLoading } = useQuery({
+    queryKey: ["/api/company"],
+    enabled: !!(userData as any)?.user,
+    retry: false,
+  });
+
+  if (authLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center">
@@ -45,6 +53,23 @@ function Router() {
   const user = (userData as any)?.user;
   if (!user) {
     return <AuthPage />;
+  }
+
+  // Check if user needs to set up company profile
+  if (companyLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <div className="text-lg font-medium">Loading...</div>
+          <div className="text-sm text-muted-foreground">Checking your company profile...</div>
+        </div>
+      </div>
+    );
+  }
+
+  const company = (companyData as any)?.company;
+  if (!company && window.location.pathname !== '/company-setup') {
+    return <CompanySetupPage />;
   }
 
   return <AuthenticatedRouter />;

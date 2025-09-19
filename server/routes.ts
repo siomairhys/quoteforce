@@ -218,8 +218,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/quotes", requireAuth, async (req, res) => {
     try {
       const number = await storage.getNextQuoteNumber(req.session.userId!);
+      
+      // Handle date conversion for validUntil
+      const requestData = { ...req.body };
+      if (requestData.validUntil && typeof requestData.validUntil === 'string') {
+        requestData.validUntil = new Date(requestData.validUntil);
+      }
+      
       const quoteData = insertQuoteSchema.parse({
-        ...req.body,
+        ...requestData,
         userId: req.session.userId!,
         number
       });
@@ -233,7 +240,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.put("/api/quotes/:id", requireAuth, async (req, res) => {
     try {
-      const quote = await storage.updateQuote(req.params.id, req.body);
+      // Handle date conversion for validUntil
+      const requestData = { ...req.body };
+      if (requestData.validUntil && typeof requestData.validUntil === 'string') {
+        requestData.validUntil = new Date(requestData.validUntil);
+      }
+      
+      const quote = await storage.updateQuote(req.params.id, requestData);
       if (!quote) {
         return res.status(404).json({ message: "Quote not found" });
       }
