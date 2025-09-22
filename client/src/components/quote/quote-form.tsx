@@ -28,6 +28,21 @@ const quoteFormSchema = z.object({
   clientState: z.string().optional(),
   clientPostalCode: z.string().optional(),
   clientCountry: z.string().default("Philippines"),
+  // Shipping fields
+  hasShipping: z.boolean().default(false),
+  shippedFromName: z.string().optional(),
+  shippedFromCountry: z.string().optional(),
+  shippedFromAddress: z.string().optional(),
+  shippedFromCity: z.string().optional(),
+  shippedFromState: z.string().optional(),
+  shippedFromPostalCode: z.string().optional(),
+  shippedToName: z.string().optional(),
+  shippedToCountry: z.string().optional(),
+  shippedToAddress: z.string().optional(),
+  shippedToCity: z.string().optional(),
+  shippedToState: z.string().optional(),
+  shippedToPostalCode: z.string().optional(),
+  shippedToSameAsClient: z.boolean().default(true),
   validUntil: z.string().optional(),
   terms: z.string().optional(),
   notes: z.string().optional(),
@@ -45,7 +60,7 @@ interface QuoteFormProps {
 
 export default function QuoteForm({ quote, onSave, onSend, isLoading }: QuoteFormProps) {
   const [lineItems, setLineItems] = useState<any[]>(quote?.lineItems || []);
-  const [showShippingDetails, setShowShippingDetails] = useState(false);
+  const [showShippingDetails, setShowShippingDetails] = useState(quote?.hasShipping || false);
   
   // Extract clientId from URL params for "Quote Again" functionality
   const urlParams = new URLSearchParams(window.location.search);
@@ -76,6 +91,21 @@ export default function QuoteForm({ quote, onSave, onSend, isLoading }: QuoteFor
       clientState: quote?.client?.state || "",
       clientPostalCode: quote?.client?.postalCode || "",
       clientCountry: quote?.client?.country || "Philippines",
+      // Shipping fields
+      hasShipping: quote?.hasShipping || false,
+      shippedFromName: quote?.shippedFromName || "",
+      shippedFromCountry: quote?.shippedFromCountry || "",
+      shippedFromAddress: quote?.shippedFromAddress || "",
+      shippedFromCity: quote?.shippedFromCity || "",
+      shippedFromState: quote?.shippedFromState || "",
+      shippedFromPostalCode: quote?.shippedFromPostalCode || "",
+      shippedToName: quote?.shippedToName || "",
+      shippedToCountry: quote?.shippedToCountry || "",
+      shippedToAddress: quote?.shippedToAddress || "",
+      shippedToCity: quote?.shippedToCity || "",
+      shippedToState: quote?.shippedToState || "",
+      shippedToPostalCode: quote?.shippedToPostalCode || "",
+      shippedToSameAsClient: quote?.shippedToSameAsClient ?? true,
       validUntil: quote?.validUntil ? new Date(quote.validUntil).toISOString().split('T')[0] : "",
       terms: quote?.terms || "",
       notes: quote?.notes || "",
@@ -112,6 +142,23 @@ export default function QuoteForm({ quote, onSave, onSend, isLoading }: QuoteFor
         state: formData.clientState || "",
         postalCode: formData.clientPostalCode || "",
         country: formData.clientCountry || "Philippines",
+      } : null,
+      // Include shipping data
+      shippingData: showShippingDetails ? {
+        hasShipping: formData.hasShipping,
+        shippedFromName: formData.shippedFromName,
+        shippedFromCountry: formData.shippedFromCountry,
+        shippedFromAddress: formData.shippedFromAddress,
+        shippedFromCity: formData.shippedFromCity,
+        shippedFromState: formData.shippedFromState,
+        shippedFromPostalCode: formData.shippedFromPostalCode,
+        shippedToName: formData.shippedToName,
+        shippedToCountry: formData.shippedToCountry,
+        shippedToAddress: formData.shippedToAddress,
+        shippedToCity: formData.shippedToCity,
+        shippedToState: formData.shippedToState,
+        shippedToPostalCode: formData.shippedToPostalCode,
+        shippedToSameAsClient: formData.shippedToSameAsClient,
       } : null
     };
     onSave(quoteData, lineItems);
@@ -140,6 +187,23 @@ export default function QuoteForm({ quote, onSave, onSend, isLoading }: QuoteFor
         state: formData.clientState || "",
         postalCode: formData.clientPostalCode || "",
         country: formData.clientCountry || "Philippines",
+      } : null,
+      // Include shipping data
+      shippingData: showShippingDetails ? {
+        hasShipping: formData.hasShipping,
+        shippedFromName: formData.shippedFromName,
+        shippedFromCountry: formData.shippedFromCountry,
+        shippedFromAddress: formData.shippedFromAddress,
+        shippedFromCity: formData.shippedFromCity,
+        shippedFromState: formData.shippedFromState,
+        shippedFromPostalCode: formData.shippedFromPostalCode,
+        shippedToName: formData.shippedToName,
+        shippedToCountry: formData.shippedToCountry,
+        shippedToAddress: formData.shippedToAddress,
+        shippedToCity: formData.shippedToCity,
+        shippedToState: formData.shippedToState,
+        shippedToPostalCode: formData.shippedToPostalCode,
+        shippedToSameAsClient: formData.shippedToSameAsClient,
       } : null
     };
     onSend(quoteData, lineItems);
