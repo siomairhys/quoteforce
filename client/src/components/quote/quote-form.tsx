@@ -3,7 +3,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { Plus, Calendar, Edit2, Upload, Settings, FileText, Mail, Paperclip, Plus as AddIcon } from "lucide-react";
+import { Plus, Calendar, Edit2, Upload, Settings, FileText, Mail, Paperclip, Plus as AddIcon, Building2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -279,102 +279,375 @@ export default function QuoteForm({ quote, onSave, onSend, isLoading }: QuoteFor
   };
 
   return (
-    <div className="max-w-5xl mx-auto p-8 bg-white min-h-screen">
+    <div className="max-w-7xl mx-auto p-6 bg-gray-50 min-h-screen">
       <Form {...form}>
-        {/* Header Section */}
-        <div className="flex justify-between items-start mb-12">
-          <div className="space-y-6">
-            {/* Invoice Title */}
-            <div className="flex items-center gap-3">
-              <h1 className="text-4xl font-bold text-gray-900">Invoice</h1>
-              <Edit2 className="h-5 w-5 text-gray-400 cursor-pointer hover:text-gray-600" />
-            </div>
-            
-            {/* Invoice Details */}
-            <div className="space-y-4">
-              <div className="grid grid-cols-2 gap-8">
-                <div>
-                  <Label className="text-sm text-gray-600 font-medium">Invoice No*</Label>
-                  <div className="flex items-center gap-2 border-b-2 border-gray-200 pb-1 min-h-[40px]">
-                    <Input 
-                      value={quote?.number || "A00001"} 
-                      disabled 
-                      className="border-0 rounded-none px-0 py-1 bg-transparent text-lg font-medium h-auto flex-1"
-                      data-testid="input-invoice-number"
-                    />
-                  </div>
-                </div>
-                <div>
-                  <Label className="text-sm text-gray-600 font-medium">Invoice Date*</Label>
-                  <div className="flex items-center gap-2 border-b-2 border-gray-200 pb-1 min-h-[40px]">
-                    <Input 
-                      type="date" 
-                      defaultValue={new Date().toISOString().split('T')[0]}
-                      className="border-0 rounded-none px-0 py-1 bg-transparent text-lg h-auto flex-1"
-                      data-testid="input-invoice-date"
-                    />
-                    <Calendar className="h-4 w-4 text-gray-400" />
-                  </div>
-                </div>
-              </div>
-              
-              {/* Additional Options */}
-              <div className="space-y-3">
-                <div className="flex items-center gap-2 text-sm text-purple-600 hover:text-purple-800 cursor-pointer">
-                  <Plus className="h-4 w-4" />
-                  <span>Add due date</span>
-                </div>
-                <div className="flex items-center gap-2 text-sm text-purple-600 hover:text-purple-800 cursor-pointer">
-                  <Plus className="h-4 w-4" />
-                  <span>Add More Fields</span>
-                </div>
-              </div>
-            </div>
-          </div>
-          
-          {/* Business Logo Area */}
-          <div className="w-80 h-48 border-2 border-dashed border-gray-200 rounded-lg flex flex-col items-center justify-center bg-gray-50 hover:bg-gray-100 transition-colors cursor-pointer relative overflow-hidden"
-               onClick={() => document.getElementById('logo-upload')?.click()}
-               data-testid="logo-upload-area">
-            <input
-              id="logo-upload"
-              type="file"
-              accept="image/*"
-              onChange={handleLogoUpload}
-              className="hidden"
-              data-testid="input-logo-upload"
-            />
-            {company?.logo ? (
-              <img 
-                src={company.logo} 
-                alt="Business Logo" 
-                className="w-full h-full object-contain"
-                data-testid="img-business-logo"
-              />
-            ) : isUploadingLogo ? (
-              <div className="flex flex-col items-center">
-                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mb-3"></div>
-                <p className="text-sm text-gray-500">Uploading...</p>
-              </div>
-            ) : (
-              <>
-                <Upload className="h-12 w-12 text-gray-300 mb-3" />
-                <div className="text-center">
-                  <p className="text-lg font-medium text-gray-500 mb-1">Add Business Logo</p>
-                  <p className="text-sm text-gray-400">Resolution up to 1080x1080px.</p>
-                  <p className="text-sm text-gray-400">PNG or JPEG file.</p>
-                </div>
-              </>
-            )}
-          </div>
+        {/* Header - Quote Creation Title */}
+        <div className="mb-6">
+          <h1 className="text-2xl font-semibold text-gray-900">Create New Quote</h1>
+          <p className="text-sm text-gray-600 mt-1">Set up your quote details and line items</p>
         </div>
 
-        {/* Billed By & Billed To Information */}
-        <div className="grid grid-cols-2 gap-8 mb-12 p-6 border border-gray-200 rounded-lg bg-gray-50">
-          {/* Billed By */}
-          <div>
-            <h3 className="text-lg font-semibold text-gray-900 mb-4 border-b border-gray-300 pb-2">Billed By</h3>
-            <p className="text-sm text-gray-500 mb-6">Your Details</p>
+        {/* General Quote Details Section */}
+        <Card className="mb-6">
+          <CardHeader>
+            <CardTitle className="text-lg font-medium">General Information</CardTitle>
+            <p className="text-sm text-gray-600">Basic quote details and client information</p>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            {/* Client Selection Row */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="clientId"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-sm font-medium text-gray-700">
+                      Client <span className="text-orange-500">•</span>
+                    </FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value} data-testid="select-client">
+                      <FormControl>
+                        <SelectTrigger className="bg-white">
+                          <SelectValue placeholder="Select or create client..." />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {clients.map((client: Client) => (
+                          <SelectItem key={client.id} value={client.id}>
+                            <div className="flex flex-col">
+                              <span className="font-medium">{client.name}</span>
+                              <span className="text-xs text-gray-500">{client.email}</span>
+                            </div>
+                          </SelectItem>
+                        ))}
+                        <div className="border-t p-2">
+                          <Button 
+                            type="button" 
+                            variant="ghost" 
+                            size="sm" 
+                            className="w-full justify-start text-blue-600"
+                            onClick={() => {
+                              // TODO: Open inline client creation modal
+                            }}
+                          >
+                            <Plus className="h-4 w-4 mr-2" />
+                            Add new client
+                          </Button>
+                        </div>
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="title"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-sm font-medium text-gray-700">
+                      Quote Name <span className="text-orange-500">•</span>
+                    </FormLabel>
+                    <FormControl>
+                      <Input 
+                        placeholder="Enter quote name..."
+                        className="bg-white"
+                        data-testid="input-quote-name"
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+
+            {/* Quote Details Row */}
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+              <div>
+                <Label className="text-sm font-medium text-gray-700">Quote Number</Label>
+                <Input 
+                  value={quote?.number || "Q-001"} 
+                  disabled 
+                  className="bg-gray-50 mt-1"
+                  data-testid="input-quote-number"
+                />
+              </div>
+              
+              <div>
+                <Label className="text-sm font-medium text-gray-700">Creation Date</Label>
+                <Input 
+                  type="date" 
+                  defaultValue={new Date().toISOString().split('T')[0]}
+                  className="bg-white mt-1"
+                  data-testid="input-creation-date"
+                />
+              </div>
+
+              <FormField
+                control={form.control}
+                name="validUntil"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-sm font-medium text-gray-700">Valid Until</FormLabel>
+                    <FormControl>
+                      <Input 
+                        type="date"
+                        className="bg-white"
+                        data-testid="input-valid-until"
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <div>
+                <Label className="text-sm font-medium text-gray-700">Currency</Label>
+                <Select defaultValue="PHP" disabled>
+                  <SelectTrigger className="bg-gray-50 mt-1">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="PHP">PHP - Philippine Peso</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            {/* Internal Fields Row */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-4 border-t">
+              <div>
+                <Label className="text-sm font-medium text-gray-700">Status</Label>
+                <Select defaultValue="draft">
+                  <SelectTrigger className="bg-white mt-1">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="draft">Draft</SelectItem>
+                    <SelectItem value="pending">Pending</SelectItem>
+                    <SelectItem value="approved">Approved</SelectItem>
+                    <SelectItem value="rejected">Rejected</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div>
+                <Label className="text-sm font-medium text-gray-700">Pricing Method</Label>
+                <Select defaultValue="service">
+                  <SelectTrigger className="bg-white mt-1">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="service">Service Prices</SelectItem>
+                    <SelectItem value="role">Role Prices</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <FormField
+                control={form.control}
+                name="taxRate"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-sm font-medium text-gray-700">Tax Rate (%)</FormLabel>
+                    <FormControl>
+                      <Input 
+                        type="number"
+                        placeholder="0"
+                        className="bg-white"
+                        data-testid="input-tax-rate"
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Quote Line Items Section */}
+        <Card className="mb-6">
+          <CardHeader>
+            <CardTitle className="text-lg font-medium flex items-center justify-between">
+              <span>Services & Pricing</span>
+              <Button 
+                type="button" 
+                variant="outline" 
+                size="sm"
+                onClick={() => setLineItems([...lineItems, { description: '', details: '', quantity: '1', unitPrice: '0', total: '0', unit: 'ea', sortOrder: lineItems.length }])}
+                data-testid="button-add-line-item"
+              >
+                <Plus className="h-4 w-4 mr-2" />
+                Add Line Item
+              </Button>
+            </CardTitle>
+            <p className="text-sm text-gray-600">Define your products/services, pricing, and cost estimates</p>
+          </CardHeader>
+          <CardContent>
+            {/* Line Items Table Header */}
+            <div className="grid grid-cols-12 gap-2 pb-3 border-b border-gray-200 text-sm font-medium text-gray-700">
+              <div className="col-span-4">Service / Product</div>
+              <div className="col-span-1 text-center">Qty</div>
+              <div className="col-span-1 text-right">Unit Price</div>
+              <div className="col-span-1 text-right">Total</div>
+              <div className="col-span-2">Cost & Provider</div>
+              <div className="col-span-1 text-right">Margin</div>
+              <div className="col-span-2">Internal Notes</div>
+            </div>
+
+            {/* Line Items */}
+            <div className="space-y-3 mt-3">
+              {lineItems.length === 0 ? (
+                <div className="text-center py-12 text-gray-500">
+                  <FileText className="h-12 w-12 mx-auto mb-3 text-gray-300" />
+                  <p className="text-lg font-medium">No line items added yet</p>
+                  <p className="text-sm">Add your first service or product to get started</p>
+                  <Button 
+                    type="button" 
+                    variant="outline" 
+                    className="mt-4"
+                    onClick={() => setLineItems([{ description: '', details: '', quantity: '1', unitPrice: '0', total: '0', unit: 'ea', sortOrder: 0 }])}
+                  >
+                    <Plus className="h-4 w-4 mr-2" />
+                    Add First Item
+                  </Button>
+                </div>
+              ) : (
+                lineItems.map((item, index) => (
+                  <div key={index} className="grid grid-cols-12 gap-2 p-3 bg-white border border-gray-200 rounded-lg">
+                    {/* Service/Product Name */}
+                    <div className="col-span-4">
+                      <Input
+                        placeholder="Service or product name..."
+                        value={item.description}
+                        onChange={(e) => {
+                          const updatedItems = [...lineItems];
+                          updatedItems[index].description = e.target.value;
+                          setLineItems(updatedItems);
+                        }}
+                        className="font-medium mb-2"
+                      />
+                      <Textarea
+                        placeholder="Additional details..."
+                        value={item.details}
+                        onChange={(e) => {
+                          const updatedItems = [...lineItems];
+                          updatedItems[index].details = e.target.value;
+                          setLineItems(updatedItems);
+                        }}
+                        className="text-sm h-16 resize-none"
+                      />
+                    </div>
+
+                    {/* Quantity & Unit */}
+                    <div className="col-span-1">
+                      <Input
+                        type="number"
+                        placeholder="1"
+                        value={item.quantity}
+                        onChange={(e) => {
+                          const updatedItems = [...lineItems];
+                          updatedItems[index].quantity = e.target.value;
+                          updatedItems[index].total = (parseFloat(e.target.value) * parseFloat(item.unitPrice)).toString();
+                          setLineItems(updatedItems);
+                        }}
+                        className="text-center mb-2"
+                      />
+                      <Input
+                        placeholder="ea"
+                        value={item.unit}
+                        onChange={(e) => {
+                          const updatedItems = [...lineItems];
+                          updatedItems[index].unit = e.target.value;
+                          setLineItems(updatedItems);
+                        }}
+                        className="text-xs text-center"
+                      />
+                    </div>
+
+                    {/* Unit Price */}
+                    <div className="col-span-1">
+                      <Input
+                        type="number"
+                        placeholder="0.00"
+                        value={item.unitPrice}
+                        onChange={(e) => {
+                          const updatedItems = [...lineItems];
+                          updatedItems[index].unitPrice = e.target.value;
+                          updatedItems[index].total = (parseFloat(item.quantity) * parseFloat(e.target.value)).toString();
+                          setLineItems(updatedItems);
+                        }}
+                        className="text-right"
+                      />
+                    </div>
+
+                    {/* Total */}
+                    <div className="col-span-1">
+                      <Input
+                        type="number"
+                        value={item.total}
+                        disabled
+                        className="text-right bg-gray-50 font-medium"
+                      />
+                    </div>
+
+                    {/* Cost & Provider (Internal) */}
+                    <div className="col-span-2">
+                      <Input placeholder="Cost estimate..." className="mb-2 text-sm" />
+                      <Select>
+                        <SelectTrigger className="text-xs">
+                          <SelectValue placeholder="Provider type" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="in-house">In-house</SelectItem>
+                          <SelectItem value="outsourced">Outsourced</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    {/* Margin */}
+                    <div className="col-span-1">
+                      <Input placeholder="0%" className="text-right text-sm bg-gray-50" disabled />
+                    </div>
+
+                    {/* Internal Notes & Delete */}
+                    <div className="col-span-2 flex items-start">
+                      <Textarea placeholder="Internal notes..." className="text-sm h-16 resize-none mr-2" />
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="text-red-600 hover:text-red-800 p-1 h-8 w-8"
+                        onClick={() => setLineItems(lineItems.filter((_, i) => i !== index))}
+                      >
+                        ×
+                      </Button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Client & Billing Information */}
+        <Card className="mb-6">
+          <CardHeader>
+            <CardTitle className="text-lg font-medium">Client & Billing Information</CardTitle>
+            <p className="text-sm text-gray-600">Client contact details and billing address</p>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-2 gap-8">
+              {/* Company Information (Read-only) */}
+              <div>
+                <h3 className="text-sm font-semibold text-gray-700 mb-4 flex items-center">
+                  <Building2 className="h-4 w-4 mr-2" />
+                  Your Business
+                </h3>
             
             <div className="space-y-4">
               <Select disabled value="Philippines">
@@ -629,7 +902,9 @@ export default function QuoteForm({ quote, onSave, onSend, isLoading }: QuoteFor
               </div>
             </div>
           </div>
-        </div>
+            </div>
+          </CardContent>
+        </Card>
 
         {/* Shipping Details Checkbox */}
         <div className="mb-8">
