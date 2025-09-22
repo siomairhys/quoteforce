@@ -208,8 +208,8 @@ function generateQuoteHTML(quote: any, company: any): string {
                 <tr>
                   <td>${item.description}</td>
                   <td class="text-right">${item.quantity}</td>
-                  <td class="text-right">${formatCurrency(item.price)}</td>
-                  <td class="text-right">${formatCurrency(item.amount)}</td>
+                  <td class="text-right">${formatCurrency(item.unitPrice)}</td>
+                  <td class="text-right">${formatCurrency(item.total)}</td>
                 </tr>
               `).join('')}
             </tbody>
@@ -380,6 +380,44 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const updateData = updateCompanySchema.parse(req.body);
       const company = await storage.updateCompany(req.params.id, updateData, req.session.userId!);
+      if (!company) {
+        return res.status(404).json({ message: "Company not found" });
+      }
+      res.json({ company });
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  // Company logo upload
+  app.post("/api/company/logo", requireAuth, async (req, res) => {
+    try {
+      const { logoData } = req.body;
+      if (!logoData) {
+        return res.status(400).json({ message: "Logo data is required" });
+      }
+      
+      // Validate logo data
+      if (typeof logoData !== 'string') {
+        return res.status(400).json({ message: "Logo data must be a valid base64 string" });
+      }
+      
+      // Check if it's a valid data URL
+      const dataUrlRegex = /^data:image\/(jpeg|jpg|png|gif|webp);base64,/;
+      if (!dataUrlRegex.test(logoData)) {
+        return res.status(400).json({ message: "Logo must be a valid image (JPEG, PNG, GIF, or WebP)" });
+      }
+      
+      // Extract base64 content and check size (limit to 2MB)
+      const base64Content = logoData.split(',')[1];
+      const sizeInBytes = (base64Content.length * 3) / 4;
+      const maxSizeInBytes = 2 * 1024 * 1024; // 2MB
+      
+      if (sizeInBytes > maxSizeInBytes) {
+        return res.status(400).json({ message: "Logo file size must be less than 2MB" });
+      }
+      
+      const company = await storage.uploadCompanyLogo(req.session.userId!, logoData);
       if (!company) {
         return res.status(404).json({ message: "Company not found" });
       }
@@ -579,14 +617,51 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Client is required" });
       }
       
+      // Clean up shipping data
+      const shippingData = requestData.shippingData || {};
+      const hasShipping = Boolean(shippingData.hasShipping || requestData.hasShipping);
+      
       const quoteData = insertQuoteSchema.parse({
         ...requestData,
         userId: req.session.userId!,
         clientId,
-        number
+        number,
+        // Shipping fields
+        hasShipping,
+        shippedFromName: hasShipping ? shippingData.shippedFromName : null,
+        shippedFromCountry: hasShipping ? shippingData.shippedFromCountry : null,
+        shippedFromAddress: hasShipping ? shippingData.shippedFromAddress : null,
+        shippedFromCity: hasShipping ? shippingData.shippedFromCity : null,
+        shippedFromState: hasShipping ? shippingData.shippedFromState : null,
+        shippedFromPostalCode: hasShipping ? shippingData.shippedFromPostalCode : null,
+        shippedToName: hasShipping ? shippingData.shippedToName : null,
+        shippedToCountry: hasShipping ? shippingData.shippedToCountry : null,
+        shippedToAddress: hasShipping ? shippingData.shippedToAddress : null,
+        shippedToCity: hasShipping ? shippingData.shippedToCity : null,
+        shippedToState: hasShipping ? shippingData.shippedToState : null,
+        shippedToPostalCode: hasShipping ? shippingData.shippedToPostalCode : null,
+        shippedToSameAsClient: hasShipping ? Boolean(shippingData.shippedToSameAsClient) : true,
       });
       
       const quote = await storage.createQuote(quoteData);
+      
+      // Handle line items if provided
+      if (requestData.lineItems && Array.isArray(requestData.lineItems)) {
+        for (let i = 0; i < requestData.lineItems.length; i++) {
+          const item = requestData.lineItems[i];
+          await storage.createLineItem({
+            quoteId: quote.id,
+            description: item.description || "",
+            details: item.details || "",
+            quantity: item.quantity || "1",
+            unitPrice: item.unitPrice || "0",
+            total: item.total || "0",
+            unit: item.unit || "ea",
+            sortOrder: i
+          }, req.session.userId!);
+        }
+      }
+      
       res.json({ quote });
     } catch (error: any) {
       res.status(400).json({ message: error.message });
@@ -601,11 +676,54 @@ export async function registerRoutes(app: Express): Promise<Server> {
         requestData.validUntil = new Date(requestData.validUntil);
       }
       
-      const updateData = updateQuoteSchema.parse(requestData);
+      // Handle shipping data updates
+      const shippingData = requestData.shippingData || {};
+      const hasShipping = Boolean(shippingData.hasShipping || requestData.hasShipping);
+      
+      const updateData = updateQuoteSchema.parse({
+        ...requestData,
+        // Shipping fields
+        hasShipping,
+        shippedFromName: hasShipping ? shippingData.shippedFromName : null,
+        shippedFromCountry: hasShipping ? shippingData.shippedFromCountry : null,
+        shippedFromAddress: hasShipping ? shippingData.shippedFromAddress : null,
+        shippedFromCity: hasShipping ? shippingData.shippedFromCity : null,
+        shippedFromState: hasShipping ? shippingData.shippedFromState : null,
+        shippedFromPostalCode: hasShipping ? shippingData.shippedFromPostalCode : null,
+        shippedToName: hasShipping ? shippingData.shippedToName : null,
+        shippedToCountry: hasShipping ? shippingData.shippedToCountry : null,
+        shippedToAddress: hasShipping ? shippingData.shippedToAddress : null,
+        shippedToCity: hasShipping ? shippingData.shippedToCity : null,
+        shippedToState: hasShipping ? shippingData.shippedToState : null,
+        shippedToPostalCode: hasShipping ? shippingData.shippedToPostalCode : null,
+        shippedToSameAsClient: hasShipping ? Boolean(shippingData.shippedToSameAsClient) : true,
+      });
+      
       const quote = await storage.updateQuote(req.params.id, updateData, req.session.userId!);
       if (!quote) {
         return res.status(404).json({ message: "Quote not found" });
       }
+      
+      // Handle line items updates if provided
+      if (requestData.lineItems && Array.isArray(requestData.lineItems)) {
+        // Delete existing line items and recreate
+        await storage.deleteLineItemsByQuoteId(req.params.id, req.session.userId!);
+        
+        for (let i = 0; i < requestData.lineItems.length; i++) {
+          const item = requestData.lineItems[i];
+          await storage.createLineItem({
+            quoteId: req.params.id,
+            description: item.description || "",
+            details: item.details || "",
+            quantity: item.quantity || "1",
+            unitPrice: item.unitPrice || "0",
+            total: item.total || "0",
+            unit: item.unit || "ea",
+            sortOrder: i
+          }, req.session.userId!);
+        }
+      }
+      
       res.json({ quote });
     } catch (error: any) {
       res.status(400).json({ message: error.message });
