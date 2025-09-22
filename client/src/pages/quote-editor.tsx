@@ -102,7 +102,10 @@ export default function QuoteEditor() {
         lineItems
       });
     } else {
-      createQuoteMutation.mutate(quoteData);
+      createQuoteMutation.mutate({
+        ...quoteData,
+        lineItems
+      });
     }
   };
 
@@ -118,7 +121,10 @@ export default function QuoteEditor() {
         lineItems
       });
     } else {
-      createQuoteMutation.mutate(dataToSend);
+      createQuoteMutation.mutate({
+        ...dataToSend,
+        lineItems
+      });
     }
   };
 
