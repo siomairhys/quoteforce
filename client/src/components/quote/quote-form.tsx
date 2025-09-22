@@ -1177,21 +1177,6 @@ export default function QuoteForm({ quote, onSave, onSend, isLoading }: QuoteFor
             />
           </CardContent>
         </Card>
-            <div className="text-purple-600 font-medium">Add Attachments</div>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-2 gap-6 mb-8">
-          <div className="border border-purple-200 rounded-lg p-6 text-center hover:bg-purple-50 transition-colors cursor-pointer">
-            <FileText className="h-8 w-8 text-purple-600 mx-auto mb-3" />
-            <div className="text-purple-600 font-medium">Add Additional Info</div>
-          </div>
-          
-          <div className="border border-purple-200 rounded-lg p-6 text-center hover:bg-purple-50 transition-colors cursor-pointer">
-            <Mail className="h-8 w-8 text-purple-600 mx-auto mb-3" />
-            <div className="text-purple-600 font-medium">Add Contact Details</div>
-          </div>
-        </div>
 
         {/* Hidden Form Fields for Compatibility */}
         <div className="hidden">
