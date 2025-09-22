@@ -14,6 +14,7 @@ export interface IStorage {
   getCompanyByUserId(userId: string): Promise<Company | undefined>;
   createCompany(company: InsertCompany): Promise<Company>;
   updateCompany(id: string, company: Partial<Company>, userId: string): Promise<Company | undefined>;
+  uploadCompanyLogo(userId: string, logoData: string): Promise<Company | undefined>;
 
   // Clients
   getClientsByUserId(userId: string): Promise<Client[]>;
@@ -75,6 +76,16 @@ export class DatabaseStorage implements IStorage {
 
   async updateCompany(id: string, updates: Partial<Company>, userId: string): Promise<Company | undefined> {
     const [updated] = await db.update(companies).set(updates).where(and(eq(companies.id, id), eq(companies.userId, userId))).returning();
+    return updated || undefined;
+  }
+
+  async uploadCompanyLogo(userId: string, logoData: string): Promise<Company | undefined> {
+    const company = await this.getCompanyByUserId(userId);
+    if (!company) {
+      throw new Error("Company not found");
+    }
+    
+    const [updated] = await db.update(companies).set({ logo: logoData }).where(and(eq(companies.id, company.id), eq(companies.userId, userId))).returning();
     return updated || undefined;
   }
 
