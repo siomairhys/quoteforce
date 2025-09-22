@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "wouter";
-import { Plus, TrendingUp, FileText, Users, DollarSign, Calendar, ArrowUpRight, Eye, BarChart3 } from "lucide-react";
+import { Plus, TrendingUp, FileText, Users, DollarSign, Calendar, ArrowUpRight, Eye, BarChart3, ArrowRight, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -114,352 +114,402 @@ export default function Dashboard() {
 
   return (
     <ResponsiveLayout>
-      {/* Header */}
-      <header className="bg-white border-b border-gray-200 px-4 md:px-6 py-6">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div>
-            <h1 className="text-3xl font-bold text-gray-900 mb-2" data-testid="page-title">
-              Hello, {user?.username || 'Demo User'}
-            </h1>
-            <p className="text-gray-600" data-testid="page-description">
-              Here's what's happening with your business today.
-            </p>
-          </div>
-          <div className="flex items-center gap-3">
-            <Link href="/quotes/new">
-              <Button className="bg-blue-600 hover:bg-blue-700 text-white" data-testid="button-new-quote">
-                <Plus className="mr-2 h-4 w-4" />
-                New Quote
-              </Button>
-            </Link>
-            <Link href="/quotes">
-              <Button variant="outline" className="border-gray-300 text-gray-700 hover:bg-gray-50" data-testid="button-view-quotes">
-                <FileText className="mr-2 h-4 w-4" />
-                View All Quotes
-              </Button>
-            </Link>
+      {/* Dashboard Header - Matches Landing Page Style */}
+      <header className="bg-white border-b">
+        <div className="container mx-auto px-6 py-8">
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+            <div>
+              <h1 className="text-4xl lg:text-5xl font-bold text-gray-900 mb-4" data-testid="page-title">
+                Welcome back, {user?.username || 'Demo User'}
+              </h1>
+              <p className="text-xl text-gray-600" data-testid="page-description">
+                Here's what's happening with your business today.
+              </p>
+            </div>
+            <div className="flex flex-col sm:flex-row gap-4">
+              <Link href="/quotes/new">
+                <Button 
+                  size="lg" 
+                  className="bg-blue-600 hover:bg-blue-700 text-white px-8 py-4 text-lg font-semibold rounded-lg"
+                  data-testid="button-new-quote"
+                >
+                  <Plus className="mr-2 h-5 w-5" />
+                  New Quote
+                </Button>
+              </Link>
+              <Link href="/quotes">
+                <Button 
+                  size="lg" 
+                  variant="outline" 
+                  className="border-gray-300 text-gray-700 hover:bg-gray-50 px-8 py-4 text-lg font-semibold rounded-lg"
+                  data-testid="button-view-quotes"
+                >
+                  <FileText className="mr-2 h-5 w-5" />
+                  View All Quotes
+                </Button>
+              </Link>
+            </div>
           </div>
         </div>
       </header>
 
-      <div className="flex-1 overflow-auto p-4 md:p-6 bg-gray-50">
-        {/* Key Metrics */}
-        <div className="mb-8">
-          <div className="flex items-center justify-between mb-6">
-            <h2 className="text-xl font-semibold text-gray-900">Total Receivables</h2>
-            <Button className="bg-blue-600 hover:bg-blue-700 text-white" size="sm" data-testid="button-new-receivable">
-              <Plus className="mr-2 h-4 w-4" />
-              New
-            </Button>
-          </div>
-          
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
-            <Card className="bg-white border-gray-200 shadow-sm hover:shadow-md transition-shadow">
-              <CardContent className="p-4">
-                <div className="space-y-2">
-                  <p className="text-sm text-gray-600 font-medium">OVERDUE</p>
-                  <p className="text-2xl font-bold text-gray-900" data-testid="stat-overdue">
-                    {formatCurrency(metrics.overdueAmount)}
-                  </p>
-                  <p className="text-xs text-gray-500">0 Days</p>
-                </div>
-              </CardContent>
-            </Card>
+      {/* Status Announcement Bar - Matches Landing Page Style */}
+      <div className="bg-blue-600 text-white py-3 text-center">
+        <p className="text-sm font-medium">
+          ✨ Your business is growing - {metrics.totalClients} active clients and {quotes.length} quotes created
+        </p>
+      </div>
 
-            <Card className="bg-white border-gray-200 shadow-sm hover:shadow-md transition-shadow">
-              <CardContent className="p-4">
-                <div className="space-y-2">
-                  <p className="text-sm text-gray-600 font-medium">NOT DUE</p>
-                  <p className="text-2xl font-bold text-gray-900" data-testid="stat-not-due">
-                    {formatCurrency(0)}
-                  </p>
-                  <p className="text-xs text-gray-500">30 Days</p>
+      <div className="bg-white">
+        {/* Business Metrics Hero Section - Matches Landing Page Style */}
+        <section className="py-20 px-6">
+          <div className="container mx-auto">
+            <div className="text-center mb-16">
+              <h2 className="text-4xl font-bold text-gray-900 mb-4">Your business overview</h2>
+              <p className="text-xl text-gray-600 max-w-3xl mx-auto">
+                Track your quotes, clients, and revenue all in one place
+              </p>
+            </div>
+            
+            <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8 mb-12">
+              <div className="text-center">
+                <div className="w-16 h-16 bg-blue-100 rounded-xl flex items-center justify-center mx-auto mb-6">
+                  <DollarSign className="h-8 w-8 text-blue-600" />
                 </div>
-              </CardContent>
-            </Card>
+                <h3 className="text-xl font-semibold text-gray-900 mb-3">Total Revenue</h3>
+                <p className="text-3xl font-bold text-blue-600 mb-2" data-testid="stat-total-receivables">
+                  {formatCurrency(metrics.totalReceivables)}
+                </p>
+                <p className="text-gray-600">From approved quotes</p>
+              </div>
 
-            <Card className="bg-white border-gray-200 shadow-sm hover:shadow-md transition-shadow">
-              <CardContent className="p-4">
-                <div className="space-y-2">
-                  <p className="text-sm text-gray-600 font-medium">TOTAL</p>
-                  <p className="text-2xl font-bold text-blue-600" data-testid="stat-total-receivables">
-                    {formatCurrency(metrics.totalReceivables)}
-                  </p>
-                  <p className="text-xs text-gray-500">Current</p>
+              <div className="text-center">
+                <div className="w-16 h-16 bg-green-100 rounded-xl flex items-center justify-center mx-auto mb-6">
+                  <FileText className="h-8 w-8 text-green-600" />
                 </div>
-              </CardContent>
-            </Card>
+                <h3 className="text-xl font-semibold text-gray-900 mb-3">Active Quotes</h3>
+                <p className="text-3xl font-bold text-green-600 mb-2" data-testid="stat-active-quotes">
+                  {quotes.length}
+                </p>
+                <p className="text-gray-600">Total quotes created</p>
+              </div>
 
-            <Card className="bg-white border-gray-200 shadow-sm hover:shadow-md transition-shadow">
-              <CardContent className="p-4">
-                <div className="space-y-2">
-                  <p className="text-sm text-gray-600 font-medium">PENDING VALUE</p>
-                  <p className="text-2xl font-bold text-gray-900" data-testid="stat-pending-value">
-                    {formatCurrency(metrics.pendingValue)}
-                  </p>
-                  <p className="text-xs text-gray-500">Awaiting approval</p>
+              <div className="text-center">
+                <div className="w-16 h-16 bg-purple-100 rounded-xl flex items-center justify-center mx-auto mb-6">
+                  <Users className="h-8 w-8 text-purple-600" />
                 </div>
-              </CardContent>
-            </Card>
+                <h3 className="text-xl font-semibold text-gray-900 mb-3">Active Clients</h3>
+                <p className="text-3xl font-bold text-purple-600 mb-2" data-testid="active-clients">
+                  {metrics.totalClients}
+                </p>
+                <p className="text-gray-600">Business relationships</p>
+              </div>
 
-            <Card className="bg-white border-gray-200 shadow-sm hover:shadow-md transition-shadow">
-              <CardContent className="p-4">
-                <div className="space-y-2">
-                  <p className="text-sm text-gray-600 font-medium">THIS MONTH</p>
-                  <p className="text-2xl font-bold text-gray-900" data-testid="stat-this-month">
-                    {formatCurrency(metrics.thisMonthValue)}
-                  </p>
-                  <p className="text-xs text-green-600 flex items-center">
-                    <ArrowUpRight className="w-3 h-3 mr-1" />
-                    {metrics.thisMonthQuotes} quotes
-                  </p>
+              <div className="text-center">
+                <div className="w-16 h-16 bg-orange-100 rounded-xl flex items-center justify-center mx-auto mb-6">
+                  <TrendingUp className="h-8 w-8 text-orange-600" />
                 </div>
-              </CardContent>
-            </Card>
-          </div>
-        </div>
+                <h3 className="text-xl font-semibold text-gray-900 mb-3">Success Rate</h3>
+                <p className="text-3xl font-bold text-orange-600 mb-2" data-testid="success-rate">
+                  {quotes.length > 0 ? Math.round((approvedQuotes.length / quotes.length) * 100) : 0}%
+                </p>
+                <p className="text-gray-600">Quote approval rate</p>
+              </div>
+            </div>
 
-        {/* Charts and Analytics Section */}
-        <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 mb-6">
-          {/* Sales Trend Chart */}
-          <Card className="xl:col-span-2 bg-white border-gray-200 shadow-sm">
-            <CardHeader className="pb-3">
-              <CardTitle className="text-lg font-semibold text-gray-900 flex items-center justify-between">
-                <span className="flex items-center">
-                  <BarChart3 className="mr-2 h-5 w-5 text-blue-600" />
-                  Sales and Revenue
-                </span>
-                <Button variant="outline" className="border-gray-300 text-gray-700 hover:bg-gray-50" size="sm" data-testid="button-fiscal-year-filter">
-                  This Fiscal Year ▼
-                </Button>
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="h-64">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={monthlyData}>
-                    <CartesianGrid strokeDasharray="3 3" className="opacity-30" />
-                    <XAxis 
-                      dataKey="month" 
-                      axisLine={false}
-                      tickLine={false}
-                      className="text-xs fill-muted-foreground"
-                    />
-                    <YAxis 
-                      axisLine={false}
-                      tickLine={false}
-                      className="text-xs fill-muted-foreground"
-                      tickFormatter={(value) => `$${(value / 1000).toFixed(0)}k`}
-                    />
-                    <Bar 
-                      dataKey="value" 
-                      fill="#2563eb" 
-                      radius={[4, 4, 0, 0]}
-                    />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-              <div className="grid grid-cols-3 gap-4 mt-4 pt-4 border-t border-gray-200">
-                <div className="text-center">
-                  <div className="text-lg font-bold text-green-600" data-testid="total-sales">
-                    {formatCurrency(monthlyData.reduce((sum, month) => sum + month.value, 0))}
-                  </div>
-                  <div className="text-xs text-gray-500">Total Sales</div>
-                </div>
-                <div className="text-center">
-                  <div className="text-lg font-bold text-gray-900" data-testid="monthly-avg">
-                    {formatCurrency(monthlyData.reduce((sum, month) => sum + month.value, 0) / 6)}
-                  </div>
-                  <div className="text-xs text-gray-500">Monthly Avg</div>
-                </div>
-                <div className="text-center">
-                  <div className="text-lg font-bold text-blue-600" data-testid="quote-avg">
-                    {monthlyData.reduce((sum, month) => sum + month.count, 0)}
-                  </div>
-                  <div className="text-xs text-gray-500">Total Quotes</div>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Status Distribution */}
-          <Card className="bg-white border-gray-200 shadow-sm">
-            <CardHeader className="pb-3">
-              <CardTitle className="text-lg font-semibold text-gray-900">Quote Status</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="h-48 flex items-center justify-center">
-                {statusData.length > 0 ? (
-                  <ResponsiveContainer width="100%" height="100%">
-                    <PieChart>
-                      <Pie
-                        data={statusData}
-                        cx="50%"
-                        cy="50%"
-                        outerRadius={60}
-                        innerRadius={30}
-                        paddingAngle={5}
-                        dataKey="value"
-                      >
-                        {statusData.map((entry, index) => (
-                          <Cell key={`cell-${index}`} fill={entry.color} />
-                        ))}
-                      </Pie>
-                    </PieChart>
-                  </ResponsiveContainer>
-                ) : (
-                  <div className="text-center text-gray-500">
-                    No quote data available
-                  </div>
-                )}
-              </div>
-              <div className="space-y-2 mt-4">
-                {statusData.map((item, index) => (
-                  <div key={index} className="flex items-center justify-between">
-                    <div className="flex items-center">
-                      <div 
-                        className="w-3 h-3 rounded-full mr-2" 
-                        style={{ backgroundColor: item.color }}
-                      />
-                      <span className="text-sm">{item.name}</span>
-                    </div>
-                    <span className="text-sm font-medium">{item.value}</span>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Business Overview Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
-          <Card className="bg-white border-gray-200 shadow-sm hover:shadow-md transition-shadow">
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm text-gray-600 font-medium">Active Clients</p>
-                  <p className="text-2xl font-bold text-gray-900" data-testid="active-clients">
-                    {metrics.totalClients}
-                  </p>
-                </div>
-                <div className="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center">
-                  <Users className="text-blue-600 h-6 w-6" />
-                </div>
-              </div>
-              <div className="mt-4 flex items-center text-green-600 text-sm">
-                <ArrowUpRight className="w-4 h-4 mr-1" />
-                +12% from last month
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="bg-white border-gray-200 shadow-sm hover:shadow-md transition-shadow">
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm text-gray-600 font-medium">Success Rate</p>
-                  <p className="text-2xl font-bold text-gray-900" data-testid="success-rate">
-                    {quotes.length > 0 ? Math.round((approvedQuotes.length / quotes.length) * 100) : 0}%
-                  </p>
-                </div>
-                <div className="w-12 h-12 bg-green-100 rounded-xl flex items-center justify-center">
-                  <TrendingUp className="text-green-600 h-6 w-6" />
-                </div>
-              </div>
-              <div className="mt-2">
-                <div className="w-full bg-gray-200 rounded-full h-2">
-                  <div 
-                    className="bg-green-500 h-2 rounded-full transition-all duration-300" 
-                    style={{ 
-                      width: `${quotes.length > 0 ? (approvedQuotes.length / quotes.length) * 100 : 0}%` 
-                    }}
-                  />
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="bg-white border-gray-200 shadow-sm hover:shadow-md transition-shadow">
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm text-gray-600 font-medium">Avg Quote Value</p>
-                  <p className="text-2xl font-bold text-gray-900" data-testid="avg-quote-value">
-                    {formatCurrency(approvedQuotes.length > 0 ? metrics.totalReceivables / approvedQuotes.length : 0)}
-                  </p>
-                </div>
-                <div className="w-12 h-12 bg-orange-100 rounded-xl flex items-center justify-center">
-                  <DollarSign className="text-orange-600 h-6 w-6" />
-                </div>
-              </div>
-              <div className="mt-4 flex items-center text-orange-600 text-sm">
-                <TrendingUp className="w-4 h-4 mr-1" />
-                {approvedQuotes.length} approved quotes
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Recent Activity */}
-        <Card className="bg-white border-gray-200 shadow-sm">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-lg font-semibold text-gray-900 flex items-center justify-between">
-              <span className="flex items-center">
-                <Calendar className="mr-2 h-5 w-5 text-blue-600" />
-                Recent Activity
-              </span>
-              <Link href="/quotes">
-                <Button variant="ghost" className="text-gray-600 hover:text-gray-900 hover:bg-gray-100" size="sm" data-testid="button-view-all-activity">
-                  <Eye className="mr-2 h-4 w-4" />
-                  View All
+            <div className="text-center">
+              <Link href="/quotes/new">
+                <Button 
+                  className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 text-lg font-semibold"
+                  data-testid="button-create-quote-hero"
+                >
+                  Create your next quote
+                  <ArrowRight className="ml-2 h-5 w-5" />
                 </Button>
               </Link>
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
+            </div>
+          </div>
+        </section>
+
+        {/* Analytics Section - Matches Landing Page Style */}
+        <section className="py-20 px-6 bg-gradient-to-br from-blue-50 to-indigo-50">
+          <div className="container mx-auto">
+            <div className="grid lg:grid-cols-2 gap-16 items-center">
+              <div>
+                <h2 className="text-4xl font-bold text-gray-900 mb-6">
+                  Track your business performance
+                </h2>
+                <div className="space-y-6">
+                  <div className="flex items-start space-x-4">
+                    <div className="w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center flex-shrink-0 mt-1">
+                      <BarChart3 className="text-white h-4 w-4" />
+                    </div>
+                    <div>
+                      <h3 className="font-semibold text-gray-900 mb-2">Revenue Analytics</h3>
+                      <p className="text-gray-600">Monthly revenue: {formatCurrency(monthlyData.reduce((sum, month) => sum + month.value, 0) / 6)}</p>
+                    </div>
+                  </div>
+                  <div className="flex items-start space-x-4">
+                    <div className="w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center flex-shrink-0 mt-1">
+                      <TrendingUp className="text-white h-4 w-4" />
+                    </div>
+                    <div>
+                      <h3 className="font-semibold text-gray-900 mb-2">Growth Tracking</h3>
+                      <p className="text-gray-600">Success rate: {quotes.length > 0 ? Math.round((approvedQuotes.length / quotes.length) * 100) : 0}% quote approval</p>
+                    </div>
+                  </div>
+                  <div className="flex items-start space-x-4">
+                    <div className="w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center flex-shrink-0 mt-1">
+                      <Users className="text-white h-4 w-4" />
+                    </div>
+                    <div>
+                      <h3 className="font-semibold text-gray-900 mb-2">Client Growth</h3>
+                      <p className="text-gray-600">{metrics.totalClients} active clients and growing</p>
+                    </div>
+                  </div>
+                </div>
+                <div className="mt-8">
+                  <Link href="/quotes">
+                    <Button 
+                      className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 text-lg font-semibold"
+                      data-testid="button-view-analytics"
+                    >
+                      View detailed analytics
+                      <ArrowRight className="ml-2 h-5 w-5" />
+                    </Button>
+                  </Link>
+                </div>
+              </div>
+              <div className="relative">
+                <div className="bg-white rounded-2xl shadow-2xl p-8">
+                  <div className="flex items-center justify-between mb-6">
+                    <h3 className="text-lg font-semibold text-gray-900">Revenue Trend</h3>
+                    <div className="flex space-x-2">
+                      <div className="w-3 h-3 bg-red-400 rounded-full"></div>
+                      <div className="w-3 h-3 bg-yellow-400 rounded-full"></div>
+                      <div className="w-3 h-3 bg-green-400 rounded-full"></div>
+                    </div>
+                  </div>
+                  <div className="h-48">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart data={monthlyData}>
+                        <CartesianGrid strokeDasharray="3 3" className="opacity-30" />
+                        <XAxis 
+                          dataKey="month" 
+                          axisLine={false}
+                          tickLine={false}
+                          className="text-xs fill-gray-500"
+                        />
+                        <YAxis 
+                          axisLine={false}
+                          tickLine={false}
+                          className="text-xs fill-gray-500"
+                          tickFormatter={(value) => `$${(value / 1000).toFixed(0)}k`}
+                        />
+                        <Bar 
+                          dataKey="value" 
+                          fill="#2563eb" 
+                          radius={[4, 4, 0, 0]}
+                        />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Quick Actions Section - Matches Landing Page Style */}
+        <section className="py-20 px-6 bg-white">
+          <div className="container mx-auto">
+            <div className="text-center mb-16">
+              <h2 className="text-4xl font-bold text-gray-900 mb-4">Quick actions for your business</h2>
+              <p className="text-xl text-gray-600 max-w-3xl mx-auto">
+                Everything you need to manage quotes and grow your business
+              </p>
+            </div>
+            
+            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+              <Card className="border border-gray-200 hover:shadow-lg transition-shadow">
+                <CardHeader>
+                  <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center mb-4">
+                    <Plus className="h-6 w-6 text-blue-600" />
+                  </div>
+                  <CardTitle className="text-xl text-gray-900">Create New Quote</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-gray-600 mb-4">
+                    Start a new professional quote for your clients with our easy-to-use builder.
+                  </p>
+                  <Link href="/quotes/new">
+                    <Button className="w-full bg-blue-600 hover:bg-blue-700 text-white" data-testid="button-create-quote-card">
+                      Create Quote
+                    </Button>
+                  </Link>
+                </CardContent>
+              </Card>
+
+              <Card className="border border-gray-200 hover:shadow-lg transition-shadow">
+                <CardHeader>
+                  <div className="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center mb-4">
+                    <Users className="h-6 w-6 text-green-600" />
+                  </div>
+                  <CardTitle className="text-xl text-gray-900">Manage Clients</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-gray-600 mb-4">
+                    Add new clients, update contact information, and track your business relationships.
+                  </p>
+                  <Link href="/clients">
+                    <Button className="w-full bg-green-600 hover:bg-green-700 text-white" data-testid="button-manage-clients-card">
+                      Manage Clients
+                    </Button>
+                  </Link>
+                </CardContent>
+              </Card>
+
+              <Card className="border border-gray-200 hover:shadow-lg transition-shadow">
+                <CardHeader>
+                  <div className="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center mb-4">
+                    <BarChart3 className="h-6 w-6 text-purple-600" />
+                  </div>
+                  <CardTitle className="text-xl text-gray-900">View Reports</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-gray-600 mb-4">
+                    Analyze your business performance with detailed reports and insights.
+                  </p>
+                  <Link href="/reports">
+                    <Button className="w-full bg-purple-600 hover:bg-purple-700 text-white" data-testid="button-view-reports-card">
+                      View Reports
+                    </Button>
+                  </Link>
+                </CardContent>
+              </Card>
+            </div>
+          </div>
+        </section>
+
+        {/* Recent Activity Section - Matches Landing Page Style */}
+        <section className="py-20 px-6 bg-gray-50">
+          <div className="container mx-auto">
+            <div className="text-center mb-16">
+              <h2 className="text-4xl font-bold text-gray-900 mb-4">Recent activity</h2>
+              <p className="text-xl text-gray-600 max-w-3xl mx-auto">
+                Stay up to date with your latest quotes and client interactions
+              </p>
+            </div>
+
             {isLoading ? (
-              <div className="text-center py-8 text-gray-500">
-                Loading recent activity...
+              <div className="text-center py-16">
+                <div className="w-16 h-16 bg-blue-100 rounded-xl flex items-center justify-center mx-auto mb-6">
+                  <Clock className="h-8 w-8 text-blue-600 animate-spin" />
+                </div>
+                <p className="text-xl text-gray-600">Loading your recent activity...</p>
               </div>
             ) : recentQuotes.length === 0 ? (
-              <div className="text-center py-8 text-gray-500">
-                No recent activity. Create your first quote to get started!
+              <div className="text-center py-16">
+                <div className="w-16 h-16 bg-blue-100 rounded-xl flex items-center justify-center mx-auto mb-6">
+                  <FileText className="h-8 w-8 text-blue-600" />
+                </div>
+                <h3 className="text-2xl font-bold text-gray-900 mb-4">No quotes yet</h3>
+                <p className="text-xl text-gray-600 mb-8">Create your first quote to get started!</p>
+                <Link href="/quotes/new">
+                  <Button 
+                    className="bg-blue-600 hover:bg-blue-700 text-white px-8 py-4 text-lg font-semibold"
+                    data-testid="button-create-first-quote"
+                  >
+                    Create your first quote
+                  </Button>
+                </Link>
               </div>
             ) : (
-              <div className="space-y-4">
+              <div className="max-w-4xl mx-auto space-y-6">
                 {recentQuotes.map((quote: QuoteWithDetails, index: number) => (
                   <div 
                     key={quote.id} 
-                    className="flex items-center justify-between p-4 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors"
+                    className="bg-white rounded-xl shadow-lg p-6 hover:shadow-xl transition-shadow"
                     data-testid={`recent-activity-${quote.id}`}
                   >
-                    <div className="flex items-center space-x-3">
-                      <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
-                        <FileText className="text-blue-600 h-5 w-5" />
-                      </div>
-                      <div>
-                        <div className="font-medium text-gray-900" data-testid={`activity-title-${quote.id}`}>
-                          {quote.title}
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center space-x-4">
+                        <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
+                          <FileText className="text-blue-600 h-6 w-6" />
                         </div>
-                        <div className="text-sm text-gray-500">
-                          {quote.client.name} • {new Date(quote.createdAt!).toLocaleDateString()}
+                        <div>
+                          <h3 className="text-lg font-semibold text-gray-900" data-testid={`activity-title-${quote.id}`}>
+                            {quote.title}
+                          </h3>
+                          <p className="text-gray-600">
+                            {quote.client.name} • Created {new Date(quote.createdAt!).toLocaleDateString()}
+                          </p>
                         </div>
                       </div>
-                    </div>
-                    <div className="text-right">
-                      <div className="font-medium text-gray-900">
-                        {formatCurrency(parseFloat(quote.total || "0"))}
-                      </div>
-                      <div className={`text-sm font-medium capitalize ${getStatusColor(quote.status)}`}>
-                        {quote.status}
+                      <div className="text-right">
+                        <p className="text-2xl font-bold text-gray-900">
+                          {formatCurrency(parseFloat(quote.total || "0"))}
+                        </p>
+                        <span className={`inline-flex px-3 py-1 rounded-full text-sm font-medium capitalize ${
+                          quote.status === 'approved' ? 'bg-green-100 text-green-800' :
+                          quote.status === 'pending' ? 'bg-yellow-100 text-yellow-800' :
+                          quote.status === 'rejected' ? 'bg-red-100 text-red-800' :
+                          'bg-gray-100 text-gray-800'
+                        }`}>
+                          {quote.status}
+                        </span>
                       </div>
                     </div>
                   </div>
                 ))}
+                
+                <div className="text-center pt-8">
+                  <Link href="/quotes">
+                    <Button 
+                      variant="outline" 
+                      className="border-gray-300 text-gray-700 hover:bg-gray-50 px-6 py-3 text-lg font-semibold"
+                      data-testid="button-view-all-quotes"
+                    >
+                      <Eye className="mr-2 h-5 w-5" />
+                      View all quotes
+                    </Button>
+                  </Link>
+                </div>
               </div>
             )}
-          </CardContent>
-        </Card>
+          </div>
+        </section>
+
+        {/* CTA Section - Matches Landing Page Style */}
+        <section className="py-20 px-6 bg-blue-600 text-white">
+          <div className="container mx-auto text-center">
+            <h2 className="text-4xl font-bold mb-6">Ready to create your next quote?</h2>
+            <p className="text-xl mb-8 opacity-90 max-w-2xl mx-auto">
+              Keep building your business with professional quotes that win more deals
+            </p>
+            <div className="flex flex-col sm:flex-row gap-4 justify-center">
+              <Link href="/quotes/new">
+                <Button 
+                  size="lg" 
+                  className="bg-white text-blue-600 hover:bg-gray-50 px-8 py-4 text-lg font-semibold"
+                  data-testid="button-create-quote-cta"
+                >
+                  Create new quote
+                </Button>
+              </Link>
+              <Link href="/clients">
+                <Button 
+                  size="lg" 
+                  variant="outline"
+                  className="border-white text-white hover:bg-white/10 px-8 py-4 text-lg font-semibold"
+                  data-testid="button-manage-clients-cta"
+                >
+                  Manage clients
+                </Button>
+              </Link>
+            </div>
+          </div>
+        </section>
       </div>
     </ResponsiveLayout>
   );
