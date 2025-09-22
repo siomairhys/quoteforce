@@ -1178,6 +1178,45 @@ export default function QuoteForm({ quote, onSave, onSend, isLoading }: QuoteFor
           </CardContent>
         </Card>
 
+        {/* Professional Action Section */}
+        <Card className="mb-6">
+          <CardHeader>
+            <CardTitle className="text-lg font-medium">Quote Actions</CardTitle>
+            <p className="text-sm text-gray-600">Finalize and send your professional quote</p>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-3 gap-4">
+              <Button type="button" variant="outline" className="flex items-center gap-2 h-12">
+                <FileText className="h-4 w-4" />
+                Preview Quote
+              </Button>
+              <Button type="button" variant="outline" className="flex items-center gap-2 h-12">
+                <Upload className="h-4 w-4" />
+                Save as Draft
+              </Button>
+              <Button 
+                type="button"
+                onClick={form.handleSubmit(handleSave)}
+                disabled={isLoading}
+                className="bg-purple-600 hover:bg-purple-700 text-white flex items-center gap-2 h-12"
+                data-testid="button-save-quote"
+              >
+                {isLoading ? (
+                  <>
+                    <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                    Saving...
+                  </>
+                ) : (
+                  <>
+                    <Plus className="h-4 w-4" />
+                    Create Quote
+                  </>
+                )}
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+
         {/* Hidden Form Fields for Compatibility */}
         <div className="hidden">
           <FormField
@@ -1237,18 +1276,6 @@ export default function QuoteForm({ quote, onSave, onSend, isLoading }: QuoteFor
           />
         </div>
 
-        {/* Action Button */}
-        <div className="text-center">
-          <Button
-            type="button"
-            onClick={form.handleSubmit(handleSave)}
-            disabled={isLoading}
-            className="bg-pink-600 hover:bg-pink-700 text-white px-8 py-3 text-lg rounded-lg"
-            data-testid="button-save-quote"
-          >
-            {isLoading ? "Saving..." : "Save & Continue"}
-          </Button>
-        </div>
       </Form>
     </div>
   );
