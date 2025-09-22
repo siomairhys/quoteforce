@@ -906,23 +906,30 @@ export default function QuoteForm({ quote, onSave, onSend, isLoading }: QuoteFor
           </CardContent>
         </Card>
 
-        {/* Shipping Details Checkbox */}
-        <div className="mb-8">
-          <div className="flex items-center gap-2 mb-4">
-            <Checkbox 
-              id="shipping-details"
-              checked={showShippingDetails}
-              onCheckedChange={(checked) => setShowShippingDetails(checked === true)}
-              data-testid="checkbox-shipping-details"
-            />
-            <Label htmlFor="shipping-details" className="text-gray-700 font-medium cursor-pointer">
-              Add Shipping Details
-            </Label>
-          </div>
-          
-          {/* Shipping Details Form */}
+        {/* Shipping Details Section */}
+        <Card className="mb-6">
+          <CardHeader>
+            <div className="flex items-center justify-between">
+              <div>
+                <CardTitle className="text-lg font-medium">Shipping Details</CardTitle>
+                <p className="text-sm text-gray-600">Optional shipping addresses and logistics</p>
+              </div>
+              <div className="flex items-center gap-2">
+                <Checkbox 
+                  id="shipping-details"
+                  checked={showShippingDetails}
+                  onCheckedChange={(checked) => setShowShippingDetails(checked === true)}
+                  data-testid="checkbox-shipping-details"
+                />
+                <Label htmlFor="shipping-details" className="text-sm font-medium cursor-pointer">
+                  Include Shipping
+                </Label>
+              </div>
+            </div>
+          </CardHeader>
           {showShippingDetails && (
-            <div className="grid grid-cols-2 gap-8 mb-8 p-6 border border-gray-200 rounded-lg bg-gray-50">
+            <CardContent>
+              <div className="grid grid-cols-2 gap-8">
               {/* Shipped From */}
               <div>
                 <h3 className="text-lg font-semibold text-gray-900 mb-4 border-b border-gray-300 pb-2">Shipped From</h3>
@@ -1045,246 +1052,131 @@ export default function QuoteForm({ quote, onSave, onSend, isLoading }: QuoteFor
                   </div>
                 </div>
               </div>
-            </div>
+              </div>
+            </CardContent>
           )}
+        </Card>
 
-          {/* Currency & VAT Configuration - Aligned Layout */}
-          <div className="flex items-center justify-center gap-8 py-4">
-            <Button
-              type="button"
-              variant="outline"
-              className="text-purple-600 border-purple-200 flex items-center gap-2"
-            >
-              <Settings className="h-4 w-4" />
-              Configure VAT
-            </Button>
-            
-            <div className="flex items-center gap-2">
-              <Label className="text-sm text-gray-600 font-medium">Currency*</Label>
-              <Select defaultValue="PHP">
-                <SelectTrigger className="w-56">
-                  <SelectValue placeholder="Philippine Peso(PHP, ₱)" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="PHP">Philippine Peso(PHP, ₱)</SelectItem>
-                  <SelectItem value="USD">US Dollar(USD, $)</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            
-            <Button
-              type="button"
-              variant="outline"
-              className="text-purple-600 border-purple-200 flex items-center gap-2"
-            >
-              <Settings className="h-4 w-4" />
-              Edit Columns/Formulas
-            </Button>
-          </div>
-        </div>
-
-        {/* Items Table */}
-        <div className="mb-8">
-          {/* Table Header */}
-          <div className="grid grid-cols-12 gap-4 bg-purple-600 text-white p-4 rounded-t-lg text-sm font-medium">
-            <div className="col-span-3">Item</div>
-            <div className="col-span-1">VAT Rate</div>
-            <div className="col-span-1">Quantity</div>
-            <div className="col-span-1">Rate</div>
-            <div className="col-span-2">Amount</div>
-            <div className="col-span-1">VAT</div>
-            <div className="col-span-2">Total</div>
-            <div className="col-span-1"></div>
-          </div>
-          
-          {/* Table Row */}
-          <div className="border border-t-0 rounded-b-lg">
-            <div className="grid grid-cols-12 gap-4 p-4 items-center border-b">
-              <div className="col-span-3">
-                <Input 
-                  placeholder="Item Name"
-                  className="border-0 bg-transparent p-0 text-base"
-                  defaultValue="Item Name"
-                  data-testid="input-item-name"
-                />
-                <div className="mt-2 space-y-2">
-                  <div className="flex items-center gap-2 text-sm text-purple-600 hover:text-purple-800 cursor-pointer">
-                    <FileText className="h-4 w-4" />
-                    <span>Add Description</span>
-                  </div>
-                  <div className="flex items-center gap-2 text-sm text-purple-600 hover:text-purple-800 cursor-pointer">
-                    <Upload className="h-4 w-4" />
-                    <span>Add Thumbnail</span>
-                  </div>
-                  <div className="flex items-center gap-2 text-sm text-purple-600 hover:text-purple-800 cursor-pointer">
-                    <Settings className="h-4 w-4" />
-                    <span>Add Unit</span>
-                  </div>
-                  <Select defaultValue="Product">
-                    <SelectTrigger className="w-32 h-8">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="Product">Product</SelectItem>
-                      <SelectItem value="Service">Service</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-              <div className="col-span-1">
-                <Input 
-                  defaultValue="12"
-                  className="text-center border-0 bg-transparent p-0"
-                  data-testid="input-vat-rate"
-                />
-                <div className="text-center text-sm text-gray-500">%</div>
-              </div>
-              <div className="col-span-1">
-                <Input 
-                  defaultValue="1"
-                  className="text-center border-0 bg-transparent p-0"
-                  data-testid="input-quantity"
-                />
-              </div>
-              <div className="col-span-1">
-                <Input 
-                  defaultValue="₱1"
-                  className="text-center border-0 bg-transparent p-0"
-                  data-testid="input-rate"
-                />
-              </div>
-              <div className="col-span-2">
-                <Input 
-                  defaultValue="₱1.00"
-                  className="text-center border-0 bg-transparent p-0"
-                  data-testid="input-amount"
-                />
-              </div>
-              <div className="col-span-1">
-                <Input 
-                  defaultValue="₱0.12"
-                  className="text-center border-0 bg-transparent p-0"
-                  data-testid="input-vat"
-                />
-              </div>
-              <div className="col-span-2">
-                <Input 
-                  defaultValue="₱1.12"
-                  className="text-center border-0 bg-transparent p-0 font-semibold"
-                  data-testid="input-total"
-                />
-              </div>
-              <div className="col-span-1">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="text-gray-400 hover:text-gray-600"
-                >
-                  ×
+        {/* Quote Summary and Actions Section */}
+        <Card className="mb-6">
+          <CardHeader>
+            <CardTitle className="text-lg font-medium flex items-center justify-between">
+              <span>Quote Summary & Actions</span>
+              <div className="flex items-center gap-2">
+                <Button type="button" variant="outline" size="sm" className="text-purple-600">
+                  <Settings className="h-4 w-4 mr-2" />
+                  Configure VAT
                 </Button>
               </div>
+            </CardTitle>
+            <p className="text-sm text-gray-600">Final calculations and quote settings</p>
+          </CardHeader>
+          <CardContent>
+            <div className="flex items-center justify-center gap-8 py-4">
+              <div className="flex items-center gap-2">
+                <Label className="text-sm text-gray-600 font-medium">Currency*</Label>
+                <Select defaultValue="PHP">
+                  <SelectTrigger className="w-56">
+                    <SelectValue placeholder="Philippine Peso(PHP, ₱)" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="PHP">Philippine Peso(PHP, ₱)</SelectItem>
+                    <SelectItem value="USD">US Dollar(USD, $)</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Professional Quote Terms and Notes */}
+        <Card className="mb-6">
+          <CardHeader>
+            <CardTitle className="text-lg font-medium">Terms & Notes</CardTitle>
+            <p className="text-sm text-gray-600">Quote validity and additional information</p>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            <div className="grid grid-cols-2 gap-6">
+              <FormField
+                control={form.control}
+                name="validUntil"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-sm font-medium text-gray-700">Valid Until</FormLabel>
+                    <FormControl>
+                      <Input 
+                        type="date"
+                        {...field}
+                        className="bg-white"
+                        data-testid="input-valid-until"
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="taxRate"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-sm font-medium text-gray-700">Tax Rate (%)</FormLabel>
+                    <FormControl>
+                      <Input 
+                        type="number"
+                        placeholder="0"
+                        {...field}
+                        className="bg-white"
+                        data-testid="input-tax-rate"
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
             </div>
             
-            {/* Add New Line */}
-            <div className="p-4 text-center">
-              <Button
-                type="button"
-                variant="ghost"
-                className="text-purple-600 hover:text-purple-800"
-                onClick={() => setLineItems([...lineItems, {
-                  description: "",
-                  details: "",
-                  quantity: "1",
-                  unitPrice: "0",
-                  total: "0",
-                  unit: "ea",
-                  sortOrder: lineItems.length
-                }])}
-                data-testid="button-add-line-item"
-              >
-                <Plus className="h-4 w-4 mr-2" />
-                Add New Line
-              </Button>
-            </div>
-          </div>
-        </div>
-
-        {/* Totals Section */}
-        <div className="mb-12">
-          <div className="max-w-md ml-auto space-y-4">
-            <div className="space-y-3">
-              <div className="flex justify-between text-base">
-                <span>Amount</span>
-                <span className="font-semibold" data-testid="text-subtotal">₱1.00</span>
-              </div>
-              <div className="flex justify-between text-base">
-                <span>VAT</span>
-                <span className="font-semibold" data-testid="text-tax-amount">₱0.12</span>
-              </div>
-              
-              <div className="space-y-2 pt-2">
-                <div className="flex items-center gap-2 text-sm text-purple-600 hover:text-purple-800 cursor-pointer">
-                  <Plus className="h-4 w-4" />
-                  <span>Add Discounts/Additional Charges</span>
-                </div>
-                <div className="flex items-center gap-2 text-sm text-gray-500 cursor-pointer">
-                  <span>👁</span>
-                  <span>Hide Totals</span>
-                </div>
-                <div className="flex items-center gap-2 space-x-4">
-                  <label className="flex items-center gap-2 text-sm text-gray-500">
-                    <input type="radio" name="rounding" />
-                    <span>Round Up</span>
-                  </label>
-                  <label className="flex items-center gap-2 text-sm text-gray-500">
-                    <input type="radio" name="rounding" />
-                    <span>Round Down</span>
-                  </label>
-                </div>
-                <div className="flex items-center gap-2 text-sm text-gray-500">
-                  <input type="checkbox" />
-                  <span>Summarise Total Quantity</span>
-                </div>
-              </div>
-            </div>
+            <FormField
+              control={form.control}
+              name="terms"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="text-sm font-medium text-gray-700">Terms & Conditions</FormLabel>
+                  <FormControl>
+                    <Textarea 
+                      placeholder="Add your payment terms, delivery conditions, or other important information..."
+                      rows={4}
+                      {...field}
+                      className="bg-white"
+                      data-testid="textarea-terms"
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
             
-            <div className="border-t-2 border-gray-200 pt-4">
-              <div className="flex justify-between items-center">
-                <div>
-                  <span className="text-2xl font-bold">Total</span>
-                  <span className="text-lg text-gray-500 ml-2">(PHP)</span>
-                </div>
-                <span className="text-2xl font-bold" data-testid="text-total">₱1.12</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Signature */}
-        <div className="mb-8">
-          <div className="max-w-md ml-auto border border-dashed border-purple-300 rounded-lg p-6 text-center">
-            <div className="flex items-center justify-center gap-2 text-purple-600 hover:text-purple-800 cursor-pointer">
-              <Edit2 className="h-4 w-4" />
-              <span>Add Signature</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Action Sections */}
-        <div className="grid grid-cols-3 gap-6 mb-8">
-          <div className="border border-purple-200 rounded-lg p-6 text-center hover:bg-purple-50 transition-colors cursor-pointer">
-            <FileText className="h-8 w-8 text-purple-600 mx-auto mb-3" />
-            <div className="text-purple-600 font-medium">Add Terms & Conditions</div>
-          </div>
-          
-          <div className="border border-purple-200 rounded-lg p-6 text-center hover:bg-purple-50 transition-colors cursor-pointer">
-            <FileText className="h-8 w-8 text-purple-600 mx-auto mb-3" />
-            <div className="text-purple-600 font-medium">Add Notes</div>
-          </div>
-          
-          <div className="border border-purple-200 rounded-lg p-6 text-center hover:bg-purple-50 transition-colors cursor-pointer">
-            <Paperclip className="h-8 w-8 text-purple-600 mx-auto mb-3" />
+            <FormField
+              control={form.control}
+              name="notes"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="text-sm font-medium text-gray-700">Internal Notes</FormLabel>
+                  <FormControl>
+                    <Textarea 
+                      placeholder="Internal notes (not visible to client)..."
+                      rows={3}
+                      {...field}
+                      className="bg-white border-dashed"
+                      data-testid="textarea-notes"
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </CardContent>
+        </Card>
             <div className="text-purple-600 font-medium">Add Attachments</div>
           </div>
         </div>
