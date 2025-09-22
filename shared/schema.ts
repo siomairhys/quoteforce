@@ -19,6 +19,10 @@ export const companies = pgTable("companies", {
   email: text("email"),
   phone: text("phone"),
   address: text("address"),
+  city: text("city"),
+  state: text("state"),
+  postalCode: text("postal_code"),
+  country: text("country").default("Philippines"),
   logo: text("logo"), // URL or base64
   createdAt: timestamp("created_at").defaultNow(),
 });
@@ -53,6 +57,21 @@ export const quotes = pgTable("quotes", {
   terms: text("terms"),
   notes: text("notes"),
   validUntil: timestamp("valid_until"),
+  // Shipping details
+  hasShipping: boolean("has_shipping").default(false),
+  shippedFromName: text("shipped_from_name"),
+  shippedFromCountry: text("shipped_from_country"),
+  shippedFromAddress: text("shipped_from_address"),
+  shippedFromCity: text("shipped_from_city"),
+  shippedFromState: text("shipped_from_state"),
+  shippedFromPostalCode: text("shipped_from_postal_code"),
+  shippedToName: text("shipped_to_name"),
+  shippedToCountry: text("shipped_to_country"),
+  shippedToAddress: text("shipped_to_address"),
+  shippedToCity: text("shipped_to_city"),
+  shippedToState: text("shipped_to_state"),
+  shippedToPostalCode: text("shipped_to_postal_code"),
+  shippedToSameAsClient: boolean("shipped_to_same_as_client").default(true),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
