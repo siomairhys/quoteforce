@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { Plus, Calendar, Edit2, Upload, Settings, FileText, Mail, Paperclip, Plus as AddIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,6 +14,8 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Checkbox } from "@/components/ui/checkbox";
 import LineItemEditor from "@/components/quote/line-item-editor";
 import { QuoteWithDetails, Client } from "@shared/schema";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 
 const quoteFormSchema = z.object({
   title: z.string().min(1, "Title is required"),
@@ -61,6 +63,7 @@ interface QuoteFormProps {
 export default function QuoteForm({ quote, onSave, onSend, isLoading }: QuoteFormProps) {
   const [lineItems, setLineItems] = useState<any[]>(quote?.lineItems || []);
   const [showShippingDetails, setShowShippingDetails] = useState(quote?.hasShipping || false);
+  const [isUploadingLogo, setIsUploadingLogo] = useState(false);
   
   // Extract clientId from URL params for "Quote Again" functionality
   const urlParams = new URLSearchParams(window.location.search);
@@ -76,6 +79,26 @@ export default function QuoteForm({ quote, onSave, onSend, isLoading }: QuoteFor
 
   const clients = (clientsData as any)?.clients || [];
   const company = (companyData as any)?.company;
+  const { toast } = useToast();
+
+  // Logo upload mutation
+  const logoUploadMutation = useMutation({
+    mutationFn: async (logoData: string) => {
+      const response = await apiRequest("POST", "/api/company/logo", { logoData });
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({ title: "Logo uploaded successfully" });
+      queryClient.invalidateQueries({ queryKey: ["/api/company"] });
+    },
+    onError: (error: any) => {
+      toast({ 
+        title: "Error uploading logo", 
+        description: error.message,
+        variant: "destructive" 
+      });
+    },
+  });
 
   const form = useForm<QuoteFormData>({
     resolver: zodResolver(quoteFormSchema),
@@ -209,6 +232,52 @@ export default function QuoteForm({ quote, onSave, onSend, isLoading }: QuoteFor
     onSend(quoteData, lineItems);
   };
 
+  // Handle logo file upload
+  const handleLogoUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    // Validate file type
+    const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'];
+    if (!allowedTypes.includes(file.type)) {
+      toast({
+        title: "Invalid file type",
+        description: "Please upload a JPEG, PNG, GIF, or WebP image",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    // Validate file size (2MB limit)
+    const maxSize = 2 * 1024 * 1024; // 2MB
+    if (file.size > maxSize) {
+      toast({
+        title: "File too large",
+        description: "Please upload an image smaller than 2MB",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    // Convert to base64 and upload
+    setIsUploadingLogo(true);
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const result = e.target?.result as string;
+      logoUploadMutation.mutate(result);
+      setIsUploadingLogo(false);
+    };
+    reader.onerror = () => {
+      toast({
+        title: "Error reading file",
+        description: "Failed to read the selected file",
+        variant: "destructive"
+      });
+      setIsUploadingLogo(false);
+    };
+    reader.readAsDataURL(file);
+  };
+
   return (
     <div className="max-w-5xl mx-auto p-8 bg-white min-h-screen">
       <Form {...form}>
@@ -264,13 +333,39 @@ export default function QuoteForm({ quote, onSave, onSend, isLoading }: QuoteFor
           </div>
           
           {/* Business Logo Area */}
-          <div className="w-80 h-48 border-2 border-dashed border-gray-200 rounded-lg flex flex-col items-center justify-center bg-gray-50 hover:bg-gray-100 transition-colors cursor-pointer">
-            <Upload className="h-12 w-12 text-gray-300 mb-3" />
-            <div className="text-center">
-              <p className="text-lg font-medium text-gray-500 mb-1">Add Business Logo</p>
-              <p className="text-sm text-gray-400">Resolution up to 1080x1080px.</p>
-              <p className="text-sm text-gray-400">PNG or JPEG file.</p>
-            </div>
+          <div className="w-80 h-48 border-2 border-dashed border-gray-200 rounded-lg flex flex-col items-center justify-center bg-gray-50 hover:bg-gray-100 transition-colors cursor-pointer relative overflow-hidden"
+               onClick={() => document.getElementById('logo-upload')?.click()}
+               data-testid="logo-upload-area">
+            <input
+              id="logo-upload"
+              type="file"
+              accept="image/*"
+              onChange={handleLogoUpload}
+              className="hidden"
+              data-testid="input-logo-upload"
+            />
+            {company?.logo ? (
+              <img 
+                src={company.logo} 
+                alt="Business Logo" 
+                className="w-full h-full object-contain"
+                data-testid="img-business-logo"
+              />
+            ) : isUploadingLogo ? (
+              <div className="flex flex-col items-center">
+                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mb-3"></div>
+                <p className="text-sm text-gray-500">Uploading...</p>
+              </div>
+            ) : (
+              <>
+                <Upload className="h-12 w-12 text-gray-300 mb-3" />
+                <div className="text-center">
+                  <p className="text-lg font-medium text-gray-500 mb-1">Add Business Logo</p>
+                  <p className="text-sm text-gray-400">Resolution up to 1080x1080px.</p>
+                  <p className="text-sm text-gray-400">PNG or JPEG file.</p>
+                </div>
+              </>
+            )}
           </div>
         </div>
 
