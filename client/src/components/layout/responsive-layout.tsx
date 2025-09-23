@@ -249,53 +249,10 @@ function TopNavigation() {
   );
 }
 
-function TabNavigation() {
-  const [location] = useLocation();
-
-  const tabItems = [
-    { href: "/dashboard", label: "Dashboard" },
-    { href: "/quotes", label: "Quotes" },
-    { href: "/clients", label: "Clients" },
-    { href: "/templates", label: "Templates" },
-    { href: "/reports", label: "Reports" },
-  ];
-
-  return (
-    <div className="bg-white border-b border-gray-200">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <nav className="flex space-x-8" aria-label="Tabs">
-          {tabItems.map((item) => {
-            const isActive = location === item.href;
-            return (
-              <Link key={item.href} href={item.href}>
-                <a
-                  className={cn(
-                    "relative py-4 px-1 text-sm font-medium transition-colors duration-200",
-                    isActive
-                      ? "text-blue-600 border-b-2 border-blue-600 bg-blue-50"
-                      : "text-gray-500 hover:text-gray-700 hover:bg-gray-50"
-                  )}
-                  data-testid={`tab-${item.label.toLowerCase()}`}
-                >
-                  {item.label}
-                  {isActive && (
-                    <div className="absolute inset-0 bg-blue-50 -z-10 rounded-t-md" />
-                  )}
-                </a>
-              </Link>
-            );
-          })}
-        </nav>
-      </div>
-    </div>
-  );
-}
-
 export default function ResponsiveLayout({ children }: ResponsiveLayoutProps) {
   return (
     <div className="min-h-screen bg-gray-50">
       <TopNavigation />
-      <TabNavigation />
       <main className="flex-1">
         {children}
       </main>
