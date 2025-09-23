@@ -59,7 +59,7 @@ export default function QuotesPage() {
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
             <h2 className="text-2xl font-bold" data-testid="page-title">All Quotes</h2>
-            <p className="text-sm text-muted-foreground" data-testid="page-description">
+            <p className="text-sm text-muted-foreground ml-0" data-testid="page-description">
               Manage and track all your professional quotes
             </p>
           </div>
