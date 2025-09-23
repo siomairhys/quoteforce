@@ -3,7 +3,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { Plus, Calendar, Edit2, Upload, Settings, FileText, Mail, Paperclip, Plus as AddIcon, Building2 } from "lucide-react";
+import { Plus, Calendar, Edit2, Upload, Settings, FileText, Mail, Paperclip, Plus as AddIcon, Building2, Trash2, Calculator } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -12,6 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Separator } from "@/components/ui/separator";
 import LineItemEditor from "@/components/quote/line-item-editor";
 import { QuoteWithDetails, Client } from "@shared/schema";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -65,7 +66,7 @@ export default function QuoteForm({ quote, onSave, onSend, isLoading }: QuoteFor
   const [lineItems, setLineItems] = useState<any[]>(quote?.lineItems || []);
   const [showShippingDetails, setShowShippingDetails] = useState(quote?.hasShipping || false);
   const [isUploadingLogo, setIsUploadingLogo] = useState(false);
-  
+
   // Extract clientId from URL params for "Quote Again" functionality
   const urlParams = new URLSearchParams(window.location.search);
   const clientIdFromUrl = urlParams.get('clientId');
@@ -93,10 +94,10 @@ export default function QuoteForm({ quote, onSave, onSend, isLoading }: QuoteFor
       queryClient.invalidateQueries({ queryKey: ["/api/company"] });
     },
     onError: (error: any) => {
-      toast({ 
-        title: "Error uploading logo", 
+      toast({
+        title: "Error uploading logo",
         description: error.message,
-        variant: "destructive" 
+        variant: "destructive"
       });
     },
   });
@@ -281,1081 +282,580 @@ export default function QuoteForm({ quote, onSave, onSend, isLoading }: QuoteFor
   };
 
   return (
-    <div className="max-w-7xl mx-auto p-6 bg-gray-50 min-h-screen">
+    <div className="min-h-screen bg-gray-50">
       <Form {...form}>
-        {/* Header - Quote Creation Title */}
-        <div className="mb-6">
-          <h1 className="text-2xl font-semibold text-gray-900">Create New Quote</h1>
-          <p className="text-sm text-gray-600 mt-1">Set up your quote details and line items</p>
-        </div>
-
-        {/* General Quote Details Section */}
-        <Card className="mb-6">
-          <CardHeader>
-            <CardTitle className="text-lg font-medium">General Information</CardTitle>
-            <p className="text-sm text-gray-600">Basic quote details and client information</p>
-          </CardHeader>
-          <CardContent className="space-y-6">
-            {/* Client Selection Row */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <FormField
-                control={form.control}
-                name="clientId"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-sm font-medium text-gray-700">
-                      Client <span className="text-orange-500">•</span>
-                    </FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value} data-testid="select-client">
-                      <FormControl>
-                        <SelectTrigger className="bg-white">
-                          <SelectValue placeholder="Select or create client..." />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {clients.map((client: Client) => (
-                          <SelectItem key={client.id} value={client.id}>
-                            <span className="font-medium">{client.name}</span>
-                          </SelectItem>
-                        ))}
-                        <div className="border-t p-2">
-                          <Button 
-                            type="button" 
-                            variant="ghost" 
-                            size="sm" 
-                            className="w-full justify-start text-blue-600"
-                            onClick={() => {
-                              // TODO: Open inline client creation modal
-                            }}
-                          >
-                            <Plus className="h-4 w-4 mr-2" />
-                            Add new client
-                          </Button>
-                        </div>
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="title"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-sm font-medium text-gray-700">
-                      Quote Name <span className="text-orange-500">•</span>
-                    </FormLabel>
-                    <FormControl>
-                      <Input 
-                        placeholder="Enter quote name..."
-                        className="bg-white"
-                        data-testid="input-quote-name"
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-
-            {/* Quote Details Row */}
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-              <FormField
-                control={form.control}
-                name="number"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-sm font-medium text-gray-700">Quote Number</FormLabel>
-                    <FormControl>
-                      <Input 
-                        placeholder="Q-001"
-                        className="bg-white"
-                        data-testid="input-quote-number"
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              
-              <div>
-                <Label className="text-sm font-medium text-gray-700">Creation Date</Label>
-                <Input 
-                  type="date" 
-                  defaultValue={new Date().toISOString().split('T')[0]}
-                  className="bg-white mt-1"
-                  data-testid="input-creation-date"
-                />
-              </div>
-
-              <FormField
-                control={form.control}
-                name="validUntil"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-sm font-medium text-gray-700">Valid Until</FormLabel>
-                    <FormControl>
-                      <Input 
-                        type="date"
-                        className="bg-white"
-                        data-testid="input-valid-until"
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <div>
-                <Label className="text-sm font-medium text-gray-700">Currency</Label>
-                <Select defaultValue="USD">
-                  <SelectTrigger className="bg-white mt-1">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="USD">USD - US Dollar</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-
-            {/* Internal Fields Row */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-4 border-t">
-              <div>
-                <Label className="text-sm font-medium text-gray-700">Status</Label>
-                <Select defaultValue="draft">
-                  <SelectTrigger className="bg-white mt-1">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="draft">Draft</SelectItem>
-                    <SelectItem value="pending">Pending</SelectItem>
-                    <SelectItem value="approved">Approved</SelectItem>
-                    <SelectItem value="rejected">Rejected</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div>
-                <Label className="text-sm font-medium text-gray-700">Pricing Method</Label>
-                <Select defaultValue="service">
-                  <SelectTrigger className="bg-white mt-1">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="service">Service Prices</SelectItem>
-                    <SelectItem value="role">Role Prices</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <FormField
-                control={form.control}
-                name="taxRate"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-sm font-medium text-gray-700">Tax Rate (%)</FormLabel>
-                    <FormControl>
-                      <Input 
-                        type="number"
-                        placeholder="0"
-                        className="bg-white"
-                        data-testid="input-tax-rate"
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Quote Line Items Section */}
-        <Card className="mb-6">
-          <CardHeader>
-            <CardTitle className="text-lg font-medium flex items-center justify-between">
-              <span>Services & Pricing</span>
-              <Button 
-                type="button" 
-                variant="outline" 
-                size="sm"
-                onClick={() => setLineItems([...lineItems, { description: '', details: '', quantity: '1', unitPrice: '0', total: '0', unit: 'ea', sortOrder: lineItems.length }])}
-                data-testid="button-add-line-item"
-              >
-                <Plus className="h-4 w-4 mr-2" />
-                Add Line Item
-              </Button>
-            </CardTitle>
-            <p className="text-sm text-gray-600">Define your products/services, pricing, and cost estimates</p>
-          </CardHeader>
-          <CardContent>
-            {/* Line Items Table Header */}
-            <div className="grid grid-cols-12 gap-2 pb-3 border-b border-gray-200 text-sm font-medium text-gray-700">
-              <div className="col-span-4">Service / Product</div>
-              <div className="col-span-1 text-center">Qty</div>
-              <div className="col-span-1 text-right">Unit Price</div>
-              <div className="col-span-1 text-right">Total</div>
-              <div className="col-span-2">Cost & Provider</div>
-              <div className="col-span-1 text-right">Margin</div>
-              <div className="col-span-2">Internal Notes</div>
-            </div>
-
-            {/* Line Items */}
-            <div className="space-y-3 mt-3">
-              {lineItems.length === 0 ? (
-                <div className="text-center py-12 text-gray-500">
-                  <FileText className="h-12 w-12 mx-auto mb-3 text-gray-300" />
-                  <p className="text-lg font-medium">No line items added yet</p>
-                  <p className="text-sm">Add your first service or product to get started</p>
-                  <Button 
-                    type="button" 
-                    variant="outline" 
-                    className="mt-4"
-                    onClick={() => setLineItems([{ description: '', details: '', quantity: '1', unitPrice: '0', total: '0', unit: 'ea', sortOrder: 0 }])}
-                  >
-                    <Plus className="h-4 w-4 mr-2" />
-                    Add First Item
-                  </Button>
-                </div>
-              ) : (
-                lineItems.map((item, index) => (
-                  <div key={index} className="grid grid-cols-12 gap-2 p-3 bg-white border border-gray-200 rounded-lg">
-                    {/* Service/Product Name */}
-                    <div className="col-span-4">
-                      <Input
-                        placeholder="Service or product name..."
-                        value={item.description}
-                        onChange={(e) => {
-                          const updatedItems = [...lineItems];
-                          updatedItems[index].description = e.target.value;
-                          setLineItems(updatedItems);
-                        }}
-                        className="font-medium mb-2"
-                      />
-                      <Textarea
-                        placeholder="Additional details..."
-                        value={item.details}
-                        onChange={(e) => {
-                          const updatedItems = [...lineItems];
-                          updatedItems[index].details = e.target.value;
-                          setLineItems(updatedItems);
-                        }}
-                        className="text-sm h-16 resize-none"
-                      />
-                    </div>
-
-                    {/* Quantity & Unit */}
-                    <div className="col-span-1">
-                      <Input
-                        type="number"
-                        placeholder="1"
-                        value={item.quantity}
-                        onChange={(e) => {
-                          const updatedItems = [...lineItems];
-                          updatedItems[index].quantity = e.target.value;
-                          updatedItems[index].total = (parseFloat(e.target.value) * parseFloat(item.unitPrice)).toString();
-                          setLineItems(updatedItems);
-                        }}
-                        className="text-center mb-2"
-                      />
-                      <Input
-                        placeholder="ea"
-                        value={item.unit}
-                        onChange={(e) => {
-                          const updatedItems = [...lineItems];
-                          updatedItems[index].unit = e.target.value;
-                          setLineItems(updatedItems);
-                        }}
-                        className="text-xs text-center"
-                      />
-                    </div>
-
-                    {/* Unit Price */}
-                    <div className="col-span-1">
-                      <Input
-                        type="number"
-                        placeholder="0.00"
-                        value={item.unitPrice}
-                        onChange={(e) => {
-                          const updatedItems = [...lineItems];
-                          updatedItems[index].unitPrice = e.target.value;
-                          updatedItems[index].total = (parseFloat(item.quantity) * parseFloat(e.target.value)).toString();
-                          setLineItems(updatedItems);
-                        }}
-                        className="text-right"
-                      />
-                    </div>
-
-                    {/* Total */}
-                    <div className="col-span-1">
-                      <Input
-                        type="number"
-                        value={item.total}
-                        disabled
-                        className="text-right bg-gray-50 font-medium"
-                      />
-                    </div>
-
-                    {/* Cost & Provider (Internal) */}
-                    <div className="col-span-2">
-                      <Input placeholder="Cost estimate..." className="mb-2 text-sm" />
-                      <Select>
-                        <SelectTrigger className="text-xs">
-                          <SelectValue placeholder="Provider type" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="in-house">In-house</SelectItem>
-                          <SelectItem value="outsourced">Outsourced</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-
-                    {/* Margin */}
-                    <div className="col-span-1">
-                      <Input placeholder="0%" className="text-right text-sm bg-gray-50" disabled />
-                    </div>
-
-                    {/* Internal Notes & Delete */}
-                    <div className="col-span-2 flex items-start">
-                      <Textarea placeholder="Internal notes..." className="text-sm h-16 resize-none mr-2" />
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        className="text-red-600 hover:text-red-800 p-1 h-8 w-8"
-                        onClick={() => setLineItems(lineItems.filter((_, i) => i !== index))}
-                      >
-                        ×
-                      </Button>
-                    </div>
-                  </div>
-                ))
-              )}
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Client & Billing Information */}
-        <Card className="mb-6">
-          <CardHeader>
-            <CardTitle className="text-lg font-medium">Client & Billing Information</CardTitle>
-            <p className="text-sm text-gray-600">Client contact details and billing address</p>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-2 gap-8">
-              {/* Company Information (Read-only) */}
-              <div>
-                <h3 className="text-sm font-semibold text-gray-700 mb-4 flex items-center">
-                  <Building2 className="h-4 w-4 mr-2" />
-                  Your Business
-                </h3>
-            
-            <div className="space-y-4">
-              <Select disabled value="Philippines">
-                <SelectTrigger className="w-full" data-testid="select-company-country">
-                  <SelectValue placeholder="Philippines" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="Philippines">Philippines</SelectItem>
-                </SelectContent>
-              </Select>
-              
-              <Input 
-                value={company?.name || ""} 
-                disabled 
-                placeholder="Your Business Name (required)"
-                className="bg-white"
-                data-testid="input-company-name"
-              />
-              
-              <div className="flex gap-2">
-                <div className="flex items-center border rounded-md px-3 py-2 text-sm bg-gray-50 h-10 min-w-[80px]">
-                  🇵🇭 +63
-                </div>
-                <Input 
-                  value={company?.phone || ""} 
-                  disabled 
-                  className="bg-white"
-                  data-testid="input-company-phone"
-                />
-              </div>
-              
-              <Input 
-                value={company?.address || ""} 
-                disabled 
-                placeholder="Address (optional)"
-                className="bg-white"
-                data-testid="input-company-address"
-              />
-              
-              <div className="grid grid-cols-2 gap-4">
-                <Input 
-                  value={company?.city || ""} 
-                  disabled 
-                  placeholder="City (optional)"
-                  className="bg-white"
-                  data-testid="input-company-city"
-                />
-                <Input 
-                  value={company?.postalCode || ""} 
-                  disabled 
-                  placeholder="Postal Code / ZIP Code"
-                  className="bg-white"
-                  data-testid="input-company-postal"
-                />
-              </div>
-              
-              <Input 
-                value={company?.state || ""} 
-                disabled 
-                placeholder="State (optional)"
-                className="bg-white"
-                data-testid="input-company-state"
-              />
-              
-              <div className="flex items-center gap-2 text-sm text-purple-600 hover:text-purple-800 cursor-pointer">
-                <Mail className="h-4 w-4" />
-                <span>Add Email</span>
-              </div>
-              
-              <div className="flex items-center gap-2 text-sm text-purple-600 hover:text-purple-800 cursor-pointer">
-                <Plus className="h-4 w-4" />
-                <span>Add Custom Fields</span>
-              </div>
-            </div>
+        <div className="max-w-6xl mx-auto px-6 py-8">
+          {/* Header */}
+          <div className="mb-8">
+            <h1 className="text-3xl font-bold text-gray-900 mb-2">Create New Quote</h1>
+            <p className="text-gray-600">Build professional quotes with detailed line items and client information</p>
           </div>
 
-          {/* Billed To */}
-          <div>
-            <h3 className="text-lg font-semibold text-gray-900 mb-4 border-b border-gray-300 pb-2">Billed To</h3>
-            <p className="text-sm text-gray-500 mb-6">Client's Details</p>
-            
-            <div className="space-y-4">
-              <FormField
-                control={form.control}
-                name="clientCountry"
-                render={({ field }) => (
-                  <FormItem>
-                    <Select onValueChange={field.onChange} value={field.value}>
-                      <FormControl>
-                        <SelectTrigger className="bg-white" data-testid="select-client-country">
-                          <SelectValue placeholder="Philippines" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="Philippines">Philippines</SelectItem>
-                        <SelectItem value="United States">United States</SelectItem>
-                        <SelectItem value="Canada">Canada</SelectItem>
-                        <SelectItem value="United Kingdom">United Kingdom</SelectItem>
-                        <SelectItem value="Australia">Australia</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              
-              <FormField
-                control={form.control}
-                name="clientName"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormControl>
-                      <Input 
-                        placeholder="Client's Business Name (required)" 
-                        {...field}
-                        className="bg-white"
-                        data-testid="input-client-name"
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            {/* Main Content - Left Column */}
+            <div className="lg:col-span-2 space-y-8">
 
-              <div className="flex gap-2">
-                <div className="flex items-center border rounded-md px-3 py-2 text-sm bg-white h-10 min-w-[80px]">
-                  🇵🇭 +63
-                </div>
-                <FormField
-                  control={form.control}
-                  name="clientPhone"
-                  render={({ field }) => (
-                    <FormItem className="flex-1">
-                      <FormControl>
-                        <Input 
-                          {...field}
-                          className="bg-white"
-                          data-testid="input-client-phone"
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-              
-              <FormField
-                control={form.control}
-                name="clientAddress"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormControl>
-                      <Input 
-                        placeholder="Address (optional)" 
-                        {...field}
-                        className="bg-white"
-                        data-testid="input-client-address"
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              
-              <div className="grid grid-cols-2 gap-4">
-                <FormField
-                  control={form.control}
-                  name="clientCity"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormControl>
-                        <Input 
-                          placeholder="City (optional)" 
-                          {...field}
-                          className="bg-white"
-                          data-testid="input-client-city"
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="clientPostalCode"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormControl>
-                        <Input 
-                          placeholder="Postal Code / ZIP Code" 
-                          {...field}
-                          className="bg-white"
-                          data-testid="input-client-postal"
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-              
-              <FormField
-                control={form.control}
-                name="clientState"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormControl>
-                      <Input 
-                        placeholder="State (optional)" 
-                        {...field}
-                        className="bg-white"
-                        data-testid="input-client-state"
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              
-              <div className="flex items-center gap-2 text-sm text-purple-600 hover:text-purple-800 cursor-pointer">
-                <Mail className="h-4 w-4" />
-                <FormField
-                  control={form.control}
-                  name="clientEmail"
-                  render={({ field }) => (
-                    <FormItem className="flex-1">
-                      <FormControl>
-                        <Input 
-                          type="email"
-                          placeholder="Add Email" 
-                          {...field}
-                          className="border-0 bg-transparent p-0"
-                          data-testid="input-client-email"
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-              
-              <div className="flex items-center gap-2 text-sm text-purple-600 hover:text-purple-800 cursor-pointer">
-                <Plus className="h-4 w-4" />
-                <span>Add Custom Fields</span>
-              </div>
-            </div>
-          </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Shipping Details Section */}
-        <Card className="mb-6">
-          <CardHeader>
-            <div className="flex items-center justify-between">
-              <div>
-                <CardTitle className="text-lg font-medium">Shipping Details</CardTitle>
-                <p className="text-sm text-gray-600">Optional shipping addresses and logistics</p>
-              </div>
-              <div className="flex items-center gap-2">
-                <Checkbox 
-                  id="shipping-details"
-                  checked={showShippingDetails}
-                  onCheckedChange={(checked) => setShowShippingDetails(checked === true)}
-                  data-testid="checkbox-shipping-details"
-                />
-                <Label htmlFor="shipping-details" className="text-sm font-medium cursor-pointer">
-                  Include Shipping
-                </Label>
-              </div>
-            </div>
-          </CardHeader>
-          {showShippingDetails && (
-            <CardContent>
-              <div className="grid grid-cols-2 gap-8">
-              {/* Shipped From */}
-              <div>
-                <h3 className="text-lg font-semibold text-gray-900 mb-4 border-b border-gray-300 pb-2">Shipped From</h3>
-                <div className="space-y-4">
-                  <div className="text-sm text-gray-600">Same as your business address</div>
-                  
-                  <Input 
-                    placeholder="Business / Freelancer Name"
-                    className="bg-white"
-                    data-testid="input-shipped-from-name"
-                  />
-                  
-                  <Select>
-                    <SelectTrigger className="bg-white">
-                      <SelectValue placeholder="Select Country" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="Philippines">Philippines</SelectItem>
-                      <SelectItem value="USA">United States</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  
-                  <Input 
-                    placeholder="Address (optional)"
-                    className="bg-white"
-                    data-testid="input-shipped-from-address"
-                  />
-                  
-                  <div className="grid grid-cols-2 gap-4">
-                    <Input 
-                      placeholder="City (optional)"
-                      className="bg-white"
-                      data-testid="input-shipped-from-city"
+              {/* Quote Details */}
+              <Card className="shadow-sm border-0 bg-white">
+                <CardHeader className="pb-4">
+                  <CardTitle className="text-xl text-gray-900 flex items-center gap-2">
+                    <FileText className="h-5 w-5 text-blue-600" />
+                    Quote Details
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-6">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <FormField
+                      control={form.control}
+                      name="number"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-sm font-medium text-gray-700">Quote Number</FormLabel>
+                          <FormControl>
+                            <Input
+                              placeholder="QT-2024-001"
+                              className="h-11 border-gray-200 focus:border-blue-500"
+                              data-testid="input-quote-number"
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
                     />
-                    <Input 
-                      placeholder="Postal Code / ZIP Code"
-                      className="bg-white"
-                      data-testid="input-shipped-from-postal"
+
+                    <FormField
+                      control={form.control}
+                      name="validUntil"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-sm font-medium text-gray-700">Valid Until</FormLabel>
+                          <FormControl>
+                            <Input
+                              type="date"
+                              className="h-11 border-gray-200 focus:border-blue-500"
+                              data-testid="input-valid-until"
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
                     />
                   </div>
-                  
-                  <Input 
-                    placeholder="State (optional)"
-                    className="bg-white"
-                    data-testid="input-shipped-from-state"
-                  />
-                  
-                  <div className="flex items-center gap-2 text-sm text-purple-600 hover:text-purple-800 cursor-pointer">
-                    <Plus className="h-4 w-4" />
-                    <span>Add More Fields</span>
-                  </div>
-                </div>
-              </div>
 
-              {/* Shipped To */}
-              <div>
-                <h3 className="text-lg font-semibold text-gray-900 mb-4 border-b border-gray-300 pb-2">Shipped To</h3>
-                <div className="space-y-4">
-                  <Select>
-                    <SelectTrigger className="bg-white">
-                      <SelectValue placeholder="Select a Shipping Address" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="same-as-client">Same as client's address</SelectItem>
-                      <SelectItem value="custom">Custom Address</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  
-                  <div className="text-sm text-gray-600">Same as client's address</div>
-                  
-                  <Input 
-                    placeholder="Client's business name"
-                    className="bg-white"
-                    data-testid="input-shipped-to-name"
+                  <FormField
+                    control={form.control}
+                    name="title"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-sm font-medium text-gray-700">
+                          Quote Title <span className="text-red-500">*</span>
+                        </FormLabel>
+                        <FormControl>
+                          <Input
+                            placeholder="Website Development Project"
+                            className="h-11 border-gray-200 focus:border-blue-500"
+                            data-testid="input-quote-name"
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
                   />
-                  
-                  <Select>
-                    <SelectTrigger className="bg-white">
-                      <SelectValue placeholder="Select Country" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="Philippines">Philippines</SelectItem>
-                      <SelectItem value="USA">United States</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  
-                  <Input 
-                    placeholder="Address (optional)"
-                    className="bg-white"
-                    data-testid="input-shipped-to-address"
-                  />
-                  
-                  <div className="grid grid-cols-2 gap-4">
-                    <Input 
-                      placeholder="City (optional)"
-                      className="bg-white"
-                      data-testid="input-shipped-to-city"
-                    />
-                    <Input 
-                      placeholder="Postal Code / ZIP Code"
-                      className="bg-white"
-                      data-testid="input-shipped-to-postal"
-                    />
-                  </div>
-                  
-                  <Input 
-                    placeholder="State (optional)"
-                    className="bg-white"
-                    data-testid="input-shipped-to-state"
-                  />
-                  
-                  <div className="flex items-center gap-2 mb-4">
-                    <Checkbox id="save-to-client" />
-                    <Label htmlFor="save-to-client" className="text-sm text-gray-600">Save to client details</Label>
-                  </div>
-                  
-                  <div className="flex items-center gap-2 text-sm text-purple-600 hover:text-purple-800 cursor-pointer">
-                    <Plus className="h-4 w-4" />
-                    <span>Add More Fields</span>
-                  </div>
-                </div>
-              </div>
-              </div>
-            </CardContent>
-          )}
-        </Card>
 
-        
+                  <FormField
+                    control={form.control}
+                    name="description"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-sm font-medium text-gray-700">Description</FormLabel>
+                        <FormControl>
+                          <Textarea
+                            placeholder="Brief description of the project or service..."
+                            rows={3}
+                            className="border-gray-200 focus:border-blue-500 resize-none"
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </CardContent>
+              </Card>
 
-        {/* Quote Totals Section */}
-        <Card className="mb-6">
-          <CardHeader>
-            <CardTitle className="text-lg font-medium">Quote Summary</CardTitle>
-            <p className="text-sm text-gray-600">Cost breakdown and totals</p>
-          </CardHeader>
-          <CardContent>
-            <div className="flex justify-end">
-              <div className="w-full max-w-4xl">
-                <div className="grid grid-cols-2 gap-8">
-                  {/* Left Column - Pricing Summary */}
-                  <div className="space-y-4">
-                    <div className="flex justify-between items-center py-2">
-                      <span className="text-sm font-medium text-gray-700">Subtotal</span>
-                      <span className="text-sm font-semibold" data-testid="display-subtotal">
-                        {subtotal.toFixed(2)}
-                      </span>
-                    </div>
-                    
-                    <div className="flex justify-between items-center py-2">
-                      <div className="flex items-center gap-2">
-                        <span className="text-sm font-medium text-gray-700">Discount</span>
-                        <Input 
-                          type="number" 
-                          placeholder="0" 
-                          className="w-12 h-6 text-xs text-center"
-                          defaultValue="0"
-                        />
-                        <span className="text-xs">%</span>
-                      </div>
-                      <span className="text-sm font-semibold">0.00</span>
-                    </div>
-                    
-                    <div className="flex justify-between items-center py-2 border-b border-gray-200">
-                      <span className="text-sm font-medium text-gray-700">Sum without tax</span>
-                      <span className="text-sm font-semibold">{subtotal.toFixed(2)}</span>
-                    </div>
-                    
-                    <div className="flex justify-between items-center py-2">
-                      <div className="flex items-center gap-2">
-                        <span className="text-sm font-medium text-gray-700">Tax</span>
-                        <Select defaultValue={taxRate.toString()}>
-                          <SelectTrigger className="w-16 h-6 text-xs">
-                            <SelectValue />
-                          </SelectTrigger>
+              {/* Client Information */}
+              <Card className="shadow-sm border-0 bg-white">
+                <CardHeader className="pb-4">
+                  <CardTitle className="text-xl text-gray-900 flex items-center gap-2">
+                    <Building2 className="h-5 w-5 text-blue-600" />
+                    Client Information
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-6">
+                  <FormField
+                    control={form.control}
+                    name="clientId"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-sm font-medium text-gray-700">
+                          Select Existing Client
+                        </FormLabel>
+                        <Select onValueChange={field.onChange} value={field.value} data-testid="select-client">
+                          <FormControl>
+                            <SelectTrigger className="h-11 border-gray-200 focus:border-blue-500">
+                              <SelectValue placeholder="Choose a client or create new..." />
+                            </SelectTrigger>
+                          </FormControl>
                           <SelectContent>
-                            <SelectItem value="0">0%</SelectItem>
-                            <SelectItem value="5">5%</SelectItem>
-                            <SelectItem value="10">10%</SelectItem>
-                            <SelectItem value="12">12%</SelectItem>
-                            <SelectItem value="15">15%</SelectItem>
-                            <SelectItem value="20">20%</SelectItem>
+                            {clients.map((client: Client) => (
+                              <SelectItem key={client.id} value={client.id}>
+                                <div className="flex flex-col">
+                                  <span className="font-medium">{client.name}</span>
+                                  <span className="text-sm text-gray-500">{client.email}</span>
+                                </div>
+                              </SelectItem>
+                            ))}
                           </SelectContent>
                         </Select>
-                      </div>
-                      <span className="text-sm font-semibold" data-testid="display-tax">
-                        {taxAmount.toFixed(2)}
-                      </span>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <div className="relative">
+                    <div className="absolute inset-0 flex items-center">
+                      <Separator className="w-full" />
                     </div>
-                    
-                    <div className="flex justify-between items-center py-3 border-t-2 border-gray-300">
-                      <span className="text-lg font-bold text-gray-900">Total USD</span>
-                      <span className="text-lg font-bold text-gray-900" data-testid="display-total">
-                        {total.toFixed(2)}
-                      </span>
+                    <div className="relative flex justify-center text-xs uppercase">
+                      <span className="bg-white px-2 text-gray-500">Or create new client</span>
                     </div>
                   </div>
 
-                  {/* Right Column - Cost Analysis */}
-                  <div className="space-y-4">
-                    <div className="flex justify-between items-center py-2">
-                      <span className="text-sm font-medium text-gray-700">Total cost</span>
-                      <div className="text-right">
-                        <div className="text-sm font-semibold">0.00</div>
-                        <div className="text-xs text-gray-500">0.00%</div>
-                      </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <FormField
+                      control={form.control}
+                      name="clientName"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-sm font-medium text-gray-700">Client Name</FormLabel>
+                          <FormControl>
+                            <Input
+                              placeholder="Client or Company Name"
+                              className="h-11 border-gray-200 focus:border-blue-500"
+                              data-testid="input-client-name"
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="clientEmail"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-sm font-medium text-gray-700">Email</FormLabel>
+                          <FormControl>
+                            <Input
+                              type="email"
+                              placeholder="client@example.com"
+                              className="h-11 border-gray-200 focus:border-blue-500"
+                              data-testid="input-client-email"
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="clientPhone"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-sm font-medium text-gray-700">Phone</FormLabel>
+                          <FormControl>
+                            <Input
+                              placeholder="+63 912 345 6789"
+                              className="h-11 border-gray-200 focus:border-blue-500"
+                              data-testid="input-client-phone"
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="clientCity"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-sm font-medium text-gray-700">City</FormLabel>
+                          <FormControl>
+                            <Input
+                              placeholder="Manila"
+                              className="h-11 border-gray-200 focus:border-blue-500"
+                              data-testid="input-client-city"
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+
+                  <FormField
+                    control={form.control}
+                    name="clientAddress"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-sm font-medium text-gray-700">Address</FormLabel>
+                        <FormControl>
+                          <Input
+                            placeholder="Street address"
+                            className="h-11 border-gray-200 focus:border-blue-500"
+                            data-testid="input-client-address"
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </CardContent>
+              </Card>
+
+              {/* Line Items */}
+              <Card className="shadow-sm border-0 bg-white">
+                <CardHeader className="pb-4">
+                  <div className="flex items-center justify-between">
+                    <CardTitle className="text-xl text-gray-900 flex items-center gap-2">
+                      <Calculator className="h-5 w-5 text-blue-600" />
+                      Services & Products
+                    </CardTitle>
+                    <Button
+                      type="button"
+                      onClick={() => setLineItems([...lineItems, {
+                        description: '',
+                        details: '',
+                        quantity: '1',
+                        unitPrice: '0',
+                        total: '0',
+                        unit: 'ea',
+                        sortOrder: lineItems.length
+                      }])}
+                      className="bg-blue-600 hover:bg-blue-700 text-white"
+                      data-testid="button-add-line-item"
+                    >
+                      <Plus className="h-4 w-4 mr-2" />
+                      Add Item
+                    </Button>
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  {lineItems.length === 0 ? (
+                    <div className="text-center py-12 border-2 border-dashed border-gray-200 rounded-lg">
+                      <Calculator className="h-12 w-12 mx-auto mb-4 text-gray-400" />
+                      <h3 className="text-lg font-medium text-gray-900 mb-2">No items added yet</h3>
+                      <p className="text-gray-500 mb-4">Add your first service or product to get started</p>
+                      <Button
+                        type="button"
+                        onClick={() => setLineItems([{
+                          description: '',
+                          details: '',
+                          quantity: '1',
+                          unitPrice: '0',
+                          total: '0',
+                          unit: 'ea',
+                          sortOrder: 0
+                        }])}
+                        className="bg-blue-600 hover:bg-blue-700 text-white"
+                      >
+                        <Plus className="h-4 w-4 mr-2" />
+                        Add First Item
+                      </Button>
                     </div>
-                    
-                    <div className="flex justify-between items-center py-2">
-                      <span className="text-xs text-gray-600 ml-4">In-house</span>
-                      <div className="text-right">
-                        <div className="text-sm">0.00</div>
-                        <div className="text-xs text-gray-500">0.00%</div>
-                      </div>
+                  ) : (
+                    <div className="space-y-4">
+                      {lineItems.map((item, index) => (
+                        <div key={index} className="p-4 border border-gray-200 rounded-lg bg-gray-50">
+                          <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
+                            <div className="md:col-span-2">
+                              <Label className="text-sm font-medium text-gray-700 mb-2 block">Service/Product</Label>
+                              <Input
+                                placeholder="Service or product name"
+                                value={item.description}
+                                onChange={(e) => {
+                                  const updatedItems = [...lineItems];
+                                  updatedItems[index].description = e.target.value;
+                                  setLineItems(updatedItems);
+                                }}
+                                className="h-10 border-gray-200 focus:border-blue-500 bg-white"
+                              />
+                            </div>
+                            <div>
+                              <Label className="text-sm font-medium text-gray-700 mb-2 block">Quantity</Label>
+                              <Input
+                                type="number"
+                                placeholder="1"
+                                value={item.quantity}
+                                onChange={(e) => {
+                                  const updatedItems = [...lineItems];
+                                  updatedItems[index].quantity = e.target.value;
+                                  updatedItems[index].total = (parseFloat(e.target.value) * parseFloat(item.unitPrice)).toString();
+                                  setLineItems(updatedItems);
+                                }}
+                                className="h-10 border-gray-200 focus:border-blue-500 bg-white"
+                              />
+                            </div>
+                            <div>
+                              <Label className="text-sm font-medium text-gray-700 mb-2 block">Unit Price</Label>
+                              <Input
+                                type="number"
+                                placeholder="0.00"
+                                value={item.unitPrice}
+                                onChange={(e) => {
+                                  const updatedItems = [...lineItems];
+                                  updatedItems[index].unitPrice = e.target.value;
+                                  updatedItems[index].total = (parseFloat(item.quantity) * parseFloat(e.target.value)).toString();
+                                  setLineItems(updatedItems);
+                                }}
+                                className="h-10 border-gray-200 focus:border-blue-500 bg-white"
+                              />
+                            </div>
+                          </div>
+
+                          <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+                            <div className="md:col-span-2">
+                              <Label className="text-sm font-medium text-gray-700 mb-2 block">Description</Label>
+                              <Textarea
+                                placeholder="Additional details..."
+                                value={item.details}
+                                onChange={(e) => {
+                                  const updatedItems = [...lineItems];
+                                  updatedItems[index].details = e.target.value;
+                                  setLineItems(updatedItems);
+                                }}
+                                rows={2}
+                                className="border-gray-200 focus:border-blue-500 bg-white resize-none"
+                              />
+                            </div>
+                            <div>
+                              <Label className="text-sm font-medium text-gray-700 mb-2 block">Total</Label>
+                              <div className="h-10 px-3 py-2 border border-gray-200 rounded-md bg-gray-100 flex items-center text-sm font-medium">
+                                ${parseFloat(item.total || "0").toFixed(2)}
+                              </div>
+                            </div>
+                            <div>
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={() => setLineItems(lineItems.filter((_, i) => i !== index))}
+                                className="w-full border-red-200 text-red-600 hover:bg-red-50 hover:border-red-300"
+                              >
+                                <Trash2 className="h-4 w-4 mr-2" />
+                                Remove
+                              </Button>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
                     </div>
-                    
-                    <div className="flex justify-between items-center py-2">
-                      <span className="text-xs text-gray-600 ml-4">Outsourced</span>
-                      <div className="text-right">
-                        <div className="text-sm">0.00</div>
-                        <div className="text-xs text-gray-500">0.00%</div>
-                      </div>
+                  )}
+                </CardContent>
+              </Card>
+
+              {/* Terms & Notes */}
+              <Card className="shadow-sm border-0 bg-white">
+                <CardHeader className="pb-4">
+                  <CardTitle className="text-xl text-gray-900">Terms & Notes</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-6">
+                  <FormField
+                    control={form.control}
+                    name="terms"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-sm font-medium text-gray-700">Terms & Conditions</FormLabel>
+                        <FormControl>
+                          <Textarea
+                            placeholder="Payment terms, delivery conditions, etc..."
+                            rows={4}
+                            className="border-gray-200 focus:border-blue-500 resize-none"
+                            data-testid="textarea-terms"
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="notes"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-sm font-medium text-gray-700">Internal Notes</FormLabel>
+                        <FormControl>
+                          <Textarea
+                            placeholder="Private notes (not visible to client)"
+                            rows={3}
+                            className="border-gray-200 focus:border-blue-500 border-dashed resize-none"
+                            data-testid="textarea-notes"
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </CardContent>
+              </Card>
+            </div>
+
+            {/* Right Sidebar */}
+            <div className="space-y-6">
+              {/* Quote Summary */}
+              <Card className="shadow-sm border-0 bg-white sticky top-6">
+                <CardHeader className="pb-4">
+                  <CardTitle className="text-lg text-gray-900">Quote Summary</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="space-y-3">
+                    <div className="flex justify-between text-sm">
+                      <span className="text-gray-600">Subtotal</span>
+                      <span className="font-medium" data-testid="display-subtotal">
+                        ${subtotal.toFixed(2)}
+                      </span>
                     </div>
-                    
-                    <div className="flex justify-between items-center py-2 border-b border-gray-200">
-                      <span className="text-sm font-medium text-gray-700">Total margin</span>
-                      <div className="text-right">
-                        <div className="text-sm font-semibold">{total.toFixed(2)}</div>
-                        <div className="text-xs text-gray-500">100.00%</div>
+
+                    <div className="flex justify-between items-center text-sm">
+                      <div className="flex items-center gap-2">
+                        <span className="text-gray-600">Discount</span>
+                        <Input
+                          type="number"
+                          placeholder="0"
+                          className="w-12 h-6 text-xs text-center border-gray-200"
+                          defaultValue="0"
+                        />
+                        <span className="text-xs text-gray-500">%</span>
                       </div>
+                      <span className="font-medium">$0.00</span>
                     </div>
-                    
-                    <div className="flex justify-between items-center py-2">
-                      <span className="text-xs text-gray-600 ml-4">In-house</span>
-                      <div className="text-right">
-                        <div className="text-sm">0.00</div>
-                        <div className="text-xs text-gray-500">0.00%</div>
+
+                    <div className="flex justify-between text-sm border-t pt-3">
+                      <span className="text-gray-600">Sum without tax</span>
+                      <span className="font-medium">${subtotal.toFixed(2)}</span>
+                    </div>
+
+                    <div className="flex justify-between items-center text-sm">
+                      <div className="flex items-center gap-2">
+                        <span className="text-gray-600">Tax</span>
+                        <FormField
+                          control={form.control}
+                          name="taxRate"
+                          render={({ field }) => (
+                            <Select onValueChange={field.onChange} value={field.value}>
+                              <SelectTrigger className="w-16 h-6 text-xs border-gray-200">
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="0">0%</SelectItem>
+                                <SelectItem value="5">5%</SelectItem>
+                                <SelectItem value="10">10%</SelectItem>
+                                <SelectItem value="12">12%</SelectItem>
+                                <SelectItem value="15">15%</SelectItem>
+                                <SelectItem value="20">20%</SelectItem>
+                              </SelectContent>
+                            </Select>
+                          )}
+                        />
                       </div>
+                      <span className="font-medium" data-testid="display-tax">
+                        ${taxAmount.toFixed(2)}
+                      </span>
                     </div>
-                    
-                    <div className="flex justify-between items-center py-2">
-                      <span className="text-xs text-gray-600 ml-4">Outsourced</span>
-                      <div className="text-right">
-                        <div className="text-sm">0.00</div>
-                        <div className="text-xs text-gray-500">0.00%</div>
+
+                    <div className="flex justify-between text-lg font-bold border-t-2 pt-3 border-gray-900">
+                      <span>Total USD</span>
+                      <span data-testid="display-total">${total.toFixed(2)}</span>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2 text-xs text-gray-500">
+                      <div>
+                        <div className="font-medium mb-1">Total cost</div>
+                        <div>$0.00 (0.00%)</div>
+                      </div>
+                      <div>
+                        <div className="font-medium mb-1">Total margin</div>
+                        <div>${total.toFixed(2)} (100.00%)</div>
                       </div>
                     </div>
                   </div>
-                </div>
-                
-                <div className="text-xs text-gray-500 text-right mt-4">
-                  All amounts in USD
-                </div>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+                </CardContent>
+              </Card>
 
-        {/* Professional Quote Terms and Notes */}
-        <Card className="mb-6">
-          <CardHeader>
-            <CardTitle className="text-lg font-medium">Terms & Notes</CardTitle>
-            <p className="text-sm text-gray-600">Quote validity and additional information</p>
-          </CardHeader>
-          <CardContent className="space-y-6">
-            <div className="grid grid-cols-2 gap-6">
-              <FormField
-                control={form.control}
-                name="validUntil"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-sm font-medium text-gray-700">Valid Until</FormLabel>
-                    <FormControl>
-                      <Input 
-                        type="date"
-                        {...field}
-                        className="bg-white"
-                        data-testid="input-valid-until"
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-            
-            <FormField
-              control={form.control}
-              name="terms"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel className="text-sm font-medium text-gray-700">Terms & Conditions</FormLabel>
-                  <FormControl>
-                    <Textarea 
-                      placeholder="Add your payment terms, delivery conditions, or other important information..."
-                      rows={4}
-                      {...field}
-                      className="bg-white"
-                      data-testid="textarea-terms"
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            
-            <FormField
-              control={form.control}
-              name="notes"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel className="text-sm font-medium text-gray-700">Internal Notes</FormLabel>
-                  <FormControl>
-                    <Textarea 
-                      placeholder="Internal notes (not visible to client)..."
-                      rows={3}
-                      {...field}
-                      className="bg-white border-dashed"
-                      data-testid="textarea-notes"
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          </CardContent>
-        </Card>
+              {/* Actions */}
+              <Card className="shadow-sm border-0 bg-white">
+                <CardHeader className="pb-4">
+                  <CardTitle className="text-lg text-gray-900">Actions</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  <Button
+                    type="button"
+                    onClick={form.handleSubmit(handleSave)}
+                    disabled={isLoading}
+                    className="w-full bg-blue-600 hover:bg-blue-700 text-white h-11"
+                    data-testid="button-save-quote"
+                  >
+                    {isLoading ? (
+                      <>
+                        <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent mr-2" />
+                        Saving...
+                      </>
+                    ) : (
+                      <>
+                        <FileText className="h-4 w-4 mr-2" />
+                        Save Quote
+                      </>
+                    )}
+                  </Button>
 
-        {/* Professional Action Section */}
-        <Card className="mb-6">
-          <CardHeader>
-            <CardTitle className="text-lg font-medium">Quote Actions</CardTitle>
-            <p className="text-sm text-gray-600">Finalize and send your professional quote</p>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-3 gap-4">
-              <Button type="button" variant="outline" className="flex items-center gap-2 h-12">
-                <FileText className="h-4 w-4" />
-                Preview Quote
-              </Button>
-              <Button type="button" variant="outline" className="flex items-center gap-2 h-12">
-                <Upload className="h-4 w-4" />
-                Save as Draft
-              </Button>
-              <Button 
-                type="button"
-                onClick={form.handleSubmit(handleSave)}
-                disabled={isLoading}
-                className="bg-purple-600 hover:bg-purple-700 text-white flex items-center gap-2 h-12"
-                data-testid="button-save-quote"
-              >
-                {isLoading ? (
-                  <>
-                    <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
-                    Saving...
-                  </>
-                ) : (
-                  <>
-                    <Plus className="h-4 w-4" />
-                    Create Quote
-                  </>
-                )}
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
+                  <Button
+                    type="button"
+                    onClick={form.handleSubmit(handleSend)}
+                    disabled={isLoading}
+                    variant="outline"
+                    className="w-full h-11 border-green-200 text-green-700 hover:bg-green-50"
+                  >
+                    <Mail className="h-4 w-4 mr-2" />
+                    Send to Client
+                  </Button>
 
-        {/* Hidden Form Fields for Compatibility */}
-        <div className="hidden">
-          <FormField
-            control={form.control}
-            name="title"
-            render={({ field }) => (
-              <FormItem>
-                <FormControl>
-                  <Input {...field} />
-                </FormControl>
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="description"
-            render={({ field }) => (
-              <FormItem>
-                <FormControl>
-                  <Textarea {...field} />
-                </FormControl>
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="terms"
-            render={({ field }) => (
-              <FormItem>
-                <FormControl>
-                  <Textarea {...field} />
-                </FormControl>
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="notes"
-            render={({ field }) => (
-              <FormItem>
-                <FormControl>
-                  <Textarea {...field} />
-                </FormControl>
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="taxRate"
-            render={({ field }) => (
-              <FormItem>
-                <FormControl>
-                  <Input {...field} />
-                </FormControl>
-              </FormItem>
-            )}
-          />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="w-full h-11"
+                  >
+                    <FileText className="h-4 w-4 mr-2" />
+                    Preview Quote
+                  </Button>
+                </CardContent>
+              </Card>
+            </div>
+          </div>
         </div>
-
       </Form>
     </div>
   );
