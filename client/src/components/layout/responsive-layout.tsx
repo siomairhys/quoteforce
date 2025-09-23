@@ -12,7 +12,7 @@ export default function ResponsiveLayout({ children }: ResponsiveLayoutProps) {
       
       <div className="flex-1 flex flex-col overflow-hidden">
         {/* Mobile Header with Navigation */}
-        <div className="md:hidden bg-sidebar border-b border-sidebar-border p-4">
+        <div className="md:hidden bg-sidebar border-b border-sidebar-border px-4 py-6">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-3">
               <div className="w-6 h-6 bg-sidebar-primary rounded flex items-center justify-center">
