@@ -1058,19 +1058,7 @@ export default function QuoteForm({ quote, onSave, onSend, isLoading }: QuoteFor
           )}
         </Card>
 
-        {/* Quote Summary and Actions Section */}
-        <Card className="mb-6">
-          <CardHeader>
-            <CardTitle className="text-lg font-medium">Quote Summary & Actions</CardTitle>
-            <p className="text-sm text-gray-600">Final calculations and quote settings</p>
-          </CardHeader>
-          <CardContent>
-            {/* Summary content can be added here if needed in the future */}
-            <div className="py-4">
-              {/* This section is ready for totals display or other summary content */}
-            </div>
-          </CardContent>
-        </Card>
+        
 
         {/* Professional Quote Terms and Notes */}
         <Card className="mb-6">
