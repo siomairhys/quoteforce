@@ -11,6 +11,7 @@ const navigationItems = [
   { href: "/dashboard", label: "Dashboard" },
   { href: "/quotes", label: "Quotes" },
   { href: "/clients", label: "Clients" },
+  { href: "/templates", label: "Templates" },
   { href: "/reports", label: "Reports" },
 ];
 
