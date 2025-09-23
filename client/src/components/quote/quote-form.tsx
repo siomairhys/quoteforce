@@ -1065,18 +1065,9 @@ export default function QuoteForm({ quote, onSave, onSend, isLoading }: QuoteFor
             <p className="text-sm text-gray-600">Final calculations and quote settings</p>
           </CardHeader>
           <CardContent>
-            <div className="flex items-center justify-center gap-8 py-4">
-              <div className="flex items-center gap-2">
-                <Label className="text-sm text-gray-600 font-medium">Currency*</Label>
-                <Select defaultValue="USD">
-                  <SelectTrigger className="w-56">
-                    <SelectValue placeholder="US Dollar (USD, $)" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="USD">US Dollar (USD, $)</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
+            {/* Summary content can be added here if needed in the future */}
+            <div className="py-4">
+              {/* This section is ready for totals display or other summary content */}
             </div>
           </CardContent>
         </Card>
