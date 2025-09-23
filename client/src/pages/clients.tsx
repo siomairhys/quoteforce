@@ -157,23 +157,31 @@ export default function ClientsPage() {
 
   return (
     <ResponsiveLayout>
-        {/* Header */}
-        <header className="bg-card border-b border-border px-4 md:px-6 py-6">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-2xl font-bold" data-testid="page-title">Clients</h2>
-              <p className="text-sm text-muted-foreground" data-testid="page-description">
-                Manage your client contacts and information
-              </p>
+      {/* Hero Section with Gradient */}
+      <div className="bg-gradient-to-br from-blue-600 via-blue-700 to-indigo-800 text-white">
+        <div className="px-6 py-8">
+          <div className="max-w-7xl mx-auto">
+            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between">
+              <div className="mb-6 lg:mb-0">
+                <h1 className="text-3xl lg:text-4xl font-bold mb-2" data-testid="page-title">
+                  Clients
+                </h1>
+                <p className="text-blue-100 text-lg" data-testid="page-description">
+                  Manage your client contacts and information
+                </p>
+              </div>
+              <div className="flex gap-3">
+                <Button size="lg" onClick={openCreateDialog} className="bg-white text-blue-600 hover:bg-blue-50 font-semibold" data-testid="button-new-client">
+                  <Plus className="mr-2 h-5 w-5" />
+                  New Client
+                </Button>
+              </div>
             </div>
-            <Button onClick={openCreateDialog} data-testid="button-new-client">
-              <Plus className="mr-2 h-4 w-4" />
-              New Client
-            </Button>
           </div>
-        </header>
+        </div>
+      </div>
 
-        <div className="flex-1 overflow-auto p-6">
+      <div className="flex-1 overflow-auto p-6 bg-gray-50">
           {isLoading ? (
             <div className="flex items-center justify-center h-64">
               <div className="text-center">
