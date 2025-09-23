@@ -201,7 +201,7 @@ export default function LandingPage() {
               <Button 
                 size="lg" 
                 variant="outline"
-                className="border-white text-white hover:bg-white hover:text-blue-600 hover:border-white px-8 py-4 text-lg font-semibold"
+                className="border-white text-gray-100 bg-white/10 hover:bg-white hover:text-blue-600 hover:border-white px-8 py-4 text-lg font-semibold"
                 data-testid="button-contact-sales"
               >
                 Contact sales
