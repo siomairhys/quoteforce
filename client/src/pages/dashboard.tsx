@@ -121,7 +121,7 @@ export default function Dashboard() {
             <h1 className="text-3xl font-bold text-gray-900 mb-2" data-testid="page-title">
               Hello, {user?.username || 'Demo User'}
             </h1>
-            <p className="text-gray-600 ml-0" data-testid="page-description">
+            <p className="text-gray-600" data-testid="page-description">
               Here's what's happening with your business today.
             </p>
           </div>
