@@ -76,7 +76,7 @@ export default function QuotesPage() {
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
             </div>
             <Link href="/quotes/new">
-              <Button data-testid="button-new-quote">
+              <Button className="bg-primary text-primary-foreground hover:bg-primary/90 font-semibold" data-testid="button-new-quote">
                 <Plus className="mr-2 h-4 w-4" />
                 New Quote
               </Button>
