@@ -88,6 +88,17 @@ export const lineItems = pgTable("line_items", {
   sortOrder: integer("sort_order").default(0),
 });
 
+export const pricingRules = pgTable("pricing_rules", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull(),
+  category: text("category").notNull(),
+  basePrice: decimal("base_price", { precision: 10, scale: 2 }).notNull(),
+  markup: decimal("markup", { precision: 5, scale: 2 }).notNull(),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // Insert schemas
 export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
@@ -112,6 +123,12 @@ export const insertQuoteSchema = createInsertSchema(quotes).omit({
 
 export const insertLineItemSchema = createInsertSchema(lineItems).omit({
   id: true,
+});
+
+export const insertPricingRuleSchema = createInsertSchema(pricingRules).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
 });
 
 // Secure update schemas - exclude ownership and system fields
@@ -140,6 +157,12 @@ export const updateLineItemSchema = createInsertSchema(lineItems).omit({
   quoteId: true, // Prevent reassignment
 }).partial();
 
+export const updatePricingRuleSchema = createInsertSchema(pricingRules).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+}).partial();
+
 // Types
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
@@ -155,6 +178,9 @@ export type Quote = typeof quotes.$inferSelect;
 
 export type InsertLineItem = z.infer<typeof insertLineItemSchema>;
 export type LineItem = typeof lineItems.$inferSelect;
+
+export type InsertPricingRule = z.infer<typeof insertPricingRuleSchema>;
+export type PricingRule = typeof pricingRules.$inferSelect;
 
 // Extended types for API responses
 export type QuoteWithDetails = Quote & {

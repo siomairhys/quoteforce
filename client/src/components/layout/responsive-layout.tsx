@@ -22,7 +22,7 @@ interface ResponsiveLayoutProps {
 function TopNavigation() {
   const [location, setLocation] = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  
+
   const { data: userData } = useQuery({
     queryKey: ["/api/auth/me"],
   });
@@ -60,24 +60,57 @@ function TopNavigation() {
           </div>
 
           {/* Desktop Navigation */}
-          <nav className="hidden md:flex space-x-8">
-            {navigationItems.map((item) => {
-              const isActive = location === item.href;
-              return (
-                <Link key={item.href} href={item.href}>
-                  <Button
-                    variant="ghost"
-                    className={cn(
-                      "text-gray-600 hover:text-gray-900 px-3 py-2 font-medium",
-                      isActive && "text-blue-600 border-b-2 border-blue-600"
-                    )}
-                    data-testid={`nav-${item.label.toLowerCase()}`}
-                  >
-                    {item.label}
-                  </Button>
-                </Link>
-              );
-            })}
+          <nav className="hidden md:flex items-center space-x-8">
+            <Link href="/dashboard">
+              <a className={cn(
+                "text-sm font-medium transition-colors hover:text-blue-600",
+                location === "/dashboard" ? "text-blue-600" : "text-gray-600"
+              )} data-testid="nav-dashboard">
+                Dashboard
+              </a>
+            </Link>
+            <Link href="/quotes">
+              <a className={cn(
+                "text-sm font-medium transition-colors hover:text-blue-600",
+                location === "/quotes" ? "text-blue-600" : "text-gray-600"
+              )} data-testid="nav-quotes">
+                Quotes
+              </a>
+            </Link>
+            <Link href="/clients">
+              <a className={cn(
+                "text-sm font-medium transition-colors hover:text-blue-600",
+                location === "/clients" ? "text-blue-600" : "text-gray-600"
+              )} data-testid="nav-clients">
+                Clients
+              </a>
+            </Link>
+            <Link href="/templates">
+              <a className={cn(
+                "text-sm font-medium transition-colors hover:text-blue-600",
+                location === "/templates" ? "text-blue-600" : "text-gray-600"
+              )} data-testid="nav-templates">
+                Templates
+              </a>
+            </Link>
+            <Link href="/reports">
+              <a className={cn(
+                "text-sm font-medium transition-colors hover:text-blue-600",
+                location === "/reports" ? "text-blue-600" : "text-gray-600"
+              )} data-testid="nav-reports">
+                Reports
+              </a>
+            </Link>
+            {user?.role === "admin" && (
+              <Link href="/admin">
+                <a className={cn(
+                  "text-sm font-medium transition-colors hover:text-blue-600",
+                  location === "/admin" ? "text-blue-600" : "text-gray-600"
+                )} data-testid="nav-admin">
+                  Admin
+                </a>
+              </Link>
+            )}
           </nav>
 
           {/* Right side - User menu and actions */}
@@ -88,7 +121,7 @@ function TopNavigation() {
                 New Quote
               </Button>
             </Link>
-            
+
             {/* User Profile */}
             <div className="flex items-center space-x-3">
               <div className="w-8 h-8 bg-gradient-to-br from-blue-600 to-blue-700 rounded-full flex items-center justify-center">

@@ -10,6 +10,7 @@ import QuoteEditor from "@/pages/quote-editor";
 import ClientsPage from "@/pages/clients";
 import TemplatesPage from "@/pages/templates";
 import ReportsPage from "@/pages/reports";
+import AdminPanel from "@/pages/admin";
 import AuthPage from "@/pages/auth";
 import CompanySetupPage from "@/pages/company-setup";
 import LandingPage from "@/pages/landing";
@@ -24,6 +25,7 @@ function AuthenticatedRouter() {
       <Route path="/clients" component={ClientsPage} />
       <Route path="/templates" component={TemplatesPage} />
       <Route path="/reports" component={ReportsPage} />
+      <Route path="/admin" component={AdminPanel} />
       <Route path="/company-setup" component={CompanySetupPage} />
       <Route component={NotFound} />
     </Switch>

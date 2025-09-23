@@ -352,6 +352,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Temporary route to promote user to admin (remove in production)
+  app.post("/api/auth/promote-to-admin", requireAuth, async (req, res) => {
+    try {
+      const user = await storage.promoteToAdmin(req.session.userId!);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+      res.json({ user: { ...user, password: undefined } });
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
   // Company routes
   app.get("/api/company", requireAuth, async (req, res) => {
     try {
@@ -739,6 +752,76 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({ success });
     } catch (error: any) {
       res.status(500).json({ message: error.message });
+    }
+  });
+
+  // Admin middleware
+  const requireAdmin = (req: any, res: any, next: any) => {
+    if (!req.session.userId) {
+      return res.status(401).json({ message: "Authentication required" });
+    }
+    
+    // Check if user is admin (we'll need to fetch user from storage)
+    storage.getUser(req.session.userId).then(user => {
+      if (!user || user.role !== "admin") {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+      next();
+    }).catch(() => {
+      return res.status(500).json({ message: "Error checking admin permissions" });
+    });
+  };
+
+  // Admin routes
+  app.get("/api/admin/quotes", requireAdmin, async (req, res) => {
+    try {
+      const quotes = await storage.getAllQuotes();
+      res.json({ quotes });
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.put("/api/admin/quotes/:id/status", requireAdmin, async (req, res) => {
+    try {
+      const { status } = req.body;
+      const quote = await storage.updateQuoteStatus(req.params.id, status);
+      if (!quote) {
+        return res.status(404).json({ message: "Quote not found" });
+      }
+      res.json({ quote });
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  app.get("/api/admin/pricing-rules", requireAdmin, async (req, res) => {
+    try {
+      const rules = await storage.getPricingRules();
+      res.json({ rules });
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.post("/api/admin/pricing-rules", requireAdmin, async (req, res) => {
+    try {
+      const rule = await storage.createPricingRule(req.body);
+      res.json({ rule });
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  app.put("/api/admin/pricing-rules/:id", requireAdmin, async (req, res) => {
+    try {
+      const rule = await storage.updatePricingRule(req.params.id, req.body);
+      if (!rule) {
+        return res.status(404).json({ message: "Pricing rule not found" });
+      }
+      res.json({ rule });
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
     }
   });
 
