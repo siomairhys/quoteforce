@@ -771,7 +771,6 @@ export default function QuoteForm({ quote, onSave, onSend, isLoading }: QuoteFor
                       <Input 
                         placeholder="Client's Business Name (required)" 
                         {...field}
-                        disabled={!!form.watch("clientId")}
                         className="bg-white"
                         data-testid="input-client-name"
                       />
@@ -793,7 +792,6 @@ export default function QuoteForm({ quote, onSave, onSend, isLoading }: QuoteFor
                       <FormControl>
                         <Input 
                           {...field}
-                          disabled={!!form.watch("clientId")}
                           className="bg-white"
                           data-testid="input-client-phone"
                         />
@@ -813,7 +811,6 @@ export default function QuoteForm({ quote, onSave, onSend, isLoading }: QuoteFor
                       <Input 
                         placeholder="Address (optional)" 
                         {...field}
-                        disabled={!!form.watch("clientId")}
                         className="bg-white"
                         data-testid="input-client-address"
                       />
@@ -833,7 +830,6 @@ export default function QuoteForm({ quote, onSave, onSend, isLoading }: QuoteFor
                         <Input 
                           placeholder="City (optional)" 
                           {...field}
-                          disabled={!!form.watch("clientId")}
                           className="bg-white"
                           data-testid="input-client-city"
                         />
@@ -851,7 +847,6 @@ export default function QuoteForm({ quote, onSave, onSend, isLoading }: QuoteFor
                         <Input 
                           placeholder="Postal Code / ZIP Code" 
                           {...field}
-                          disabled={!!form.watch("clientId")}
                           className="bg-white"
                           data-testid="input-client-postal"
                         />
@@ -871,7 +866,6 @@ export default function QuoteForm({ quote, onSave, onSend, isLoading }: QuoteFor
                       <Input 
                         placeholder="State (optional)" 
                         {...field}
-                        disabled={!!form.watch("clientId")}
                         className="bg-white"
                         data-testid="input-client-state"
                       />
@@ -893,7 +887,6 @@ export default function QuoteForm({ quote, onSave, onSend, isLoading }: QuoteFor
                           type="email"
                           placeholder="Add Email" 
                           {...field}
-                          disabled={!!form.watch("clientId")}
                           className="border-0 bg-transparent p-0"
                           data-testid="input-client-email"
                         />
