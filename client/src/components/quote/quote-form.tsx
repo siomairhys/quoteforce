@@ -412,10 +412,7 @@ export default function QuoteForm({ quote, onSave, onSend, isLoading }: QuoteFor
                           <SelectContent>
                             {clients.map((client: Client) => (
                               <SelectItem key={client.id} value={client.id}>
-                                <div className="flex flex-col">
-                                  <span className="font-medium">{client.name}</span>
-                                  <span className="text-sm text-gray-500">{client.email}</span>
-                                </div>
+                                <span className="font-medium">{client.name}</span>
                               </SelectItem>
                             ))}
                           </SelectContent>
