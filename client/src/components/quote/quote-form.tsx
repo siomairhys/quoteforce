@@ -1068,31 +1068,119 @@ export default function QuoteForm({ quote, onSave, onSend, isLoading }: QuoteFor
           </CardHeader>
           <CardContent>
             <div className="flex justify-end">
-              <div className="w-80 space-y-4">
-                <div className="flex justify-between items-center py-2 border-b border-gray-200">
-                  <span className="text-sm font-medium text-gray-700">Subtotal:</span>
-                  <span className="text-lg font-semibold" data-testid="display-subtotal">
-                    ${subtotal.toFixed(2)}
-                  </span>
+              <div className="w-full max-w-4xl">
+                <div className="grid grid-cols-2 gap-8">
+                  {/* Left Column - Pricing Summary */}
+                  <div className="space-y-4">
+                    <div className="flex justify-between items-center py-2">
+                      <span className="text-sm font-medium text-gray-700">Subtotal</span>
+                      <span className="text-sm font-semibold" data-testid="display-subtotal">
+                        {subtotal.toFixed(2)}
+                      </span>
+                    </div>
+                    
+                    <div className="flex justify-between items-center py-2">
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-medium text-gray-700">Discount</span>
+                        <Input 
+                          type="number" 
+                          placeholder="0" 
+                          className="w-12 h-6 text-xs text-center"
+                          defaultValue="0"
+                        />
+                        <span className="text-xs">%</span>
+                      </div>
+                      <span className="text-sm font-semibold">0.00</span>
+                    </div>
+                    
+                    <div className="flex justify-between items-center py-2 border-b border-gray-200">
+                      <span className="text-sm font-medium text-gray-700">Sum without tax</span>
+                      <span className="text-sm font-semibold">{subtotal.toFixed(2)}</span>
+                    </div>
+                    
+                    <div className="flex justify-between items-center py-2">
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-medium text-gray-700">Tax</span>
+                        <Select defaultValue={taxRate.toString()}>
+                          <SelectTrigger className="w-16 h-6 text-xs">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="0">0%</SelectItem>
+                            <SelectItem value="5">5%</SelectItem>
+                            <SelectItem value="10">10%</SelectItem>
+                            <SelectItem value="12">12%</SelectItem>
+                            <SelectItem value="15">15%</SelectItem>
+                            <SelectItem value="20">20%</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <span className="text-sm font-semibold" data-testid="display-tax">
+                        {taxAmount.toFixed(2)}
+                      </span>
+                    </div>
+                    
+                    <div className="flex justify-between items-center py-3 border-t-2 border-gray-300">
+                      <span className="text-lg font-bold text-gray-900">Total USD</span>
+                      <span className="text-lg font-bold text-gray-900" data-testid="display-total">
+                        {total.toFixed(2)}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Right Column - Cost Analysis */}
+                  <div className="space-y-4">
+                    <div className="flex justify-between items-center py-2">
+                      <span className="text-sm font-medium text-gray-700">Total cost</span>
+                      <div className="text-right">
+                        <div className="text-sm font-semibold">0.00</div>
+                        <div className="text-xs text-gray-500">0.00%</div>
+                      </div>
+                    </div>
+                    
+                    <div className="flex justify-between items-center py-2">
+                      <span className="text-xs text-gray-600 ml-4">In-house</span>
+                      <div className="text-right">
+                        <div className="text-sm">0.00</div>
+                        <div className="text-xs text-gray-500">0.00%</div>
+                      </div>
+                    </div>
+                    
+                    <div className="flex justify-between items-center py-2">
+                      <span className="text-xs text-gray-600 ml-4">Outsourced</span>
+                      <div className="text-right">
+                        <div className="text-sm">0.00</div>
+                        <div className="text-xs text-gray-500">0.00%</div>
+                      </div>
+                    </div>
+                    
+                    <div className="flex justify-between items-center py-2 border-b border-gray-200">
+                      <span className="text-sm font-medium text-gray-700">Total margin</span>
+                      <div className="text-right">
+                        <div className="text-sm font-semibold">{total.toFixed(2)}</div>
+                        <div className="text-xs text-gray-500">100.00%</div>
+                      </div>
+                    </div>
+                    
+                    <div className="flex justify-between items-center py-2">
+                      <span className="text-xs text-gray-600 ml-4">In-house</span>
+                      <div className="text-right">
+                        <div className="text-sm">0.00</div>
+                        <div className="text-xs text-gray-500">0.00%</div>
+                      </div>
+                    </div>
+                    
+                    <div className="flex justify-between items-center py-2">
+                      <span className="text-xs text-gray-600 ml-4">Outsourced</span>
+                      <div className="text-right">
+                        <div className="text-sm">0.00</div>
+                        <div className="text-xs text-gray-500">0.00%</div>
+                      </div>
+                    </div>
+                  </div>
                 </div>
                 
-                <div className="flex justify-between items-center py-2 border-b border-gray-200">
-                  <span className="text-sm font-medium text-gray-700">
-                    Tax ({taxRate}%):
-                  </span>
-                  <span className="text-lg font-semibold" data-testid="display-tax">
-                    ${taxAmount.toFixed(2)}
-                  </span>
-                </div>
-                
-                <div className="flex justify-between items-center py-3 border-t-2 border-gray-900">
-                  <span className="text-lg font-bold text-gray-900">Total:</span>
-                  <span className="text-2xl font-bold text-gray-900" data-testid="display-total">
-                    ${total.toFixed(2)}
-                  </span>
-                </div>
-                
-                <div className="text-xs text-gray-500 text-right mt-2">
+                <div className="text-xs text-gray-500 text-right mt-4">
                   All amounts in USD
                 </div>
               </div>
