@@ -18,6 +18,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 
 const quoteFormSchema = z.object({
+  number: z.string().min(1, "Quote number is required"),
   title: z.string().min(1, "Title is required"),
   description: z.string().optional(),
   clientId: z.string().optional(),
@@ -103,6 +104,7 @@ export default function QuoteForm({ quote, onSave, onSend, isLoading }: QuoteFor
   const form = useForm<QuoteFormData>({
     resolver: zodResolver(quoteFormSchema),
     defaultValues: {
+      number: quote?.number || "",
       title: quote?.title || "",
       description: quote?.description || "",
       clientId: quote?.clientId || clientIdFromUrl || "",
@@ -364,15 +366,24 @@ export default function QuoteForm({ quote, onSave, onSend, isLoading }: QuoteFor
 
             {/* Quote Details Row */}
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-              <div>
-                <Label className="text-sm font-medium text-gray-700">Quote Number</Label>
-                <Input 
-                  value={quote?.number || "Q-001"} 
-                  disabled 
-                  className="bg-gray-50 mt-1"
-                  data-testid="input-quote-number"
-                />
-              </div>
+              <FormField
+                control={form.control}
+                name="number"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-sm font-medium text-gray-700">Quote Number</FormLabel>
+                    <FormControl>
+                      <Input 
+                        placeholder="Q-001"
+                        className="bg-white"
+                        data-testid="input-quote-number"
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
               
               <div>
                 <Label className="text-sm font-medium text-gray-700">Creation Date</Label>
@@ -405,12 +416,12 @@ export default function QuoteForm({ quote, onSave, onSend, isLoading }: QuoteFor
 
               <div>
                 <Label className="text-sm font-medium text-gray-700">Currency</Label>
-                <Select defaultValue="PHP" disabled>
-                  <SelectTrigger className="bg-gray-50 mt-1">
+                <Select defaultValue="USD">
+                  <SelectTrigger className="bg-white mt-1">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="PHP">PHP - Philippine Peso</SelectItem>
+                    <SelectItem value="USD">USD - US Dollar</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -1075,13 +1086,12 @@ export default function QuoteForm({ quote, onSave, onSend, isLoading }: QuoteFor
             <div className="flex items-center justify-center gap-8 py-4">
               <div className="flex items-center gap-2">
                 <Label className="text-sm text-gray-600 font-medium">Currency*</Label>
-                <Select defaultValue="PHP">
+                <Select defaultValue="USD">
                   <SelectTrigger className="w-56">
-                    <SelectValue placeholder="Philippine Peso(PHP, ₱)" />
+                    <SelectValue placeholder="US Dollar (USD, $)" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="PHP">Philippine Peso(PHP, ₱)</SelectItem>
-                    <SelectItem value="USD">US Dollar(USD, $)</SelectItem>
+                    <SelectItem value="USD">US Dollar (USD, $)</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
