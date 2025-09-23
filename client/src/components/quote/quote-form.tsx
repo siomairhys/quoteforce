@@ -100,9 +100,12 @@ export default function QuoteForm({ quote, onSave, onSend, isLoading, onPreviewD
   const [activeTab, setActiveTab] = useState("request");
   const [lineItems, setLineItems] = useState<LineItem[]>(quote?.lineItems?.map(item => ({
     ...item,
+    details: item.details || "",
     category: "Other",
     materialCost: "0",
-    laborHours: "0"
+    laborHours: "0",
+    unit: item.unit || "ea",
+    sortOrder: item.sortOrder || 0
   })) || []);
   const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
   const [isCalculatorOpen, setIsCalculatorOpen] = useState(false);
@@ -173,14 +176,18 @@ export default function QuoteForm({ quote, onSave, onSend, isLoading, onPreviewD
     setLineItems(updatedItems);
   };
 
+  // Recalculate when pricing settings change
   useEffect(() => {
     recalculateLineItems();
-  }, [laborRate, materialMarkup]);
+  }, [laborRate, materialMarkup, taxRate, discountPercent, shippingCost]);
 
-  // Calculate totals
-  const subtotal = lineItems.reduce((sum, item) => sum + parseFloat(item.total || "0"), 0);
+  // Calculate totals with better handling
+  const subtotal = lineItems.reduce((sum, item) => {
+    const itemTotal = parseFloat(item.total || "0");
+    return sum + (isNaN(itemTotal) ? 0 : itemTotal);
+  }, 0);
   const discountAmount = subtotal * discountPercent;
-  const subtotalAfterDiscount = subtotal - discountAmount;
+  const subtotalAfterDiscount = Math.max(0, subtotal - discountAmount);
   const taxAmount = subtotalAfterDiscount * taxRate;
   const total = subtotalAfterDiscount + taxAmount + shippingCost;
 
@@ -254,9 +261,9 @@ export default function QuoteForm({ quote, onSave, onSend, isLoading, onPreviewD
       taxAmount: taxAmount.toFixed(2),
       total: total.toFixed(2),
       status: "draft",
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-      validUntil: formData.validUntil ? new Date(formData.validUntil).toISOString() : null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      validUntil: formData.validUntil ? new Date(formData.validUntil) : null,
       terms: formData.terms || "",
       notes: formData.notes || "",
       taxRate: formData.taxRate || "0",
@@ -268,10 +275,13 @@ export default function QuoteForm({ quote, onSave, onSend, isLoading, onPreviewD
         email: formData.clientEmail || "",
         phone: formData.clientPhone || "",
         address: formData.clientAddress || "",
-        company: formData.clientCompany || "",
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-        userId: ""
+        createdAt: new Date(),
+        updatedAt: new Date(),
+        userId: "",
+        city: null,
+        state: null,
+        postalCode: null,
+        country: null
       },
       lineItems: lineItems.map((item, index) => ({
         id: `preview-${index}`,
@@ -768,34 +778,34 @@ export default function QuoteForm({ quote, onSave, onSend, isLoading, onPreviewD
                     <div className="space-y-2 text-sm">
                       <div className="flex justify-between">
                         <span>Subtotal:</span>
-                        <span>${subtotal.toFixed(2)}</span>
+                        <span data-testid="breakdown-subtotal">${subtotal.toFixed(2)}</span>
                       </div>
-                      {discountAmount > 0 && (
+                      {parseFloat(form.watch("discountPercent") || "0") > 0 && (
                         <div className="flex justify-between text-red-600">
-                          <span>Discount ({(discountPercent * 100).toFixed(1)}%):</span>
-                          <span>-${discountAmount.toFixed(2)}</span>
+                          <span>Discount ({form.watch("discountPercent")}%):</span>
+                          <span data-testid="breakdown-discount">-${discountAmount.toFixed(2)}</span>
                         </div>
                       )}
                       <div className="flex justify-between">
                         <span>After Discount:</span>
-                        <span>${subtotalAfterDiscount.toFixed(2)}</span>
+                        <span data-testid="breakdown-after-discount">${subtotalAfterDiscount.toFixed(2)}</span>
                       </div>
-                      {taxAmount > 0 && (
+                      {parseFloat(form.watch("taxRate") || "0") > 0 && (
                         <div className="flex justify-between">
-                          <span>Tax ({(taxRate * 100).toFixed(1)}%):</span>
-                          <span>${taxAmount.toFixed(2)}</span>
+                          <span>Tax ({form.watch("taxRate")}%):</span>
+                          <span data-testid="breakdown-tax">${taxAmount.toFixed(2)}</span>
                         </div>
                       )}
-                      {shippingCost > 0 && (
+                      {parseFloat(form.watch("shippingCost") || "0") > 0 && (
                         <div className="flex justify-between">
                           <span>Shipping:</span>
-                          <span>${shippingCost.toFixed(2)}</span>
+                          <span data-testid="breakdown-shipping">${shippingCost.toFixed(2)}</span>
                         </div>
                       )}
                       <Separator />
                       <div className="flex justify-between font-bold text-lg">
                         <span>Total:</span>
-                        <span>${total.toFixed(2)}</span>
+                        <span data-testid="breakdown-total">${total.toFixed(2)}</span>
                       </div>
                     </div>
                   </CardContent>
