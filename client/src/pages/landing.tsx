@@ -74,7 +74,7 @@ export default function LandingPage() {
                 <Button 
                   size="lg" 
                   variant="outline" 
-                  className="border-gray-300 text-gray-700 hover:bg-white px-10 py-4 text-lg font-semibold rounded-md shadow-lg bg-white"
+                  className="border-gray-300 text-gray-700 hover:bg-gray-50 hover:text-gray-900 hover:border-gray-400 px-10 py-4 text-lg font-semibold rounded-md shadow-lg bg-white"
                   data-testid="button-watch-demo"
                 >
                   <Play className="mr-2 h-5 w-5" />
