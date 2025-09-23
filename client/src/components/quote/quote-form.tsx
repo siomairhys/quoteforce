@@ -1086,25 +1086,6 @@ export default function QuoteForm({ quote, onSave, onSend, isLoading }: QuoteFor
                   </FormItem>
                 )}
               />
-              <FormField
-                control={form.control}
-                name="taxRate"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-sm font-medium text-gray-700">Tax Rate (%)</FormLabel>
-                    <FormControl>
-                      <Input 
-                        type="number"
-                        placeholder="0"
-                        {...field}
-                        className="bg-white"
-                        data-testid="input-tax-rate"
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
             </div>
             
             <FormField
