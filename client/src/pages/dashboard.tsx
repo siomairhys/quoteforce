@@ -2,7 +2,7 @@
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "wouter";
-import { Plus, TrendingUp, TrendingDown, FileText, Users, DollarSign, Calendar, ArrowUpRight, Eye, BarChart3, Clock, CheckCircle, AlertCircle, XCircle, Zap } from "lucide-react";
+import { Plus, TrendingUp, FileText, Users, DollarSign, Calendar, ArrowUpRight, Eye, BarChart3, Clock, CheckCircle, AlertCircle, XCircle, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -155,7 +155,7 @@ export default function Dashboard() {
                     </Button>
                   </Link>
                   <Link href="/quotes">
-                    <Button size="lg" variant="outline" className="border-white text-white hover:bg-white hover:text-blue-600 font-semibold" data-testid="button-view-quotes">
+                    <Button size="lg" variant="outline" className="border-white text-white hover:bg-white hover:text-blue-600 font-semibold bg-transparent" data-testid="button-view-quotes">
                       <Eye className="mr-2 h-5 w-5" />
                       View All Quotes
                     </Button>
