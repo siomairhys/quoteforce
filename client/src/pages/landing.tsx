@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { FileText, Users, Calculator, Zap, CheckCircle, ArrowRight, Play, Star, BarChart3, Shield, Cloud, Cog, Building } from "lucide-react";
+import { Card, CardContent } from "@/components/ui/card";
+import { FileText, Users, Calculator, Zap, ArrowRight, Play, BarChart3, Shield, Cloud, Building } from "lucide-react";
 import { Link } from "wouter";
 
 export default function LandingPage() {
@@ -19,10 +19,10 @@ export default function LandingPage() {
               </div>
             </div>
             <nav className="hidden md:flex items-center space-x-8">
-              <a href="#products" className="text-gray-700 hover:text-blue-600 font-medium">Products</a>
-              <a href="#solutions" className="text-gray-700 hover:text-blue-600 font-medium">Solutions</a>
-              <a href="#pricing" className="text-gray-700 hover:text-blue-600 font-medium">Pricing</a>
-              <a href="#resources" className="text-gray-700 hover:text-blue-600 font-medium">Resources</a>
+              <a href="#products" className="text-gray-700 hover:text-blue-600 font-medium" data-testid="link-products">Products</a>
+              <Link href="/quotes" className="text-gray-700 hover:text-blue-600 font-medium" data-testid="link-quotes">Quotes</Link>
+              <Link href="/clients" className="text-gray-700 hover:text-blue-600 font-medium" data-testid="link-clients">Clients</Link>
+              <Link href="/reports" className="text-gray-700 hover:text-blue-600 font-medium" data-testid="link-reports">Reports</Link>
             </nav>
             <div className="flex items-center space-x-4">
               <Link href="/login">
@@ -44,7 +44,7 @@ export default function LandingPage() {
       <div className="bg-blue-600 text-white py-3 text-center">
         <p className="text-sm font-medium">
           🚀 New: AI-Powered Quote Generation - Create quotes 10x faster
-          <a href="#demo" className="ml-2 underline hover:no-underline font-medium">Watch demo</a>
+          <Link href="/quotes/new" className="ml-2 underline hover:no-underline font-medium" data-testid="link-demo">Try it now</Link>
         </p>
       </div>
 
@@ -70,15 +70,17 @@ export default function LandingPage() {
                   Try for free
                 </Button>
               </Link>
-              <Button 
-                size="lg" 
-                variant="outline" 
-                className="border-gray-300 text-gray-700 hover:bg-white px-10 py-4 text-lg font-semibold rounded-md shadow-lg bg-white"
-                data-testid="button-watch-demo"
-              >
-                <Play className="mr-2 h-5 w-5" />
-                Watch demo
-              </Button>
+              <Link href="/quotes/new">
+                <Button 
+                  size="lg" 
+                  variant="outline" 
+                  className="border-gray-300 text-gray-700 hover:bg-white px-10 py-4 text-lg font-semibold rounded-md shadow-lg bg-white"
+                  data-testid="button-watch-demo"
+                >
+                  <Play className="mr-2 h-5 w-5" />
+                  See live demo
+                </Button>
+              </Link>
             </div>
             <p className="text-sm text-gray-500">
               No credit card required • Free 30-day trial • Setup in minutes
@@ -132,8 +134,8 @@ export default function LandingPage() {
                 <p className="text-gray-600 mb-6">
                   Create professional quotes with intelligent automation, smart calculations, and customizable templates.
                 </p>
-                <Link href="#quote-builder">
-                  <Button variant="ghost" className="text-blue-600 hover:text-blue-700 p-0">
+                <Link href="/quotes/new">
+                  <Button variant="ghost" className="text-blue-600 hover:text-blue-700 p-0" data-testid="button-quote-builder">
                     Learn more <ArrowRight className="ml-1 h-4 w-4" />
                   </Button>
                 </Link>
@@ -149,8 +151,8 @@ export default function LandingPage() {
                 <p className="text-gray-600 mb-6">
                   Manage client relationships, track communication history, and store important contact details in one place.
                 </p>
-                <Link href="#client-hub">
-                  <Button variant="ghost" className="text-blue-600 hover:text-blue-700 p-0">
+                <Link href="/clients">
+                  <Button variant="ghost" className="text-blue-600 hover:text-blue-700 p-0" data-testid="button-client-hub">
                     Learn more <ArrowRight className="ml-1 h-4 w-4" />
                   </Button>
                 </Link>
@@ -166,8 +168,8 @@ export default function LandingPage() {
                 <p className="text-gray-600 mb-6">
                   Get powerful insights into your quote performance, win rates, and business metrics with real-time dashboards.
                 </p>
-                <Link href="#analytics">
-                  <Button variant="ghost" className="text-blue-600 hover:text-blue-700 p-0">
+                <Link href="/reports">
+                  <Button variant="ghost" className="text-blue-600 hover:text-blue-700 p-0" data-testid="button-analytics">
                     Learn more <ArrowRight className="ml-1 h-4 w-4" />
                   </Button>
                 </Link>
@@ -195,14 +197,16 @@ export default function LandingPage() {
                 Try for free
               </Button>
             </Link>
-            <Button 
-              size="lg" 
-              variant="outline"
-              className="border-white text-white hover:bg-white/10 px-8 py-4 text-lg font-semibold"
-              data-testid="button-contact-sales"
-            >
-              Contact sales
-            </Button>
+            <Link href="/clients">
+              <Button 
+                size="lg" 
+                variant="outline"
+                className="border-white text-white hover:bg-white/10 px-8 py-4 text-lg font-semibold"
+                data-testid="button-contact-sales"
+              >
+                Contact sales
+              </Button>
+            </Link>
           </div>
           <p className="text-sm opacity-75 mt-6">
             No credit card required • Free 30-day trial • Setup in minutes
@@ -231,30 +235,30 @@ export default function LandingPage() {
             <div>
               <h3 className="font-semibold text-white mb-6">Products</h3>
               <ul className="space-y-3 text-sm">
-                <li><a href="#quote-builder" className="hover:text-white transition-colors">Quote Builder</a></li>
-                <li><a href="#client-hub" className="hover:text-white transition-colors">Client Hub</a></li>
-                <li><a href="#analytics" className="hover:text-white transition-colors">Analytics Cloud</a></li>
-                <li><a href="#pricing" className="hover:text-white transition-colors">Pricing</a></li>
+                <li><Link href="/quotes/new" className="hover:text-white transition-colors" data-testid="footer-quote-builder">Quote Builder</Link></li>
+                <li><Link href="/clients" className="hover:text-white transition-colors" data-testid="footer-client-hub">Client Hub</Link></li>
+                <li><Link href="/reports" className="hover:text-white transition-colors" data-testid="footer-analytics">Analytics Cloud</Link></li>
+                <li><Link href="/dashboard" className="hover:text-white transition-colors" data-testid="footer-dashboard">Dashboard</Link></li>
               </ul>
             </div>
             
             <div>
               <h3 className="font-semibold text-white mb-6">Resources</h3>
               <ul className="space-y-3 text-sm">
-                <li><a href="#help" className="hover:text-white transition-colors">Help Center</a></li>
-                <li><a href="#guides" className="hover:text-white transition-colors">Guides</a></li>
-                <li><a href="#blog" className="hover:text-white transition-colors">Blog</a></li>
-                <li><a href="#api" className="hover:text-white transition-colors">Developer API</a></li>
+                <li><Link href="/templates" className="hover:text-white transition-colors" data-testid="footer-templates">Templates</Link></li>
+                <li><Link href="/quotes" className="hover:text-white transition-colors" data-testid="footer-quotes">All Quotes</Link></li>
+                <li><span className="text-gray-400">Help Center</span></li>
+                <li><span className="text-gray-400">Developer API</span></li>
               </ul>
             </div>
             
             <div>
               <h3 className="font-semibold text-white mb-6">Company</h3>
               <ul className="space-y-3 text-sm">
-                <li><a href="#about" className="hover:text-white transition-colors">About Us</a></li>
-                <li><a href="#careers" className="hover:text-white transition-colors">Careers</a></li>
-                <li><a href="#contact" className="hover:text-white transition-colors">Contact</a></li>
-                <li><a href="#security" className="hover:text-white transition-colors">Security</a></li>
+                <li><span className="text-gray-400">About Us</span></li>
+                <li><span className="text-gray-400">Careers</span></li>
+                <li><span className="text-gray-400">Contact</span></li>
+                <li><span className="text-gray-400">Security</span></li>
               </ul>
             </div>
           </div>
@@ -264,9 +268,9 @@ export default function LandingPage() {
               © 2024 QuoteForce. All rights reserved.
             </p>
             <div className="flex space-x-8 text-sm mt-4 md:mt-0">
-              <a href="#terms" className="hover:text-white transition-colors">Terms of Service</a>
-              <a href="#privacy" className="hover:text-white transition-colors">Privacy Policy</a>
-              <a href="#cookies" className="hover:text-white transition-colors">Cookie Policy</a>
+              <span className="text-gray-400">Terms of Service</span>
+              <span className="text-gray-400">Privacy Policy</span>
+              <span className="text-gray-400">Cookie Policy</span>
             </div>
           </div>
         </div>
