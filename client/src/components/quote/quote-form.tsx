@@ -289,11 +289,7 @@ export default function QuoteForm({ quote, onSave, onSend, isLoading }: QuoteFor
     <div className="min-h-screen bg-gray-50">
       <Form {...form}>
         <div className="max-w-7xl mx-auto px-6 py-8">
-          {/* Header */}
-          <div className="mb-8">
-            <h1 className="text-3xl font-bold text-gray-900 mb-2">Create Professional Quote</h1>
-            <p className="text-gray-600">Build detailed quotes with dynamic pricing and instant calculations</p>
-          </div>
+          
 
           <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
             <TabsList className="grid w-full grid-cols-4">

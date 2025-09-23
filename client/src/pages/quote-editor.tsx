@@ -143,7 +143,79 @@ export default function QuoteEditor() {
 
   return (
     <ResponsiveLayout>
-      
+      {/* Header with navigation buttons */}
+      <div className="bg-white border-b border-gray-200 px-6 py-4">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center space-x-4">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => navigate("/")}
+              className="text-gray-600 hover:text-gray-900"
+            >
+              <ArrowLeft className="mr-2 h-4 w-4" />
+              Back
+            </Button>
+            <div>
+              <h1 className="text-xl font-semibold text-gray-900">
+                {isEditing ? `Edit Quote ${quote?.number}` : "New Quote"}
+              </h1>
+              <p className="text-sm text-gray-500">
+                {isEditing ? "Modify existing quote" : "Draft - Number will be assigned when saved"}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center space-x-3">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setIsPreviewOpen(true)}
+              disabled={!quote}
+            >
+              <Eye className="mr-2 h-4 w-4" />
+              Preview
+            </Button>
+            
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={async () => {
+                // Get current form data and save as draft
+                const formData = document.querySelector('form');
+                if (formData) {
+                  // Trigger save functionality
+                  const saveEvent = new Event('submit');
+                  formData.dispatchEvent(saveEvent);
+                }
+              }}
+              disabled={createQuoteMutation.isPending || updateQuoteMutation.isPending}
+            >
+              <Save className="mr-2 h-4 w-4" />
+              Save Draft
+            </Button>
+
+            <Button
+              size="sm"
+              onClick={async () => {
+                // Get current form data and send quote
+                const formData = document.querySelector('form');
+                if (formData) {
+                  // This will trigger the send functionality
+                  const sendEvent = new CustomEvent('send-quote');
+                  formData.dispatchEvent(sendEvent);
+                }
+              }}
+              disabled={createQuoteMutation.isPending || updateQuoteMutation.isPending}
+              className="bg-blue-600 hover:bg-blue-700"
+            >
+              <Send className="mr-2 h-4 w-4" />
+              Send Quote
+            </Button>
+          </div>
+        </div>
+      </div>
+
       <div className="flex-1 flex flex-col overflow-hidden">
         {/* Quote Form */}
         <div className="flex-1 overflow-auto">
