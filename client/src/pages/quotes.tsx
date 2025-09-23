@@ -54,38 +54,44 @@ export default function QuotesPage() {
 
   return (
     <ResponsiveLayout>
-      {/* Header */}
-      <header className="bg-card border-b border-border px-4 md:px-6 py-6">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div>
-            <h2 className="text-2xl font-bold" data-testid="page-title">All Quotes</h2>
-            <p className="text-sm text-muted-foreground ml-0" data-testid="page-description">
-              Manage and track all your professional quotes
-            </p>
-          </div>
-          <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-            <div className="relative">
-              <Input
-                type="search"
-                placeholder="Search quotes..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full sm:w-64 pl-10"
-                data-testid="input-search"
-              />
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
+      {/* Hero Section with Gradient */}
+      <div className="bg-gradient-to-br from-blue-600 via-blue-700 to-indigo-800 text-white">
+        <div className="px-6 py-8">
+          <div className="max-w-7xl mx-auto">
+            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between">
+              <div className="mb-6 lg:mb-0">
+                <h1 className="text-3xl lg:text-4xl font-bold mb-2" data-testid="page-title">
+                  All Quotes
+                </h1>
+                <p className="text-blue-100 text-lg" data-testid="page-description">
+                  Manage and track all your professional quotes
+                </p>
+              </div>
+              <div className="flex flex-col sm:flex-row gap-3">
+                <div className="relative">
+                  <Input
+                    type="search"
+                    placeholder="Search quotes..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="w-full sm:w-64 pl-10 bg-white/10 border-white/20 text-white placeholder:text-blue-100"
+                    data-testid="input-search"
+                  />
+                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-blue-100 h-4 w-4" />
+                </div>
+                <Link href="/quotes/new">
+                  <Button size="lg" className="bg-white text-blue-600 hover:bg-blue-50 font-semibold" data-testid="button-new-quote">
+                    <Plus className="mr-2 h-5 w-5" />
+                    New Quote
+                  </Button>
+                </Link>
+              </div>
             </div>
-            <Link href="/quotes/new">
-              <Button className="bg-primary text-primary-foreground hover:bg-primary/90 font-semibold" data-testid="button-new-quote">
-                <Plus className="mr-2 h-4 w-4" />
-                New Quote
-              </Button>
-            </Link>
           </div>
         </div>
-      </header>
+      </div>
 
-      <div className="flex-1 overflow-auto p-4 md:p-6">
+      <div className="flex-1 overflow-auto p-4 md:p-6 bg-gray-50">
         {/* Filters */}
         <div className="flex items-center space-x-4 mb-6">
           <Select value={statusFilter} onValueChange={setStatusFilter}>
