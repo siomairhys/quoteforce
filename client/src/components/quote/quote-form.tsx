@@ -1061,15 +1061,7 @@ export default function QuoteForm({ quote, onSave, onSend, isLoading }: QuoteFor
         {/* Quote Summary and Actions Section */}
         <Card className="mb-6">
           <CardHeader>
-            <CardTitle className="text-lg font-medium flex items-center justify-between">
-              <span>Quote Summary & Actions</span>
-              <div className="flex items-center gap-2">
-                <Button type="button" variant="outline" size="sm" className="text-purple-600">
-                  <Settings className="h-4 w-4 mr-2" />
-                  Configure VAT
-                </Button>
-              </div>
-            </CardTitle>
+            <CardTitle className="text-lg font-medium">Quote Summary & Actions</CardTitle>
             <p className="text-sm text-gray-600">Final calculations and quote settings</p>
           </CardHeader>
           <CardContent>
