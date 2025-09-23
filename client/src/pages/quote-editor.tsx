@@ -38,7 +38,7 @@ export default function QuoteEditor() {
     onSuccess: () => {
       toast({ title: "Quote created successfully" });
       queryClient.invalidateQueries({ queryKey: ["/api/quotes"] });
-      navigate("/");
+      navigate("/dashboard");
     },
     onError: (error: any) => {
       toast({ 
