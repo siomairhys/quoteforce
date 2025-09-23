@@ -1060,6 +1060,46 @@ export default function QuoteForm({ quote, onSave, onSend, isLoading }: QuoteFor
 
         
 
+        {/* Quote Totals Section */}
+        <Card className="mb-6">
+          <CardHeader>
+            <CardTitle className="text-lg font-medium">Quote Summary</CardTitle>
+            <p className="text-sm text-gray-600">Cost breakdown and totals</p>
+          </CardHeader>
+          <CardContent>
+            <div className="flex justify-end">
+              <div className="w-80 space-y-4">
+                <div className="flex justify-between items-center py-2 border-b border-gray-200">
+                  <span className="text-sm font-medium text-gray-700">Subtotal:</span>
+                  <span className="text-lg font-semibold" data-testid="display-subtotal">
+                    ${subtotal.toFixed(2)}
+                  </span>
+                </div>
+                
+                <div className="flex justify-between items-center py-2 border-b border-gray-200">
+                  <span className="text-sm font-medium text-gray-700">
+                    Tax ({taxRate}%):
+                  </span>
+                  <span className="text-lg font-semibold" data-testid="display-tax">
+                    ${taxAmount.toFixed(2)}
+                  </span>
+                </div>
+                
+                <div className="flex justify-between items-center py-3 border-t-2 border-gray-900">
+                  <span className="text-lg font-bold text-gray-900">Total:</span>
+                  <span className="text-2xl font-bold text-gray-900" data-testid="display-total">
+                    ${total.toFixed(2)}
+                  </span>
+                </div>
+                
+                <div className="text-xs text-gray-500 text-right mt-2">
+                  All amounts in USD
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
         {/* Professional Quote Terms and Notes */}
         <Card className="mb-6">
           <CardHeader>
