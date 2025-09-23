@@ -18,6 +18,7 @@ export default function QuoteEditor() {
   const { toast } = useToast();
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const [isGeneratingPDF, setIsGeneratingPDF] = useState(false);
+  const [previewData, setPreviewData] = useState<QuoteWithDetails | null>(null);
   
   const isEditing = !!id;
 
@@ -128,6 +129,27 @@ export default function QuoteEditor() {
     }
   };
 
+  const generatePreviewData = () => {
+    // Get current form data from the QuoteForm component
+    const formElement = document.querySelector('form');
+    if (!formElement) return;
+
+    // Dispatch a custom event to get form data from QuoteForm
+    const event = new CustomEvent('getFormData');
+    formElement.dispatchEvent(event);
+  };
+
+  const handlePreview = () => {
+    if (quote) {
+      // Use existing saved quote
+      setPreviewData(quote);
+    } else {
+      // Generate preview from current form data
+      generatePreviewData();
+    }
+    setIsPreviewOpen(true);
+  };
+
   if (isEditing && isLoading) {
     return (
       <ResponsiveLayout>
@@ -170,8 +192,7 @@ export default function QuoteEditor() {
             <Button
               variant="outline"
               size="sm"
-              onClick={() => setIsPreviewOpen(true)}
-              disabled={!quote}
+              onClick={handlePreview}
             >
               <Eye className="mr-2 h-4 w-4" />
               Preview
@@ -224,6 +245,7 @@ export default function QuoteEditor() {
             onSave={handleSave}
             onSend={handleSend}
             isLoading={createQuoteMutation.isPending || updateQuoteMutation.isPending}
+            onPreviewData={setPreviewData}
           />
         </div>
       </div>
@@ -239,7 +261,7 @@ export default function QuoteEditor() {
               </Button>
             </DialogTitle>
           </DialogHeader>
-          <QuotePreview quote={quote} />
+          <QuotePreview quote={previewData || quote} />
         </DialogContent>
       </Dialog>
     </ResponsiveLayout>

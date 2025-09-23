@@ -69,6 +69,7 @@ interface QuoteFormProps {
   onSave: (quoteData: any, lineItems: any[]) => void;
   onSend: (quoteData: any, lineItems: any[]) => void;
   isLoading?: boolean;
+  onPreviewData?: (data: QuoteWithDetails) => void;
 }
 
 const serviceTypes = [
@@ -95,7 +96,7 @@ const predefinedItems = {
   ]
 };
 
-export default function QuoteForm({ quote, onSave, onSend, isLoading }: QuoteFormProps) {
+export default function QuoteForm({ quote, onSave, onSend, isLoading, onPreviewData }: QuoteFormProps) {
   const [activeTab, setActiveTab] = useState("request");
   const [lineItems, setLineItems] = useState<LineItem[]>(quote?.lineItems?.map(item => ({
     ...item,
@@ -238,6 +239,74 @@ export default function QuoteForm({ quote, onSave, onSend, isLoading }: QuoteFor
   const removeFile = (index: number) => {
     setAttachedFiles(attachedFiles.filter((_, i) => i !== index));
   };
+
+  // Function to generate preview data from current form state
+  const generatePreviewData = () => {
+    const formData = form.getValues();
+    
+    // Create a mock QuoteWithDetails object from current form data
+    const previewQuote: QuoteWithDetails = {
+      id: "preview",
+      number: formData.number || "PREVIEW",
+      title: formData.title || "",
+      description: formData.specifications || "",
+      subtotal: subtotal.toFixed(2),
+      taxAmount: taxAmount.toFixed(2),
+      total: total.toFixed(2),
+      status: "draft",
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      validUntil: formData.validUntil ? new Date(formData.validUntil).toISOString() : null,
+      terms: formData.terms || "",
+      notes: formData.notes || "",
+      taxRate: formData.taxRate || "0",
+      clientId: formData.clientId || "",
+      userId: "",
+      client: {
+        id: "preview-client",
+        name: formData.clientName || "Preview Client",
+        email: formData.clientEmail || "",
+        phone: formData.clientPhone || "",
+        address: formData.clientAddress || "",
+        company: formData.clientCompany || "",
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+        userId: ""
+      },
+      lineItems: lineItems.map((item, index) => ({
+        id: `preview-${index}`,
+        quoteId: "preview",
+        description: item.description,
+        details: item.details,
+        quantity: item.quantity,
+        unitPrice: item.unitPrice,
+        total: item.total,
+        unit: item.unit,
+        sortOrder: item.sortOrder
+      }))
+    };
+
+    if (onPreviewData) {
+      onPreviewData(previewQuote);
+    }
+  };
+
+  // Add event listener for form data requests
+  useEffect(() => {
+    const handleFormDataRequest = (event: Event) => {
+      if (event.type === 'getFormData') {
+        generatePreviewData();
+      }
+    };
+
+    const formElement = document.querySelector('form');
+    if (formElement) {
+      formElement.addEventListener('getFormData', handleFormDataRequest);
+      return () => {
+        formElement.removeEventListener('getFormData', handleFormDataRequest);
+      };
+    }
+  }, [form.watch(), lineItems]);
 
   const handleSave = (formData: QuoteFormData) => {
     if (!formData.clientId && !formData.clientName) {
