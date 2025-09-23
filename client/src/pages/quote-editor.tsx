@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useLocation, useParams } from "wouter";
-import { Save, Send, X, ArrowLeft, Download } from "lucide-react";
+import { Save, Send, X, ArrowLeft, Download, Eye } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import ResponsiveLayout from "@/components/layout/responsive-layout";
@@ -146,57 +146,78 @@ export default function QuoteEditor() {
       
       <div className="flex-1 flex flex-col overflow-hidden">
         {/* Header */}
-        <header className="bg-card border-b border-border px-4 md:px-6 py-6">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div className="flex items-center space-x-4">
-              <Button variant="ghost" size="sm" onClick={() => navigate("/dashboard")} data-testid="button-back">
-                <ArrowLeft className="mr-2 h-4 w-4" />
-                Back to Quotes
+        <header className="bg-white border-b border-gray-200 px-6 py-4 sticky top-0 z-10">
+          <div className="flex items-center justify-between">
+            {/* Left side - Navigation and Title */}
+            <div className="flex items-center gap-4">
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                onClick={() => navigate("/dashboard")} 
+                className="text-gray-600 hover:text-gray-900"
+                data-testid="button-back"
+              >
+                <ArrowLeft className="mr-1 h-4 w-4" />
+                Back
               </Button>
-              <div>
-                <h3 className="text-xl font-semibold" data-testid="page-title">
-                  {isEditing ? "Edit Quote" : "Create New Quote"}
-                </h3>
-                <p className="text-sm text-muted-foreground" data-testid="quote-number">
-                  {quote?.number || "Quote number will be generated"}
+              
+              <div className="border-l border-gray-200 pl-4">
+                <h1 className="text-2xl font-bold text-gray-900" data-testid="page-title">
+                  {isEditing ? "Edit Quote" : "New Quote"}
+                </h1>
+                <p className="text-sm text-gray-500 mt-1" data-testid="quote-number">
+                  {quote?.number || "Draft - Number will be assigned when saved"}
                 </p>
               </div>
             </div>
-            
-            <div className="flex flex-wrap items-center gap-3">
+
+            {/* Right side - Action Menu */}
+            <div className="flex items-center gap-3">
               <Button
-                variant="outline"
+                variant="ghost"
+                size="sm"
                 onClick={() => setIsPreviewOpen(true)}
+                className="text-gray-600 hover:text-gray-900"
                 data-testid="button-preview"
               >
+                <Eye className="mr-2 h-4 w-4" />
                 Preview
               </Button>
+
               {isEditing && quote && (
                 <Button
-                  variant="outline"
+                  variant="ghost"
+                  size="sm"
                   onClick={handleDownloadPDF}
                   disabled={isGeneratingPDF}
+                  className="text-gray-600 hover:text-gray-900"
                   data-testid="button-download-pdf"
                 >
                   <Download className="mr-2 h-4 w-4" />
-                  {isGeneratingPDF ? "Generating..." : "Download PDF"}
+                  PDF
                 </Button>
               )}
-              <Button
-                variant="outline"
-                disabled={createQuoteMutation.isPending || updateQuoteMutation.isPending}
-                data-testid="button-save-draft"
-              >
-                <Save className="mr-2 h-4 w-4" />
-                Save Draft
-              </Button>
-              <Button
-                disabled={createQuoteMutation.isPending || updateQuoteMutation.isPending}
-                data-testid="button-send-quote"
-              >
-                <Send className="mr-2 h-4 w-4" />
-                Send Quote
-              </Button>
+
+              <div className="border-l border-gray-200 pl-3 flex gap-2">
+                <Button
+                  variant="outline"
+                  disabled={createQuoteMutation.isPending || updateQuoteMutation.isPending}
+                  data-testid="button-save-draft"
+                  className="border-gray-200 text-gray-700 hover:bg-gray-50"
+                >
+                  <Save className="mr-2 h-4 w-4" />
+                  Save Draft
+                </Button>
+                
+                <Button
+                  disabled={createQuoteMutation.isPending || updateQuoteMutation.isPending}
+                  data-testid="button-send-quote"
+                  className="bg-blue-600 hover:bg-blue-700 text-white px-6"
+                >
+                  <Send className="mr-2 h-4 w-4" />
+                  Send Quote
+                </Button>
+              </div>
             </div>
           </div>
         </header>
