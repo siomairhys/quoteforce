@@ -1,9 +1,10 @@
+
 import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { Plus, Calendar, Edit2, Upload, Settings, FileText, Mail, Paperclip, Plus as AddIcon, Building2, Trash2, Calculator } from "lucide-react";
+import { Plus, Calendar, Upload, FileText, Mail, Calculator, Building2, Trash2, Paperclip, Eye, Check, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -13,7 +14,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Separator } from "@/components/ui/separator";
-import LineItemEditor from "@/components/quote/line-item-editor";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Badge } from "@/components/ui/badge";
+import { Slider } from "@/components/ui/slider";
 import { QuoteWithDetails, Client } from "@shared/schema";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -27,33 +30,39 @@ const quoteFormSchema = z.object({
   clientName: z.string().optional(),
   clientEmail: z.string().optional(),
   clientPhone: z.string().optional(),
+  clientCompany: z.string().optional(),
   clientAddress: z.string().optional(),
-  clientCity: z.string().optional(),
-  clientState: z.string().optional(),
-  clientPostalCode: z.string().optional(),
-  clientCountry: z.string().default("Philippines"),
-  // Shipping fields
-  hasShipping: z.boolean().default(false),
-  shippedFromName: z.string().optional(),
-  shippedFromCountry: z.string().optional(),
-  shippedFromAddress: z.string().optional(),
-  shippedFromCity: z.string().optional(),
-  shippedFromState: z.string().optional(),
-  shippedFromPostalCode: z.string().optional(),
-  shippedToName: z.string().optional(),
-  shippedToCountry: z.string().optional(),
-  shippedToAddress: z.string().optional(),
-  shippedToCity: z.string().optional(),
-  shippedToState: z.string().optional(),
-  shippedToPostalCode: z.string().optional(),
-  shippedToSameAsClient: z.boolean().default(true),
+  // Project details
+  serviceType: z.string().optional(),
+  projectLocation: z.string().optional(),
+  deadline: z.string().optional(),
+  specifications: z.string().optional(),
   validUntil: z.string().optional(),
   terms: z.string().optional(),
   notes: z.string().optional(),
+  // Pricing
+  laborRate: z.string().default("50"),
+  materialMarkup: z.string().default("15"),
   taxRate: z.string().default("0"),
+  shippingCost: z.string().default("0"),
+  discountPercent: z.string().default("0"),
 });
 
 type QuoteFormData = z.infer<typeof quoteFormSchema>;
+
+interface LineItem {
+  id?: string;
+  description: string;
+  details: string;
+  category: string;
+  quantity: string;
+  unitPrice: string;
+  materialCost: string;
+  laborHours: string;
+  total: string;
+  unit: string;
+  sortOrder: number;
+}
 
 interface QuoteFormProps {
   quote?: QuoteWithDetails;
@@ -62,45 +71,47 @@ interface QuoteFormProps {
   isLoading?: boolean;
 }
 
-export default function QuoteForm({ quote, onSave, onSend, isLoading }: QuoteFormProps) {
-  const [lineItems, setLineItems] = useState<any[]>(quote?.lineItems || []);
-  const [showShippingDetails, setShowShippingDetails] = useState(quote?.hasShipping || false);
-  const [isUploadingLogo, setIsUploadingLogo] = useState(false);
+const serviceTypes = [
+  "Web Development", "Mobile App Development", "Construction", "Consulting",
+  "Design Services", "Marketing", "Maintenance", "Installation", "Custom"
+];
 
-  // Extract clientId from URL params for "Quote Again" functionality
-  const urlParams = new URLSearchParams(window.location.search);
-  const clientIdFromUrl = urlParams.get('clientId');
+const itemCategories = [
+  "Materials", "Labor", "Equipment", "Software", "Consulting", "Travel", "Other"
+];
+
+const predefinedItems = {
+  "Web Development": [
+    { name: "Frontend Development", category: "Labor", unit: "hours", rate: "75" },
+    { name: "Backend Development", category: "Labor", unit: "hours", rate: "85" },
+    { name: "Database Design", category: "Labor", unit: "hours", rate: "80" },
+    { name: "UI/UX Design", category: "Labor", unit: "hours", rate: "70" },
+  ],
+  "Construction": [
+    { name: "Concrete", category: "Materials", unit: "cubic yards", rate: "120" },
+    { name: "Steel Rebar", category: "Materials", unit: "tons", rate: "800" },
+    { name: "General Labor", category: "Labor", unit: "hours", rate: "25" },
+    { name: "Skilled Labor", category: "Labor", unit: "hours", rate: "45" },
+  ]
+};
+
+export default function QuoteForm({ quote, onSave, onSend, isLoading }: QuoteFormProps) {
+  const [activeTab, setActiveTab] = useState("request");
+  const [lineItems, setLineItems] = useState<LineItem[]>(quote?.lineItems?.map(item => ({
+    ...item,
+    category: "Other",
+    materialCost: "0",
+    laborHours: "0"
+  })) || []);
+  const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
+  const [isCalculatorOpen, setIsCalculatorOpen] = useState(false);
 
   const { data: clientsData } = useQuery({
     queryKey: ["/api/clients"],
   });
 
-  const { data: companyData } = useQuery({
-    queryKey: ["/api/company"],
-  });
-
   const clients = (clientsData as any)?.clients || [];
-  const company = (companyData as any)?.company;
   const { toast } = useToast();
-
-  // Logo upload mutation
-  const logoUploadMutation = useMutation({
-    mutationFn: async (logoData: string) => {
-      const response = await apiRequest("POST", "/api/company/logo", { logoData });
-      return response.json();
-    },
-    onSuccess: () => {
-      toast({ title: "Logo uploaded successfully" });
-      queryClient.invalidateQueries({ queryKey: ["/api/company"] });
-    },
-    onError: (error: any) => {
-      toast({
-        title: "Error uploading logo",
-        description: error.message,
-        variant: "destructive"
-      });
-    },
-  });
 
   const form = useForm<QuoteFormData>({
     resolver: zodResolver(quoteFormSchema),
@@ -108,45 +119,127 @@ export default function QuoteForm({ quote, onSave, onSend, isLoading }: QuoteFor
       number: quote?.number || "",
       title: quote?.title || "",
       description: quote?.description || "",
-      clientId: quote?.clientId || clientIdFromUrl || "",
+      clientId: quote?.clientId || "",
       clientName: quote?.client?.name || "",
       clientEmail: quote?.client?.email || "",
       clientPhone: quote?.client?.phone || "",
+      clientCompany: "",
       clientAddress: quote?.client?.address || "",
-      clientCity: quote?.client?.city || "",
-      clientState: quote?.client?.state || "",
-      clientPostalCode: quote?.client?.postalCode || "",
-      clientCountry: quote?.client?.country || "Philippines",
-      // Shipping fields
-      hasShipping: quote?.hasShipping || false,
-      shippedFromName: quote?.shippedFromName || "",
-      shippedFromCountry: quote?.shippedFromCountry || "",
-      shippedFromAddress: quote?.shippedFromAddress || "",
-      shippedFromCity: quote?.shippedFromCity || "",
-      shippedFromState: quote?.shippedFromState || "",
-      shippedFromPostalCode: quote?.shippedFromPostalCode || "",
-      shippedToName: quote?.shippedToName || "",
-      shippedToCountry: quote?.shippedToCountry || "",
-      shippedToAddress: quote?.shippedToAddress || "",
-      shippedToCity: quote?.shippedToCity || "",
-      shippedToState: quote?.shippedToState || "",
-      shippedToPostalCode: quote?.shippedToPostalCode || "",
-      shippedToSameAsClient: quote?.shippedToSameAsClient ?? true,
+      serviceType: "",
+      projectLocation: "",
+      deadline: "",
+      specifications: "",
       validUntil: quote?.validUntil ? new Date(quote.validUntil).toISOString().split('T')[0] : "",
       terms: quote?.terms || "",
       notes: quote?.notes || "",
+      laborRate: "50",
+      materialMarkup: "15",
       taxRate: quote?.taxRate || "0",
+      shippingCost: "0",
+      discountPercent: "0",
     },
   });
 
+  // Dynamic calculations
+  const laborRate = parseFloat(form.watch("laborRate") || "0");
+  const materialMarkup = parseFloat(form.watch("materialMarkup") || "0") / 100;
+  const taxRate = parseFloat(form.watch("taxRate") || "0") / 100;
+  const shippingCost = parseFloat(form.watch("shippingCost") || "0");
+  const discountPercent = parseFloat(form.watch("discountPercent") || "0") / 100;
+
+  const calculateItemTotal = (item: LineItem) => {
+    const quantity = parseFloat(item.quantity || "0");
+    const materialCost = parseFloat(item.materialCost || "0");
+    const laborHours = parseFloat(item.laborHours || "0");
+    const unitPrice = parseFloat(item.unitPrice || "0");
+    
+    // If unit price is set, use it directly
+    if (unitPrice > 0) {
+      return quantity * unitPrice;
+    }
+    
+    // Otherwise calculate from materials and labor
+    const materialTotal = materialCost * (1 + materialMarkup);
+    const laborTotal = laborHours * laborRate;
+    return quantity * (materialTotal + laborTotal);
+  };
+
+  const recalculateLineItems = () => {
+    const updatedItems = lineItems.map(item => ({
+      ...item,
+      total: calculateItemTotal(item).toFixed(2)
+    }));
+    setLineItems(updatedItems);
+  };
+
+  useEffect(() => {
+    recalculateLineItems();
+  }, [laborRate, materialMarkup]);
+
   // Calculate totals
   const subtotal = lineItems.reduce((sum, item) => sum + parseFloat(item.total || "0"), 0);
-  const taxRate = parseFloat(form.watch("taxRate") || "0");
-  const taxAmount = subtotal * (taxRate / 100);
-  const total = subtotal + taxAmount;
+  const discountAmount = subtotal * discountPercent;
+  const subtotalAfterDiscount = subtotal - discountAmount;
+  const taxAmount = subtotalAfterDiscount * taxRate;
+  const total = subtotalAfterDiscount + taxAmount + shippingCost;
+
+  const addPredefinedItem = (itemTemplate: any) => {
+    const newItem: LineItem = {
+      description: itemTemplate.name,
+      details: "",
+      category: itemTemplate.category,
+      quantity: "1",
+      unitPrice: itemTemplate.rate,
+      materialCost: "0",
+      laborHours: itemTemplate.category === "Labor" ? "1" : "0",
+      total: itemTemplate.rate,
+      unit: itemTemplate.unit,
+      sortOrder: lineItems.length
+    };
+    setLineItems([...lineItems, newItem]);
+  };
+
+  const addCustomItem = () => {
+    const newItem: LineItem = {
+      description: "",
+      details: "",
+      category: "Other",
+      quantity: "1",
+      unitPrice: "0",
+      materialCost: "0",
+      laborHours: "0",
+      total: "0",
+      unit: "ea",
+      sortOrder: lineItems.length
+    };
+    setLineItems([...lineItems, newItem]);
+  };
+
+  const updateLineItem = (index: number, field: keyof LineItem, value: string) => {
+    const updatedItems = [...lineItems];
+    updatedItems[index] = { ...updatedItems[index], [field]: value };
+    
+    // Recalculate total for this item
+    updatedItems[index].total = calculateItemTotal(updatedItems[index]).toFixed(2);
+    
+    setLineItems(updatedItems);
+  };
+
+  const removeLineItem = (index: number) => {
+    setLineItems(lineItems.filter((_, i) => i !== index));
+  };
+
+  const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(event.target.files || []);
+    setAttachedFiles([...attachedFiles, ...files]);
+    toast({ title: `${files.length} file(s) attached successfully` });
+  };
+
+  const removeFile = (index: number) => {
+    setAttachedFiles(attachedFiles.filter((_, i) => i !== index));
+  };
 
   const handleSave = (formData: QuoteFormData) => {
-    // Validate that we have either clientId or client details
     if (!formData.clientId && !formData.clientName) {
       form.setError("clientName", { message: "Client name is required" });
       return;
@@ -154,44 +247,22 @@ export default function QuoteForm({ quote, onSave, onSend, isLoading }: QuoteFor
 
     const quoteData = {
       ...formData,
-      subtotal: subtotal.toString(),
-      taxAmount: taxAmount.toString(),
-      total: total.toString(),
+      subtotal: subtotal.toFixed(2),
+      taxAmount: taxAmount.toFixed(2),
+      total: total.toFixed(2),
       validUntil: formData.validUntil ? new Date(formData.validUntil) : undefined,
-      // Include client data for automatic creation
       clientData: formData.clientName ? {
         name: formData.clientName,
         email: formData.clientEmail || "",
         phone: formData.clientPhone || "",
         address: formData.clientAddress || "",
-        city: formData.clientCity || "",
-        state: formData.clientState || "",
-        postalCode: formData.clientPostalCode || "",
-        country: formData.clientCountry || "Philippines",
+        company: formData.clientCompany || "",
       } : null,
-      // Include shipping data
-      shippingData: showShippingDetails ? {
-        hasShipping: formData.hasShipping,
-        shippedFromName: formData.shippedFromName,
-        shippedFromCountry: formData.shippedFromCountry,
-        shippedFromAddress: formData.shippedFromAddress,
-        shippedFromCity: formData.shippedFromCity,
-        shippedFromState: formData.shippedFromState,
-        shippedFromPostalCode: formData.shippedFromPostalCode,
-        shippedToName: formData.shippedToName,
-        shippedToCountry: formData.shippedToCountry,
-        shippedToAddress: formData.shippedToAddress,
-        shippedToCity: formData.shippedToCity,
-        shippedToState: formData.shippedToState,
-        shippedToPostalCode: formData.shippedToPostalCode,
-        shippedToSameAsClient: formData.shippedToSameAsClient,
-      } : null
     };
     onSave(quoteData, lineItems);
   };
 
   const handleSend = (formData: QuoteFormData) => {
-    // Validate that we have either clientId or client details
     if (!formData.clientId && !formData.clientName) {
       form.setError("clientName", { message: "Client name is required" });
       return;
@@ -199,362 +270,483 @@ export default function QuoteForm({ quote, onSave, onSend, isLoading }: QuoteFor
 
     const quoteData = {
       ...formData,
-      subtotal: subtotal.toString(),
-      taxAmount: taxAmount.toString(),
-      total: total.toString(),
+      subtotal: subtotal.toFixed(2),
+      taxAmount: taxAmount.toFixed(2),
+      total: total.toFixed(2),
       validUntil: formData.validUntil ? new Date(formData.validUntil) : undefined,
-      // Include client data for automatic creation
       clientData: formData.clientName ? {
         name: formData.clientName,
         email: formData.clientEmail || "",
         phone: formData.clientPhone || "",
         address: formData.clientAddress || "",
-        city: formData.clientCity || "",
-        state: formData.clientState || "",
-        postalCode: formData.clientPostalCode || "",
-        country: formData.clientCountry || "Philippines",
+        company: formData.clientCompany || "",
       } : null,
-      // Include shipping data
-      shippingData: showShippingDetails ? {
-        hasShipping: formData.hasShipping,
-        shippedFromName: formData.shippedFromName,
-        shippedFromCountry: formData.shippedFromCountry,
-        shippedFromAddress: formData.shippedFromAddress,
-        shippedFromCity: formData.shippedFromCity,
-        shippedFromState: formData.shippedFromState,
-        shippedFromPostalCode: formData.shippedFromPostalCode,
-        shippedToName: formData.shippedToName,
-        shippedToCountry: formData.shippedToCountry,
-        shippedToAddress: formData.shippedToAddress,
-        shippedToCity: formData.shippedToCity,
-        shippedToState: formData.shippedToState,
-        shippedToPostalCode: formData.shippedToPostalCode,
-        shippedToSameAsClient: formData.shippedToSameAsClient,
-      } : null
     };
     onSend(quoteData, lineItems);
-  };
-
-  // Handle logo file upload
-  const handleLogoUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-
-    // Validate file type
-    const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'];
-    if (!allowedTypes.includes(file.type)) {
-      toast({
-        title: "Invalid file type",
-        description: "Please upload a JPEG, PNG, GIF, or WebP image",
-        variant: "destructive"
-      });
-      return;
-    }
-
-    // Validate file size (2MB limit)
-    const maxSize = 2 * 1024 * 1024; // 2MB
-    if (file.size > maxSize) {
-      toast({
-        title: "File too large",
-        description: "Please upload an image smaller than 2MB",
-        variant: "destructive"
-      });
-      return;
-    }
-
-    // Convert to base64 and upload
-    setIsUploadingLogo(true);
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      const result = e.target?.result as string;
-      logoUploadMutation.mutate(result);
-      setIsUploadingLogo(false);
-    };
-    reader.onerror = () => {
-      toast({
-        title: "Error reading file",
-        description: "Failed to read the selected file",
-        variant: "destructive"
-      });
-      setIsUploadingLogo(false);
-    };
-    reader.readAsDataURL(file);
   };
 
   return (
     <div className="min-h-screen bg-gray-50">
       <Form {...form}>
-        <div className="max-w-6xl mx-auto px-6 py-8">
+        <div className="max-w-7xl mx-auto px-6 py-8">
           {/* Header */}
           <div className="mb-8">
-            <h1 className="text-3xl font-bold text-gray-900 mb-2">Create New Quote</h1>
-            <p className="text-gray-600">Build professional quotes with detailed line items and client information</p>
+            <h1 className="text-3xl font-bold text-gray-900 mb-2">Create Professional Quote</h1>
+            <p className="text-gray-600">Build detailed quotes with dynamic pricing and instant calculations</p>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            {/* Main Content - Left Column */}
-            <div className="lg:col-span-2 space-y-8">
+          <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+            <TabsList className="grid w-full grid-cols-4">
+              <TabsTrigger value="request">Request Form</TabsTrigger>
+              <TabsTrigger value="calculator">Cost Calculator</TabsTrigger>
+              <TabsTrigger value="items">Line Items</TabsTrigger>
+              <TabsTrigger value="output">Quote Output</TabsTrigger>
+            </TabsList>
 
-              {/* Quote Details */}
-              <Card className="shadow-sm border-0 bg-white">
-                <CardHeader className="pb-4">
-                  <CardTitle className="text-xl text-gray-900 flex items-center gap-2">
-                    <FileText className="h-5 w-5 text-blue-600" />
-                    Quote Details
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-6">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <FormField
-                      control={form.control}
-                      name="number"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel className="text-sm font-medium text-gray-700">Quote Number</FormLabel>
-                          <FormControl>
-                            <Input
-                              placeholder="QT-2024-001"
-                              className="h-11 border-gray-200 focus:border-blue-500"
-                              data-testid="input-quote-number"
-                              {...field}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-
-                    <FormField
-                      control={form.control}
-                      name="validUntil"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel className="text-sm font-medium text-gray-700">Valid Until</FormLabel>
-                          <FormControl>
-                            <Input
-                              type="date"
-                              className="h-11 border-gray-200 focus:border-blue-500"
-                              data-testid="input-valid-until"
-                              {...field}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  </div>
-
-                  <FormField
-                    control={form.control}
-                    name="title"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="text-sm font-medium text-gray-700">
-                          Quote Title <span className="text-red-500">*</span>
-                        </FormLabel>
-                        <FormControl>
-                          <Input
-                            placeholder="Website Development Project"
-                            className="h-11 border-gray-200 focus:border-blue-500"
-                            data-testid="input-quote-name"
-                            {...field}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-
-                  <FormField
-                    control={form.control}
-                    name="description"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="text-sm font-medium text-gray-700">Description</FormLabel>
-                        <FormControl>
-                          <Textarea
-                            placeholder="Brief description of the project or service..."
-                            rows={3}
-                            className="border-gray-200 focus:border-blue-500 resize-none"
-                            {...field}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </CardContent>
-              </Card>
-
-              {/* Client Information */}
-              <Card className="shadow-sm border-0 bg-white">
-                <CardHeader className="pb-4">
-                  <CardTitle className="text-xl text-gray-900 flex items-center gap-2">
-                    <Building2 className="h-5 w-5 text-blue-600" />
-                    Client Information
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-6">
-                  <FormField
-                    control={form.control}
-                    name="clientId"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="text-sm font-medium text-gray-700">
-                          Select Existing Client
-                        </FormLabel>
-                        <Select onValueChange={field.onChange} value={field.value} data-testid="select-client">
-                          <FormControl>
-                            <SelectTrigger className="h-11 border-gray-200 focus:border-blue-500">
-                              <SelectValue placeholder="Choose a client or create new..." />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                            {clients.map((client: Client) => (
-                              <SelectItem key={client.id} value={client.id}>
-                                <span className="font-medium">{client.name}</span>
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-
-                  <div className="relative">
-                    <div className="absolute inset-0 flex items-center">
-                      <Separator className="w-full" />
-                    </div>
-                    <div className="relative flex justify-center text-xs uppercase">
-                      <span className="bg-white px-2 text-gray-500">Or create new client</span>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <FormField
-                      control={form.control}
-                      name="clientName"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel className="text-sm font-medium text-gray-700">Client Name</FormLabel>
-                          <FormControl>
-                            <Input
-                              placeholder="Client or Company Name"
-                              className="h-11 border-gray-200 focus:border-blue-500"
-                              data-testid="input-client-name"
-                              {...field}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-
-                    <FormField
-                      control={form.control}
-                      name="clientEmail"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel className="text-sm font-medium text-gray-700">Email</FormLabel>
-                          <FormControl>
-                            <Input
-                              type="email"
-                              placeholder="client@example.com"
-                              className="h-11 border-gray-200 focus:border-blue-500"
-                              data-testid="input-client-email"
-                              {...field}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-
-                    <FormField
-                      control={form.control}
-                      name="clientPhone"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel className="text-sm font-medium text-gray-700">Phone</FormLabel>
-                          <FormControl>
-                            <Input
-                              placeholder="+63 912 345 6789"
-                              className="h-11 border-gray-200 focus:border-blue-500"
-                              data-testid="input-client-phone"
-                              {...field}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-
-                    <FormField
-                      control={form.control}
-                      name="clientCity"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel className="text-sm font-medium text-gray-700">City</FormLabel>
-                          <FormControl>
-                            <Input
-                              placeholder="Manila"
-                              className="h-11 border-gray-200 focus:border-blue-500"
-                              data-testid="input-client-city"
-                              {...field}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  </div>
-
-                  <FormField
-                    control={form.control}
-                    name="clientAddress"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="text-sm font-medium text-gray-700">Address</FormLabel>
-                        <FormControl>
-                          <Input
-                            placeholder="Street address"
-                            className="h-11 border-gray-200 focus:border-blue-500"
-                            data-testid="input-client-address"
-                            {...field}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </CardContent>
-              </Card>
-
-              {/* Line Items */}
-              <Card className="shadow-sm border-0 bg-white">
-                <CardHeader className="pb-4">
-                  <div className="flex items-center justify-between">
-                    <CardTitle className="text-xl text-gray-900 flex items-center gap-2">
-                      <Calculator className="h-5 w-5 text-blue-600" />
-                      Services & Products
+            {/* Tab 1: Quotation Request Form */}
+            <TabsContent value="request" className="space-y-6">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                {/* Client Information */}
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <Building2 className="h-5 w-5 text-blue-600" />
+                      Client Information
                     </CardTitle>
-                    <Button
-                      type="button"
-                      onClick={() => setLineItems([...lineItems, {
-                        description: '',
-                        details: '',
-                        quantity: '1',
-                        unitPrice: '0',
-                        total: '0',
-                        unit: 'ea',
-                        sortOrder: lineItems.length
-                      }])}
-                      className="bg-blue-600 hover:bg-blue-700 text-white"
-                      data-testid="button-add-line-item"
-                    >
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <FormField
+                      control={form.control}
+                      name="clientId"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Existing Client</FormLabel>
+                          <Select onValueChange={field.onChange} value={field.value}>
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Select existing client..." />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              {clients.map((client: Client) => (
+                                <SelectItem key={client.id} value={client.id}>
+                                  {client.name}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </FormItem>
+                      )}
+                    />
+
+                    <Separator />
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <FormField
+                        control={form.control}
+                        name="clientName"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Contact Name *</FormLabel>
+                            <FormControl>
+                              <Input placeholder="John Doe" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={form.control}
+                        name="clientCompany"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Company</FormLabel>
+                            <FormControl>
+                              <Input placeholder="ABC Corporation" {...field} />
+                            </FormControl>
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={form.control}
+                        name="clientEmail"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Email</FormLabel>
+                            <FormControl>
+                              <Input type="email" placeholder="john@example.com" {...field} />
+                            </FormControl>
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={form.control}
+                        name="clientPhone"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Phone</FormLabel>
+                            <FormControl>
+                              <Input placeholder="+1 (555) 123-4567" {...field} />
+                            </FormControl>
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+
+                    <FormField
+                      control={form.control}
+                      name="clientAddress"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Address</FormLabel>
+                          <FormControl>
+                            <Textarea placeholder="123 Main St, City, State 12345" {...field} />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+                  </CardContent>
+                </Card>
+
+                {/* Project Details */}
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <FileText className="h-5 w-5 text-blue-600" />
+                      Project/Service Details
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <FormField
+                        control={form.control}
+                        name="number"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Quote Number</FormLabel>
+                            <FormControl>
+                              <Input placeholder="QT-2024-001" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={form.control}
+                        name="serviceType"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Service Type</FormLabel>
+                            <Select onValueChange={field.onChange} value={field.value}>
+                              <FormControl>
+                                <SelectTrigger>
+                                  <SelectValue placeholder="Select service type..." />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                {serviceTypes.map(type => (
+                                  <SelectItem key={type} value={type}>{type}</SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={form.control}
+                        name="projectLocation"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Project Location</FormLabel>
+                            <FormControl>
+                              <Input placeholder="New York, NY" {...field} />
+                            </FormControl>
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={form.control}
+                        name="deadline"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Deadline</FormLabel>
+                            <FormControl>
+                              <Input type="date" {...field} />
+                            </FormControl>
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+
+                    <FormField
+                      control={form.control}
+                      name="title"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Project Title *</FormLabel>
+                          <FormControl>
+                            <Input placeholder="Website Development Project" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="specifications"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Specifications & Requirements</FormLabel>
+                          <FormControl>
+                            <Textarea 
+                              placeholder="Detailed project specifications, requirements, and scope of work..."
+                              rows={4}
+                              {...field}
+                            />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+
+                    {/* File Upload */}
+                    <div className="space-y-3">
+                      <Label>Reference Files & Documents</Label>
+                      <div className="border-2 border-dashed border-gray-300 rounded-lg p-4">
+                        <input
+                          type="file"
+                          multiple
+                          accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.gif"
+                          onChange={handleFileUpload}
+                          className="hidden"
+                          id="file-upload"
+                        />
+                        <label htmlFor="file-upload" className="cursor-pointer flex items-center gap-2 text-blue-600 hover:text-blue-700">
+                          <Paperclip className="h-4 w-4" />
+                          Attach drawings, documents, or reference images
+                        </label>
+                        
+                        {attachedFiles.length > 0 && (
+                          <div className="mt-3 space-y-2">
+                            {attachedFiles.map((file, index) => (
+                              <div key={index} className="flex items-center justify-between bg-gray-100 p-2 rounded">
+                                <span className="text-sm truncate">{file.name}</span>
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => removeFile(index)}
+                                >
+                                  <X className="h-4 w-4" />
+                                </Button>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+            </TabsContent>
+
+            {/* Tab 2: Dynamic Cost Calculator */}
+            <TabsContent value="calculator" className="space-y-6">
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                {/* Pricing Settings */}
+                <Card className="lg:col-span-2">
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <Calculator className="h-5 w-5 text-green-600" />
+                      Dynamic Pricing Settings
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-6">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <div className="space-y-4">
+                        <FormField
+                          control={form.control}
+                          name="laborRate"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Labor Rate ($/hour)</FormLabel>
+                              <FormControl>
+                                <Input type="number" {...field} />
+                              </FormControl>
+                              <div className="mt-2">
+                                <Slider
+                                  value={[parseFloat(field.value)]}
+                                  onValueChange={(value) => field.onChange(value[0].toString())}
+                                  max={200}
+                                  min={10}
+                                  step={5}
+                                  className="w-full"
+                                />
+                              </div>
+                            </FormItem>
+                          )}
+                        />
+
+                        <FormField
+                          control={form.control}
+                          name="materialMarkup"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Material Markup (%)</FormLabel>
+                              <FormControl>
+                                <Input type="number" {...field} />
+                              </FormControl>
+                              <div className="mt-2">
+                                <Slider
+                                  value={[parseFloat(field.value)]}
+                                  onValueChange={(value) => field.onChange(value[0].toString())}
+                                  max={50}
+                                  min={0}
+                                  step={1}
+                                  className="w-full"
+                                />
+                              </div>
+                            </FormItem>
+                          )}
+                        />
+                      </div>
+
+                      <div className="space-y-4">
+                        <FormField
+                          control={form.control}
+                          name="taxRate"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Tax Rate (%)</FormLabel>
+                              <Select onValueChange={field.onChange} value={field.value}>
+                                <FormControl>
+                                  <SelectTrigger>
+                                    <SelectValue />
+                                  </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                  <SelectItem value="0">0%</SelectItem>
+                                  <SelectItem value="5">5%</SelectItem>
+                                  <SelectItem value="8.25">8.25%</SelectItem>
+                                  <SelectItem value="10">10%</SelectItem>
+                                  <SelectItem value="12">12%</SelectItem>
+                                </SelectContent>
+                              </Select>
+                            </FormItem>
+                          )}
+                        />
+
+                        <FormField
+                          control={form.control}
+                          name="shippingCost"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Shipping/Delivery ($)</FormLabel>
+                              <FormControl>
+                                <Input type="number" {...field} />
+                              </FormControl>
+                            </FormItem>
+                          )}
+                        />
+
+                        <FormField
+                          control={form.control}
+                          name="discountPercent"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Discount (%)</FormLabel>
+                              <FormControl>
+                                <Input type="number" {...field} />
+                              </FormControl>
+                            </FormItem>
+                          )}
+                        />
+                      </div>
+                    </div>
+
+                    {/* Quick Service Templates */}
+                    {form.watch("serviceType") && predefinedItems[form.watch("serviceType") as keyof typeof predefinedItems] && (
+                      <div className="space-y-3">
+                        <Label>Quick Add Common Items</Label>
+                        <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+                          {predefinedItems[form.watch("serviceType") as keyof typeof predefinedItems].map((item, index) => (
+                            <Button
+                              key={index}
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() => addPredefinedItem(item)}
+                              className="text-xs"
+                            >
+                              <Plus className="h-3 w-3 mr-1" />
+                              {item.name}
+                            </Button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+
+                {/* Live Cost Breakdown */}
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Live Cost Breakdown</CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-3">
+                    <div className="space-y-2 text-sm">
+                      <div className="flex justify-between">
+                        <span>Subtotal:</span>
+                        <span>${subtotal.toFixed(2)}</span>
+                      </div>
+                      {discountAmount > 0 && (
+                        <div className="flex justify-between text-red-600">
+                          <span>Discount ({(discountPercent * 100).toFixed(1)}%):</span>
+                          <span>-${discountAmount.toFixed(2)}</span>
+                        </div>
+                      )}
+                      <div className="flex justify-between">
+                        <span>After Discount:</span>
+                        <span>${subtotalAfterDiscount.toFixed(2)}</span>
+                      </div>
+                      {taxAmount > 0 && (
+                        <div className="flex justify-between">
+                          <span>Tax ({(taxRate * 100).toFixed(1)}%):</span>
+                          <span>${taxAmount.toFixed(2)}</span>
+                        </div>
+                      )}
+                      {shippingCost > 0 && (
+                        <div className="flex justify-between">
+                          <span>Shipping:</span>
+                          <span>${shippingCost.toFixed(2)}</span>
+                        </div>
+                      )}
+                      <Separator />
+                      <div className="flex justify-between font-bold text-lg">
+                        <span>Total:</span>
+                        <span>${total.toFixed(2)}</span>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+            </TabsContent>
+
+            {/* Tab 3: Line Items */}
+            <TabsContent value="items" className="space-y-6">
+              <Card>
+                <CardHeader>
+                  <div className="flex items-center justify-between">
+                    <CardTitle>Line Items</CardTitle>
+                    <Button type="button" onClick={addCustomItem}>
                       <Plus className="h-4 w-4 mr-2" />
-                      Add Item
+                      Add Custom Item
                     </Button>
                   </div>
                 </CardHeader>
@@ -563,20 +755,8 @@ export default function QuoteForm({ quote, onSave, onSend, isLoading }: QuoteFor
                     <div className="text-center py-12 border-2 border-dashed border-gray-200 rounded-lg">
                       <Calculator className="h-12 w-12 mx-auto mb-4 text-gray-400" />
                       <h3 className="text-lg font-medium text-gray-900 mb-2">No items added yet</h3>
-                      <p className="text-gray-500 mb-4">Add your first service or product to get started</p>
-                      <Button
-                        type="button"
-                        onClick={() => setLineItems([{
-                          description: '',
-                          details: '',
-                          quantity: '1',
-                          unitPrice: '0',
-                          total: '0',
-                          unit: 'ea',
-                          sortOrder: 0
-                        }])}
-                        className="bg-blue-600 hover:bg-blue-700 text-white"
-                      >
+                      <p className="text-gray-500 mb-4">Add items using the cost calculator or create custom items</p>
+                      <Button type="button" onClick={addCustomItem}>
                         <Plus className="h-4 w-4 mr-2" />
                         Add First Item
                       </Button>
@@ -586,69 +766,86 @@ export default function QuoteForm({ quote, onSave, onSend, isLoading }: QuoteFor
                       {lineItems.map((item, index) => (
                         <div key={index} className="p-4 border border-gray-200 rounded-lg bg-gray-50">
                           <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
-                            <div className="md:col-span-2">
-                              <Label className="text-sm font-medium text-gray-700 mb-2 block">Service/Product</Label>
+                            <div>
+                              <Label className="text-xs font-medium text-gray-700 mb-1 block">Description</Label>
                               <Input
-                                placeholder="Service or product name"
+                                placeholder="Item description"
                                 value={item.description}
-                                onChange={(e) => {
-                                  const updatedItems = [...lineItems];
-                                  updatedItems[index].description = e.target.value;
-                                  setLineItems(updatedItems);
-                                }}
-                                className="h-10 border-gray-200 focus:border-blue-500 bg-white"
+                                onChange={(e) => updateLineItem(index, "description", e.target.value)}
+                                className="h-9 text-sm"
                               />
                             </div>
                             <div>
-                              <Label className="text-sm font-medium text-gray-700 mb-2 block">Quantity</Label>
+                              <Label className="text-xs font-medium text-gray-700 mb-1 block">Category</Label>
+                              <Select 
+                                value={item.category} 
+                                onValueChange={(value) => updateLineItem(index, "category", value)}
+                              >
+                                <SelectTrigger className="h-9 text-sm">
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  {itemCategories.map(cat => (
+                                    <SelectItem key={cat} value={cat}>{cat}</SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                            </div>
+                            <div>
+                              <Label className="text-xs font-medium text-gray-700 mb-1 block">Quantity</Label>
                               <Input
                                 type="number"
                                 placeholder="1"
                                 value={item.quantity}
-                                onChange={(e) => {
-                                  const updatedItems = [...lineItems];
-                                  updatedItems[index].quantity = e.target.value;
-                                  updatedItems[index].total = (parseFloat(e.target.value) * parseFloat(item.unitPrice)).toString();
-                                  setLineItems(updatedItems);
-                                }}
-                                className="h-10 border-gray-200 focus:border-blue-500 bg-white"
+                                onChange={(e) => updateLineItem(index, "quantity", e.target.value)}
+                                className="h-9 text-sm"
                               />
                             </div>
                             <div>
-                              <Label className="text-sm font-medium text-gray-700 mb-2 block">Unit Price</Label>
+                              <Label className="text-xs font-medium text-gray-700 mb-1 block">Unit</Label>
                               <Input
-                                type="number"
-                                placeholder="0.00"
-                                value={item.unitPrice}
-                                onChange={(e) => {
-                                  const updatedItems = [...lineItems];
-                                  updatedItems[index].unitPrice = e.target.value;
-                                  updatedItems[index].total = (parseFloat(item.quantity) * parseFloat(e.target.value)).toString();
-                                  setLineItems(updatedItems);
-                                }}
-                                className="h-10 border-gray-200 focus:border-blue-500 bg-white"
+                                placeholder="ea"
+                                value={item.unit}
+                                onChange={(e) => updateLineItem(index, "unit", e.target.value)}
+                                className="h-9 text-sm"
                               />
                             </div>
                           </div>
 
-                          <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
-                            <div className="md:col-span-2">
-                              <Label className="text-sm font-medium text-gray-700 mb-2 block">Description</Label>
-                              <Textarea
-                                placeholder="Additional details..."
-                                value={item.details}
-                                onChange={(e) => {
-                                  const updatedItems = [...lineItems];
-                                  updatedItems[index].details = e.target.value;
-                                  setLineItems(updatedItems);
-                                }}
-                                rows={2}
-                                className="border-gray-200 focus:border-blue-500 bg-white resize-none"
+                          <div className="grid grid-cols-1 md:grid-cols-5 gap-4 items-end">
+                            <div>
+                              <Label className="text-xs font-medium text-gray-700 mb-1 block">Material Cost ($)</Label>
+                              <Input
+                                type="number"
+                                placeholder="0.00"
+                                value={item.materialCost}
+                                onChange={(e) => updateLineItem(index, "materialCost", e.target.value)}
+                                className="h-9 text-sm"
                               />
                             </div>
                             <div>
-                              <Label className="text-sm font-medium text-gray-700 mb-2 block">Total</Label>
-                              <div className="h-10 px-3 py-2 border border-gray-200 rounded-md bg-gray-100 flex items-center text-sm font-medium">
+                              <Label className="text-xs font-medium text-gray-700 mb-1 block">Labor Hours</Label>
+                              <Input
+                                type="number"
+                                placeholder="0"
+                                value={item.laborHours}
+                                onChange={(e) => updateLineItem(index, "laborHours", e.target.value)}
+                                className="h-9 text-sm"
+                              />
+                            </div>
+                            <div>
+                              <Label className="text-xs font-medium text-gray-700 mb-1 block">Unit Price ($)</Label>
+                              <Input
+                                type="number"
+                                placeholder="0.00"
+                                value={item.unitPrice}
+                                onChange={(e) => updateLineItem(index, "unitPrice", e.target.value)}
+                                className="h-9 text-sm"
+                              />
+                            </div>
+                            <div>
+                              <Label className="text-xs font-medium text-gray-700 mb-1 block">Total</Label>
+                              <div className="h-9 px-3 py-2 border border-gray-200 rounded-md bg-gray-100 flex items-center text-sm font-medium">
                                 ${parseFloat(item.total || "0").toFixed(2)}
                               </div>
                             </div>
@@ -657,13 +854,23 @@ export default function QuoteForm({ quote, onSave, onSend, isLoading }: QuoteFor
                                 type="button"
                                 variant="outline"
                                 size="sm"
-                                onClick={() => setLineItems(lineItems.filter((_, i) => i !== index))}
-                                className="w-full border-red-200 text-red-600 hover:bg-red-50 hover:border-red-300"
+                                onClick={() => removeLineItem(index)}
+                                className="w-full border-red-200 text-red-600 hover:bg-red-50"
                               >
-                                <Trash2 className="h-4 w-4 mr-2" />
-                                Remove
+                                <Trash2 className="h-4 w-4" />
                               </Button>
                             </div>
+                          </div>
+
+                          <div className="mt-3">
+                            <Label className="text-xs font-medium text-gray-700 mb-1 block">Additional Details</Label>
+                            <Textarea
+                              placeholder="Additional details or specifications..."
+                              value={item.details}
+                              onChange={(e) => updateLineItem(index, "details", e.target.value)}
+                              rows={2}
+                              className="text-sm resize-none"
+                            />
                           </div>
                         </div>
                       ))}
@@ -671,187 +878,168 @@ export default function QuoteForm({ quote, onSave, onSend, isLoading }: QuoteFor
                   )}
                 </CardContent>
               </Card>
+            </TabsContent>
 
-              {/* Terms & Notes */}
-              <Card className="shadow-sm border-0 bg-white">
-                <CardHeader className="pb-4">
-                  <CardTitle className="text-xl text-gray-900">Terms & Notes</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-6">
-                  <FormField
-                    control={form.control}
-                    name="terms"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="text-sm font-medium text-gray-700">Terms & Conditions</FormLabel>
-                        <FormControl>
-                          <Textarea
-                            placeholder="Payment terms, delivery conditions, etc..."
-                            rows={4}
-                            className="border-gray-200 focus:border-blue-500 resize-none"
-                            data-testid="textarea-terms"
-                            {...field}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
+            {/* Tab 4: Quote Output */}
+            <TabsContent value="output" className="space-y-6">
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <Card className="lg:col-span-2">
+                  <CardHeader>
+                    <CardTitle>Quote Summary</CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="space-y-4">
+                      <FormField
+                        control={form.control}
+                        name="validUntil"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Valid Until</FormLabel>
+                            <FormControl>
+                              <Input type="date" {...field} />
+                            </FormControl>
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={form.control}
+                        name="terms"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Terms & Conditions</FormLabel>
+                            <FormControl>
+                              <Textarea 
+                                placeholder="Payment terms, delivery conditions, warranty information..."
+                                rows={4}
+                                {...field}
+                              />
+                            </FormControl>
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={form.control}
+                        name="notes"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Internal Notes</FormLabel>
+                            <FormControl>
+                              <Textarea 
+                                placeholder="Private notes (not visible to client)"
+                                rows={3}
+                                className="border-dashed"
+                                {...field}
+                              />
+                            </FormControl>
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+
+                    {/* File Attachments Summary */}
+                    {attachedFiles.length > 0 && (
+                      <div className="space-y-2">
+                        <Label>Attached Files</Label>
+                        <div className="bg-gray-50 p-3 rounded-lg">
+                          {attachedFiles.map((file, index) => (
+                            <div key={index} className="flex items-center gap-2 text-sm">
+                              <Paperclip className="h-4 w-4 text-gray-500" />
+                              <span>{file.name}</span>
+                              <Badge variant="outline" className="text-xs">
+                                {(file.size / 1024).toFixed(1)} KB
+                              </Badge>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
                     )}
-                  />
+                  </CardContent>
+                </Card>
 
-                  <FormField
-                    control={form.control}
-                    name="notes"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="text-sm font-medium text-gray-700">Internal Notes</FormLabel>
-                        <FormControl>
-                          <Textarea
-                            placeholder="Private notes (not visible to client)"
-                            rows={3}
-                            className="border-gray-200 focus:border-blue-500 border-dashed resize-none"
-                            data-testid="textarea-notes"
-                            {...field}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </CardContent>
-              </Card>
-            </div>
-
-            {/* Right Sidebar */}
-            <div className="space-y-6">
-              {/* Quote Summary */}
-              <Card className="shadow-sm border-0 bg-white sticky top-6">
-                <CardHeader className="pb-4">
-                  <CardTitle className="text-lg text-gray-900">Quote Summary</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="space-y-3">
-                    <div className="flex justify-between text-sm">
-                      <span className="text-gray-600">Subtotal</span>
-                      <span className="font-medium" data-testid="display-subtotal">
-                        ${subtotal.toFixed(2)}
-                      </span>
-                    </div>
-
-                    <div className="flex justify-between items-center text-sm">
-                      <div className="flex items-center gap-2">
-                        <span className="text-gray-600">Discount</span>
-                        <Input
-                          type="number"
-                          placeholder="0"
-                          className="w-12 h-6 text-xs text-center border-gray-200"
-                          defaultValue="0"
-                        />
-                        <span className="text-xs text-gray-500">%</span>
+                {/* Actions & Final Summary */}
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Final Quote</CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="bg-gray-50 p-4 rounded-lg space-y-2 text-sm">
+                      <div className="flex justify-between">
+                        <span>Items ({lineItems.length}):</span>
+                        <span>${subtotal.toFixed(2)}</span>
                       </div>
-                      <span className="font-medium">$0.00</span>
-                    </div>
-
-                    <div className="flex justify-between text-sm border-t pt-3">
-                      <span className="text-gray-600">Sum without tax</span>
-                      <span className="font-medium">${subtotal.toFixed(2)}</span>
-                    </div>
-
-                    <div className="flex justify-between items-center text-sm">
-                      <div className="flex items-center gap-2">
-                        <span className="text-gray-600">Tax</span>
-                        <FormField
-                          control={form.control}
-                          name="taxRate"
-                          render={({ field }) => (
-                            <Select onValueChange={field.onChange} value={field.value}>
-                              <SelectTrigger className="w-16 h-6 text-xs border-gray-200">
-                                <SelectValue />
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="0">0%</SelectItem>
-                                <SelectItem value="5">5%</SelectItem>
-                                <SelectItem value="10">10%</SelectItem>
-                                <SelectItem value="12">12%</SelectItem>
-                                <SelectItem value="15">15%</SelectItem>
-                                <SelectItem value="20">20%</SelectItem>
-                              </SelectContent>
-                            </Select>
-                          )}
-                        />
-                      </div>
-                      <span className="font-medium" data-testid="display-tax">
-                        ${taxAmount.toFixed(2)}
-                      </span>
-                    </div>
-
-                    <div className="flex justify-between text-lg font-bold border-t-2 pt-3 border-gray-900">
-                      <span>Total USD</span>
-                      <span data-testid="display-total">${total.toFixed(2)}</span>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-2 text-xs text-gray-500">
-                      <div>
-                        <div className="font-medium mb-1">Total cost</div>
-                        <div>$0.00 (0.00%)</div>
-                      </div>
-                      <div>
-                        <div className="font-medium mb-1">Total margin</div>
-                        <div>${total.toFixed(2)} (100.00%)</div>
+                      {discountAmount > 0 && (
+                        <div className="flex justify-between text-red-600">
+                          <span>Discount:</span>
+                          <span>-${discountAmount.toFixed(2)}</span>
+                        </div>
+                      )}
+                      {taxAmount > 0 && (
+                        <div className="flex justify-between">
+                          <span>Tax:</span>
+                          <span>${taxAmount.toFixed(2)}</span>
+                        </div>
+                      )}
+                      {shippingCost > 0 && (
+                        <div className="flex justify-between">
+                          <span>Shipping:</span>
+                          <span>${shippingCost.toFixed(2)}</span>
+                        </div>
+                      )}
+                      <Separator />
+                      <div className="flex justify-between font-bold text-lg">
+                        <span>Total:</span>
+                        <span>${total.toFixed(2)}</span>
                       </div>
                     </div>
-                  </div>
-                </CardContent>
-              </Card>
 
-              {/* Actions */}
-              <Card className="shadow-sm border-0 bg-white">
-                <CardHeader className="pb-4">
-                  <CardTitle className="text-lg text-gray-900">Actions</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-3">
-                  <Button
-                    type="button"
-                    onClick={form.handleSubmit(handleSave)}
-                    disabled={isLoading}
-                    className="w-full bg-blue-600 hover:bg-blue-700 text-white h-11"
-                    data-testid="button-save-quote"
-                  >
-                    {isLoading ? (
-                      <>
-                        <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent mr-2" />
-                        Saving...
-                      </>
-                    ) : (
-                      <>
-                        <FileText className="h-4 w-4 mr-2" />
-                        Save Quote
-                      </>
-                    )}
-                  </Button>
+                    <div className="space-y-3">
+                      <Button
+                        type="button"
+                        onClick={form.handleSubmit(handleSave)}
+                        disabled={isLoading}
+                        className="w-full"
+                      >
+                        {isLoading ? (
+                          <>
+                            <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent mr-2" />
+                            Saving...
+                          </>
+                        ) : (
+                          <>
+                            <FileText className="h-4 w-4 mr-2" />
+                            Save Quote
+                          </>
+                        )}
+                      </Button>
 
-                  <Button
-                    type="button"
-                    onClick={form.handleSubmit(handleSend)}
-                    disabled={isLoading}
-                    variant="outline"
-                    className="w-full h-11 border-green-200 text-green-700 hover:bg-green-50"
-                  >
-                    <Mail className="h-4 w-4 mr-2" />
-                    Send to Client
-                  </Button>
+                      <Button
+                        type="button"
+                        onClick={form.handleSubmit(handleSend)}
+                        disabled={isLoading}
+                        variant="outline"
+                        className="w-full border-green-200 text-green-700 hover:bg-green-50"
+                      >
+                        <Mail className="h-4 w-4 mr-2" />
+                        Send to Client
+                      </Button>
 
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="w-full h-11"
-                  >
-                    <FileText className="h-4 w-4 mr-2" />
-                    Preview Quote
-                  </Button>
-                </CardContent>
-              </Card>
-            </div>
-          </div>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="w-full"
+                        onClick={() => toast({ title: "PDF generation will be available after saving" })}
+                      >
+                        <Eye className="h-4 w-4 mr-2" />
+                        Preview & Export PDF
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+            </TabsContent>
+          </Tabs>
         </div>
       </Form>
     </div>
