@@ -114,44 +114,52 @@ export default function Dashboard() {
 
   return (
     <ResponsiveLayout>
-      {/* Header */}
-      <header className="bg-white border-b border-gray-200 px-4 md:px-6 py-6">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div>
-            <h1 className="text-3xl font-bold text-gray-900 mb-2" data-testid="page-title">
-              Hello, {user?.username || 'Demo User'}
-            </h1>
-            <p className="text-gray-600" data-testid="page-description">
-              Here's what's happening with your business today.
-            </p>
-          </div>
-          <div className="flex items-center gap-3">
-            <Link href="/quotes/new">
-              <Button className="bg-blue-600 hover:bg-blue-700 text-white" data-testid="button-new-quote">
-                <Plus className="mr-2 h-4 w-4" />
-                New Quote
-              </Button>
-            </Link>
-            <Link href="/quotes">
-              <Button variant="outline" className="border-gray-300 text-gray-700 hover:bg-gray-50" data-testid="button-view-quotes">
-                <FileText className="mr-2 h-4 w-4" />
-                View All Quotes
-              </Button>
-            </Link>
+      {/* Modern Salesforce-inspired Header */}
+      <header className="bg-white shadow-sm border-b px-4 md:px-8 py-8">
+        <div className="max-w-7xl mx-auto">
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+            <div>
+              <h1 className="text-4xl font-bold text-gray-900 mb-3" data-testid="page-title">
+                Welcome back, {user?.username || 'Demo User'}
+              </h1>
+              <p className="text-xl text-gray-600" data-testid="page-description">
+                Here's your business performance at a glance
+              </p>
+            </div>
+            <div className="flex items-center gap-4">
+              <Link href="/quotes/new">
+                <Button className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-md shadow-lg" data-testid="button-new-quote">
+                  <Plus className="mr-2 h-5 w-5" />
+                  Create Quote
+                </Button>
+              </Link>
+              <Link href="/quotes">
+                <Button variant="outline" className="border-gray-300 text-gray-700 hover:bg-gray-50 px-6 py-3 rounded-md shadow-lg bg-white" data-testid="button-view-quotes">
+                  <FileText className="mr-2 h-5 w-5" />
+                  All Quotes
+                </Button>
+              </Link>
+            </div>
           </div>
         </div>
       </header>
 
-      <div className="flex-1 overflow-auto p-4 md:p-6 bg-gray-50">
-        {/* Key Metrics */}
-        <div className="mb-8">
-          <div className="flex items-center justify-between mb-6">
-            <h2 className="text-xl font-semibold text-gray-900">Total Receivables</h2>
-            <Button className="bg-blue-600 hover:bg-blue-700 text-white" size="sm" data-testid="button-new-receivable">
-              <Plus className="mr-2 h-4 w-4" />
-              New
-            </Button>
-          </div>
+      <div className="flex-1 overflow-auto p-4 md:p-8 bg-gray-50">
+        <div className="max-w-7xl mx-auto space-y-8">
+          {/* Key Metrics Section */}
+          <div>
+            <div className="flex items-center justify-between mb-8">
+              <div>
+                <h2 className="text-2xl font-bold text-gray-900">Financial Overview</h2>
+                <p className="text-gray-600 mt-1">Track your revenue and receivables</p>
+              </div>
+              <Link href="/quotes/new">
+                <Button className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md" data-testid="button-new-receivable">
+                  <Plus className="mr-2 h-4 w-4" />
+                  New Quote
+                </Button>
+              </Link>
+            </div>
           
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
             <Card className="bg-white border-gray-200 shadow-sm hover:shadow-md transition-shadow">
@@ -460,6 +468,7 @@ export default function Dashboard() {
             )}
           </CardContent>
         </Card>
+        </div>
       </div>
     </ResponsiveLayout>
   );
