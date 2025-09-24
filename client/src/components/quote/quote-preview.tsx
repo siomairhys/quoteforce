@@ -153,10 +153,12 @@ export default function QuotePreview({ quote }: QuotePreviewProps) {
                 <span>Subtotal:</span>
                 <span data-testid="preview-subtotal">${subtotal.toFixed(2)}</span>
               </div>
-              <div className="flex justify-between">
-                <span>Tax:</span>
-                <span data-testid="preview-tax">${taxAmount.toFixed(2)}</span>
-              </div>
+              {taxAmount > 0 && (
+                <div className="flex justify-between">
+                  <span>Tax:</span>
+                  <span data-testid="preview-tax">${taxAmount.toFixed(2)}</span>
+                </div>
+              )}
               <div className="border-t border-gray-300 pt-2">
                 <div className="flex justify-between font-bold text-lg">
                   <span>Total:</span>
