@@ -115,6 +115,7 @@ export default function QuotePreview({ quote }: QuotePreviewProps) {
                 <th className="border border-gray-300 p-3 text-center w-20">Qty</th>
                 <th className="border border-gray-300 p-3 text-center w-24">Unit</th>
                 <th className="border border-gray-300 p-3 text-right w-32">Unit Price</th>
+                <th className="border border-gray-300 p-3 text-right w-20">Calculation</th>
                 <th className="border border-gray-300 p-3 text-right w-32">Total</th>
               </tr>
             </thead>
@@ -136,6 +137,9 @@ export default function QuotePreview({ quote }: QuotePreviewProps) {
                   <td className="border border-gray-300 p-3 text-right">
                     ${parseFloat(item.unitPrice).toFixed(2)}
                   </td>
+                  <td className="border border-gray-300 p-3 text-center text-xs text-gray-500">
+                    {parseFloat(item.quantity)} × ${parseFloat(item.unitPrice).toFixed(2)}
+                  </td>
                   <td className="border border-gray-300 p-3 text-right font-medium">
                     ${parseFloat(item.total).toFixed(2)}
                   </td>
@@ -145,24 +149,123 @@ export default function QuotePreview({ quote }: QuotePreviewProps) {
           </table>
         </div>
 
-        {/* Totals */}
-        <div className="flex justify-end mb-8">
-          <div className="w-64">
-            <div className="space-y-2">
-              <div className="flex justify-between">
-                <span>Subtotal:</span>
-                <span data-testid="preview-subtotal">${subtotal.toFixed(2)}</span>
-              </div>
-              {taxAmount > 0 && (
-                <div className="flex justify-between">
-                  <span>Tax:</span>
-                  <span data-testid="preview-tax">${taxAmount.toFixed(2)}</span>
+        {/* Detailed Cost Breakdown */}
+        <div className="mb-8">
+          <h4 className="font-bold mb-4">Cost Breakdown:</h4>
+          <div className="bg-gray-50 p-6 rounded-lg">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+              {/* Item Categories Breakdown */}
+              <div>
+                <h5 className="font-semibold mb-3 text-gray-700">Items by Category:</h5>
+                <div className="space-y-2 text-sm">
+                  {(() => {
+                    const categoryTotals: Record<string, number> = {};
+                    quote.lineItems.forEach(item => {
+                      // We don't have category in the schema, so we'll group by item type
+                      const category = item.description.toLowerCase().includes('labor') ? 'Labor' :
+                                     item.description.toLowerCase().includes('material') ? 'Materials' :
+                                     item.description.toLowerCase().includes('equipment') ? 'Equipment' : 'Services';
+                      categoryTotals[category] = (categoryTotals[category] || 0) + parseFloat(item.total);
+                    });
+                    
+                    return Object.entries(categoryTotals).map(([category, amount]) => (
+                      <div key={category} className="flex justify-between">
+                        <span className="text-gray-600">{category}:</span>
+                        <span className="font-medium">${amount.toFixed(2)}</span>
+                      </div>
+                    ));
+                  })()}
                 </div>
-              )}
-              <div className="border-t border-gray-300 pt-2">
-                <div className="flex justify-between font-bold text-lg">
-                  <span>Total:</span>
-                  <span data-testid="preview-total">${total.toFixed(2)}</span>
+              </div>
+
+              {/* Pricing Summary */}
+              <div>
+                <h5 className="font-semibold mb-3 text-gray-700">Pricing Summary:</h5>
+                <div className="space-y-2 text-sm">
+                  <div className="flex justify-between">
+                    <span className="text-gray-600">Total Items ({quote.lineItems.length}):</span>
+                    <span className="font-medium">${subtotal.toFixed(2)}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-gray-600">Average per Item:</span>
+                    <span className="font-medium">${(subtotal / Math.max(quote.lineItems.length, 1)).toFixed(2)}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-gray-600">Total Quantity:</span>
+                    <span className="font-medium">
+                      {quote.lineItems.reduce((sum, item) => sum + parseFloat(item.quantity), 0).toLocaleString()}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Financial Totals */}
+        <div className="flex justify-end mb-8">
+          <div className="w-80">
+            <div className="bg-white border border-gray-200 rounded-lg p-6 shadow-sm">
+              <h5 className="font-semibold mb-4 text-gray-700">Financial Summary:</h5>
+              <div className="space-y-3">
+                <div className="flex justify-between">
+                  <span>Subtotal (Before Adjustments):</span>
+                  <span data-testid="preview-subtotal" className="font-medium">${subtotal.toFixed(2)}</span>
+                </div>
+                
+                {/* Show discount if applicable */}
+                {(() => {
+                  // Calculate if there's any discount by comparing line item totals
+                  const lineItemsTotal = quote.lineItems.reduce((sum, item) => 
+                    sum + (parseFloat(item.quantity) * parseFloat(item.unitPrice)), 0);
+                  const discount = lineItemsTotal - subtotal;
+                  
+                  if (discount > 0.01) {
+                    return (
+                      <div className="flex justify-between text-green-600">
+                        <span>Discount Applied:</span>
+                        <span>-${discount.toFixed(2)}</span>
+                      </div>
+                    );
+                  }
+                  return null;
+                })()}
+
+                <div className="border-t border-gray-200 pt-3">
+                  <div className="flex justify-between">
+                    <span>Subtotal (After Discounts):</span>
+                    <span className="font-medium">${subtotal.toFixed(2)}</span>
+                  </div>
+                </div>
+
+                {taxAmount > 0 && (
+                  <>
+                    <div className="flex justify-between">
+                      <span>Tax Rate:</span>
+                      <span className="text-sm text-gray-500">
+                        {((taxAmount / subtotal) * 100).toFixed(1)}%
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Tax Amount:</span>
+                      <span data-testid="preview-tax" className="font-medium">${taxAmount.toFixed(2)}</span>
+                    </div>
+                  </>
+                )}
+
+                <div className="border-t border-gray-300 pt-4">
+                  <div className="flex justify-between font-bold text-lg">
+                    <span>Total Amount:</span>
+                    <span data-testid="preview-total" className="text-blue-600">${total.toFixed(2)}</span>
+                  </div>
+                </div>
+
+                {/* Payment transparency note */}
+                <div className="mt-4 p-3 bg-blue-50 rounded-md">
+                  <p className="text-xs text-blue-700">
+                    <strong>Transparency Note:</strong> This quote includes all costs with no hidden fees. 
+                    All line items, quantities, and rates are itemized above for your review.
+                  </p>
                 </div>
               </div>
             </div>
