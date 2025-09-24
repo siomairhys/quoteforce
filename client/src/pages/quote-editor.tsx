@@ -254,11 +254,8 @@ export default function QuoteEditor() {
       <Dialog open={isPreviewOpen} onOpenChange={setIsPreviewOpen}>
         <DialogContent className="max-w-4xl max-h-[90vh] overflow-auto">
           <DialogHeader>
-            <DialogTitle className="flex items-center justify-between">
+            <DialogTitle>
               Preview Quote
-              <Button variant="ghost" size="sm" onClick={() => setIsPreviewOpen(false)}>
-                <X className="h-4 w-4" />
-              </Button>
             </DialogTitle>
           </DialogHeader>
           <QuotePreview quote={previewData || quote} />
