@@ -1,11 +1,11 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useLocation, useParams } from "wouter";
 import { Save, Send, X, ArrowLeft, Download, Eye } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import ResponsiveLayout from "@/components/layout/responsive-layout";
-import QuoteForm from "@/components/quote/quote-form";
+import QuoteForm, { QuoteFormRef } from "@/components/quote/quote-form";
 import QuotePreview from "@/components/quote/quote-preview";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -19,6 +19,7 @@ export default function QuoteEditor() {
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const [isGeneratingPDF, setIsGeneratingPDF] = useState(false);
   const [previewData, setPreviewData] = useState<QuoteWithDetails | null>(null);
+  const quoteFormRef = useRef<QuoteFormRef>(null);
   
   const isEditing = !!id;
 
@@ -129,23 +130,14 @@ export default function QuoteEditor() {
     }
   };
 
-  const generatePreviewData = () => {
-    // Get current form data from the QuoteForm component
-    const formElement = document.querySelector('form');
-    if (!formElement) return;
-
-    // Dispatch a custom event to get form data from QuoteForm
-    const event = new CustomEvent('getFormData');
-    formElement.dispatchEvent(event);
-  };
-
   const handlePreview = () => {
-    if (quote) {
-      // Use existing saved quote
+    // Always generate preview from current form data
+    if (quoteFormRef.current) {
+      const currentFormData = quoteFormRef.current.getCurrentFormData();
+      setPreviewData(currentFormData);
+    } else if (quote) {
+      // Fallback to existing saved quote if ref not available
       setPreviewData(quote);
-    } else {
-      // Generate preview from current form data
-      generatePreviewData();
     }
     setIsPreviewOpen(true);
   };
@@ -241,6 +233,7 @@ export default function QuoteEditor() {
         {/* Quote Form */}
         <div className="flex-1 overflow-auto">
           <QuoteForm
+            ref={quoteFormRef}
             quote={quote}
             onSave={handleSave}
             onSend={handleSend}

@@ -96,7 +96,13 @@ const predefinedItems = {
   ]
 };
 
-export default function QuoteForm({ quote, onSave, onSend, isLoading, onPreviewData }: QuoteFormProps) {
+import { forwardRef, useImperativeHandle } from "react";
+
+export interface QuoteFormRef {
+  getCurrentFormData: () => QuoteWithDetails;
+}
+
+const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onSend, isLoading, onPreviewData }, ref) => {
   const [activeTab, setActiveTab] = useState("request");
   const [lineItems, setLineItems] = useState<LineItem[]>(quote?.lineItems?.map(item => ({
     ...item,
@@ -296,27 +302,15 @@ export default function QuoteForm({ quote, onSave, onSend, isLoading, onPreviewD
       }))
     };
 
-    if (onPreviewData) {
-      onPreviewData(previewQuote);
-    }
+    return previewQuote;
   };
 
-  // Add event listener for form data requests
-  useEffect(() => {
-    const handleFormDataRequest = (event: Event) => {
-      if (event.type === 'getFormData') {
-        generatePreviewData();
-      }
-    };
+  // Expose form data through ref
+  useImperativeHandle(ref, () => ({
+    getCurrentFormData: generatePreviewData
+  }));
 
-    const formElement = document.querySelector('form');
-    if (formElement) {
-      formElement.addEventListener('getFormData', handleFormDataRequest);
-      return () => {
-        formElement.removeEventListener('getFormData', handleFormDataRequest);
-      };
-    }
-  }, [form.watch(), lineItems]);
+  
 
   const handleSave = (formData: QuoteFormData) => {
     if (!formData.clientId && !formData.clientName) {
@@ -1119,4 +1113,8 @@ export default function QuoteForm({ quote, onSave, onSend, isLoading, onPreviewD
       </Form>
     </div>
   );
-}
+});
+
+QuoteForm.displayName = "QuoteForm";
+
+export default QuoteForm;
