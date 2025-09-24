@@ -1,4 +1,3 @@
-
 import { useQuery } from "@tanstack/react-query";
 import { Download, Share2, Mail, Phone, MapPin, Calendar, Hash } from "lucide-react";
 import { Button } from "@/components/ui/button";
