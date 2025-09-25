@@ -13,7 +13,6 @@ import {
   Edit,
   Send,
   Eye,
-  Database,
   BarChart3,
   Shield
 } from "lucide-react";
@@ -166,7 +165,6 @@ export default function AdminPanel() {
     if (location === '/admin/users') return 'users';
     if (location === '/admin/pricing') return 'pricing';
     if (location === '/admin/settings') return 'settings';
-    if (location === '/admin/database') return 'database';
     return 'overview';
   };
 
@@ -366,22 +364,6 @@ export default function AdminPanel() {
           <CardContent>
             <div className="text-center py-8 text-gray-400">
               System settings interface would go here
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
-      {currentSection === 'database' && (
-        <Card className="bg-gray-900 border-gray-700">
-          <CardHeader>
-            <CardTitle className="text-white">Database Management</CardTitle>
-            <CardDescription className="text-gray-400">
-              Database operations and maintenance
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="text-center py-8 text-gray-400">
-              Database management interface would go here
             </div>
           </CardContent>
         </Card>

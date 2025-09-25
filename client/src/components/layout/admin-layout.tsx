@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useLocation } from "wouter";
-import { Shield, FileText, Users, Settings, BarChart3, LogOut, Menu, Database, TrendingUp } from "lucide-react";
+import { Shield, FileText, Users, Settings, BarChart3, LogOut, Menu, TrendingUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
@@ -14,7 +14,6 @@ const adminNavigationItems = [
   { href: "/admin/users", label: "User Management", icon: Users },
   { href: "/admin/pricing", label: "Pricing Rules", icon: TrendingUp },
   { href: "/admin/settings", label: "System Settings", icon: Settings },
-  { href: "/admin/database", label: "Database", icon: Database },
 ];
 
 interface AdminLayoutProps {

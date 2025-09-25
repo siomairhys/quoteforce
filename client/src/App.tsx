@@ -33,7 +33,6 @@ function AuthenticatedRouter() {
           <Route path="/admin/users" component={AdminPanel} />
           <Route path="/admin/pricing" component={AdminPanel} />
           <Route path="/admin/settings" component={AdminPanel} />
-          <Route path="/admin/database" component={AdminPanel} />
           <Route component={NotFound} />
         </Switch>
       </AdminLayout>
