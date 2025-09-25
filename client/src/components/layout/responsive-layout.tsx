@@ -60,48 +60,8 @@ function TopNavigation() {
           </div>
 
           {/* Desktop Navigation */}
-          <nav className="hidden md:flex items-center space-x-8">
-            <Link href="/dashboard">
-              <a className={cn(
-                "text-sm font-medium transition-colors hover:text-blue-600",
-                location === "/dashboard" ? "text-blue-600" : "text-gray-600"
-              )} data-testid="nav-dashboard">
-                Dashboard
-              </a>
-            </Link>
-            <Link href="/quotes">
-              <a className={cn(
-                "text-sm font-medium transition-colors hover:text-blue-600",
-                location === "/quotes" ? "text-blue-600" : "text-gray-600"
-              )} data-testid="nav-quotes">
-                Quotes
-              </a>
-            </Link>
-            <Link href="/clients">
-              <a className={cn(
-                "text-sm font-medium transition-colors hover:text-blue-600",
-                location === "/clients" ? "text-blue-600" : "text-gray-600"
-              )} data-testid="nav-clients">
-                Clients
-              </a>
-            </Link>
-            <Link href="/templates">
-              <a className={cn(
-                "text-sm font-medium transition-colors hover:text-blue-600",
-                location === "/templates" ? "text-blue-600" : "text-gray-600"
-              )} data-testid="nav-templates">
-                Templates
-              </a>
-            </Link>
-            <Link href="/reports">
-              <a className={cn(
-                "text-sm font-medium transition-colors hover:text-blue-600",
-                location === "/reports" ? "text-blue-600" : "text-gray-600"
-              )} data-testid="nav-reports">
-                Reports
-              </a>
-            </Link>
-            {user?.role === "admin" && (
+          <nav className="hidden md:flex space-x-8">
+            {user?.role === "admin" ? (
               <Link href="/admin">
                 <a className={cn(
                   "text-sm font-medium transition-colors hover:text-blue-600",
@@ -110,6 +70,49 @@ function TopNavigation() {
                   Admin
                 </a>
               </Link>
+            ) : (
+              <>
+                <Link href="/dashboard">
+                  <a className={cn(
+                    "text-sm font-medium transition-colors hover:text-blue-600",
+                    location === "/dashboard" ? "text-blue-600" : "text-gray-600"
+                  )} data-testid="nav-dashboard">
+                    Dashboard
+                  </a>
+                </Link>
+                <Link href="/quotes">
+                  <a className={cn(
+                    "text-sm font-medium transition-colors hover:text-blue-600",
+                    location === "/quotes" ? "text-blue-600" : "text-gray-600"
+                  )} data-testid="nav-quotes">
+                    Quotes
+                  </a>
+                </Link>
+                <Link href="/clients">
+                  <a className={cn(
+                    "text-sm font-medium transition-colors hover:text-blue-600",
+                    location === "/clients" ? "text-blue-600" : "text-gray-600"
+                  )} data-testid="nav-clients">
+                    Clients
+                  </a>
+                </Link>
+                <Link href="/templates">
+                  <a className={cn(
+                    "text-sm font-medium transition-colors hover:text-blue-600",
+                    location === "/templates" ? "text-blue-600" : "text-gray-600"
+                  )} data-testid="nav-templates">
+                    Templates
+                  </a>
+                </Link>
+                <Link href="/reports">
+                  <a className={cn(
+                    "text-sm font-medium transition-colors hover:text-blue-600",
+                    location === "/reports" ? "text-blue-600" : "text-gray-600"
+                  )} data-testid="nav-reports">
+                    Reports
+                  </a>
+                </Link>
+              </>
             )}
           </nav>
 
@@ -173,71 +176,73 @@ function TopNavigation() {
                   </div>
 
                   {/* Mobile Navigation */}
-                  <nav className="flex-1 py-4">
-                    <div className="space-y-2">
-                      {navigationItems.map((item) => {
-                        const isActive = location === item.href;
-                        return (
-                          <Link key={item.href} href={item.href}>
-                            <Button
-                              variant="ghost"
-                              className={cn(
-                                "w-full justify-start text-gray-600 hover:text-gray-900",
-                                isActive && "bg-blue-50 text-blue-600"
-                              )}
-                              onClick={() => setMobileMenuOpen(false)}
-                              data-testid={`mobile-nav-${item.label.toLowerCase()}`}
-                            >
-                              {item.label}
-                            </Button>
-                          </Link>
-                        );
-                      })}
-                    </div>
+                  <nav className="grid gap-6 text-lg font-medium">
+              {user?.role === "admin" ? (
+                <Link href="/admin">
+                  <a className={cn(
+                    "transition-colors hover:text-blue-600",
+                    location === "/admin" ? "text-blue-600" : "text-muted-foreground"
+                  )} onClick={() => setMobileMenuOpen(false)}>
+                    Admin
+                  </a>
+                </Link>
+              ) : (
+                <>
+                  <Link href="/dashboard">
+                    <a className={cn(
+                      "transition-colors hover:text-blue-600",
+                      location === "/dashboard" ? "text-blue-600" : "text-muted-foreground"
+                    )} onClick={() => setMobileMenuOpen(false)}>
+                      Dashboard
+                    </a>
+                  </Link>
+                  <Link href="/quotes">
+                    <a className={cn(
+                      "transition-colors hover:text-blue-600",
+                      location === "/quotes" ? "text-blue-600" : "text-muted-foreground"
+                    )} onClick={() => setMobileMenuOpen(false)}>
+                      Quotes
+                    </a>
+                  </Link>
+                  <Link href="/clients">
+                    <a className={cn(
+                      "transition-colors hover:text-blue-600",
+                      location === "/clients" ? "text-blue-600" : "text-muted-foreground"
+                    )} onClick={() => setMobileMenuOpen(false)}>
+                      Clients
+                    </a>
+                  </Link>
+                  <Link href="/templates">
+                    <a className={cn(
+                      "transition-colors hover:text-blue-600",
+                      location === "/templates" ? "text-blue-600" : "text-muted-foreground"
+                    )} onClick={() => setMobileMenuOpen(false)}>
+                      Templates
+                    </a>
+                  </Link>
+                  <Link href="/reports">
+                    <a className={cn(
+                      "transition-colors hover:text-blue-600",
+                      location === "/reports" ? "text-blue-600" : "text-muted-foreground"
+                    )} onClick={() => setMobileMenuOpen(false)}>
+                      Reports
+                    </a>
+                  </Link>
+                </>
+              )}
+            </nav>
 
-                    <div className="mt-6 pt-4 border-t">
-                      <Link href="/quotes/new">
-                        <Button 
-                          className="w-full bg-blue-600 hover:bg-blue-700 text-white mb-4"
-                          onClick={() => setMobileMenuOpen(false)}
-                          data-testid="mobile-button-new-quote"
-                        >
-                          <Plus className="mr-2 h-4 w-4" />
-                          New Quote
-                        </Button>
-                      </Link>
-                    </div>
-                  </nav>
-
-                  {/* Mobile User Profile */}
-                  <div className="pt-4 border-t">
-                    <div className="flex items-center space-x-3 mb-4">
-                      <div className="w-10 h-10 bg-gradient-to-br from-blue-600 to-blue-700 rounded-full flex items-center justify-center">
-                        <span className="text-white font-medium">
-                          {user?.username?.charAt(0).toUpperCase() || "U"}
-                        </span>
-                      </div>
-                      <div className="flex-1">
-                        <p className="text-sm font-medium text-gray-700">
-                          {user?.username || "User"}
-                        </p>
-                        <p className="text-xs text-gray-500">
-                          {company?.name || "Your Company"}
-                        </p>
-                      </div>
-                    </div>
-                    <Button
-                      variant="outline"
-                      className="w-full justify-start text-gray-600"
-                      onClick={() => {
-                        handleLogout();
-                        setMobileMenuOpen(false);
-                      }}
-                      data-testid="mobile-button-logout"
-                    >
-                      <LogOut className="mr-2 h-4 w-4" />
-                      Sign Out
-                    </Button>
+                  <div className="mt-6 pt-4 border-t">
+                    <Link href="/quotes/new">
+                      <Button 
+                        className="w-full bg-blue-600 hover:bg-blue-700 text-white mb-4"
+                        onClick={() => setMobileMenuOpen(false)}
+                        data-testid="mobile-button-new-quote"
+                      >
+                        <Plus className="mr-2 h-4 w-4" />
+                        New Quote
+                      </Button>
+                    </Link>
                   </div>
                 </div>
               </SheetContent>
