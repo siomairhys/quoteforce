@@ -5,7 +5,7 @@ import { FileText, Users, Settings, BarChart3, LogOut, Menu, X, Plus } from "luc
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
-import { apiRequest } from "@/lib/queryClient";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 
 const navigationItems = [
   { href: "/dashboard", label: "Dashboard" },
