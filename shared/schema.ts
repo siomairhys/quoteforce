@@ -105,7 +105,9 @@ export const pricingRules = pgTable("pricing_rules", {
 // Insert schemas
 export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
-  createdAt: true,
+  createdAt: true
+}).extend({
+  role: z.enum(["user", "admin"]).optional().default("user")
 });
 
 export const insertCompanySchema = createInsertSchema(companies).omit({

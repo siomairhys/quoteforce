@@ -387,6 +387,37 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Create admin account with predefined credentials
+  app.post("/api/auth/create-admin", async (req, res) => {
+    try {
+      // Check if admin already exists
+      const existingAdmin = await storage.getUserByUsername("quote-admin");
+      if (existingAdmin) {
+        return res.status(400).json({ message: "Admin account already exists" });
+      }
+
+      // Use the specified admin password
+      const adminPassword = "password123";
+
+      // Hash password with increased rounds for better security
+      const hashedPassword = await bcrypt.hash(adminPassword, 12);
+      
+      const adminUser = await storage.createUser({
+        username: "quote-admin",
+        email: "admin@quotes.com",
+        password: hashedPassword,
+        role: "admin"
+      });
+
+      res.json({ 
+        message: "Admin account created successfully",
+        user: { ...adminUser, password: undefined } 
+      });
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
   // Temporary route to promote user to admin (remove in production)
   app.post("/api/auth/promote-to-admin", requireAuth, async (req, res) => {
     try {
