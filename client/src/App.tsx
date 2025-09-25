@@ -87,7 +87,13 @@ function AuthenticatedRoute() {
 
   const company = (companyData as any)?.company;
   
-  // Skip company setup for admin users - they can access admin panel directly
+  // Redirect admin users directly to admin panel
+  if (user.role === 'admin' && window.location.pathname !== '/admin') {
+    setLocation('/admin');
+    return null;
+  }
+  
+  // Regular users need company setup
   if (!company && user.role !== 'admin' && window.location.pathname !== '/company-setup') {
     // Use SPA navigation to keep URL in sync
     setLocation('/company-setup');
