@@ -266,7 +266,31 @@ declare module "express-session" {
   }
 }
 
+// Initialize admin account
+async function initializeAdmin() {
+  try {
+    const existingAdmin = await storage.getUserByUsername("quote-admin");
+    if (!existingAdmin) {
+      const hashedPassword = await bcrypt.hash("password123", 12);
+      
+      await storage.createUser({
+        username: "quote-admin",
+        email: "admin@quotes.com",
+        password: hashedPassword,
+        role: "admin"
+      });
+      
+      console.log("Admin account created: username=quote-admin, password=password123");
+    }
+  } catch (error) {
+    console.error("Failed to initialize admin account:", error);
+  }
+}
+
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Initialize admin account on startup
+  await initializeAdmin();
+
   // Security headers middleware
   app.use((req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -387,36 +411,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Create admin account with predefined credentials
-  app.post("/api/auth/create-admin", async (req, res) => {
-    try {
-      // Check if admin already exists
-      const existingAdmin = await storage.getUserByUsername("quote-admin");
-      if (existingAdmin) {
-        return res.status(400).json({ message: "Admin account already exists" });
-      }
-
-      // Use the specified admin password
-      const adminPassword = "password123";
-
-      // Hash password with increased rounds for better security
-      const hashedPassword = await bcrypt.hash(adminPassword, 12);
-      
-      const adminUser = await storage.createUser({
-        username: "quote-admin",
-        email: "admin@quotes.com",
-        password: hashedPassword,
-        role: "admin"
-      });
-
-      res.json({ 
-        message: "Admin account created successfully",
-        user: { ...adminUser, password: undefined } 
-      });
-    } catch (error: any) {
-      res.status(400).json({ message: error.message });
-    }
-  });
+  
 
   // Temporary route to promote user to admin (remove in production)
   app.post("/api/auth/promote-to-admin", requireAuth, async (req, res) => {
