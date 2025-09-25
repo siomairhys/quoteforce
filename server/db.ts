@@ -20,24 +20,39 @@ export const db = drizzle({ client: pool, schema });
 // Initialize admin account directly in database
 async function initializeAdmin() {
   try {
+    console.log("Checking for existing admin account...");
     const [existingAdmin] = await db.select().from(users).where(eq(users.username, "quote-admin"));
     
     if (!existingAdmin) {
+      console.log("No admin found, creating admin account...");
       const hashedPassword = await bcrypt.hash("password123", 12);
       
-      await db.insert(users).values({
+      const [newAdmin] = await db.insert(users).values({
         username: "quote-admin",
         email: "admin@quotes.com", 
         password: hashedPassword,
         role: "admin"
-      });
+      }).returning();
       
-      console.log("Admin account created directly in database: username=quote-admin, password=password123");
+      console.log("✅ Admin account created successfully!");
+      console.log("Username: quote-admin");
+      console.log("Password: password123");
+      console.log("Admin ID:", newAdmin.id);
+    } else {
+      console.log("✅ Admin account already exists:", existingAdmin.username);
     }
   } catch (error) {
-    console.error("Failed to initialize admin account in database:", error);
+    console.error("❌ Failed to initialize admin account:", error);
+    
+    // Retry after a short delay in case of connection issues
+    setTimeout(() => {
+      console.log("Retrying admin initialization...");
+      initializeAdmin();
+    }, 5000);
   }
 }
 
-// Initialize admin on module load
-initializeAdmin();
+// Initialize admin with a small delay to ensure database is ready
+setTimeout(() => {
+  initializeAdmin();
+}, 1000);
