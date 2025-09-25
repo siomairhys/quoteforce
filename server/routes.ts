@@ -266,30 +266,7 @@ declare module "express-session" {
   }
 }
 
-// Initialize admin account
-async function initializeAdmin() {
-  try {
-    const existingAdmin = await storage.getUserByUsername("quote-admin");
-    if (!existingAdmin) {
-      const hashedPassword = await bcrypt.hash("password123", 12);
-      
-      await storage.createUser({
-        username: "quote-admin",
-        email: "admin@quotes.com",
-        password: hashedPassword,
-        role: "admin"
-      });
-      
-      console.log("Admin account created: username=quote-admin, password=password123");
-    }
-  } catch (error) {
-    console.error("Failed to initialize admin account:", error);
-  }
-}
-
 export async function registerRoutes(app: Express): Promise<Server> {
-  // Initialize admin account on startup
-  await initializeAdmin();
 
   // Security headers middleware
   app.use((req, res, next) => {
