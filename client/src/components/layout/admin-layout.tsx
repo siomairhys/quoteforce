@@ -10,10 +10,10 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 
 const adminNavigationItems = [
   { href: "/admin", label: "Overview", icon: BarChart3 },
-  { href: "/admin/quotes", label: "All Quotes", icon: FileText },
-  { href: "/admin/users", label: "User Management", icon: Users },
-  { href: "/admin/pricing", label: "Pricing Rules", icon: TrendingUp },
-  { href: "/admin/settings", label: "System Settings", icon: Settings },
+  { href: "/admin/quotes", label: "Quotes", icon: FileText },
+  { href: "/admin/users", label: "Users", icon: Users },
+  { href: "/admin/pricing", label: "Pricing", icon: TrendingUp },
+  { href: "/admin/settings", label: "Settings", icon: Settings },
 ];
 
 interface AdminLayoutProps {
@@ -50,7 +50,7 @@ function AdminNavigation() {
           {/* Admin Logo */}
           <div className="flex items-center">
             <Link href="/admin" className="flex items-center space-x-2">
-              <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
+              <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
                 <Shield className="text-white h-5 w-5" />
               </div>
               <span className="text-xl font-bold text-gray-900" data-testid="admin-title">
@@ -64,8 +64,8 @@ function AdminNavigation() {
             {adminNavigationItems.map((item) => (
               <Link key={item.href} href={item.href}>
                 <a className={cn(
-                  "text-sm font-medium transition-colors hover:text-primary flex items-center space-x-2",
-                  location === item.href ? "text-primary" : "text-gray-600"
+                  "text-sm font-medium transition-colors hover:text-blue-600 flex items-center space-x-2",
+                  location === item.href ? "text-blue-600" : "text-gray-600"
                 )} data-testid={`admin-nav-${item.label.toLowerCase().replace(' ', '-')}`}>
                   <item.icon className="h-4 w-4" />
                   <span>{item.label}</span>
@@ -77,7 +77,7 @@ function AdminNavigation() {
           {/* Right side - Admin user info */}
           <div className="hidden md:flex items-center space-x-4">
             <div className="flex items-center space-x-3">
-              <div className="w-8 h-8 bg-gradient-to-br from-primary to-blue-600 rounded-full flex items-center justify-center">
+              <div className="w-8 h-8 bg-gradient-to-br from-blue-600 to-blue-700 rounded-full flex items-center justify-center">
                 <span className="text-white text-sm font-medium" data-testid="admin-user-initials">
                   {user?.username?.charAt(0).toUpperCase() || "A"}
                 </span>
@@ -119,7 +119,7 @@ function AdminNavigation() {
                 <div className="flex flex-col h-full">
                   {/* Mobile Admin Logo */}
                   <div className="flex items-center space-x-2 pb-4 border-b border-gray-200">
-                    <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
+                    <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
                       <Shield className="text-white h-5 w-5" />
                     </div>
                     <span className="text-xl font-bold text-gray-900">Admin Panel</span>
@@ -136,7 +136,7 @@ function AdminNavigation() {
                               variant="ghost"
                               className={cn(
                                 "w-full justify-start text-gray-600 hover:text-gray-900 hover:bg-gray-100",
-                                isActive && "bg-primary/10 text-primary hover:bg-primary/20"
+                                isActive && "bg-blue-50 text-blue-600 hover:bg-blue-100"
                               )}
                               onClick={() => setMobileMenuOpen(false)}
                               data-testid={`admin-mobile-nav-${item.label.toLowerCase().replace(' ', '-')}`}
@@ -153,7 +153,7 @@ function AdminNavigation() {
                   {/* Mobile User Profile */}
                   <div className="pt-4 border-t border-gray-200">
                     <div className="flex items-center space-x-3 mb-4">
-                      <div className="w-10 h-10 bg-gradient-to-br from-primary to-blue-600 rounded-full flex items-center justify-center">
+                      <div className="w-10 h-10 bg-gradient-to-br from-blue-600 to-blue-700 rounded-full flex items-center justify-center">
                         <span className="text-white font-medium">
                           {user?.username?.charAt(0).toUpperCase() || "A"}
                         </span>
