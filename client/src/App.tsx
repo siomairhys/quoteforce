@@ -86,15 +86,7 @@ function AuthenticatedRoute() {
   }
 
   const company = (companyData as any)?.company;
-  
-  // Redirect admin users directly to admin panel
-  if (user.role === 'admin' && window.location.pathname !== '/admin') {
-    setLocation('/admin');
-    return null;
-  }
-  
-  // Regular users need company setup
-  if (!company && user.role !== 'admin' && window.location.pathname !== '/company-setup') {
+  if (!company && window.location.pathname !== '/company-setup') {
     // Use SPA navigation to keep URL in sync
     setLocation('/company-setup');
     return null;

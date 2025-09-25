@@ -24,15 +24,9 @@ export default function CompanySetupPage() {
   const [, navigate] = useLocation();
   const { toast } = useToast();
 
-  const { data: userData } = useQuery({
-    queryKey: ["/api/auth/me"],
-  });
-
   const { data: companyData, isLoading } = useQuery({
     queryKey: ["/api/company"],
   });
-
-  const user = (userData as any)?.user;
 
   const company = (companyData as any)?.company;
 
@@ -222,20 +216,20 @@ export default function CompanySetupPage() {
                 />
 
                 <div className="flex justify-between pt-4">
-                  {(company || user?.role === 'admin') && (
+                  {company && (
                     <Button
                       type="button"
                       variant="outline"
-                      onClick={() => navigate(user?.role === 'admin' ? '/admin' : '/')}
+                      onClick={() => navigate("/")}
                       data-testid="button-cancel"
                     >
-                      {user?.role === 'admin' ? 'Skip to Admin Panel' : 'Cancel'}
+                      Cancel
                     </Button>
                   )}
                   <Button
                     type="submit"
                     disabled={isSubmitting}
-                    className={(company || user?.role === 'admin') ? "" : "ml-auto"}
+                    className={company ? "" : "ml-auto"}
                     data-testid="button-save-company"
                   >
                     {isSubmitting 
