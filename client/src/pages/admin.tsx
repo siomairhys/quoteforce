@@ -55,14 +55,14 @@ export default function AdminPanel() {
   
   if (!user || user.role !== "admin") {
     return (
-      <div className="flex-1 flex items-center justify-center min-h-screen bg-gray-800">
+      <div className="flex-1 flex items-center justify-center min-h-screen bg-background">
         <div className="text-center">
-          <Shield className="h-16 w-16 text-red-500 mx-auto mb-4" />
-          <h1 className="text-2xl font-bold text-white mb-4">Access Denied</h1>
-          <p className="text-gray-400 mb-6">You don't have permission to access the admin panel.</p>
+          <Shield className="h-16 w-16 text-destructive mx-auto mb-4" />
+          <h1 className="text-2xl font-bold text-foreground mb-4">Access Denied</h1>
+          <p className="text-muted-foreground mb-6">You don't have permission to access the admin panel.</p>
           <Button 
             onClick={() => window.location.href = "/"}
-            className="bg-red-600 hover:bg-red-700"
+            className="bg-primary hover:bg-primary/90"
           >
             Return to Home
           </Button>
@@ -139,10 +139,10 @@ export default function AdminPanel() {
     } as const;
 
     const colors = {
-      draft: "text-gray-400",
-      pending: "text-yellow-400",
-      approved: "text-green-400", 
-      rejected: "text-red-400"
+      draft: "text-muted-foreground",
+      pending: "text-yellow-600",
+      approved: "text-green-600", 
+      rejected: "text-destructive"
     };
 
     return (
@@ -171,14 +171,14 @@ export default function AdminPanel() {
   const currentSection = getCurrentSection();
 
   return (
-    <div className="flex-1 p-6 space-y-6 bg-gray-800 min-h-screen">
+    <div className="flex-1 p-6 space-y-6 bg-background min-h-screen">
       {/* Header */}
-      <div className="border-b border-gray-700 pb-6">
+      <div className="border-b border-border pb-6">
         <div className="flex items-center space-x-3">
-          <Shield className="h-8 w-8 text-red-500" />
+          <Shield className="h-8 w-8 text-primary" />
           <div>
-            <h1 className="text-3xl font-bold text-white">System Administration</h1>
-            <p className="text-gray-400 mt-2">Manage quotes, users, pricing, and system settings</p>
+            <h1 className="text-3xl font-bold text-foreground">System Administration</h1>
+            <p className="text-muted-foreground mt-2">Manage quotes, users, pricing, and system settings</p>
           </div>
         </div>
       </div>
@@ -188,47 +188,47 @@ export default function AdminPanel() {
         <div className="space-y-6">
           {/* Stats Cards */}
           <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-            <Card className="bg-gray-900 border-gray-700">
+            <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium text-gray-300">Total Quotes</CardTitle>
-                <FileText className="h-4 w-4 text-gray-400" />
+                <CardTitle className="text-sm font-medium text-muted-foreground">Total Quotes</CardTitle>
+                <FileText className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold text-white">{allQuotes.length}</div>
+                <div className="text-2xl font-bold text-foreground">{allQuotes.length}</div>
               </CardContent>
             </Card>
             
-            <Card className="bg-gray-900 border-gray-700">
+            <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium text-gray-300">Pending Approval</CardTitle>
+                <CardTitle className="text-sm font-medium text-muted-foreground">Pending Approval</CardTitle>
                 <Clock className="h-4 w-4 text-yellow-500" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold text-yellow-400">
+                <div className="text-2xl font-bold text-yellow-600">
                   {allQuotes.filter((q: any) => q.status === 'pending').length}
                 </div>
               </CardContent>
             </Card>
             
-            <Card className="bg-gray-900 border-gray-700">
+            <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium text-gray-300">Approved</CardTitle>
+                <CardTitle className="text-sm font-medium text-muted-foreground">Approved</CardTitle>
                 <CheckCircle className="h-4 w-4 text-green-500" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold text-green-400">
+                <div className="text-2xl font-bold text-green-600">
                   {allQuotes.filter((q: any) => q.status === 'approved').length}
                 </div>
               </CardContent>
             </Card>
             
-            <Card className="bg-gray-900 border-gray-700">
+            <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium text-gray-300">Revenue</CardTitle>
-                <TrendingUp className="h-4 w-4 text-blue-500" />
+                <CardTitle className="text-sm font-medium text-muted-foreground">Revenue</CardTitle>
+                <TrendingUp className="h-4 w-4 text-primary" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold text-blue-400">
+                <div className="text-2xl font-bold text-primary">
                   {formatCurrency(
                     allQuotes
                       .filter((q: any) => q.status === 'approved')
@@ -240,36 +240,36 @@ export default function AdminPanel() {
           </div>
 
           {/* Recent Activity */}
-          <Card className="bg-gray-900 border-gray-700">
+          <Card>
             <CardHeader>
-              <CardTitle className="text-white">Recent Quote Activity</CardTitle>
-              <CardDescription className="text-gray-400">
+              <CardTitle className="text-foreground">Recent Quote Activity</CardTitle>
+              <CardDescription className="text-muted-foreground">
                 Latest quote submissions and status changes
               </CardDescription>
             </CardHeader>
             <CardContent>
               {quotesLoading ? (
-                <div className="text-center py-8 text-gray-400">Loading quotes...</div>
+                <div className="text-center py-8 text-muted-foreground">Loading quotes...</div>
               ) : (
                 <Table>
                   <TableHeader>
-                    <TableRow className="border-gray-700">
-                      <TableHead className="text-gray-300">Quote #</TableHead>
-                      <TableHead className="text-gray-300">Client</TableHead>
-                      <TableHead className="text-gray-300">Amount</TableHead>
-                      <TableHead className="text-gray-300">Status</TableHead>
-                      <TableHead className="text-gray-300">Created</TableHead>
-                      <TableHead className="text-gray-300">Actions</TableHead>
+                    <TableRow>
+                      <TableHead className="text-muted-foreground">Quote #</TableHead>
+                      <TableHead className="text-muted-foreground">Client</TableHead>
+                      <TableHead className="text-muted-foreground">Amount</TableHead>
+                      <TableHead className="text-muted-foreground">Status</TableHead>
+                      <TableHead className="text-muted-foreground">Created</TableHead>
+                      <TableHead className="text-muted-foreground">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {allQuotes.slice(0, 5).map((quote: any) => (
-                      <TableRow key={quote.id} className="border-gray-700">
-                        <TableCell className="font-medium text-white">{quote.number}</TableCell>
-                        <TableCell className="text-gray-300">{quote.client?.name}</TableCell>
-                        <TableCell className="text-gray-300">{formatCurrency(quote.total || 0)}</TableCell>
+                      <TableRow key={quote.id}>
+                        <TableCell className="font-medium text-foreground">{quote.number}</TableCell>
+                        <TableCell className="text-muted-foreground">{quote.client?.name}</TableCell>
+                        <TableCell className="text-muted-foreground">{formatCurrency(quote.total || 0)}</TableCell>
                         <TableCell>{getStatusBadge(quote.status)}</TableCell>
-                        <TableCell className="text-gray-300">{new Date(quote.createdAt).toLocaleDateString()}</TableCell>
+                        <TableCell className="text-muted-foreground">{new Date(quote.createdAt).toLocaleDateString()}</TableCell>
                         <TableCell>
                           <div className="flex gap-2">
                             {quote.status === 'pending' && (
@@ -278,7 +278,7 @@ export default function AdminPanel() {
                                   variant="outline" 
                                   size="sm"
                                   onClick={() => handleStatusUpdate(quote.id, 'approved')}
-                                  className="border-green-600 text-green-400 hover:bg-green-600 hover:text-white"
+                                  className="border-green-600 text-green-600 hover:bg-green-600 hover:text-white"
                                 >
                                   <CheckCircle className="h-4 w-4" />
                                 </Button>
@@ -286,7 +286,7 @@ export default function AdminPanel() {
                                   variant="outline" 
                                   size="sm"
                                   onClick={() => handleStatusUpdate(quote.id, 'rejected')}
-                                  className="border-red-600 text-red-400 hover:bg-red-600 hover:text-white"
+                                  className="border-red-600 text-red-600 hover:bg-red-600 hover:text-white"
                                 >
                                   <XCircle className="h-4 w-4" />
                                 </Button>
@@ -306,15 +306,15 @@ export default function AdminPanel() {
 
       {/* Other sections would be shown based on currentSection */}
       {currentSection === 'quotes' && (
-        <Card className="bg-gray-900 border-gray-700">
+        <Card>
           <CardHeader>
-            <CardTitle className="text-white">All Quote Requests</CardTitle>
-            <CardDescription className="text-gray-400">
+            <CardTitle className="text-foreground">All Quote Requests</CardTitle>
+            <CardDescription className="text-muted-foreground">
               Manage and review all quote requests in the system
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="text-center py-8 text-gray-400">
+            <div className="text-center py-8 text-muted-foreground">
               Quote management interface would go here
             </div>
           </CardContent>
@@ -322,15 +322,15 @@ export default function AdminPanel() {
       )}
 
       {currentSection === 'users' && (
-        <Card className="bg-gray-900 border-gray-700">
+        <Card>
           <CardHeader>
-            <CardTitle className="text-white">User Management</CardTitle>
-            <CardDescription className="text-gray-400">
+            <CardTitle className="text-foreground">User Management</CardTitle>
+            <CardDescription className="text-muted-foreground">
               Manage user accounts and permissions
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="text-center py-8 text-gray-400">
+            <div className="text-center py-8 text-muted-foreground">
               User management interface would go here
             </div>
           </CardContent>
@@ -338,15 +338,15 @@ export default function AdminPanel() {
       )}
 
       {currentSection === 'pricing' && (
-        <Card className="bg-gray-900 border-gray-700">
+        <Card>
           <CardHeader>
-            <CardTitle className="text-white">Pricing Rules</CardTitle>
-            <CardDescription className="text-gray-400">
+            <CardTitle className="text-foreground">Pricing Rules</CardTitle>
+            <CardDescription className="text-muted-foreground">
               Configure automated pricing rules and markup formulas
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="text-center py-8 text-gray-400">
+            <div className="text-center py-8 text-muted-foreground">
               Pricing rules interface would go here
             </div>
           </CardContent>
@@ -354,15 +354,15 @@ export default function AdminPanel() {
       )}
 
       {currentSection === 'settings' && (
-        <Card className="bg-gray-900 border-gray-700">
+        <Card>
           <CardHeader>
-            <CardTitle className="text-white">System Settings</CardTitle>
-            <CardDescription className="text-gray-400">
+            <CardTitle className="text-foreground">System Settings</CardTitle>
+            <CardDescription className="text-muted-foreground">
               Configure system-wide settings and preferences
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="text-center py-8 text-gray-400">
+            <div className="text-center py-8 text-muted-foreground">
               System settings interface would go here
             </div>
           </CardContent>
