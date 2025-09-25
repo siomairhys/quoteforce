@@ -6,7 +6,7 @@ import { Shield, FileText, Users, Settings, BarChart3, LogOut, Menu, TrendingUp 
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
-import { apiRequest } from "@/lib/queryClient";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 
 const adminNavigationItems = [
   { href: "/admin", label: "Overview", icon: BarChart3 },
@@ -33,6 +33,10 @@ function AdminNavigation() {
   const handleLogout = async () => {
     try {
       await apiRequest("POST", "/api/auth/logout");
+      // Clear all auth-related cache to prevent stale data
+      await queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
+      await queryClient.invalidateQueries({ queryKey: ["/api/company"] });
+      await queryClient.clear();
       setLocation("/");
     } catch (error) {
       console.error("Logout failed:", error);

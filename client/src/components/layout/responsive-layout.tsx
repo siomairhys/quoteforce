@@ -37,6 +37,10 @@ function TopNavigation() {
   const handleLogout = async () => {
     try {
       await apiRequest("POST", "/api/auth/logout");
+      // Clear all auth-related cache to prevent stale data
+      await queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
+      await queryClient.invalidateQueries({ queryKey: ["/api/company"] });
+      await queryClient.clear();
       setLocation("/");
     } catch (error) {
       console.error("Logout failed:", error);

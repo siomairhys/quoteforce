@@ -69,15 +69,18 @@ function Router() {
 
 function AuthenticatedRoute() {
   const [, setLocation] = useLocation();
-  const { data: userData, isLoading: authLoading } = useQuery({
+  const { data: userData, isLoading: authLoading, error } = useQuery({
     queryKey: ["/api/auth/me"],
     retry: false,
+    staleTime: 0, // Always refetch to ensure fresh user data
+    cacheTime: 0, // Don't cache to prevent stale data issues
   });
 
   const { data: companyData, isLoading: companyLoading } = useQuery({
     queryKey: ["/api/company"],
     enabled: !!(userData as any)?.user && (userData as any)?.user?.role !== 'admin',
     retry: false,
+    staleTime: 0,
   });
 
   if (authLoading) {
@@ -92,7 +95,7 @@ function AuthenticatedRoute() {
   }
 
   const user = (userData as any)?.user;
-  if (!user) {
+  if (!user || error) {
     return <AuthPage />;
   }
 
