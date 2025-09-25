@@ -12,7 +12,10 @@ import {
   Clock,
   Edit,
   Send,
-  Eye
+  Eye,
+  Database,
+  BarChart3,
+  Shield
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -24,7 +27,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import ResponsiveLayout from "@/components/layout/responsive-layout";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { QuoteWithDetails } from "@shared/schema";
@@ -39,7 +41,7 @@ interface PricingRule {
 }
 
 export default function AdminPanel() {
-  const [, navigate] = useLocation();
+  const [location] = useLocation();
   const { toast } = useToast();
   const [selectedQuote, setSelectedQuote] = useState<QuoteWithDetails | null>(null);
   const [isEditingRule, setIsEditingRule] = useState(false);
@@ -54,17 +56,19 @@ export default function AdminPanel() {
   
   if (!user || user.role !== "admin") {
     return (
-      <ResponsiveLayout>
-        <div className="flex-1 flex items-center justify-center">
-          <div className="text-center">
-            <h1 className="text-2xl font-bold text-gray-900 mb-4">Access Denied</h1>
-            <p className="text-gray-600 mb-6">You don't have permission to access the admin panel.</p>
-            <Button onClick={() => navigate("/dashboard")}>
-              Return to Dashboard
-            </Button>
-          </div>
+      <div className="flex-1 flex items-center justify-center min-h-screen bg-gray-800">
+        <div className="text-center">
+          <Shield className="h-16 w-16 text-red-500 mx-auto mb-4" />
+          <h1 className="text-2xl font-bold text-white mb-4">Access Denied</h1>
+          <p className="text-gray-400 mb-6">You don't have permission to access the admin panel.</p>
+          <Button 
+            onClick={() => window.location.href = "/"}
+            className="bg-red-600 hover:bg-red-700"
+          >
+            Return to Home
+          </Button>
         </div>
-      </ResponsiveLayout>
+      </div>
     );
   }
 
@@ -136,10 +140,10 @@ export default function AdminPanel() {
     } as const;
 
     const colors = {
-      draft: "text-gray-600",
-      pending: "text-yellow-600",
-      approved: "text-green-600", 
-      rejected: "text-red-600"
+      draft: "text-gray-400",
+      pending: "text-yellow-400",
+      approved: "text-green-400", 
+      rejected: "text-red-400"
     };
 
     return (
@@ -156,383 +160,232 @@ export default function AdminPanel() {
     }).format(parseFloat(amount.toString()));
   };
 
+  // Determine which section to show based on the current path
+  const getCurrentSection = () => {
+    if (location === '/admin/quotes') return 'quotes';
+    if (location === '/admin/users') return 'users';
+    if (location === '/admin/pricing') return 'pricing';
+    if (location === '/admin/settings') return 'settings';
+    if (location === '/admin/database') return 'database';
+    return 'overview';
+  };
+
+  const currentSection = getCurrentSection();
+
   return (
-    <ResponsiveLayout>
-      <div className="flex-1 p-6 space-y-6">
-        {/* Header */}
-        <div className="border-b border-gray-200 pb-6">
-          <h1 className="text-3xl font-bold text-gray-900">Admin Panel</h1>
-          <p className="text-gray-600 mt-2">Manage quotation requests, pricing rules, and system settings</p>
+    <div className="flex-1 p-6 space-y-6 bg-gray-800 min-h-screen">
+      {/* Header */}
+      <div className="border-b border-gray-700 pb-6">
+        <div className="flex items-center space-x-3">
+          <Shield className="h-8 w-8 text-red-500" />
+          <div>
+            <h1 className="text-3xl font-bold text-white">System Administration</h1>
+            <p className="text-gray-400 mt-2">Manage quotes, users, pricing, and system settings</p>
+          </div>
         </div>
-
-        {/* Stats Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Total Quotes</CardTitle>
-              <FileText className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{allQuotes.length}</div>
-            </CardContent>
-          </Card>
-          
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Pending Approval</CardTitle>
-              <Clock className="h-4 w-4 text-yellow-500" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">
-                {allQuotes.filter((q: any) => q.status === 'pending').length}
-              </div>
-            </CardContent>
-          </Card>
-          
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Approved</CardTitle>
-              <CheckCircle className="h-4 w-4 text-green-500" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">
-                {allQuotes.filter((q: any) => q.status === 'approved').length}
-              </div>
-            </CardContent>
-          </Card>
-          
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Revenue</CardTitle>
-              <TrendingUp className="h-4 w-4 text-blue-500" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">
-                {formatCurrency(
-                  allQuotes
-                    .filter((q: any) => q.status === 'approved')
-                    .reduce((sum: number, q: any) => sum + parseFloat(q.total || '0'), 0)
-                )}
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Main Content Tabs */}
-        <Tabs defaultValue="quotes" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-3">
-            <TabsTrigger value="quotes">Quotation Requests</TabsTrigger>
-            <TabsTrigger value="pricing">Pricing Rules</TabsTrigger>
-            <TabsTrigger value="settings">Settings</TabsTrigger>
-          </TabsList>
-
-          {/* Quotes Management */}
-          <TabsContent value="quotes" className="space-y-6">
-            <Card>
-              <CardHeader>
-                <CardTitle>Manage Quotation Requests</CardTitle>
-                <CardDescription>
-                  Review, approve, and manage all quotation requests in the system
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                {quotesLoading ? (
-                  <div className="text-center py-8">Loading quotes...</div>
-                ) : (
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Quote #</TableHead>
-                        <TableHead>Client</TableHead>
-                        <TableHead>Title</TableHead>
-                        <TableHead>Amount</TableHead>
-                        <TableHead>Status</TableHead>
-                        <TableHead>Created</TableHead>
-                        <TableHead>Actions</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {allQuotes.map((quote: any) => (
-                        <TableRow key={quote.id}>
-                          <TableCell className="font-medium">{quote.number}</TableCell>
-                          <TableCell>{quote.client?.name}</TableCell>
-                          <TableCell>{quote.title}</TableCell>
-                          <TableCell>{formatCurrency(quote.total || 0)}</TableCell>
-                          <TableCell>{getStatusBadge(quote.status)}</TableCell>
-                          <TableCell>{new Date(quote.createdAt).toLocaleDateString()}</TableCell>
-                          <TableCell>
-                            <div className="flex gap-2">
-                              <Dialog>
-                                <DialogTrigger asChild>
-                                  <Button 
-                                    variant="ghost" 
-                                    size="sm"
-                                    onClick={() => setSelectedQuote(quote)}
-                                  >
-                                    <Eye className="h-4 w-4" />
-                                  </Button>
-                                </DialogTrigger>
-                                <DialogContent className="max-w-2xl">
-                                  <DialogHeader>
-                                    <DialogTitle>Quote Details - {selectedQuote?.number}</DialogTitle>
-                                  </DialogHeader>
-                                  {selectedQuote && (
-                                    <div className="space-y-4">
-                                      <div className="grid grid-cols-2 gap-4">
-                                        <div>
-                                          <Label>Client</Label>
-                                          <p className="text-sm">{selectedQuote.client?.name}</p>
-                                        </div>
-                                        <div>
-                                          <Label>Amount</Label>
-                                          <p className="text-sm">{formatCurrency(selectedQuote.total || 0)}</p>
-                                        </div>
-                                      </div>
-                                      <div>
-                                        <Label>Description</Label>
-                                        <p className="text-sm">{selectedQuote.description}</p>
-                                      </div>
-                                      <div className="flex gap-2">
-                                        <Button 
-                                          size="sm"
-                                          onClick={() => handleStatusUpdate(selectedQuote.id, 'approved')}
-                                          disabled={selectedQuote.status === 'approved'}
-                                        >
-                                          <CheckCircle className="h-4 w-4 mr-2" />
-                                          Approve
-                                        </Button>
-                                        <Button 
-                                          variant="destructive"
-                                          size="sm"
-                                          onClick={() => handleStatusUpdate(selectedQuote.id, 'rejected')}
-                                          disabled={selectedQuote.status === 'rejected'}
-                                        >
-                                          <XCircle className="h-4 w-4 mr-2" />
-                                          Reject
-                                        </Button>
-                                      </div>
-                                    </div>
-                                  )}
-                                </DialogContent>
-                              </Dialog>
-                              
-                              {quote.status === 'pending' && (
-                                <>
-                                  <Button 
-                                    variant="outline" 
-                                    size="sm"
-                                    onClick={() => handleStatusUpdate(quote.id, 'approved')}
-                                  >
-                                    <CheckCircle className="h-4 w-4" />
-                                  </Button>
-                                  <Button 
-                                    variant="outline" 
-                                    size="sm"
-                                    onClick={() => handleStatusUpdate(quote.id, 'rejected')}
-                                  >
-                                    <XCircle className="h-4 w-4" />
-                                  </Button>
-                                </>
-                              )}
-                            </div>
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                )}
-              </CardContent>
-            </Card>
-          </TabsContent>
-
-          {/* Pricing Rules */}
-          <TabsContent value="pricing" className="space-y-6">
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between">
-                <div>
-                  <CardTitle>Pricing Rules & Formulas</CardTitle>
-                  <CardDescription>
-                    Configure automated pricing rules and markup formulas
-                  </CardDescription>
-                </div>
-                <Dialog open={isEditingRule} onOpenChange={setIsEditingRule}>
-                  <DialogTrigger asChild>
-                    <Button onClick={() => setSelectedRule(null)}>
-                      Add New Rule
-                    </Button>
-                  </DialogTrigger>
-                  <DialogContent>
-                    <DialogHeader>
-                      <DialogTitle>
-                        {selectedRule ? "Edit Pricing Rule" : "Add New Pricing Rule"}
-                      </DialogTitle>
-                    </DialogHeader>
-                    <form onSubmit={(e) => {
-                      e.preventDefault();
-                      const formData = new FormData(e.target as HTMLFormElement);
-                      savePricingRuleMutation.mutate({
-                        id: selectedRule?.id,
-                        name: formData.get('name') as string,
-                        category: formData.get('category') as string,
-                        basePrice: parseFloat(formData.get('basePrice') as string),
-                        markup: parseFloat(formData.get('markup') as string),
-                        isActive: formData.get('isActive') === 'true'
-                      });
-                    }}>
-                      <div className="space-y-4">
-                        <div>
-                          <Label htmlFor="name">Rule Name</Label>
-                          <Input 
-                            id="name" 
-                            name="name" 
-                            defaultValue={selectedRule?.name}
-                            required 
-                          />
-                        </div>
-                        <div>
-                          <Label htmlFor="category">Category</Label>
-                          <Input 
-                            id="category" 
-                            name="category" 
-                            defaultValue={selectedRule?.category}
-                            required 
-                          />
-                        </div>
-                        <div>
-                          <Label htmlFor="basePrice">Base Price ($)</Label>
-                          <Input 
-                            id="basePrice" 
-                            name="basePrice" 
-                            type="number" 
-                            step="0.01"
-                            defaultValue={selectedRule?.basePrice}
-                            required 
-                          />
-                        </div>
-                        <div>
-                          <Label htmlFor="markup">Markup (%)</Label>
-                          <Input 
-                            id="markup" 
-                            name="markup" 
-                            type="number" 
-                            step="0.01"
-                            defaultValue={selectedRule?.markup}
-                            required 
-                          />
-                        </div>
-                        <div>
-                          <Label htmlFor="isActive">Status</Label>
-                          <Select name="isActive" defaultValue={selectedRule?.isActive ? 'true' : 'false'}>
-                            <SelectTrigger>
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="true">Active</SelectItem>
-                              <SelectItem value="false">Inactive</SelectItem>
-                            </SelectContent>
-                          </Select>
-                        </div>
-                        <Button type="submit" className="w-full">
-                          Save Rule
-                        </Button>
-                      </div>
-                    </form>
-                  </DialogContent>
-                </Dialog>
-              </CardHeader>
-              <CardContent>
-                {rulesLoading ? (
-                  <div className="text-center py-8">Loading pricing rules...</div>
-                ) : (
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Rule Name</TableHead>
-                        <TableHead>Category</TableHead>
-                        <TableHead>Base Price</TableHead>
-                        <TableHead>Markup</TableHead>
-                        <TableHead>Status</TableHead>
-                        <TableHead>Actions</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {pricingRules.map((rule: PricingRule) => (
-                        <TableRow key={rule.id}>
-                          <TableCell className="font-medium">{rule.name}</TableCell>
-                          <TableCell>{rule.category}</TableCell>
-                          <TableCell>{formatCurrency(rule.basePrice)}</TableCell>
-                          <TableCell>{rule.markup}%</TableCell>
-                          <TableCell>
-                            <Badge variant={rule.isActive ? "default" : "secondary"}>
-                              {rule.isActive ? "Active" : "Inactive"}
-                            </Badge>
-                          </TableCell>
-                          <TableCell>
-                            <Button 
-                              variant="ghost" 
-                              size="sm"
-                              onClick={() => {
-                                setSelectedRule(rule);
-                                setIsEditingRule(true);
-                              }}
-                            >
-                              <Edit className="h-4 w-4" />
-                            </Button>
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                )}
-              </CardContent>
-            </Card>
-          </TabsContent>
-
-          {/* Settings */}
-          <TabsContent value="settings" className="space-y-6">
-            <Card>
-              <CardHeader>
-                <CardTitle>System Settings</CardTitle>
-                <CardDescription>
-                  Configure system-wide settings and preferences
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-6">
-                  <div>
-                    <h3 className="text-lg font-medium">Quote Settings</h3>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
-                      <div>
-                        <Label>Default Tax Rate (%)</Label>
-                        <Input type="number" defaultValue="8.5" step="0.01" />
-                      </div>
-                      <div>
-                        <Label>Default Valid Until (days)</Label>
-                        <Input type="number" defaultValue="30" />
-                      </div>
-                    </div>
-                  </div>
-                  
-                  <div>
-                    <h3 className="text-lg font-medium">Email Templates</h3>
-                    <div className="space-y-4 mt-4">
-                      <div>
-                        <Label>Quote Approval Email</Label>
-                        <Textarea 
-                          placeholder="Email template for approved quotes..."
-                          className="mt-2"
-                        />
-                      </div>
-                    </div>
-                  </div>
-                  
-                  <Button>Save Settings</Button>
-                </div>
-              </CardContent>
-            </Card>
-          </TabsContent>
-        </Tabs>
       </div>
-    </ResponsiveLayout>
+
+      {/* Overview Section */}
+      {currentSection === 'overview' && (
+        <div className="space-y-6">
+          {/* Stats Cards */}
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+            <Card className="bg-gray-900 border-gray-700">
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium text-gray-300">Total Quotes</CardTitle>
+                <FileText className="h-4 w-4 text-gray-400" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold text-white">{allQuotes.length}</div>
+              </CardContent>
+            </Card>
+            
+            <Card className="bg-gray-900 border-gray-700">
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium text-gray-300">Pending Approval</CardTitle>
+                <Clock className="h-4 w-4 text-yellow-500" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold text-yellow-400">
+                  {allQuotes.filter((q: any) => q.status === 'pending').length}
+                </div>
+              </CardContent>
+            </Card>
+            
+            <Card className="bg-gray-900 border-gray-700">
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium text-gray-300">Approved</CardTitle>
+                <CheckCircle className="h-4 w-4 text-green-500" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold text-green-400">
+                  {allQuotes.filter((q: any) => q.status === 'approved').length}
+                </div>
+              </CardContent>
+            </Card>
+            
+            <Card className="bg-gray-900 border-gray-700">
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium text-gray-300">Revenue</CardTitle>
+                <TrendingUp className="h-4 w-4 text-blue-500" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold text-blue-400">
+                  {formatCurrency(
+                    allQuotes
+                      .filter((q: any) => q.status === 'approved')
+                      .reduce((sum: number, q: any) => sum + parseFloat(q.total || '0'), 0)
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Recent Activity */}
+          <Card className="bg-gray-900 border-gray-700">
+            <CardHeader>
+              <CardTitle className="text-white">Recent Quote Activity</CardTitle>
+              <CardDescription className="text-gray-400">
+                Latest quote submissions and status changes
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {quotesLoading ? (
+                <div className="text-center py-8 text-gray-400">Loading quotes...</div>
+              ) : (
+                <Table>
+                  <TableHeader>
+                    <TableRow className="border-gray-700">
+                      <TableHead className="text-gray-300">Quote #</TableHead>
+                      <TableHead className="text-gray-300">Client</TableHead>
+                      <TableHead className="text-gray-300">Amount</TableHead>
+                      <TableHead className="text-gray-300">Status</TableHead>
+                      <TableHead className="text-gray-300">Created</TableHead>
+                      <TableHead className="text-gray-300">Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {allQuotes.slice(0, 5).map((quote: any) => (
+                      <TableRow key={quote.id} className="border-gray-700">
+                        <TableCell className="font-medium text-white">{quote.number}</TableCell>
+                        <TableCell className="text-gray-300">{quote.client?.name}</TableCell>
+                        <TableCell className="text-gray-300">{formatCurrency(quote.total || 0)}</TableCell>
+                        <TableCell>{getStatusBadge(quote.status)}</TableCell>
+                        <TableCell className="text-gray-300">{new Date(quote.createdAt).toLocaleDateString()}</TableCell>
+                        <TableCell>
+                          <div className="flex gap-2">
+                            {quote.status === 'pending' && (
+                              <>
+                                <Button 
+                                  variant="outline" 
+                                  size="sm"
+                                  onClick={() => handleStatusUpdate(quote.id, 'approved')}
+                                  className="border-green-600 text-green-400 hover:bg-green-600 hover:text-white"
+                                >
+                                  <CheckCircle className="h-4 w-4" />
+                                </Button>
+                                <Button 
+                                  variant="outline" 
+                                  size="sm"
+                                  onClick={() => handleStatusUpdate(quote.id, 'rejected')}
+                                  className="border-red-600 text-red-400 hover:bg-red-600 hover:text-white"
+                                >
+                                  <XCircle className="h-4 w-4" />
+                                </Button>
+                              </>
+                            )}
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
+      {/* Other sections would be shown based on currentSection */}
+      {currentSection === 'quotes' && (
+        <Card className="bg-gray-900 border-gray-700">
+          <CardHeader>
+            <CardTitle className="text-white">All Quote Requests</CardTitle>
+            <CardDescription className="text-gray-400">
+              Manage and review all quote requests in the system
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="text-center py-8 text-gray-400">
+              Quote management interface would go here
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {currentSection === 'users' && (
+        <Card className="bg-gray-900 border-gray-700">
+          <CardHeader>
+            <CardTitle className="text-white">User Management</CardTitle>
+            <CardDescription className="text-gray-400">
+              Manage user accounts and permissions
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="text-center py-8 text-gray-400">
+              User management interface would go here
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {currentSection === 'pricing' && (
+        <Card className="bg-gray-900 border-gray-700">
+          <CardHeader>
+            <CardTitle className="text-white">Pricing Rules</CardTitle>
+            <CardDescription className="text-gray-400">
+              Configure automated pricing rules and markup formulas
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="text-center py-8 text-gray-400">
+              Pricing rules interface would go here
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {currentSection === 'settings' && (
+        <Card className="bg-gray-900 border-gray-700">
+          <CardHeader>
+            <CardTitle className="text-white">System Settings</CardTitle>
+            <CardDescription className="text-gray-400">
+              Configure system-wide settings and preferences
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="text-center py-8 text-gray-400">
+              System settings interface would go here
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {currentSection === 'database' && (
+        <Card className="bg-gray-900 border-gray-700">
+          <CardHeader>
+            <CardTitle className="text-white">Database Management</CardTitle>
+            <CardDescription className="text-gray-400">
+              Database operations and maintenance
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="text-center py-8 text-gray-400">
+              Database management interface would go here
+            </div>
+          </CardContent>
+        </Card>
+      )}
+    </div>
   );
 }

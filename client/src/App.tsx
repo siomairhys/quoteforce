@@ -14,8 +14,33 @@ import AdminPanel from "@/pages/admin";
 import AuthPage from "@/pages/auth";
 import CompanySetupPage from "@/pages/company-setup";
 import LandingPage from "@/pages/landing";
+import AdminLayout from "@/components/layout/admin-layout";
 
 function AuthenticatedRouter() {
+  const { data: userData } = useQuery({
+    queryKey: ["/api/auth/me"],
+  });
+
+  const user = (userData as any)?.user;
+
+  // Admin users get their own dedicated routing
+  if (user?.role === 'admin') {
+    return (
+      <AdminLayout>
+        <Switch>
+          <Route path="/admin" component={AdminPanel} />
+          <Route path="/admin/quotes" component={AdminPanel} />
+          <Route path="/admin/users" component={AdminPanel} />
+          <Route path="/admin/pricing" component={AdminPanel} />
+          <Route path="/admin/settings" component={AdminPanel} />
+          <Route path="/admin/database" component={AdminPanel} />
+          <Route component={NotFound} />
+        </Switch>
+      </AdminLayout>
+    );
+  }
+
+  // Regular users get the standard interface
   return (
     <Switch>
       <Route path="/dashboard" component={Dashboard} />
@@ -25,7 +50,6 @@ function AuthenticatedRouter() {
       <Route path="/clients" component={ClientsPage} />
       <Route path="/templates" component={TemplatesPage} />
       <Route path="/reports" component={ReportsPage} />
-      <Route path="/admin" component={AdminPanel} />
       <Route path="/company-setup" component={CompanySetupPage} />
       <Route component={NotFound} />
     </Switch>
@@ -53,7 +77,7 @@ function AuthenticatedRoute() {
 
   const { data: companyData, isLoading: companyLoading } = useQuery({
     queryKey: ["/api/company"],
-    enabled: !!(userData as any)?.user,
+    enabled: !!(userData as any)?.user && (userData as any)?.user?.role !== 'admin',
     retry: false,
   });
 
@@ -73,7 +97,17 @@ function AuthenticatedRoute() {
     return <AuthPage />;
   }
 
-  // Check if user needs to set up company profile
+  // Admin users get their own dedicated interface
+  if (user.role === 'admin') {
+    // Redirect admin users to admin panel if they're not already there
+    if (!window.location.pathname.startsWith('/admin')) {
+      setLocation('/admin');
+      return null;
+    }
+    return <AuthenticatedRouter />;
+  }
+
+  // Regular users need company setup
   if (companyLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
