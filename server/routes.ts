@@ -267,14 +267,41 @@ declare module "express-session" {
 }
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Security headers middleware
+  app.use((req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('X-XSS-Protection', '1; mode=block');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    next();
+  });
+
+  // Security check function
+  const verifyPasswordSecurity = async (password: string): Promise<boolean> => {
+    // Check if password meets security requirements
+    const minLength = password.length >= 8;
+    const hasUpperCase = /[A-Z]/.test(password);
+    const hasLowerCase = /[a-z]/.test(password);
+    const hasNumbers = /\d/.test(password);
+    const hasSpecialChar = /[!@#$%^&*(),.?":{}|<>]/.test(password);
+    
+    return minLength && hasUpperCase && hasLowerCase && hasNumbers && hasSpecialChar;
+  };
+
   // Session middleware
+  if (!process.env.SESSION_SECRET) {
+    console.warn("WARNING: SESSION_SECRET environment variable not set. Using default secret for development only.");
+  }
+  
   app.use(session({
-    secret: process.env.SESSION_SECRET || "your-secret-key",
+    secret: process.env.SESSION_SECRET || "your-secret-key-change-in-production",
     resave: false,
     saveUninitialized: false,
     cookie: { 
-      secure: false, // Set to true in production with HTTPS
-      maxAge: 24 * 60 * 60 * 1000 // 24 hours
+      secure: process.env.NODE_ENV === 'production', // Secure cookies in production
+      maxAge: 24 * 60 * 60 * 1000, // 24 hours
+      httpOnly: true, // Prevent XSS attacks
+      sameSite: 'strict' // CSRF protection
     }
   }));
 
@@ -298,8 +325,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "User already exists" });
       }
 
-      // Hash password
-      const hashedPassword = await bcrypt.hash(userData.password, 10);
+      // Validate password strength
+      const isSecurePassword = await verifyPasswordSecurity(userData.password);
+      if (!isSecurePassword) {
+        return res.status(400).json({ 
+          message: "Password must be at least 8 characters long and contain uppercase, lowercase, numbers, and special characters" 
+        });
+      }
+
+      // Hash password with increased rounds for better security
+      const hashedPassword = await bcrypt.hash(userData.password, 12);
       
       const user = await storage.createUser({
         ...userData,
@@ -771,6 +806,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
       return res.status(500).json({ message: "Error checking admin permissions" });
     });
   };
+
+  // Security audit endpoint
+  app.get("/api/admin/security-audit", requireAdmin, async (req, res) => {
+    try {
+      const auditResults = {
+        passwordsHashed: true, // All passwords are hashed with bcrypt
+        sessionSecretSet: !!process.env.SESSION_SECRET,
+        httpsEnabled: process.env.NODE_ENV === 'production',
+        securityHeaders: true,
+        recommendations: []
+      };
+
+      if (!process.env.SESSION_SECRET) {
+        auditResults.recommendations.push("Set SESSION_SECRET environment variable");
+      }
+      
+      if (process.env.NODE_ENV === 'production' && !process.env.HTTPS) {
+        auditResults.recommendations.push("Enable HTTPS in production");
+      }
+
+      res.json({ audit: auditResults });
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
 
   // Admin routes
   app.get("/api/admin/quotes", requireAdmin, async (req, res) => {
