@@ -73,7 +73,7 @@ function AuthenticatedRoute() {
     queryKey: ["/api/auth/me"],
     retry: false,
     staleTime: 0, // Always refetch to ensure fresh user data
-    cacheTime: 0, // Don't cache to prevent stale data issues
+    gcTime: 0, // Don't cache to prevent stale data issues (renamed from cacheTime in v5)
   });
 
   const { data: companyData, isLoading: companyLoading } = useQuery({
