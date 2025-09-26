@@ -3,6 +3,23 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { insertUserSchema, insertCompanySchema, insertClientSchema, insertQuoteSchema, insertLineItemSchema, updateCompanySchema, updateClientSchema, updateQuoteSchema, updateLineItemSchema } from "@shared/schema";
 import puppeteer from "puppeteer";
+import bcrypt from "bcryptjs"; // Changed from bcrypt to bcryptjs as per common practice
+import session from "express-session";
+
+// Extend Express session interface
+declare module "express-session" {
+  interface SessionData {
+    userId: number; // Changed to number as user IDs are typically numeric
+  }
+}
+
+declare global {
+  namespace Express {
+    interface Request {
+      session: session.Session & Partial<session.SessionData>;
+    }
+  }
+}
 
 function generateQuoteHTML(quote: any, company: any): string {
   const formatCurrency = (amount: string | number) => {
@@ -193,7 +210,7 @@ function generateQuoteHTML(quote: any, company: any): string {
         <div class="line-items">
           <div class="section-title">Project: ${quote.title}</div>
           ${quote.description ? `<p style="margin-bottom: 15px; color: #666;">${quote.description}</p>` : ''}
-          
+
           <table class="items-table">
             <thead>
               <tr>
@@ -257,14 +274,7 @@ function generateQuoteHTML(quote: any, company: any): string {
     </html>
   `;
 }
-import bcrypt from "bcrypt";
-import session from "express-session";
 
-declare module "express-session" {
-  interface SessionData {
-    userId?: string;
-  }
-}
 
 export async function registerRoutes(app: Express): Promise<Server> {
 
@@ -285,7 +295,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     const hasLowerCase = /[a-z]/.test(password);
     const hasNumbers = /\d/.test(password);
     const hasSpecialChar = /[!@#$%^&*(),.?":{}|<>]/.test(password);
-    
+
     return minLength && hasUpperCase && hasLowerCase && hasNumbers && hasSpecialChar;
   };
 
@@ -293,12 +303,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   if (!process.env.SESSION_SECRET) {
     console.warn("WARNING: SESSION_SECRET environment variable not set. Using default secret for development only.");
   }
-  
+
   app.use(session({
     secret: process.env.SESSION_SECRET || "your-secret-key-change-in-production",
     resave: false,
     saveUninitialized: false,
-    cookie: { 
+    cookie: {
       secure: process.env.NODE_ENV === 'production', // Secure cookies in production
       maxAge: 24 * 60 * 60 * 1000, // 24 hours
       httpOnly: true, // Prevent XSS attacks
@@ -318,9 +328,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/auth/register", async (req, res) => {
     try {
       const userData = insertUserSchema.parse(req.body);
-      
+
       // Check if user already exists
-      const existingUser = await storage.getUserByUsername(userData.username) || 
+      const existingUser = await storage.getUserByUsername(userData.username) ||
                           await storage.getUserByEmail(userData.email);
       if (existingUser) {
         return res.status(400).json({ message: "User already exists" });
@@ -329,14 +339,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Validate password strength
       const isSecurePassword = await verifyPasswordSecurity(userData.password);
       if (!isSecurePassword) {
-        return res.status(400).json({ 
-          message: "Password must be at least 8 characters long and contain uppercase, lowercase, numbers, and special characters" 
+        return res.status(400).json({
+          message: "Password must be at least 8 characters long and contain uppercase, lowercase, numbers, and special characters"
         });
       }
 
       // Hash password with increased rounds for better security
       const hashedPassword = await bcrypt.hash(userData.password, 12);
-      
+
       const user = await storage.createUser({
         ...userData,
         password: hashedPassword
@@ -345,14 +355,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
       req.session.userId = user.id;
       res.json({ user: { ...user, password: undefined } });
     } catch (error: any) {
-      res.status(400).json({ message: error.message });
+      console.error("Registration error:", error); // Log the error for debugging
+      res.status(400).json({ message: error.message || "An error occurred during registration." });
     }
   });
 
   app.post("/api/auth/login", async (req, res) => {
     try {
       const { username, password } = req.body;
-      
+
       const user = await storage.getUserByUsername(username);
       if (!user) {
         return res.status(400).json({ message: "Invalid credentials" });
@@ -366,12 +377,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
       req.session.userId = user.id;
       res.json({ user: { ...user, password: undefined } });
     } catch (error: any) {
-      res.status(400).json({ message: error.message });
+      console.error("Login error:", error); // Log the error for debugging
+      res.status(400).json({ message: error.message || "An error occurred during login." });
     }
   });
 
   app.post("/api/auth/logout", (req, res) => {
-    req.session.destroy(() => {
+    req.session.destroy((err) => {
+      if (err) {
+        console.error("Logout error:", err);
+        return res.status(500).json({ message: "Could not log out." });
+      }
       res.json({ success: true });
     });
   });
@@ -384,11 +400,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       res.json({ user: { ...user, password: undefined } });
     } catch (error: any) {
-      res.status(500).json({ message: error.message });
+      console.error("Get user error:", error);
+      res.status(500).json({ message: error.message || "An error occurred while fetching user data." });
     }
   });
 
-  
+
 
   // Temporary route to promote user to admin (remove in production)
   app.post("/api/auth/promote-to-admin", requireAuth, async (req, res) => {
@@ -399,7 +416,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       res.json({ user: { ...user, password: undefined } });
     } catch (error: any) {
-      res.status(500).json({ message: error.message });
+      console.error("Promote to admin error:", error);
+      res.status(500).json({ message: error.message || "An error occurred while promoting user to admin." });
     }
   });
 
@@ -409,7 +427,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const company = await storage.getCompanyByUserId(req.session.userId!);
       res.json({ company });
     } catch (error: any) {
-      res.status(500).json({ message: error.message });
+      console.error("Get company error:", error);
+      res.status(500).json({ message: error.message || "An error occurred while fetching company data." });
     }
   });
 
@@ -419,11 +438,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ...req.body,
         userId: req.session.userId!
       });
-      
+
       const company = await storage.createCompany(companyData);
       res.json({ company });
     } catch (error: any) {
-      res.status(400).json({ message: error.message });
+      console.error("Create company error:", error);
+      res.status(400).json({ message: error.message || "An error occurred while creating company." });
     }
   });
 
@@ -436,7 +456,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       res.json({ company });
     } catch (error: any) {
-      res.status(400).json({ message: error.message });
+      console.error("Update company error:", error);
+      res.status(400).json({ message: error.message || "An error occurred while updating company." });
     }
   });
 
@@ -447,34 +468,35 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!logoData) {
         return res.status(400).json({ message: "Logo data is required" });
       }
-      
+
       // Validate logo data
       if (typeof logoData !== 'string') {
         return res.status(400).json({ message: "Logo data must be a valid base64 string" });
       }
-      
+
       // Check if it's a valid data URL
       const dataUrlRegex = /^data:image\/(jpeg|jpg|png|gif|webp);base64,/;
       if (!dataUrlRegex.test(logoData)) {
         return res.status(400).json({ message: "Logo must be a valid image (JPEG, PNG, GIF, or WebP)" });
       }
-      
+
       // Extract base64 content and check size (limit to 2MB)
       const base64Content = logoData.split(',')[1];
       const sizeInBytes = (base64Content.length * 3) / 4;
       const maxSizeInBytes = 2 * 1024 * 1024; // 2MB
-      
+
       if (sizeInBytes > maxSizeInBytes) {
         return res.status(400).json({ message: "Logo file size must be less than 2MB" });
       }
-      
+
       const company = await storage.uploadCompanyLogo(req.session.userId!, logoData);
       if (!company) {
         return res.status(404).json({ message: "Company not found" });
       }
       res.json({ company });
     } catch (error: any) {
-      res.status(400).json({ message: error.message });
+      console.error("Upload company logo error:", error);
+      res.status(400).json({ message: error.message || "An error occurred while uploading company logo." });
     }
   });
 
@@ -484,7 +506,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const clients = await storage.getClientsByUserId(req.session.userId!);
       res.json({ clients });
     } catch (error: any) {
-      res.status(500).json({ message: error.message });
+      console.error("Get clients error:", error);
+      res.status(500).json({ message: error.message || "An error occurred while fetching clients." });
     }
   });
 
@@ -494,11 +517,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ...req.body,
         userId: req.session.userId!
       });
-      
+
       const client = await storage.createClient(clientData);
       res.json({ client });
     } catch (error: any) {
-      res.status(400).json({ message: error.message });
+      console.error("Create client error:", error);
+      res.status(400).json({ message: error.message || "An error occurred while creating client." });
     }
   });
 
@@ -511,7 +535,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       res.json({ client });
     } catch (error: any) {
-      res.status(400).json({ message: error.message });
+      console.error("Update client error:", error);
+      res.status(400).json({ message: error.message || "An error occurred while updating client." });
     }
   });
 
@@ -523,7 +548,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       res.json({ success });
     } catch (error: any) {
-      res.status(500).json({ message: error.message });
+      console.error("Delete client error:", error);
+      res.status(500).json({ message: error.message || "An error occurred while deleting client." });
     }
   });
 
@@ -533,7 +559,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const quotes = await storage.getQuotesByUserId(req.session.userId!);
       res.json({ quotes });
     } catch (error: any) {
-      res.status(500).json({ message: error.message });
+      console.error("Get quotes error:", error);
+      res.status(500).json({ message: error.message || "An error occurred while fetching quotes." });
     }
   });
 
@@ -545,7 +572,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       res.json({ quote });
     } catch (error: any) {
-      res.status(500).json({ message: error.message });
+      console.error("Get quote by ID error:", error);
+      res.status(500).json({ message: error.message || "An error occurred while fetching quote." });
     }
   });
 
@@ -557,7 +585,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       res.json({ quote });
     } catch (error: any) {
-      res.status(500).json({ message: error.message });
+      console.error("Get public quote by token error:", error);
+      res.status(500).json({ message: error.message || "An error occurred while fetching public quote." });
     }
   });
 
@@ -579,7 +608,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const htmlContent = generateQuoteHTML(quote, company);
       await page.setContent(htmlContent, { waitUntil: 'networkidle0' });
-      
+
       const pdf = await page.pdf({
         format: 'A4',
         printBackground: true,
@@ -597,7 +626,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.setHeader('Content-Disposition', `attachment; filename="Quote-${quote.number}.pdf"`);
       res.send(pdf);
     } catch (error: any) {
-      res.status(500).json({ message: error.message });
+      console.error("Generate quote PDF error:", error);
+      res.status(500).json({ message: error.message || "An error occurred while generating quote PDF." });
     }
   });
 
@@ -619,7 +649,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const htmlContent = generateQuoteHTML(quote, company);
       await page.setContent(htmlContent, { waitUntil: 'networkidle0' });
-      
+
       const pdf = await page.pdf({
         format: 'A4',
         printBackground: true,
@@ -637,41 +667,42 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.setHeader('Content-Disposition', `attachment; filename="Quote-${quote.number}.pdf"`);
       res.send(pdf);
     } catch (error: any) {
-      res.status(500).json({ message: error.message });
+      console.error("Generate public quote PDF error:", error);
+      res.status(500).json({ message: error.message || "An error occurred while generating public quote PDF." });
     }
   });
 
   app.post("/api/quotes", requireAuth, async (req, res) => {
     try {
       const number = await storage.getNextQuoteNumber(req.session.userId!);
-      
+
       // Handle date conversion for validUntil
       const requestData = { ...req.body };
       if (requestData.validUntil && typeof requestData.validUntil === 'string') {
         requestData.validUntil = new Date(requestData.validUntil);
       }
-      
+
       let clientId = requestData.clientId;
-      
+
       // If client data is provided but no clientId, create a new client
       if (!clientId && requestData.clientData && requestData.clientData.name) {
         const clientData = {
           ...requestData.clientData,
           userId: req.session.userId!
         };
-        
+
         const client = await storage.createClient(clientData);
         clientId = client.id;
       }
-      
+
       if (!clientId) {
         return res.status(400).json({ message: "Client is required" });
       }
-      
+
       // Clean up shipping data
       const shippingData = requestData.shippingData || {};
       const hasShipping = Boolean(shippingData.hasShipping || requestData.hasShipping);
-      
+
       const quoteData = insertQuoteSchema.parse({
         ...requestData,
         userId: req.session.userId!,
@@ -693,9 +724,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         shippedToPostalCode: hasShipping ? shippingData.shippedToPostalCode : null,
         shippedToSameAsClient: hasShipping ? Boolean(shippingData.shippedToSameAsClient) : true,
       });
-      
+
       const quote = await storage.createQuote(quoteData);
-      
+
       // Handle line items if provided
       if (requestData.lineItems && Array.isArray(requestData.lineItems)) {
         for (let i = 0; i < requestData.lineItems.length; i++) {
@@ -712,10 +743,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
           }, req.session.userId!);
         }
       }
-      
+
       res.json({ quote });
     } catch (error: any) {
-      res.status(400).json({ message: error.message });
+      console.error("Create quote error:", error);
+      res.status(400).json({ message: error.message || "An error occurred while creating quote." });
     }
   });
 
@@ -726,11 +758,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (requestData.validUntil && typeof requestData.validUntil === 'string') {
         requestData.validUntil = new Date(requestData.validUntil);
       }
-      
+
       // Handle shipping data updates
       const shippingData = requestData.shippingData || {};
       const hasShipping = Boolean(shippingData.hasShipping || requestData.hasShipping);
-      
+
       const updateData = updateQuoteSchema.parse({
         ...requestData,
         // Shipping fields
@@ -749,17 +781,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
         shippedToPostalCode: hasShipping ? shippingData.shippedToPostalCode : null,
         shippedToSameAsClient: hasShipping ? Boolean(shippingData.shippedToSameAsClient) : true,
       });
-      
+
       const quote = await storage.updateQuote(req.params.id, updateData, req.session.userId!);
       if (!quote) {
         return res.status(404).json({ message: "Quote not found" });
       }
-      
+
       // Handle line items updates if provided
       if (requestData.lineItems && Array.isArray(requestData.lineItems)) {
         // Delete existing line items and recreate
         await storage.deleteLineItemsByQuoteId(req.params.id, req.session.userId!);
-        
+
         for (let i = 0; i < requestData.lineItems.length; i++) {
           const item = requestData.lineItems[i];
           await storage.createLineItem({
@@ -774,10 +806,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
           }, req.session.userId!);
         }
       }
-      
+
       res.json({ quote });
     } catch (error: any) {
-      res.status(400).json({ message: error.message });
+      console.error("Update quote error:", error);
+      res.status(400).json({ message: error.message || "An error occurred while updating quote." });
     }
   });
 
@@ -789,7 +822,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       res.json({ success });
     } catch (error: any) {
-      res.status(500).json({ message: error.message });
+      console.error("Delete quote error:", error);
+      res.status(500).json({ message: error.message || "An error occurred while deleting quote." });
     }
   });
 
@@ -798,14 +832,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
     if (!req.session.userId) {
       return res.status(401).json({ message: "Authentication required" });
     }
-    
+
     // Check if user is admin (we'll need to fetch user from storage)
     storage.getUser(req.session.userId).then(user => {
       if (!user || user.role !== "admin") {
         return res.status(403).json({ message: "Admin access required" });
       }
       next();
-    }).catch(() => {
+    }).catch((error) => {
+      console.error("Admin check error:", error);
       return res.status(500).json({ message: "Error checking admin permissions" });
     });
   };
@@ -824,14 +859,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!process.env.SESSION_SECRET) {
         auditResults.recommendations.push("Set SESSION_SECRET environment variable");
       }
-      
+
       if (process.env.NODE_ENV === 'production' && !process.env.HTTPS) {
         auditResults.recommendations.push("Enable HTTPS in production");
       }
 
       res.json({ audit: auditResults });
     } catch (error: any) {
-      res.status(500).json({ message: error.message });
+      console.error("Security audit error:", error);
+      res.status(500).json({ message: error.message || "An error occurred during security audit." });
     }
   });
 
@@ -841,7 +877,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const quotes = await storage.getAllQuotes();
       res.json({ quotes });
     } catch (error: any) {
-      res.status(500).json({ message: error.message });
+      console.error("Get all quotes (admin) error:", error);
+      res.status(500).json({ message: error.message || "An error occurred while fetching all quotes." });
     }
   });
 
@@ -854,7 +891,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       res.json({ quote });
     } catch (error: any) {
-      res.status(400).json({ message: error.message });
+      console.error("Update quote status (admin) error:", error);
+      res.status(400).json({ message: error.message || "An error occurred while updating quote status." });
     }
   });
 
@@ -863,7 +901,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const rules = await storage.getPricingRules();
       res.json({ rules });
     } catch (error: any) {
-      res.status(500).json({ message: error.message });
+      console.error("Get pricing rules (admin) error:", error);
+      res.status(500).json({ message: error.message || "An error occurred while fetching pricing rules." });
     }
   });
 
@@ -872,7 +911,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const rule = await storage.createPricingRule(req.body);
       res.json({ rule });
     } catch (error: any) {
-      res.status(400).json({ message: error.message });
+      console.error("Create pricing rule (admin) error:", error);
+      res.status(400).json({ message: error.message || "An error occurred while creating pricing rule." });
     }
   });
 
@@ -884,7 +924,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       res.json({ rule });
     } catch (error: any) {
-      res.status(400).json({ message: error.message });
+      console.error("Update pricing rule (admin) error:", error);
+      res.status(400).json({ message: error.message || "An error occurred while updating pricing rule." });
     }
   });
 
@@ -895,11 +936,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ...req.body,
         quoteId: req.params.quoteId
       });
-      
+
       const lineItem = await storage.createLineItem(lineItemData, req.session.userId!);
       res.json({ lineItem });
     } catch (error: any) {
-      res.status(400).json({ message: error.message });
+      console.error("Create line item error:", error);
+      res.status(400).json({ message: error.message || "An error occurred while creating line item." });
     }
   });
 
@@ -912,7 +954,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       res.json({ lineItem });
     } catch (error: any) {
-      res.status(400).json({ message: error.message });
+      console.error("Update line item error:", error);
+      res.status(400).json({ message: error.message || "An error occurred while updating line item." });
     }
   });
 
@@ -924,7 +967,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       res.json({ success });
     } catch (error: any) {
-      res.status(500).json({ message: error.message });
+      console.error("Delete line item error:", error);
+      res.status(500).json({ message: error.message || "An error occurred while deleting line item." });
     }
   });
 
