@@ -1,4 +1,5 @@
 import React from "react";
+import { useEffect } from "react";
 import { Switch, Route, useLocation } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider, useQuery } from "@tanstack/react-query";
@@ -88,6 +89,23 @@ function AuthenticatedRoute() {
     staleTime: 5 * 60 * 1000,
   });
 
+  // Always call hooks at the top level - handle both admin and regular user navigation
+  const user = (userData as any)?.user;
+  const company = (companyData as any)?.company;
+  
+  useEffect(() => {
+    // Handle admin redirect
+    if (user?.role === 'admin' && !location.startsWith('/admin')) {
+      setLocation('/admin');
+      return;
+    }
+    
+    // Handle regular user company setup redirect
+    if (user?.role !== 'admin' && !company && location !== '/company-setup') {
+      setLocation('/company-setup');
+    }
+  }, [user, company, location, setLocation]);
+
   if (authLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -99,22 +117,14 @@ function AuthenticatedRoute() {
     );
   }
 
-  const user = (userData as any)?.user;
   if (!user || error) {
     return <AuthPage />;
   }
 
   // Admin users get their own dedicated interface
   if (user.role === 'admin') {
-    // Use useEffect to avoid setState during render
-    React.useEffect(() => {
-      if (!location.startsWith('/admin')) {
-        setLocation('/admin');
-      }
-    }, [location, setLocation]);
-    
     if (!location.startsWith('/admin')) {
-      return null;
+      return null; // Will redirect via useEffect
     }
     return <AuthenticatedRouter />;
   }
@@ -131,17 +141,8 @@ function AuthenticatedRoute() {
     );
   }
 
-  const company = (companyData as any)?.company;
-  
-  // Use useEffect to avoid setState during render
-  React.useEffect(() => {
-    if (!company && location !== '/company-setup') {
-      setLocation('/company-setup');
-    }
-  }, [company, location, setLocation]);
-
   if (!company && location !== '/company-setup') {
-    return null;
+    return null; // Will redirect via useEffect
   }
 
   return <AuthenticatedRouter />;
