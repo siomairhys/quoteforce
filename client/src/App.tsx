@@ -1,3 +1,4 @@
+import React from "react";
 import { Switch, Route, useLocation } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider, useQuery } from "@tanstack/react-query";
@@ -68,19 +69,23 @@ function Router() {
 }
 
 function AuthenticatedRoute() {
-  const [, setLocation] = useLocation();
+  const [location, setLocation] = useLocation();
   const { data: userData, isLoading: authLoading, error } = useQuery({
     queryKey: ["/api/auth/me"],
-    retry: false,
-    staleTime: 0, // Always refetch to ensure fresh user data
-    gcTime: 0, // Don't cache to prevent stale data issues (renamed from cacheTime in v5)
+    retry: (failureCount, error: any) => {
+      // Don't retry if it's a 401 (unauthorized)
+      if (error?.status === 401) return false;
+      return failureCount < 2;
+    },
+    staleTime: 5 * 60 * 1000, // 5 minutes
+    gcTime: 10 * 60 * 1000, // 10 minutes
   });
 
   const { data: companyData, isLoading: companyLoading } = useQuery({
     queryKey: ["/api/company"],
     enabled: !!(userData as any)?.user && (userData as any)?.user?.role !== 'admin',
     retry: false,
-    staleTime: 0,
+    staleTime: 5 * 60 * 1000,
   });
 
   if (authLoading) {
@@ -101,9 +106,14 @@ function AuthenticatedRoute() {
 
   // Admin users get their own dedicated interface
   if (user.role === 'admin') {
-    // Redirect admin users to admin panel if they're not already there
-    if (!window.location.pathname.startsWith('/admin')) {
-      setLocation('/admin');
+    // Use useEffect to avoid setState during render
+    React.useEffect(() => {
+      if (!location.startsWith('/admin')) {
+        setLocation('/admin');
+      }
+    }, [location, setLocation]);
+    
+    if (!location.startsWith('/admin')) {
       return null;
     }
     return <AuthenticatedRouter />;
@@ -122,9 +132,15 @@ function AuthenticatedRoute() {
   }
 
   const company = (companyData as any)?.company;
-  if (!company && window.location.pathname !== '/company-setup') {
-    // Use SPA navigation to keep URL in sync
-    setLocation('/company-setup');
+  
+  // Use useEffect to avoid setState during render
+  React.useEffect(() => {
+    if (!company && location !== '/company-setup') {
+      setLocation('/company-setup');
+    }
+  }, [company, location, setLocation]);
+
+  if (!company && location !== '/company-setup') {
     return null;
   }
 

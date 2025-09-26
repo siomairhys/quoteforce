@@ -309,10 +309,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     resave: false,
     saveUninitialized: false,
     cookie: {
-      secure: process.env.NODE_ENV === 'production', // Secure cookies in production
+      secure: false, // Set to false for debugging
       maxAge: 24 * 60 * 60 * 1000, // 24 hours
       httpOnly: true, // Prevent XSS attacks
-      sameSite: 'strict' // CSRF protection
+      sameSite: 'lax' // Less strict for cross-origin requests
     }
   }));
 
