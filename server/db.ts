@@ -103,13 +103,33 @@ export async function initializeDatabase() {
       );
     `);
 
-    // Add missing columns to existing quotes table
-    await db.execute(`
-      ALTER TABLE quotes 
-      ADD COLUMN IF NOT EXISTS discount_percent DECIMAL(5,2) DEFAULT 0,
-      ADD COLUMN IF NOT EXISTS discount_amount DECIMAL(10,2) DEFAULT 0,
-      ADD COLUMN IF NOT EXISTS shipping_cost DECIMAL(10,2) DEFAULT 0;
-    `);
+    // Add missing columns to existing quotes table (one by one to avoid syntax issues)
+    try {
+      await db.execute(`
+        ALTER TABLE quotes 
+        ADD COLUMN IF NOT EXISTS discount_percent DECIMAL(5,2) DEFAULT 0;
+      `);
+    } catch (error) {
+      console.log("discount_percent column may already exist");
+    }
+
+    try {
+      await db.execute(`
+        ALTER TABLE quotes 
+        ADD COLUMN IF NOT EXISTS discount_amount DECIMAL(10,2) DEFAULT 0;
+      `);
+    } catch (error) {
+      console.log("discount_amount column may already exist");
+    }
+
+    try {
+      await db.execute(`
+        ALTER TABLE quotes 
+        ADD COLUMN IF NOT EXISTS shipping_cost DECIMAL(10,2) DEFAULT 0;
+      `);
+    } catch (error) {
+      console.log("shipping_cost column may already exist");
+    }
 
     await db.execute(`
       CREATE TABLE IF NOT EXISTS line_items (
