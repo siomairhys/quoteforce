@@ -100,11 +100,17 @@ function AuthenticatedRoute() {
       return;
     }
     
-    // Handle regular user company setup redirect
-    if (user?.role !== 'admin' && !company && location !== '/company-setup') {
+    // Handle regular user company setup redirect - only if no company exists and not already on setup page
+    if (user?.role !== 'admin' && !companyLoading && !company && location !== '/company-setup') {
       setLocation('/company-setup');
+      return;
     }
-  }, [user, company, location, setLocation]);
+    
+    // If user has a company and is on company-setup page, redirect to dashboard
+    if (user?.role !== 'admin' && !companyLoading && company && location === '/company-setup') {
+      setLocation('/dashboard');
+    }
+  }, [user, company, companyLoading, location, setLocation]);
 
   if (authLoading) {
     return (
@@ -141,6 +147,7 @@ function AuthenticatedRoute() {
     );
   }
 
+  // Only show loading/redirect if company doesn't exist and not on setup page
   if (!company && location !== '/company-setup') {
     return null; // Will redirect via useEffect
   }
