@@ -3,13 +3,13 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { insertUserSchema, insertCompanySchema, insertClientSchema, insertQuoteSchema, insertLineItemSchema, updateCompanySchema, updateClientSchema, updateQuoteSchema, updateLineItemSchema } from "@shared/schema";
 import puppeteer from "puppeteer";
-import bcrypt from "bcryptjs"; // Changed from bcrypt to bcryptjs as per common practice
+import bcrypt from "bcrypt";
 import session from "express-session";
 
 // Extend Express session interface
 declare module "express-session" {
   interface SessionData {
-    userId: number; // Changed to number as user IDs are typically numeric
+    userId?: string; // Using string for UUID-based user IDs
   }
 }
 
@@ -853,7 +853,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         sessionSecretSet: !!process.env.SESSION_SECRET,
         httpsEnabled: process.env.NODE_ENV === 'production',
         securityHeaders: true,
-        recommendations: []
+        recommendations: [] as string[]
       };
 
       if (!process.env.SESSION_SECRET) {
