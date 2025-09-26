@@ -145,8 +145,8 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
       laborRate: "50",
       materialMarkup: "15",
       taxRate: quote?.taxRate || "0",
-      shippingCost: "0",
-      discountPercent: "0",
+      shippingCost: quote?.shippingCost || "0",
+      discountPercent: quote?.discountPercent || "0",
     },
   });
 
@@ -322,6 +322,7 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
       ...formData,
       subtotal: subtotal.toFixed(2),
       taxAmount: taxAmount.toFixed(2),
+      discountAmount: discountAmount.toFixed(2),
       total: total.toFixed(2),
       validUntil: formData.validUntil ? new Date(formData.validUntil) : undefined,
       clientData: formData.clientName ? {
@@ -345,6 +346,7 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
       ...formData,
       subtotal: subtotal.toFixed(2),
       taxAmount: taxAmount.toFixed(2),
+      discountAmount: discountAmount.toFixed(2),
       total: total.toFixed(2),
       validUntil: formData.validUntil ? new Date(formData.validUntil) : undefined,
       clientData: formData.clientName ? {

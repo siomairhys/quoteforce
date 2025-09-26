@@ -26,9 +26,9 @@ export default function QuotePreview({ quote }: QuotePreviewProps) {
   const subtotal = parseFloat(quote.subtotal || "0");
   const taxAmount = parseFloat(quote.taxAmount || "0");
   const total = parseFloat(quote.total || "0");
-  const discountPercent = parseFloat((quote as any).discountPercent || "0");
-  const discountAmount = parseFloat((quote as any).discountAmount || "0");
-  const shippingCost = parseFloat((quote as any).shippingCost || "0");
+  const discountPercent = parseFloat(quote.discountPercent || "0");
+  const discountAmount = parseFloat(quote.discountAmount || "0");
+  const shippingCost = parseFloat(quote.shippingCost || "0");
 
   return (
     <div className="space-y-6">
