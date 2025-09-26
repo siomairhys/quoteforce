@@ -8,16 +8,45 @@ const app = express();
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 
+// HTTPS redirect middleware for production
+if (process.env.NODE_ENV === 'production') {
+  app.use((req, res, next) => {
+    // Check if the request is not secure (HTTP)
+    if (req.header('x-forwarded-proto') !== 'https') {
+      // Redirect to HTTPS
+      return res.redirect(`https://${req.header('host')}${req.url}`);
+    }
+    next();
+  });
+}
+
+// Enhanced security headers for production
+app.use((req, res, next) => {
+  // Basic security headers (already in routes.ts, but ensuring they're global)
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('X-XSS-Protection', '1; mode=block');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  
+  // Additional HTTPS/SSL security headers for production
+  if (process.env.NODE_ENV === 'production') {
+    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains; preload');
+    res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'");
+  }
+  
+  next();
+});
+
 // Configure session middleware
 app.use(session({
   secret: process.env.SESSION_SECRET || 'your-secret-key-change-in-production',
   resave: false,
   saveUninitialized: false,
   cookie: {
-    secure: false, // Set to false for now to test if this is causing issues
+    secure: process.env.NODE_ENV === 'production', // Secure cookies in production with HTTPS
     maxAge: 24 * 60 * 60 * 1000, // 24 hours
     httpOnly: true,
-    sameSite: 'lax'
+    sameSite: process.env.NODE_ENV === 'production' ? 'strict' : 'lax' // Stricter in production
   }
 }));
 
