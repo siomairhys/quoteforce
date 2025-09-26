@@ -74,7 +74,7 @@ export class DatabaseStorage implements IStorage {
 
   async deleteUser(id: string): Promise<boolean> {
     try {
-      await this.db.delete(users).where(eq(users.id, id));
+      await db.delete(users).where(eq(users.id, id));
       return true;
     } catch (error) {
       console.error("Error deleting user:", error);
@@ -84,14 +84,12 @@ export class DatabaseStorage implements IStorage {
 
   async promoteToAdmin(userId: string): Promise<any> {
     try {
-      if (!this.db) return null;
-
-      await this.db
+      await db
         .update(users)
         .set({ role: "admin" })
         .where(eq(users.id, userId));
 
-      const [user] = await this.db.select().from(users).where(eq(users.id, userId));
+      const [user] = await db.select().from(users).where(eq(users.id, userId));
       return user;
     } catch (error) {
       console.error("Error promoting user to admin:", error);
@@ -312,31 +310,31 @@ export class DatabaseStorage implements IStorage {
   // Admin methods
   async getAllQuotes(): Promise<QuoteWithDetails[]> {
     try {
-      const result = await this.db
-        .select()
+      const quotesWithClients = await db
+        .select({
+          quote: quotes,
+          client: clients
+        })
         .from(quotes)
-        .leftJoin(clients, eq(quotes.clientId, clients.id))
-        .leftJoin(lineItems, eq(quotes.id, lineItems.quoteId))
-        .orderBy(quotes.createdAt);
+        .innerJoin(clients, eq(quotes.clientId, clients.id))
+        .orderBy(desc(quotes.createdAt));
 
-      const quotesMap = new Map<string, QuoteWithDetails>();
+      const quotesWithDetails: QuoteWithDetails[] = [];
+      for (const { quote, client } of quotesWithClients) {
+        const quoteLineItems = await db
+          .select()
+          .from(lineItems)
+          .where(eq(lineItems.quoteId, quote.id))
+          .orderBy(lineItems.sortOrder);
 
-      for (const row of result) {
-        const quote = row.quotes;
-        if (!quotesMap.has(quote.id)) {
-          quotesMap.set(quote.id, {
-            ...quote,
-            client: row.clients!,
-            lineItems: []
-          });
-        }
-
-        if (row.line_items) {
-          quotesMap.get(quote.id)!.lineItems.push(row.line_items);
-        }
+        quotesWithDetails.push({
+          ...quote,
+          client,
+          lineItems: quoteLineItems
+        });
       }
 
-      return Array.from(quotesMap.values());
+      return quotesWithDetails;
     } catch (error) {
       console.error("Error fetching all quotes:", error);
       return [];
@@ -345,7 +343,7 @@ export class DatabaseStorage implements IStorage {
 
   async updateQuoteStatus(id: string, status: string): Promise<QuoteWithDetails | null> {
     try {
-      await this.db
+      await db
         .update(quotes)
         .set({ status, updatedAt: new Date() })
         .where(eq(quotes.id, id));
@@ -359,23 +357,27 @@ export class DatabaseStorage implements IStorage {
 
   private async getQuoteById(id: string): Promise<QuoteWithDetails | null> {
     try {
-      const result = await this.db
-        .select()
+      const [result] = await db
+        .select({
+          quote: quotes,
+          client: clients
+        })
         .from(quotes)
-        .leftJoin(clients, eq(quotes.clientId, clients.id))
-        .leftJoin(lineItems, eq(quotes.id, lineItems.quoteId))
+        .innerJoin(clients, eq(quotes.clientId, clients.id))
         .where(eq(quotes.id, id));
 
-      if (result.length === 0) return null;
+      if (!result) return null;
 
-      const quote = result[0].quotes;
-      const client = result[0].clients!;
-      const items = result.filter(r => r.line_items).map(r => r.line_items!);
+      const quoteLineItems = await db
+        .select()
+        .from(lineItems)
+        .where(eq(lineItems.quoteId, id))
+        .orderBy(lineItems.sortOrder);
 
       return {
-        ...quote,
-        client,
-        lineItems: items
+        ...result.quote,
+        client: result.client,
+        lineItems: quoteLineItems
       };
     } catch (error) {
       console.error("Error fetching quote by id:", error);
@@ -426,18 +428,19 @@ export class DatabaseStorage implements IStorage {
   }
 
   async deleteLineItem(id: string, userId: string): Promise<boolean> {
-    try {
-      await this.db.delete(lineItems).where(
-        and(
-          eq(lineItems.id, id),
-          eq(quotes.userId, userId)
-        )
-      );
-      return true;
-    } catch (error) {
-      console.error("Error deleting line item:", error);
+    // Get the line item and verify quote ownership
+    const [existingLineItem] = await db.select().from(lineItems).where(eq(lineItems.id, id));
+    if (!existingLineItem) {
       return false;
     }
+
+    const quote = await this.getQuote(existingLineItem.quoteId, userId);
+    if (!quote) {
+      throw new Error("Line item's quote not found or does not belong to user");
+    }
+
+    const result = await db.delete(lineItems).where(eq(lineItems.id, id));
+    return result.rowCount !== null && result.rowCount > 0;
   }
 
   async deleteLineItemsByQuoteId(quoteId: string, userId: string): Promise<boolean> {
@@ -454,8 +457,7 @@ export class DatabaseStorage implements IStorage {
   // Pricing Rules
   async getPricingRules(): Promise<any[]> {
     try {
-      if (!this.db) return [];
-      const result = await this.db.select().from(pricingRules).orderBy(pricingRules.createdAt);
+      const result = await db.select().from(pricingRules).orderBy(pricingRules.createdAt);
       return result;
     } catch (error) {
       console.error("Error fetching pricing rules:", error);
@@ -465,18 +467,7 @@ export class DatabaseStorage implements IStorage {
 
   async createPricingRule(data: any): Promise<any> {
     try {
-      if (!this.db) {
-        // In-memory fallback
-        const rule = {
-          id: Math.random().toString(36).substring(2),
-          ...data,
-          createdAt: new Date(),
-          updatedAt: new Date()
-        };
-        return rule;
-      }
-
-      const [rule] = await this.db.insert(pricingRules).values(data).returning();
+      const [rule] = await db.insert(pricingRules).values(data).returning();
       return rule;
     } catch (error) {
       console.error("Error creating pricing rule:", error);
@@ -486,14 +477,12 @@ export class DatabaseStorage implements IStorage {
 
   async updatePricingRule(id: string, data: any): Promise<any> {
     try {
-      if (!this.db) return null;
-
-      await this.db
+      await db
         .update(pricingRules)
         .set({ ...data, updatedAt: new Date() })
         .where(eq(pricingRules.id, id));
 
-      const [rule] = await this.db.select().from(pricingRules).where(eq(pricingRules.id, id));
+      const [rule] = await db.select().from(pricingRules).where(eq(pricingRules.id, id));
       return rule;
     } catch (error) {
       console.error("Error updating pricing rule:", error);

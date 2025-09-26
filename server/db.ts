@@ -13,3 +13,133 @@ if (!process.env.DATABASE_URL) {
 
 export const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 export const db = drizzle({ client: pool, schema });
+
+// Auto-create tables (for development)
+export async function initializeDatabase() {
+  console.log("Initializing database...");
+
+  try {
+    // Create tables if they don't exist
+    await db.execute(`
+      CREATE TABLE IF NOT EXISTS users (
+        id VARCHAR PRIMARY KEY DEFAULT gen_random_uuid(),
+        username TEXT NOT NULL UNIQUE,
+        password TEXT NOT NULL,
+        email TEXT NOT NULL UNIQUE,
+        role TEXT NOT NULL DEFAULT 'user',
+        created_at TIMESTAMP DEFAULT NOW()
+      );
+    `);
+
+    await db.execute(`
+      CREATE TABLE IF NOT EXISTS companies (
+        id VARCHAR PRIMARY KEY DEFAULT gen_random_uuid(),
+        user_id VARCHAR NOT NULL REFERENCES users(id),
+        name TEXT NOT NULL,
+        email TEXT,
+        phone TEXT,
+        address TEXT,
+        city TEXT,
+        state TEXT,
+        postal_code TEXT,
+        country TEXT DEFAULT 'Philippines',
+        logo TEXT,
+        created_at TIMESTAMP DEFAULT NOW()
+      );
+    `);
+
+    await db.execute(`
+      CREATE TABLE IF NOT EXISTS clients (
+        id VARCHAR PRIMARY KEY DEFAULT gen_random_uuid(),
+        user_id VARCHAR NOT NULL REFERENCES users(id),
+        name TEXT NOT NULL,
+        email TEXT,
+        phone TEXT,
+        address TEXT,
+        city TEXT,
+        state TEXT,
+        postal_code TEXT,
+        country TEXT DEFAULT 'Philippines',
+        created_at TIMESTAMP DEFAULT NOW()
+      );
+    `);
+
+    await db.execute(`
+      CREATE TABLE IF NOT EXISTS quotes (
+        id VARCHAR PRIMARY KEY DEFAULT gen_random_uuid(),
+        user_id VARCHAR NOT NULL REFERENCES users(id),
+        client_id VARCHAR NOT NULL REFERENCES clients(id),
+        number TEXT NOT NULL UNIQUE,
+        public_token VARCHAR UNIQUE DEFAULT gen_random_uuid(),
+        title TEXT NOT NULL,
+        description TEXT,
+        status TEXT NOT NULL DEFAULT 'draft',
+        subtotal DECIMAL(10,2) DEFAULT 0,
+        tax_rate DECIMAL(5,2) DEFAULT 0,
+        tax_amount DECIMAL(10,2) DEFAULT 0,
+        discount_percent DECIMAL(5,2) DEFAULT 0,
+        discount_amount DECIMAL(10,2) DEFAULT 0,
+        shipping_cost DECIMAL(10,2) DEFAULT 0,
+        total DECIMAL(10,2) DEFAULT 0,
+        terms TEXT,
+        notes TEXT,
+        valid_until TIMESTAMP,
+        has_shipping BOOLEAN DEFAULT FALSE,
+        shipped_from_name TEXT,
+        shipped_from_country TEXT,
+        shipped_from_address TEXT,
+        shipped_from_city TEXT,
+        shipped_from_state TEXT,
+        shipped_from_postal_code TEXT,
+        shipped_to_name TEXT,
+        shipped_to_country TEXT,
+        shipped_to_address TEXT,
+        shipped_to_city TEXT,
+        shipped_to_state TEXT,
+        shipped_to_postal_code TEXT,
+        shipped_to_same_as_client BOOLEAN DEFAULT TRUE,
+        created_at TIMESTAMP DEFAULT NOW(),
+        updated_at TIMESTAMP DEFAULT NOW()
+      );
+    `);
+
+    // Add missing columns to existing quotes table
+    await db.execute(`
+      ALTER TABLE quotes 
+      ADD COLUMN IF NOT EXISTS discount_percent DECIMAL(5,2) DEFAULT 0,
+      ADD COLUMN IF NOT EXISTS discount_amount DECIMAL(10,2) DEFAULT 0,
+      ADD COLUMN IF NOT EXISTS shipping_cost DECIMAL(10,2) DEFAULT 0;
+    `);
+
+    await db.execute(`
+      CREATE TABLE IF NOT EXISTS line_items (
+        id VARCHAR PRIMARY KEY DEFAULT gen_random_uuid(),
+        quote_id VARCHAR NOT NULL REFERENCES quotes(id),
+        description TEXT NOT NULL,
+        details TEXT,
+        quantity DECIMAL(10,2) NOT NULL,
+        unit_price DECIMAL(10,2) NOT NULL,
+        total DECIMAL(10,2) NOT NULL,
+        unit TEXT DEFAULT 'ea',
+        sort_order INTEGER DEFAULT 0
+      );
+    `);
+
+    await db.execute(`
+      CREATE TABLE IF NOT EXISTS pricing_rules (
+        id VARCHAR PRIMARY KEY DEFAULT gen_random_uuid(),
+        name TEXT NOT NULL,
+        category TEXT NOT NULL,
+        base_price DECIMAL(10,2) NOT NULL,
+        markup DECIMAL(5,2) NOT NULL,
+        is_active BOOLEAN DEFAULT TRUE,
+        created_at TIMESTAMP DEFAULT NOW(),
+        updated_at TIMESTAMP DEFAULT NOW()
+      );
+    `);
+
+    console.log("Database tables created successfully");
+  } catch (error) {
+    console.error("Error initializing database:", error);
+  }
+}
