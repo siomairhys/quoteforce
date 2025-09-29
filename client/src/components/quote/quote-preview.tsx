@@ -29,6 +29,7 @@ export default function QuotePreview({ quote }: QuotePreviewProps) {
   const discountPercent = parseFloat(quote.discountPercent || "0");
   const discountAmount = parseFloat(quote.discountAmount || "0");
   const shippingCost = parseFloat(quote.shippingCost || "0");
+  const taxRate = parseFloat(quote.taxRate || "0");
 
   return (
     <div className="space-y-6">
@@ -184,7 +185,7 @@ export default function QuotePreview({ quote }: QuotePreviewProps) {
                 <span data-testid="preview-subtotal">${subtotal.toFixed(2)}</span>
               </div>
               
-              {discountPercent > 0 && (
+              {discountAmount > 0 && (
                 <div className="flex justify-between text-red-600">
                   <span>Discount ({(discountPercent * 100).toFixed(1)}%)</span>
                   <span data-testid="preview-discount">-${discountAmount.toFixed(2)}</span>
@@ -193,7 +194,7 @@ export default function QuotePreview({ quote }: QuotePreviewProps) {
               
               {taxAmount > 0 && (
                 <div className="flex justify-between">
-                  <span>Sales Tax ({((taxAmount / (subtotal - discountAmount)) * 100).toFixed(1)}%)</span>
+                  <span>Sales Tax ({(taxRate * 100).toFixed(1)}%)</span>
                   <span data-testid="preview-tax">${taxAmount.toFixed(2)}</span>
                 </div>
               )}
