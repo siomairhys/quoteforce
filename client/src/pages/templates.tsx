@@ -32,15 +32,15 @@ export default function TemplatesPage() {
 
       <div className="flex-1 overflow-auto p-4 md:p-6 bg-gray-50">
         <div className="max-w-7xl mx-auto">
-          <Card></div>
-          <CardContent className="p-6">
-            <div className="text-center">
-              <h3 className="text-lg font-medium mb-2">Templates Coming Soon</h3>
-              <p className="text-muted-foreground">
-                This feature will allow you to create reusable quote templates for different industries and project types.
-              </p>
-            </div>
-          </CardContent>
+          <Card>
+            <CardContent className="p-6">
+              <div className="text-center">
+                <h3 className="text-lg font-medium mb-2">Templates Coming Soon</h3>
+                <p className="text-muted-foreground">
+                  This feature will allow you to create reusable quote templates for different industries and project types.
+                </p>
+              </div>
+            </CardContent>
           </Card>
         </div>
       </div>

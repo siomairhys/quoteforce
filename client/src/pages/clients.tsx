@@ -183,7 +183,7 @@ export default function ClientsPage() {
 
       <div className="flex-1 overflow-auto p-6 bg-gray-50">
         <div className="max-w-7xl mx-auto">
-          {isLoading ? (</div>
+          {isLoading ? (
             <div className="flex items-center justify-center h-64">
               <div className="text-center">
                 <div className="text-lg font-medium">Loading clients...</div>
