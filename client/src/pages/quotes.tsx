@@ -92,8 +92,9 @@ export default function QuotesPage() {
       </div>
 
       <div className="flex-1 overflow-auto p-4 md:p-6 bg-gray-50">
-        {/* Filters */}
-        <div className="flex items-center space-x-4 mb-6">
+        <div className="max-w-7xl mx-auto">
+          {/* Filters */}
+          <div className="flex items-center space-x-4 mb-6"></div>
           <Select value={statusFilter} onValueChange={setStatusFilter}>
             <SelectTrigger className="w-48" data-testid="select-status-filter">
               <SelectValue placeholder="All Statuses" />
@@ -123,97 +124,98 @@ export default function QuotesPage() {
         </div>
 
         {/* Quotes Table */}
-        <Card>
-          <CardContent className="p-0">
-            <div className="overflow-x-auto">
-              <table className="w-full">
-                <thead className="bg-muted/50">
-                  <tr>
-                    <th className="text-left p-4 font-medium text-sm text-muted-foreground">Quote #</th>
-                    <th className="text-left p-4 font-medium text-sm text-muted-foreground">Client</th>
-                    <th className="text-left p-4 font-medium text-sm text-muted-foreground">Date</th>
-                    <th className="text-left p-4 font-medium text-sm text-muted-foreground">Total</th>
-                    <th className="text-left p-4 font-medium text-sm text-muted-foreground">Status</th>
-                    <th className="text-left p-4 font-medium text-sm text-muted-foreground">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
-                  {isLoading ? (
+          <Card>
+            <CardContent className="p-0">
+              <div className="overflow-x-auto">
+                <table className="w-full">
+                  <thead className="bg-muted/50">
                     <tr>
-                      <td colSpan={6} className="p-8 text-center text-muted-foreground">
-                        Loading quotes...
-                      </td>
+                      <th className="text-left p-4 font-medium text-sm text-muted-foreground">Quote #</th>
+                      <th className="text-left p-4 font-medium text-sm text-muted-foreground">Client</th>
+                      <th className="text-left p-4 font-medium text-sm text-muted-foreground">Date</th>
+                      <th className="text-left p-4 font-medium text-sm text-muted-foreground">Total</th>
+                      <th className="text-left p-4 font-medium text-sm text-muted-foreground">Status</th>
+                      <th className="text-left p-4 font-medium text-sm text-muted-foreground">Actions</th>
                     </tr>
-                  ) : filteredQuotes.length === 0 ? (
-                    <tr>
-                      <td colSpan={6} className="p-8 text-center text-muted-foreground">
-                        {quotes.length === 0 ? "No quotes found. Create your first quote!" : "No quotes match your filters."}
-                      </td>
-                    </tr>
-                  ) : (
-                    filteredQuotes.map((quote: QuoteWithDetails) => (
-                      <tr key={quote.id} className="hover:bg-muted/30 transition-colors" data-testid={`row-quote-${quote.id}`}>
-                        <td className="p-4">
-                          <div className="font-medium text-primary" data-testid={`text-quote-number-${quote.id}`}>
-                            {quote.number}
-                          </div>
-                          <div className="text-xs text-muted-foreground" data-testid={`text-quote-title-${quote.id}`}>
-                            {quote.title}
-                          </div>
-                        </td>
-                        <td className="p-4">
-                          <div className="font-medium" data-testid={`text-client-name-${quote.id}`}>
-                            {quote.client.name}
-                          </div>
-                          <div className="text-sm text-muted-foreground" data-testid={`text-client-email-${quote.id}`}>
-                            {quote.client.email}
-                          </div>
-                        </td>
-                        <td className="p-4">
-                          <div className="text-sm" data-testid={`text-quote-date-${quote.id}`}>
-                            {new Date(quote.createdAt!).toLocaleDateString()}
-                          </div>
-                          <div className="text-xs text-muted-foreground" data-testid={`text-quote-valid-until-${quote.id}`}>
-                            Valid until {quote.validUntil ? new Date(quote.validUntil).toLocaleDateString() : "N/A"}
-                          </div>
-                        </td>
-                        <td className="p-4">
-                          <div className="font-medium" data-testid={`text-quote-total-${quote.id}`}>
-                            ${parseFloat(quote.total || "0").toFixed(2)}
-                          </div>
-                          <div className="text-xs text-muted-foreground" data-testid={`text-line-item-count-${quote.id}`}>
-                            {quote.lineItems.length} line items
-                          </div>
-                        </td>
-                        <td className="p-4">
-                          {getStatusBadge(quote.status)}
-                        </td>
-                        <td className="p-4">
-                          <div className="flex items-center space-x-2">
-                            <Link href={`/quotes/${quote.id}/edit`}>
-                              <Button variant="ghost" size="sm" data-testid={`button-edit-quote-${quote.id}`}>
-                                <Edit2 className="h-4 w-4" />
-                              </Button>
-                            </Link>
-                            <Button variant="ghost" size="sm" data-testid={`button-duplicate-quote-${quote.id}`}>
-                              <Copy className="h-4 w-4" />
-                            </Button>
-                            <Button variant="ghost" size="sm" data-testid={`button-download-quote-${quote.id}`}>
-                              <Download className="h-4 w-4" />
-                            </Button>
-                            <Button variant="ghost" size="sm" data-testid={`button-share-quote-${quote.id}`}>
-                              <Share2 className="h-4 w-4" />
-                            </Button>
-                          </div>
+                  </thead>
+                  <tbody className="divide-y divide-border">
+                    {isLoading ? (
+                      <tr>
+                        <td colSpan={6} className="p-8 text-center text-muted-foreground">
+                          Loading quotes...
                         </td>
                       </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </CardContent>
-        </Card>
+                    ) : filteredQuotes.length === 0 ? (
+                      <tr>
+                        <td colSpan={6} className="p-8 text-center text-muted-foreground">
+                          {quotes.length === 0 ? "No quotes found. Create your first quote!" : "No quotes match your filters."}
+                        </td>
+                      </tr>
+                    ) : (
+                      filteredQuotes.map((quote: QuoteWithDetails) => (
+                        <tr key={quote.id} className="hover:bg-muted/30 transition-colors" data-testid={`row-quote-${quote.id}`}>
+                          <td className="p-4">
+                            <div className="font-medium text-primary" data-testid={`text-quote-number-${quote.id}`}>
+                              {quote.number}
+                            </div>
+                            <div className="text-xs text-muted-foreground" data-testid={`text-quote-title-${quote.id}`}>
+                              {quote.title}
+                            </div>
+                          </td>
+                          <td className="p-4">
+                            <div className="font-medium" data-testid={`text-client-name-${quote.id}`}>
+                              {quote.client.name}
+                            </div>
+                            <div className="text-sm text-muted-foreground" data-testid={`text-client-email-${quote.id}`}>
+                              {quote.client.email}
+                            </div>
+                          </td>
+                          <td className="p-4">
+                            <div className="text-sm" data-testid={`text-quote-date-${quote.id}`}>
+                              {new Date(quote.createdAt!).toLocaleDateString()}
+                            </div>
+                            <div className="text-xs text-muted-foreground" data-testid={`text-quote-valid-until-${quote.id}`}>
+                              Valid until {quote.validUntil ? new Date(quote.validUntil).toLocaleDateString() : "N/A"}
+                            </div>
+                          </td>
+                          <td className="p-4">
+                            <div className="font-medium" data-testid={`text-quote-total-${quote.id}`}>
+                              ${parseFloat(quote.total || "0").toFixed(2)}
+                            </div>
+                            <div className="text-xs text-muted-foreground" data-testid={`text-line-item-count-${quote.id}`}>
+                              {quote.lineItems.length} line items
+                            </div>
+                          </td>
+                          <td className="p-4">
+                            {getStatusBadge(quote.status)}
+                          </td>
+                          <td className="p-4">
+                            <div className="flex items-center space-x-2">
+                              <Link href={`/quotes/${quote.id}/edit`}>
+                                <Button variant="ghost" size="sm" data-testid={`button-edit-quote-${quote.id}`}>
+                                  <Edit2 className="h-4 w-4" />
+                                </Button>
+                              </Link>
+                              <Button variant="ghost" size="sm" data-testid={`button-duplicate-quote-${quote.id}`}>
+                                <Copy className="h-4 w-4" />
+                              </Button>
+                              <Button variant="ghost" size="sm" data-testid={`button-download-quote-${quote.id}`}>
+                                <Download className="h-4 w-4" />
+                              </Button>
+                              <Button variant="ghost" size="sm" data-testid={`button-share-quote-${quote.id}`}>
+                                <Share2 className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
       </div>
     </ResponsiveLayout>
   );

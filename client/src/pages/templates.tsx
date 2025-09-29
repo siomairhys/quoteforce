@@ -31,7 +31,8 @@ export default function TemplatesPage() {
       </div>
 
       <div className="flex-1 overflow-auto p-4 md:p-6 bg-gray-50">
-        <Card>
+        <div className="max-w-7xl mx-auto">
+          <Card></div>
           <CardContent className="p-6">
             <div className="text-center">
               <h3 className="text-lg font-medium mb-2">Templates Coming Soon</h3>
@@ -40,7 +41,8 @@ export default function TemplatesPage() {
               </p>
             </div>
           </CardContent>
-        </Card>
+          </Card>
+        </div>
       </div>
     </ResponsiveLayout>
   );

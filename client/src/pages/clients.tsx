@@ -182,7 +182,8 @@ export default function ClientsPage() {
       </div>
 
       <div className="flex-1 overflow-auto p-6 bg-gray-50">
-          {isLoading ? (
+        <div className="max-w-7xl mx-auto">
+          {isLoading ? (</div>
             <div className="flex items-center justify-center h-64">
               <div className="text-center">
                 <div className="text-lg font-medium">Loading clients...</div>
@@ -325,6 +326,7 @@ export default function ClientsPage() {
             </div>
           )}
         </div>
+      </div>
 
       {/* Client Dialog */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
