@@ -37,18 +37,7 @@ app.use((req, res, next) => {
   next();
 });
 
-// Configure session middleware
-app.use(session({
-  secret: process.env.SESSION_SECRET || 'your-secret-key-change-in-production',
-  resave: false,
-  saveUninitialized: false,
-  cookie: {
-    secure: process.env.NODE_ENV === 'production', // Secure cookies in production with HTTPS
-    maxAge: 24 * 60 * 60 * 1000, // 24 hours
-    httpOnly: true,
-    sameSite: process.env.NODE_ENV === 'production' ? 'strict' : 'lax' // Stricter in production
-  }
-}));
+// Session middleware will be configured in routes.ts
 
 app.use((req, res, next) => {
   const start = Date.now();

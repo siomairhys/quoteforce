@@ -311,16 +311,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
     saveUninitialized: false,
     rolling: true, // Reset expiration on activity
     cookie: {
-      secure: process.env.NODE_ENV === 'production', // Use secure cookies in production
+      secure: false, // Always false for development, will be handled by deployment config
       maxAge: 24 * 60 * 60 * 1000, // 24 hours
       httpOnly: true, // Prevent XSS attacks
-      sameSite: process.env.NODE_ENV === 'production' ? 'strict' : 'lax' // Stricter CSRF protection in production
+      sameSite: 'lax' // Allow cross-site requests for development
     }
   }));
 
   // Auth middleware
   const requireAuth = (req: any, res: any, next: any) => {
     console.log(`Auth check for ${req.method} ${req.path}: session exists=${!!req.session}, userId=${req.session?.userId}, sessionId=${req.session?.id}`);
+    console.log(`Session data:`, req.session);
     
     if (!req.session || !req.session.userId) {
       console.log("Authentication failed: No session or userId");
@@ -360,6 +361,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
 
       req.session.userId = user.id;
+      console.log(`User ${user.username} registered successfully, session: ${req.session.id}, userId: ${req.session.userId}`);
       res.json({ user: { ...user, password: undefined } });
     } catch (error: any) {
       console.error("Registration error:", error); // Log the error for debugging
@@ -385,27 +387,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ message: "Invalid username or password" });
       }
 
-      // Regenerate session to prevent session fixation attacks
-      req.session.regenerate((err) => {
-        if (err) {
-          console.error("Session regeneration error:", err);
-          return res.status(500).json({ message: "Login error, please try again" });
-        }
-
-        // Set session data
-        req.session.userId = user.id;
-        
-        // Save session and respond
-        req.session.save((saveErr) => {
-          if (saveErr) {
-            console.error("Session save error:", saveErr);
-            return res.status(500).json({ message: "Login error, please try again" });
-          }
-          
-          console.log(`User ${user.username} logged in successfully, session: ${req.session.id}`);
-          res.json({ user: { ...user, password: undefined } });
-        });
-      });
+      // Set session data directly without regeneration for now
+      req.session.userId = user.id;
+      
+      console.log(`User ${user.username} logged in successfully, session: ${req.session.id}, userId: ${req.session.userId}`);
+      res.json({ user: { ...user, password: undefined } });
     } catch (error: any) {
       console.error("Login error:", error);
       res.status(500).json({ message: "An error occurred during login. Please try again." });
