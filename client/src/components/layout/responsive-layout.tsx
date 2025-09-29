@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useLocation } from "wouter";
-import { FileText, Users, Settings, BarChart3, LogOut, Menu, X, Plus } from "lucide-react";
+import { FileText, Users, Settings, BarChart3, LogOut, Menu, X, Plus, Home } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
@@ -66,53 +66,53 @@ function TopNavigation() {
           {/* Desktop Navigation */}
           <nav className="hidden md:flex items-center space-x-8">
             <Link href="/dashboard">
-              <a className={cn(
+              <div className={cn(
                 "text-sm font-medium transition-colors hover:text-blue-600",
                 location === "/dashboard" ? "text-blue-600" : "text-gray-600"
               )} data-testid="nav-dashboard">
                 Dashboard
-              </a>
+              </div>
             </Link>
             <Link href="/quotes">
-              <a className={cn(
+              <div className={cn(
                 "text-sm font-medium transition-colors hover:text-blue-600",
                 location === "/quotes" ? "text-blue-600" : "text-gray-600"
               )} data-testid="nav-quotes">
                 Quotes
-              </a>
+              </div>
             </Link>
             <Link href="/clients">
-              <a className={cn(
+              <div className={cn(
                 "text-sm font-medium transition-colors hover:text-blue-600",
                 location === "/clients" ? "text-blue-600" : "text-gray-600"
               )} data-testid="nav-clients">
                 Clients
-              </a>
+              </div>
             </Link>
             <Link href="/templates">
-              <a className={cn(
+              <div className={cn(
                 "text-sm font-medium transition-colors hover:text-blue-600",
                 location === "/templates" ? "text-blue-600" : "text-gray-600"
               )} data-testid="nav-templates">
                 Templates
-              </a>
+              </div>
             </Link>
             <Link href="/reports">
-              <a className={cn(
+              <div className={cn(
                 "text-sm font-medium transition-colors hover:text-blue-600",
                 location === "/reports" ? "text-blue-600" : "text-gray-600"
               )} data-testid="nav-reports">
                 Reports
-              </a>
+              </div>
             </Link>
             {user?.role === "admin" && (
               <Link href="/admin">
-                <a className={cn(
+                <div className={cn(
                   "text-sm font-medium transition-colors hover:text-blue-600",
                   location === "/admin" ? "text-blue-600" : "text-gray-600"
                 )} data-testid="nav-admin">
                   Admin
-                </a>
+                </div>
               </Link>
             )}
           </nav>
@@ -201,7 +201,7 @@ function TopNavigation() {
 
                     <div className="mt-6 pt-4 border-t">
                       <Link href="/quotes/new">
-                        <Button 
+                        <Button
                           className="w-full bg-blue-600 hover:bg-blue-700 text-white mb-4"
                           onClick={() => setMobileMenuOpen(false)}
                           data-testid="mobile-button-new-quote"

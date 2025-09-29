@@ -413,8 +413,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get("/api/auth/me", requireAuth, async (req, res) => {
     try {
-      const user = await storage.getUser(req.session.userId!);
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Session invalid" });
+      }
+      
+      const user = await storage.getUser(req.session.userId);
       if (!user) {
+        // Clear invalid session
+        req.session.destroy((err) => {
+          if (err) console.error("Session destroy error:", err);
+        });
         return res.status(404).json({ message: "User not found" });
       }
       res.json({ user: { ...user, password: undefined } });

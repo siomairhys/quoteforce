@@ -20,11 +20,12 @@ export async function initializeDatabase() {
 
   // Test database connection first
   try {
-    await pool.query('SELECT 1');
-    console.log("Database connection successful");
+    const result = await pool.query('SELECT 1 as test');
+    console.log("Database connection successful:", result.rows[0]);
   } catch (error) {
     console.error("Database connection failed:", error);
-    throw error;
+    console.error("Connection string:", process.env.DATABASE_URL ? "SET" : "NOT SET");
+    throw new Error(`Database connection failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
   }
 
   try {
