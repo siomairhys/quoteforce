@@ -135,7 +135,7 @@ export default function Dashboard() {
     <ResponsiveLayout>
       <div className="min-h-screen bg-gray-50">
         {/* Hero Section */}
-        <div className="bg-gradient-to-br from-blue-600 via-blue-700 to-indigo-800 text-white -mx-4 sm:-mx-6 lg:-mx-8">
+        <div className="bg-gradient-to-br from-blue-600 via-blue-700 to-indigo-800 text-white">
           <div className="px-6 py-8">
             <div className="max-w-7xl mx-auto">
               <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between">
@@ -166,7 +166,8 @@ export default function Dashboard() {
           </div>
         </div>
 
-        <div className="-mt-12 pb-8">
+        <div className="px-6 -mt-4 pb-8">
+          <div className="max-w-7xl mx-auto">
             {/* Key Metrics Cards */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
               <Card className="border-0 shadow-lg">
@@ -403,6 +404,7 @@ export default function Dashboard() {
               </CardContent>
             </Card>
           </div>
+        </div>
       </div>
     </ResponsiveLayout>
   );
