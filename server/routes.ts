@@ -364,21 +364,35 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { username, password } = req.body;
 
+      if (!username || !password) {
+        return res.status(400).json({ message: "Username and password are required" });
+      }
+
       const user = await storage.getUserByUsername(username);
       if (!user) {
-        return res.status(400).json({ message: "Invalid credentials" });
+        return res.status(401).json({ message: "Invalid username or password" });
       }
 
       const validPassword = await bcrypt.compare(password, user.password);
       if (!validPassword) {
-        return res.status(400).json({ message: "Invalid credentials" });
+        return res.status(401).json({ message: "Invalid username or password" });
       }
 
       req.session.userId = user.id;
-      res.json({ user: { ...user, password: undefined } });
+      
+      // Regenerate session ID for security
+      req.session.regenerate((err) => {
+        if (err) {
+          console.error("Session regeneration error:", err);
+          return res.status(500).json({ message: "Login error, please try again" });
+        }
+        
+        req.session.userId = user.id;
+        res.json({ user: { ...user, password: undefined } });
+      });
     } catch (error: any) {
-      console.error("Login error:", error); // Log the error for debugging
-      res.status(400).json({ message: error.message || "An error occurred during login." });
+      console.error("Login error:", error);
+      res.status(500).json({ message: "An error occurred during login. Please try again." });
     }
   });
 

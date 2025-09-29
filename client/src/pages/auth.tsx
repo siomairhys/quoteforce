@@ -24,20 +24,33 @@ export default function AuthPage() {
   const loginMutation = useMutation({
     mutationFn: async (data: { username: string; password: string }) => {
       const response = await apiRequest("POST", "/api/auth/login", data);
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({ message: "Login failed" }));
+        throw new Error(errorData.message || "Login failed");
+      }
       return response.json();
     },
-    onSuccess: async () => {
+    onSuccess: async (data) => {
       toast({ title: "Login successful" });
-      // Invalidate and refetch auth data to ensure fresh user info
-      await queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
-      await queryClient.refetchQueries({ queryKey: ["/api/auth/me"] });
-      // Use SPA navigation instead of page reload
-      setLocation("/dashboard");
+      
+      // Clear any existing cache to prevent stale data
+      await queryClient.clear();
+      
+      // Set fresh user data
+      queryClient.setQueryData(["/api/auth/me"], { user: data.user });
+      
+      // Navigate based on user role
+      if (data.user.role === 'admin') {
+        setLocation("/admin");
+      } else {
+        setLocation("/dashboard");
+      }
     },
     onError: (error: any) => {
+      console.error("Login error:", error);
       toast({ 
         title: "Login failed", 
-        description: error.message,
+        description: error.message || "Invalid username or password",
         variant: "destructive" 
       });
     },
@@ -46,20 +59,29 @@ export default function AuthPage() {
   const registerMutation = useMutation({
     mutationFn: async (data: { username: string; email: string; password: string }) => {
       const response = await apiRequest("POST", "/api/auth/register", data);
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({ message: "Registration failed" }));
+        throw new Error(errorData.message || "Registration failed");
+      }
       return response.json();
     },
-    onSuccess: async () => {
+    onSuccess: async (data) => {
       toast({ title: "Registration successful" });
-      // Invalidate and refetch auth data to ensure fresh user info
-      await queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
-      await queryClient.refetchQueries({ queryKey: ["/api/auth/me"] });
-      // Use SPA navigation instead of page reload
-      setLocation("/dashboard");
+      
+      // Clear any existing cache to prevent stale data
+      await queryClient.clear();
+      
+      // Set fresh user data
+      queryClient.setQueryData(["/api/auth/me"], { user: data.user });
+      
+      // New users always need company setup first
+      setLocation("/company-setup");
     },
     onError: (error: any) => {
+      console.error("Registration error:", error);
       toast({ 
         title: "Registration failed", 
-        description: error.message,
+        description: error.message || "Please check your information and try again",
         variant: "destructive" 
       });
     },

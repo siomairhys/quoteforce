@@ -94,21 +94,35 @@ function AuthenticatedRoute() {
   const company = (companyData as any)?.company;
   
   useEffect(() => {
+    if (!user) return;
+    
     // Handle admin redirect
-    if (user?.role === 'admin' && !location.startsWith('/admin')) {
+    if (user.role === 'admin' && !location.startsWith('/admin')) {
       setLocation('/admin');
       return;
     }
     
-    // Handle regular user company setup redirect - only if no company exists and not already on setup page
-    if (user?.role !== 'admin' && !companyLoading && !company && location !== '/company-setup') {
-      setLocation('/company-setup');
-      return;
-    }
-    
-    // If user has a company and is on company-setup page, redirect to dashboard
-    if (user?.role !== 'admin' && !companyLoading && company && location === '/company-setup') {
-      setLocation('/dashboard');
+    // Handle regular user routing
+    if (user.role !== 'admin') {
+      // If company is loading, wait for it to complete
+      if (companyLoading) return;
+      
+      // If no company exists and not on setup page, redirect to setup
+      if (!company && location !== '/company-setup') {
+        setLocation('/company-setup');
+        return;
+      }
+      
+      // If company exists and on setup page, redirect to dashboard
+      if (company && location === '/company-setup') {
+        setLocation('/dashboard');
+        return;
+      }
+      
+      // If company exists and no specific location, redirect to dashboard
+      if (company && location === '/') {
+        setLocation('/dashboard');
+      }
     }
   }, [user, company, companyLoading, location, setLocation]);
 
