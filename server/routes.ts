@@ -318,7 +318,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Auth middleware
   const requireAuth = (req: any, res: any, next: any) => {
-    if (!req.session.userId) {
+    if (!req.session || !req.session.userId) {
       return res.status(401).json({ message: "Authentication required" });
     }
     next();
@@ -378,16 +378,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ message: "Invalid username or password" });
       }
 
+      // Set session immediately for compatibility
       req.session.userId = user.id;
       
-      // Regenerate session ID for security
-      req.session.regenerate((err) => {
+      // Save session and respond
+      req.session.save((err) => {
         if (err) {
-          console.error("Session regeneration error:", err);
+          console.error("Session save error:", err);
           return res.status(500).json({ message: "Login error, please try again" });
         }
         
-        req.session.userId = user.id;
         res.json({ user: { ...user, password: undefined } });
       });
     } catch (error: any) {
@@ -397,11 +397,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   app.post("/api/auth/logout", (req, res) => {
+    if (!req.session) {
+      return res.json({ success: true });
+    }
+    
     req.session.destroy((err) => {
       if (err) {
         console.error("Logout error:", err);
         return res.status(500).json({ message: "Could not log out." });
       }
+      res.clearCookie('connect.sid'); // Clear session cookie
       res.json({ success: true });
     });
   });

@@ -18,6 +18,15 @@ export const db = drizzle({ client: pool, schema });
 export async function initializeDatabase() {
   console.log("Initializing database...");
 
+  // Test database connection first
+  try {
+    await pool.query('SELECT 1');
+    console.log("Database connection successful");
+  } catch (error) {
+    console.error("Database connection failed:", error);
+    throw error;
+  }
+
   try {
     // Create tables if they don't exist
     await db.execute(`
