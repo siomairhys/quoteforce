@@ -184,16 +184,16 @@ export default function QuotePreview({ quote }: QuotePreviewProps) {
                 <span data-testid="preview-subtotal">${subtotal.toFixed(2)}</span>
               </div>
               
-              {discountAmount > 0 && (
+              {discountPercent > 0 && (
                 <div className="flex justify-between text-red-600">
-                  <span>Discount ({discountPercent}%)</span>
+                  <span>Discount ({(discountPercent * 100).toFixed(1)}%)</span>
                   <span data-testid="preview-discount">-${discountAmount.toFixed(2)}</span>
                 </div>
               )}
               
               {taxAmount > 0 && (
                 <div className="flex justify-between">
-                  <span>Sales Tax ({((taxAmount / (subtotal - discountAmount)) * 100).toFixed(0)}%)</span>
+                  <span>Sales Tax ({((taxAmount / (subtotal - discountAmount)) * 100).toFixed(1)}%)</span>
                   <span data-testid="preview-tax">${taxAmount.toFixed(2)}</span>
                 </div>
               )}
