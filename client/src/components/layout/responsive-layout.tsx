@@ -66,53 +66,53 @@ function TopNavigation() {
           {/* Desktop Navigation */}
           <nav className="hidden md:flex items-center space-x-8">
             <Link href="/dashboard">
-              <div className={cn(
+              <span className={cn(
                 "text-sm font-medium transition-colors hover:text-blue-600",
                 location === "/dashboard" ? "text-blue-600" : "text-gray-600"
               )} data-testid="nav-dashboard">
                 Dashboard
-              </div>
+              </span>
             </Link>
             <Link href="/quotes">
-              <div className={cn(
+              <span className={cn(
                 "text-sm font-medium transition-colors hover:text-blue-600",
                 location === "/quotes" ? "text-blue-600" : "text-gray-600"
               )} data-testid="nav-quotes">
                 Quotes
-              </div>
+              </span>
             </Link>
             <Link href="/clients">
-              <div className={cn(
+              <span className={cn(
                 "text-sm font-medium transition-colors hover:text-blue-600",
                 location === "/clients" ? "text-blue-600" : "text-gray-600"
               )} data-testid="nav-clients">
                 Clients
-              </div>
+              </span>
             </Link>
             <Link href="/templates">
-              <div className={cn(
+              <span className={cn(
                 "text-sm font-medium transition-colors hover:text-blue-600",
                 location === "/templates" ? "text-blue-600" : "text-gray-600"
               )} data-testid="nav-templates">
                 Templates
-              </div>
+              </span>
             </Link>
             <Link href="/reports">
-              <div className={cn(
+              <span className={cn(
                 "text-sm font-medium transition-colors hover:text-blue-600",
                 location === "/reports" ? "text-blue-600" : "text-gray-600"
               )} data-testid="nav-reports">
                 Reports
-              </div>
+              </span>
             </Link>
             {user?.role === "admin" && (
               <Link href="/admin">
-                <div className={cn(
+                <span className={cn(
                   "text-sm font-medium transition-colors hover:text-blue-600",
                   location === "/admin" ? "text-blue-600" : "text-gray-600"
                 )} data-testid="nav-admin">
                   Admin
-                </div>
+                </span>
               </Link>
             )}
           </nav>
