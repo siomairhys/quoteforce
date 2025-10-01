@@ -148,18 +148,19 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
       notes: quote?.notes || "",
       laborRate: "50",
       materialMarkup: "15",
-      taxRate: quote?.taxRate || "0",
-      shippingCost: quote?.shippingCost || "0",
-      discountPercent: quote?.discountPercent || "0",
+      taxRate: quote?.taxRate?.toString() || "0",
+      shippingCost: quote?.shippingCost?.toString() || "0",
+      discountPercent: quote?.discountPercent?.toString() || "0",
     },
   });
 
-  // Dynamic calculations
-  const laborRate = parseFloat(form.watch("laborRate") || "0");
-  const materialMarkup = parseFloat(form.watch("materialMarkup") || "0") / 100;
-  const taxRate = parseFloat(form.watch("taxRate") || "0") / 100;
-  const shippingCost = parseFloat(form.watch("shippingCost") || "0");
-  const discountPercent = parseFloat(form.watch("discountPercent") || "0") / 100;
+  // Watch form values for real-time calculations
+  const watchedValues = form.watch();
+  const laborRate = parseFloat(watchedValues.laborRate || "0");
+  const materialMarkup = parseFloat(watchedValues.materialMarkup || "0") / 100;
+  const taxRate = parseFloat(watchedValues.taxRate || "0") / 100;
+  const shippingCost = parseFloat(watchedValues.shippingCost || "0");
+  const discountPercent = parseFloat(watchedValues.discountPercent || "0") / 100;
 
   const calculateItemTotal = (item: LineItem) => {
     const quantity = parseFloat(item.quantity || "0");
@@ -191,11 +192,12 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
     recalculateLineItems();
   }, [laborRate, materialMarkup, taxRate, discountPercent, shippingCost]);
 
-  // Calculate totals with better handling
+  // Calculate totals with proper validation
   const subtotal = lineItems.reduce((sum, item) => {
     const itemTotal = parseFloat(item.total || "0");
     return sum + (isNaN(itemTotal) ? 0 : itemTotal);
   }, 0);
+  
   const discountAmount = subtotal * discountPercent;
   const subtotalAfterDiscount = Math.max(0, subtotal - discountAmount);
   const taxAmount = subtotalAfterDiscount * taxRate;
@@ -273,13 +275,13 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
       discountPercent: formData.discountPercent || "0",
       discountAmount: discountAmount.toFixed(2),
       shippingCost: formData.shippingCost || "0",
+      taxRate: formData.taxRate || "0",
       status: "draft",
       createdAt: new Date(),
       updatedAt: new Date(),
       validUntil: formData.validUntil ? new Date(formData.validUntil) : null,
       terms: formData.terms || "",
       notes: formData.notes || "",
-      taxRate: formData.taxRate || "0",
       clientId: formData.clientId || "",
       userId: "",
       client: {
@@ -366,25 +368,25 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
   };
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-gray-50">
       <Form {...form}>
-        <div className="max-w-5xl mx-auto p-8">
+        <div className="max-w-5xl mx-auto p-6">
           {/* Professional Quote Document */}
-          <div className="bg-white shadow-2xl border border-slate-200 rounded-none">
+          <div className="bg-white shadow-xl border border-gray-200 rounded-lg overflow-hidden">
             
             {/* Document Header */}
-            <div className="border-b-4 border-slate-900 bg-white p-8">
+            <div className="border-b-4 border-blue-600 bg-white px-8 py-6">
               <div className="flex justify-between items-start">
                 {/* Company Info */}
                 <div className="flex-1">
                   <div className="mb-6">
-                    <h1 className="text-sm font-bold text-slate-600 uppercase tracking-wider mb-1">
+                    <h1 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">
                       From
                     </h1>
-                    <div className="text-lg font-bold text-slate-900 mb-2">
+                    <div className="text-xl font-bold text-gray-900 mb-3">
                       {company?.name || "Your Company Inc."}
                     </div>
-                    <div className="text-sm text-slate-600 leading-relaxed">
+                    <div className="text-sm text-gray-600 leading-relaxed">
                       {company?.address ? (
                         company.address.split('\n').map((line, i) => (
                           <div key={i}>{line}</div>
@@ -403,10 +405,10 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
 
                 {/* Quote Title & Number */}
                 <div className="text-right">
-                  <h1 className="text-5xl font-bold text-slate-900 mb-4">QUOTE</h1>
-                  <div className="space-y-2">
+                  <h1 className="text-4xl font-bold text-blue-600 mb-4">QUOTE</h1>
+                  <div className="space-y-3">
                     <div className="flex items-center justify-end gap-4">
-                      <span className="text-sm font-medium text-slate-600 w-20 text-right">Quote #</span>
+                      <span className="text-sm font-medium text-gray-600 w-20 text-right">Quote #</span>
                       <FormField
                         control={form.control}
                         name="number"
@@ -416,7 +418,7 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
                               <Input 
                                 placeholder="QT-2024-001" 
                                 {...field} 
-                                className="w-40 text-right border-0 border-b-2 border-slate-300 rounded-none bg-transparent font-medium focus:border-slate-600"
+                                className="w-40 text-right border-0 border-b-2 border-gray-300 rounded-none bg-transparent font-semibold focus:border-blue-600 text-sm"
                               />
                             </FormControl>
                             <FormMessage />
@@ -425,7 +427,7 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
                       />
                     </div>
                     <div className="flex items-center justify-end gap-4">
-                      <span className="text-sm font-medium text-slate-600 w-20 text-right">Date</span>
+                      <span className="text-sm font-medium text-gray-600 w-20 text-right">Date</span>
                       <span className="w-40 text-right text-sm font-medium">
                         {new Date().toLocaleDateString('en-US', {
                           month: 'long',
@@ -435,7 +437,7 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
                       </span>
                     </div>
                     <div className="flex items-center justify-end gap-4">
-                      <span className="text-sm font-medium text-slate-600 w-20 text-right">Valid Until</span>
+                      <span className="text-sm font-medium text-gray-600 w-20 text-right">Valid Until</span>
                       <FormField
                         control={form.control}
                         name="validUntil"
@@ -445,7 +447,7 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
                               <Input 
                                 type="date" 
                                 {...field} 
-                                className="w-40 text-right border-0 border-b-2 border-slate-300 rounded-none bg-transparent font-medium focus:border-slate-600"
+                                className="w-40 text-right border-0 border-b-2 border-gray-300 rounded-none bg-transparent font-medium focus:border-blue-600 text-sm"
                               />
                             </FormControl>
                           </FormItem>
@@ -458,12 +460,13 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
             </div>
 
             {/* Bill To & Project Information */}
-            <div className="p-8 border-b border-slate-200">
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
+            <div className="px-8 py-6 border-b border-gray-200 bg-gray-50">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                 
                 {/* Bill To Section */}
-                <div>
-                  <h2 className="text-sm font-bold text-slate-600 uppercase tracking-wider mb-4">
+                <div className="bg-white p-6 rounded-lg border border-gray-200">
+                  <h2 className="text-sm font-bold text-gray-600 uppercase tracking-wider mb-4 flex items-center">
+                    <Building2 className="h-4 w-4 mr-2" />
                     Bill To
                   </h2>
                   <div className="space-y-4">
@@ -474,7 +477,7 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
                         <FormItem>
                           <Select onValueChange={field.onChange} value={field.value}>
                             <FormControl>
-                              <SelectTrigger className="border-0 border-b-2 border-slate-300 rounded-none bg-transparent focus:border-slate-600">
+                              <SelectTrigger className="border-gray-300 focus:border-blue-600">
                                 <SelectValue placeholder="Select existing client..." />
                               </SelectTrigger>
                             </FormControl>
@@ -500,7 +503,7 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
                               <Input 
                                 placeholder="Client Name *" 
                                 {...field} 
-                                className="border-0 border-b-2 border-slate-300 rounded-none bg-transparent focus:border-slate-600 font-medium"
+                                className="border-gray-300 focus:border-blue-600 font-medium"
                               />
                             </FormControl>
                             <FormMessage />
@@ -516,7 +519,7 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
                               <Input 
                                 placeholder="Company" 
                                 {...field} 
-                                className="border-0 border-b-2 border-slate-300 rounded-none bg-transparent focus:border-slate-600"
+                                className="border-gray-300 focus:border-blue-600"
                               />
                             </FormControl>
                           </FormItem>
@@ -535,7 +538,7 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
                                 type="email" 
                                 placeholder="Email" 
                                 {...field} 
-                                className="border-0 border-b-2 border-slate-300 rounded-none bg-transparent focus:border-slate-600"
+                                className="border-gray-300 focus:border-blue-600"
                               />
                             </FormControl>
                           </FormItem>
@@ -550,7 +553,7 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
                               <Input 
                                 placeholder="Phone" 
                                 {...field} 
-                                className="border-0 border-b-2 border-slate-300 rounded-none bg-transparent focus:border-slate-600"
+                                className="border-gray-300 focus:border-blue-600"
                               />
                             </FormControl>
                           </FormItem>
@@ -568,7 +571,7 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
                               placeholder="Address" 
                               {...field} 
                               rows={3}
-                              className="border-0 border-b-2 border-slate-300 rounded-none bg-transparent focus:border-slate-600 resize-none"
+                              className="border-gray-300 focus:border-blue-600 resize-none"
                             />
                           </FormControl>
                         </FormItem>
@@ -578,8 +581,9 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
                 </div>
 
                 {/* Project Details */}
-                <div>
-                  <h2 className="text-sm font-bold text-slate-600 uppercase tracking-wider mb-4">
+                <div className="bg-white p-6 rounded-lg border border-gray-200">
+                  <h2 className="text-sm font-bold text-gray-600 uppercase tracking-wider mb-4 flex items-center">
+                    <FileText className="h-4 w-4 mr-2" />
                     Project Details
                   </h2>
                   <div className="space-y-4">
@@ -592,7 +596,7 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
                             <Input 
                               placeholder="Project Title *" 
                               {...field} 
-                              className="border-0 border-b-2 border-slate-300 rounded-none bg-transparent focus:border-slate-600 font-medium text-lg"
+                              className="border-gray-300 focus:border-blue-600 font-semibold text-lg"
                             />
                           </FormControl>
                           <FormMessage />
@@ -608,7 +612,7 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
                           <FormItem>
                             <Select onValueChange={field.onChange} value={field.value}>
                               <FormControl>
-                                <SelectTrigger className="border-0 border-b-2 border-slate-300 rounded-none bg-transparent focus:border-slate-600">
+                                <SelectTrigger className="border-gray-300 focus:border-blue-600">
                                   <SelectValue placeholder="Service Type" />
                                 </SelectTrigger>
                               </FormControl>
@@ -630,7 +634,7 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
                               <Input 
                                 type="date" 
                                 {...field} 
-                                className="border-0 border-b-2 border-slate-300 rounded-none bg-transparent focus:border-slate-600"
+                                className="border-gray-300 focus:border-blue-600"
                               />
                             </FormControl>
                           </FormItem>
@@ -648,7 +652,7 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
                               placeholder="Project description and specifications..."
                               {...field}
                               rows={6}
-                              className="border-0 border-b-2 border-slate-300 rounded-none bg-transparent focus:border-slate-600 resize-none"
+                              className="border-gray-300 focus:border-blue-600 resize-none"
                             />
                           </FormControl>
                         </FormItem>
@@ -660,37 +664,38 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
             </div>
 
             {/* Pricing Settings Panel */}
-            <div className="border-b border-slate-200">
+            <div className="border-b border-gray-200 bg-blue-50">
               <button
                 type="button"
                 onClick={() => setShowPricingSettings(!showPricingSettings)}
-                className="w-full flex items-center justify-between p-6 text-left hover:bg-slate-50 transition-colors"
+                className="w-full flex items-center justify-between p-6 text-left hover:bg-blue-100 transition-colors"
               >
                 <div className="flex items-center gap-3">
-                  <Settings className="h-5 w-5 text-slate-600" />
-                  <span className="text-sm font-bold text-slate-600 uppercase tracking-wider">
-                    Pricing Settings
+                  <Settings className="h-5 w-5 text-blue-600" />
+                  <span className="text-sm font-bold text-blue-600 uppercase tracking-wider">
+                    Pricing Configuration
                   </span>
                 </div>
-                <div className="text-xs text-slate-500">
-                  {showPricingSettings ? "Hide" : "Show"} configuration
+                <div className="text-xs text-blue-500">
+                  {showPricingSettings ? "Hide" : "Show"} settings
                 </div>
               </button>
 
               {showPricingSettings && (
-                <div className="px-6 pb-6">
+                <div className="px-6 pb-6 bg-white border-t border-blue-200">
                   <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
                     <FormField
                       control={form.control}
                       name="laborRate"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel className="text-xs text-slate-600">Labor Rate ($/hr)</FormLabel>
+                          <FormLabel className="text-xs text-gray-600 font-medium">Labor Rate ($/hr)</FormLabel>
                           <FormControl>
                             <Input 
                               type="number" 
+                              step="0.01"
                               {...field} 
-                              className="border border-slate-300 rounded focus:border-slate-600"
+                              className="border-gray-300 focus:border-blue-600"
                             />
                           </FormControl>
                         </FormItem>
@@ -701,12 +706,13 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
                       name="materialMarkup"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel className="text-xs text-slate-600">Material Markup (%)</FormLabel>
+                          <FormLabel className="text-xs text-gray-600 font-medium">Material Markup (%)</FormLabel>
                           <FormControl>
                             <Input 
                               type="number" 
+                              step="0.01"
                               {...field} 
-                              className="border border-slate-300 rounded focus:border-slate-600"
+                              className="border-gray-300 focus:border-blue-600"
                             />
                           </FormControl>
                         </FormItem>
@@ -717,21 +723,15 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
                       name="taxRate"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel className="text-xs text-slate-600">Tax Rate (%)</FormLabel>
-                          <Select onValueChange={field.onChange} value={field.value}>
-                            <FormControl>
-                              <SelectTrigger className="border border-slate-300 rounded focus:border-slate-600">
-                                <SelectValue />
-                              </SelectTrigger>
-                            </FormControl>
-                            <SelectContent>
-                              <SelectItem value="0">0%</SelectItem>
-                              <SelectItem value="5">5%</SelectItem>
-                              <SelectItem value="8.25">8.25%</SelectItem>
-                              <SelectItem value="10">10%</SelectItem>
-                              <SelectItem value="12">12%</SelectItem>
-                            </SelectContent>
-                          </Select>
+                          <FormLabel className="text-xs text-gray-600 font-medium">Tax Rate (%)</FormLabel>
+                          <FormControl>
+                            <Input 
+                              type="number" 
+                              step="0.01"
+                              {...field} 
+                              className="border-gray-300 focus:border-blue-600"
+                            />
+                          </FormControl>
                         </FormItem>
                       )}
                     />
@@ -740,12 +740,13 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
                       name="shippingCost"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel className="text-xs text-slate-600">Shipping ($)</FormLabel>
+                          <FormLabel className="text-xs text-gray-600 font-medium">Shipping ($)</FormLabel>
                           <FormControl>
                             <Input 
                               type="number" 
+                              step="0.01"
                               {...field} 
-                              className="border border-slate-300 rounded focus:border-slate-600"
+                              className="border-gray-300 focus:border-blue-600"
                             />
                           </FormControl>
                         </FormItem>
@@ -756,12 +757,13 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
                       name="discountPercent"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel className="text-xs text-slate-600">Discount (%)</FormLabel>
+                          <FormLabel className="text-xs text-gray-600 font-medium">Discount (%)</FormLabel>
                           <FormControl>
                             <Input 
                               type="number" 
+                              step="0.01"
                               {...field} 
-                              className="border border-slate-300 rounded focus:border-slate-600"
+                              className="border-gray-300 focus:border-blue-600"
                             />
                           </FormControl>
                         </FormItem>
@@ -771,8 +773,8 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
 
                   {/* Quick Add Templates */}
                   {form.watch("serviceType") && predefinedItems[form.watch("serviceType") as keyof typeof predefinedItems] && (
-                    <div className="mt-6">
-                      <Label className="text-xs text-slate-600 mb-3 block">Quick Add Common Items</Label>
+                    <div className="mt-6 p-4 bg-gray-50 rounded-lg border border-gray-200">
+                      <Label className="text-xs text-gray-600 mb-3 block font-medium">Quick Add Common Items</Label>
                       <div className="flex flex-wrap gap-2">
                         {predefinedItems[form.watch("serviceType") as keyof typeof predefinedItems].map((item, index) => (
                           <Button
@@ -781,7 +783,7 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
                             variant="outline"
                             size="sm"
                             onClick={() => addPredefinedItem(item)}
-                            className="text-xs border-slate-300 hover:border-slate-600"
+                            className="text-xs border-gray-300 hover:border-blue-600 hover:bg-blue-50"
                           >
                             <Plus className="h-3 w-3 mr-1" />
                             {item.name}
@@ -795,9 +797,10 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
             </div>
 
             {/* Line Items Section */}
-            <div className="p-8 border-b border-slate-200">
+            <div className="px-8 py-6 border-b border-gray-200">
               <div className="flex items-center justify-between mb-6">
-                <h2 className="text-sm font-bold text-slate-600 uppercase tracking-wider">
+                <h2 className="text-sm font-bold text-gray-600 uppercase tracking-wider flex items-center">
+                  <Calculator className="h-4 w-4 mr-2" />
                   Items & Services
                 </h2>
                 <Button 
@@ -805,7 +808,7 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
                   onClick={addCustomItem} 
                   variant="outline"
                   size="sm"
-                  className="border-slate-300 hover:border-slate-600"
+                  className="border-gray-300 hover:border-blue-600 hover:bg-blue-50"
                 >
                   <Plus className="h-4 w-4 mr-2" />
                   Add Item
@@ -813,19 +816,19 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
               </div>
 
               {lineItems.length === 0 ? (
-                <div className="text-center py-16 border-2 border-dashed border-slate-300 bg-slate-50">
-                  <Calculator className="h-12 w-12 mx-auto mb-4 text-slate-400" />
-                  <h3 className="text-lg font-medium text-slate-700 mb-2">No items added yet</h3>
-                  <p className="text-slate-500 mb-6">Add line items to build your quote</p>
-                  <Button type="button" onClick={addCustomItem} className="bg-slate-900 hover:bg-slate-800">
+                <div className="text-center py-16 border-2 border-dashed border-gray-300 bg-gray-50 rounded-lg">
+                  <Calculator className="h-12 w-12 mx-auto mb-4 text-gray-400" />
+                  <h3 className="text-lg font-medium text-gray-700 mb-2">No items added yet</h3>
+                  <p className="text-gray-500 mb-6">Add line items to build your quote</p>
+                  <Button type="button" onClick={addCustomItem} className="bg-blue-600 hover:bg-blue-700">
                     <Plus className="h-4 w-4 mr-2" />
                     Add First Item
                   </Button>
                 </div>
               ) : (
-                <div className="border border-slate-300">
+                <div className="border border-gray-300 rounded-lg overflow-hidden">
                   {/* Table Header */}
-                  <div className="bg-slate-900 text-white grid grid-cols-12 gap-4 p-4 text-sm font-medium">
+                  <div className="bg-blue-600 text-white grid grid-cols-12 gap-4 p-4 text-sm font-medium">
                     <div className="col-span-5">Description</div>
                     <div className="col-span-2 text-center">Qty</div>
                     <div className="col-span-2 text-center">Unit Price</div>
@@ -835,20 +838,20 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
 
                   {/* Table Rows */}
                   {lineItems.map((item, index) => (
-                    <div key={index} className="grid grid-cols-12 gap-4 p-4 border-b border-slate-200 hover:bg-slate-50">
+                    <div key={index} className="grid grid-cols-12 gap-4 p-4 border-b border-gray-200 hover:bg-gray-50 transition-colors">
                       <div className="col-span-5 space-y-2">
                         <Input
                           placeholder="Item description"
                           value={item.description}
                           onChange={(e) => updateLineItem(index, "description", e.target.value)}
-                          className="font-medium border-slate-300 focus:border-slate-600"
+                          className="font-medium border-gray-300 focus:border-blue-600"
                         />
                         <Textarea
                           placeholder="Additional details..."
                           value={item.details}
                           onChange={(e) => updateLineItem(index, "details", e.target.value)}
                           rows={2}
-                          className="text-sm resize-none border-slate-300 focus:border-slate-600"
+                          className="text-sm resize-none border-gray-300 focus:border-blue-600"
                         />
                       </div>
 
@@ -859,7 +862,7 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
                           placeholder="1"
                           value={item.quantity}
                           onChange={(e) => updateLineItem(index, "quantity", e.target.value)}
-                          className="text-center border-slate-300 focus:border-slate-600"
+                          className="text-center border-gray-300 focus:border-blue-600"
                         />
                       </div>
 
@@ -870,12 +873,12 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
                           placeholder="0.00"
                           value={item.unitPrice}
                           onChange={(e) => updateLineItem(index, "unitPrice", e.target.value)}
-                          className="text-center border-slate-300 focus:border-slate-600"
+                          className="text-center border-gray-300 focus:border-blue-600"
                         />
                       </div>
 
                       <div className="col-span-2">
-                        <div className="text-lg font-bold text-center py-2 text-slate-900">
+                        <div className="text-lg font-bold text-center py-2 text-gray-900">
                           ${parseFloat(item.total || "0").toFixed(2)}
                         </div>
                       </div>
@@ -899,34 +902,34 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
 
             {/* Totals Section */}
             {lineItems.length > 0 && (
-              <div className="p-8 border-b border-slate-200">
+              <div className="px-8 py-6 border-b border-gray-200 bg-gray-50">
                 <div className="flex justify-end">
-                  <div className="w-80">
-                    <div className="space-y-3">
-                      <div className="flex justify-between text-slate-700">
-                        <span>Subtotal:</span>
-                        <span className="font-medium">${subtotal.toFixed(2)}</span>
+                  <div className="w-80 bg-white p-6 rounded-lg border border-gray-200 shadow-sm">
+                    <div className="space-y-4">
+                      <div className="flex justify-between text-gray-700">
+                        <span className="font-medium">Subtotal:</span>
+                        <span className="font-semibold">${subtotal.toFixed(2)}</span>
                       </div>
                       {discountAmount > 0 && (
                         <div className="flex justify-between text-red-600">
-                          <span>Discount ({(discountPercent * 100).toFixed(1)}%):</span>
-                          <span className="font-medium">-${discountAmount.toFixed(2)}</span>
+                          <span className="font-medium">Discount ({(discountPercent * 100).toFixed(1)}%):</span>
+                          <span className="font-semibold">-${discountAmount.toFixed(2)}</span>
                         </div>
                       )}
                       {taxAmount > 0 && (
-                        <div className="flex justify-between text-slate-700">
-                          <span>Tax ({(taxRate * 100).toFixed(1)}%):</span>
-                          <span className="font-medium">${taxAmount.toFixed(2)}</span>
+                        <div className="flex justify-between text-gray-700">
+                          <span className="font-medium">Tax ({(taxRate * 100).toFixed(1)}%):</span>
+                          <span className="font-semibold">${taxAmount.toFixed(2)}</span>
                         </div>
                       )}
                       {shippingCost > 0 && (
-                        <div className="flex justify-between text-slate-700">
-                          <span>Shipping:</span>
-                          <span className="font-medium">${shippingCost.toFixed(2)}</span>
+                        <div className="flex justify-between text-gray-700">
+                          <span className="font-medium">Shipping:</span>
+                          <span className="font-semibold">${shippingCost.toFixed(2)}</span>
                         </div>
                       )}
-                      <div className="border-t-2 border-slate-900 pt-3">
-                        <div className="flex justify-between text-xl font-bold text-slate-900">
+                      <div className="border-t-2 border-blue-600 pt-4">
+                        <div className="flex justify-between text-xl font-bold text-blue-600">
                           <span>Total:</span>
                           <span>${total.toFixed(2)}</span>
                         </div>
@@ -938,10 +941,10 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
             )}
 
             {/* Terms and Notes */}
-            <div className="p-8 border-b border-slate-200">
+            <div className="px-8 py-6 border-b border-gray-200">
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                <div>
-                  <h3 className="text-sm font-bold text-slate-600 uppercase tracking-wider mb-4">
+                <div className="bg-white p-6 rounded-lg border border-gray-200">
+                  <h3 className="text-sm font-bold text-gray-600 uppercase tracking-wider mb-4">
                     Terms & Conditions
                   </h3>
                   <FormField
@@ -954,7 +957,7 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
                             placeholder="Payment terms, delivery conditions, warranty information..."
                             rows={8}
                             {...field}
-                            className="border border-slate-300 rounded focus:border-slate-600 resize-none"
+                            className="border-gray-300 focus:border-blue-600 resize-none"
                           />
                         </FormControl>
                       </FormItem>
@@ -962,8 +965,8 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
                   />
                 </div>
 
-                <div>
-                  <h3 className="text-sm font-bold text-slate-600 uppercase tracking-wider mb-4">
+                <div className="bg-yellow-50 p-6 rounded-lg border border-yellow-200">
+                  <h3 className="text-sm font-bold text-yellow-700 uppercase tracking-wider mb-4">
                     Internal Notes
                   </h3>
                   <FormField
@@ -976,7 +979,7 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
                             placeholder="Private notes (not visible to client)"
                             rows={8}
                             {...field}
-                            className="border-2 border-dashed border-slate-300 rounded focus:border-slate-600 resize-none bg-slate-50"
+                            className="border-yellow-300 focus:border-yellow-500 resize-none bg-yellow-50"
                           />
                         </FormControl>
                       </FormItem>
@@ -987,7 +990,7 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
             </div>
 
             {/* Action Buttons */}
-            <div className="p-8 bg-slate-50">
+            <div className="px-8 py-6 bg-gray-50">
               <div className="flex justify-end space-x-4">
                 <Button
                   type="button"
@@ -995,11 +998,11 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
                   disabled={isLoading}
                   variant="outline"
                   size="lg"
-                  className="border-slate-300 hover:border-slate-600 text-slate-700"
+                  className="border-gray-300 hover:border-gray-600 text-gray-700"
                 >
                   {isLoading ? (
                     <>
-                      <div className="h-4 w-4 animate-spin rounded-full border-2 border-slate-400 border-t-transparent mr-2" />
+                      <div className="h-4 w-4 animate-spin rounded-full border-2 border-gray-400 border-t-transparent mr-2" />
                       Saving...
                     </>
                   ) : (
@@ -1015,7 +1018,7 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
                   onClick={form.handleSubmit(handleSend)}
                   disabled={isLoading}
                   size="lg"
-                  className="bg-slate-900 hover:bg-slate-800 text-white"
+                  className="bg-blue-600 hover:bg-blue-700 text-white"
                 >
                   <Mail className="h-4 w-4 mr-2" />
                   Send to Client
