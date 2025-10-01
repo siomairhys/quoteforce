@@ -154,6 +154,48 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
     },
   });
 
+  // Load template data if available
+  useEffect(() => {
+    const templateData = localStorage.getItem('quoteTemplate');
+    if (templateData) {
+      try {
+        const template = JSON.parse(templateData);
+        
+        // Set form values from template
+        form.setValue('title', template.title || '');
+        form.setValue('serviceType', template.serviceType || '');
+        form.setValue('specifications', template.specifications || '');
+        form.setValue('terms', template.terms || '');
+        form.setValue('laborRate', template.laborRate || '50');
+        form.setValue('materialMarkup', template.materialMarkup || '15');
+        form.setValue('taxRate', template.taxRate || '0');
+        
+        // Set line items from template
+        if (template.lineItems && template.lineItems.length > 0) {
+          const templateLineItems = template.lineItems.map((item: any, index: number) => ({
+            ...item,
+            sortOrder: index,
+            total: calculateItemTotal({
+              quantity: item.quantity,
+              unitPrice: item.unitPrice,
+              materialCost: "0",
+              laborHours: "0"
+            } as LineItem).toFixed(2)
+          }));
+          setLineItems(templateLineItems);
+        }
+        
+        // Clear template data after loading
+        localStorage.removeItem('quoteTemplate');
+        
+        toast({ title: "Template loaded successfully" });
+      } catch (error) {
+        console.error('Error loading template:', error);
+        localStorage.removeItem('quoteTemplate');
+      }
+    }
+  }, [form, toast]);
+
   // Watch form values for real-time calculations
   const watchedValues = form.watch();
   const laborRate = parseFloat(watchedValues.laborRate || "0");
