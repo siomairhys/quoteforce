@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -103,7 +102,6 @@ export interface QuoteFormRef {
 }
 
 const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onSend, isLoading, onPreviewData }, ref) => {
-  const [activeTab, setActiveTab] = useState("request");
   const [lineItems, setLineItems] = useState<LineItem[]>(quote?.lineItems?.map(item => ({
     ...item,
     details: item.details || "",
@@ -114,13 +112,18 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
     sortOrder: item.sortOrder || 0
   })) || []);
   const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
-  const [isCalculatorOpen, setIsCalculatorOpen] = useState(false);
+  const [showPricingSettings, setShowPricingSettings] = useState(false);
 
   const { data: clientsData } = useQuery({
     queryKey: ["/api/clients"],
   });
 
+  const { data: companyData } = useQuery({
+    queryKey: ["/api/company"],
+  });
+
   const clients = (clientsData as any)?.clients || [];
+  const company = (companyData as any)?.company;
   const { toast } = useToast();
 
   const form = useForm<QuoteFormData>({
@@ -162,12 +165,12 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
     const materialCost = parseFloat(item.materialCost || "0");
     const laborHours = parseFloat(item.laborHours || "0");
     const unitPrice = parseFloat(item.unitPrice || "0");
-    
+
     // If unit price is set, use it directly
     if (unitPrice > 0) {
       return quantity * unitPrice;
     }
-    
+
     // Otherwise calculate from materials and labor
     const materialTotal = materialCost * (1 + materialMarkup);
     const laborTotal = laborHours * laborRate;
@@ -232,10 +235,10 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
   const updateLineItem = (index: number, field: keyof LineItem, value: string) => {
     const updatedItems = [...lineItems];
     updatedItems[index] = { ...updatedItems[index], [field]: value };
-    
+
     // Recalculate total for this item
     updatedItems[index].total = calculateItemTotal(updatedItems[index]).toFixed(2);
-    
+
     setLineItems(updatedItems);
   };
 
@@ -256,7 +259,7 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
   // Function to generate preview data from current form state
   const generatePreviewData = () => {
     const formData = form.getValues();
-    
+
     // Create a mock QuoteWithDetails object from current form data
     const previewQuote: QuoteWithDetails = {
       id: "preview",
@@ -313,8 +316,6 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
     getCurrentFormData: generatePreviewData
   }));
 
-  
-
   const handleSave = (formData: QuoteFormData) => {
     if (!formData.clientId && !formData.clientName) {
       form.setError("clientName", { message: "Client name is required" });
@@ -366,29 +367,93 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
   return (
     <div className="min-h-screen bg-gray-50">
       <Form {...form}>
-        <div className="max-w-7xl mx-auto px-6 py-8">
-          
+        <div className="max-w-5xl mx-auto px-6 py-8">
+          {/* Quote Document Layout */}
+          <div className="bg-white shadow-lg rounded-lg overflow-hidden">
+            {/* Header Section */}
+            <div className="bg-gradient-to-r from-blue-600 to-blue-700 text-white p-8">
+              <div className="flex justify-between items-start">
+                <div>
+                  <h1 className="text-3xl font-bold mb-2">QUOTE</h1>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                    <div>
+                      <FormField
+                        control={form.control}
+                        name="number"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="text-blue-100">Quote Number</FormLabel>
+                            <FormControl>
+                              <Input 
+                                placeholder="QT-2024-001" 
+                                {...field} 
+                                className="bg-white/10 border-white/20 text-white placeholder:text-blue-100"
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+                    <div>
+                      <FormField
+                        control={form.control}
+                        name="validUntil"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="text-blue-100">Valid Until</FormLabel>
+                            <FormControl>
+                              <Input 
+                                type="date" 
+                                {...field} 
+                                className="bg-white/10 border-white/20 text-white"
+                              />
+                            </FormControl>
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+                  </div>
+                </div>
 
-          <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-            <TabsList className="grid w-full grid-cols-4">
-              <TabsTrigger value="request">Request Form</TabsTrigger>
-              <TabsTrigger value="calculator">Cost Calculator</TabsTrigger>
-              <TabsTrigger value="items">Line Items</TabsTrigger>
-              <TabsTrigger value="output">Quote Output</TabsTrigger>
-            </TabsList>
+                {/* Company Logo Placeholder */}
+                <div className="text-right">
+                  <div className="w-32 h-16 bg-white/10 border-2 border-dashed border-white/30 rounded flex items-center justify-center">
+                    <div className="text-xs text-blue-100 text-center">
+                      <Upload className="h-4 w-4 mx-auto mb-1" />
+                      Company Logo
+                    </div>
+                  </div>
+                  <div className="mt-4 text-sm">
+                    <div className="font-medium">{company?.name || "Your Company"}</div>
+                    <div className="text-blue-100 text-xs">
+                      {company?.address ? (
+                        company.address.split('\n').slice(0, 2).map((line, i) => (
+                          <div key={i}>{line}</div>
+                        ))
+                      ) : (
+                        <>
+                          <div>Your Address</div>
+                          <div>City, State 12345</div>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
 
-            {/* Tab 1: Quotation Request Form */}
-            <TabsContent value="request" className="space-y-6">
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                {/* Client Information */}
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                      <Building2 className="h-5 w-5 text-blue-600" />
-                      Client Information
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
+            {/* Main Content */}
+            <div className="p-8 space-y-8">
+              {/* Project & Client Information */}
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                {/* Bill To Section */}
+                <div>
+                  <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
+                    <Building2 className="h-5 w-5 text-blue-600" />
+                    Bill To
+                  </h3>
+                  <div className="space-y-4 p-4 bg-gray-50 rounded-lg">
                     <FormField
                       control={form.control}
                       name="clientId"
@@ -412,8 +477,6 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
                         </FormItem>
                       )}
                     />
-
-                    <Separator />
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <FormField
@@ -482,33 +545,31 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
                         </FormItem>
                       )}
                     />
-                  </CardContent>
-                </Card>
+                  </div>
+                </div>
 
                 {/* Project Details */}
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                      <FileText className="h-5 w-5 text-blue-600" />
-                      Project/Service Details
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <FormField
-                        control={form.control}
-                        name="number"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Quote Number</FormLabel>
-                            <FormControl>
-                              <Input placeholder="QT-2024-001" {...field} />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
+                <div>
+                  <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
+                    <FileText className="h-5 w-5 text-blue-600" />
+                    Project Details
+                  </h3>
+                  <div className="space-y-4 p-4 bg-gray-50 rounded-lg">
+                    <FormField
+                      control={form.control}
+                      name="title"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Project Title *</FormLabel>
+                          <FormControl>
+                            <Input placeholder="Website Development Project" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
 
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <FormField
                         control={form.control}
                         name="serviceType"
@@ -518,7 +579,7 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
                             <Select onValueChange={field.onChange} value={field.value}>
                               <FormControl>
                                 <SelectTrigger>
-                                  <SelectValue placeholder="Select service type..." />
+                                  <SelectValue placeholder="Select service..." />
                                 </SelectTrigger>
                               </FormControl>
                               <SelectContent>
@@ -527,19 +588,6 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
                                 ))}
                               </SelectContent>
                             </Select>
-                          </FormItem>
-                        )}
-                      />
-
-                      <FormField
-                        control={form.control}
-                        name="projectLocation"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Project Location</FormLabel>
-                            <FormControl>
-                              <Input placeholder="New York, NY" {...field} />
-                            </FormControl>
                           </FormItem>
                         )}
                       />
@@ -560,27 +608,13 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
 
                     <FormField
                       control={form.control}
-                      name="title"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Project Title *</FormLabel>
-                          <FormControl>
-                            <Input placeholder="Website Development Project" {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-
-                    <FormField
-                      control={form.control}
                       name="specifications"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Specifications & Requirements</FormLabel>
+                          <FormLabel>Project Description</FormLabel>
                           <FormControl>
                             <Textarea 
-                              placeholder="Detailed project specifications, requirements, and scope of work..."
+                              placeholder="Detailed project specifications and requirements..."
                               rows={4}
                               {...field}
                             />
@@ -588,167 +622,112 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
                         </FormItem>
                       )}
                     />
-
-                    {/* File Upload */}
-                    <div className="space-y-3">
-                      <Label>Reference Files & Documents</Label>
-                      <div className="border-2 border-dashed border-gray-300 rounded-lg p-4">
-                        <input
-                          type="file"
-                          multiple
-                          accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.gif"
-                          onChange={handleFileUpload}
-                          className="hidden"
-                          id="file-upload"
-                        />
-                        <label htmlFor="file-upload" className="cursor-pointer flex items-center gap-2 text-blue-600 hover:text-blue-700">
-                          <Paperclip className="h-4 w-4" />
-                          Attach drawings, documents, or reference images
-                        </label>
-                        
-                        {attachedFiles.length > 0 && (
-                          <div className="mt-3 space-y-2">
-                            {attachedFiles.map((file, index) => (
-                              <div key={index} className="flex items-center justify-between bg-gray-100 p-2 rounded">
-                                <span className="text-sm truncate">{file.name}</span>
-                                <Button
-                                  type="button"
-                                  variant="ghost"
-                                  size="sm"
-                                  onClick={() => removeFile(index)}
-                                >
-                                  <X className="h-4 w-4" />
-                                </Button>
-                              </div>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
+                  </div>
+                </div>
               </div>
-            </TabsContent>
 
-            {/* Tab 2: Dynamic Cost Calculator */}
-            <TabsContent value="calculator" className="space-y-6">
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                {/* Pricing Settings */}
-                <Card className="lg:col-span-2">
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                      <Calculator className="h-5 w-5 text-green-600" />
-                      Dynamic Pricing Settings
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-6">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                      <div className="space-y-4">
-                        <FormField
-                          control={form.control}
-                          name="laborRate"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Labor Rate ($/hour)</FormLabel>
+              {/* Pricing Settings - Collapsible */}
+              <div className="border rounded-lg">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={() => setShowPricingSettings(!showPricingSettings)}
+                  className="w-full justify-between p-4 h-auto"
+                >
+                  <span className="flex items-center gap-2 font-semibold">
+                    <Calculator className="h-5 w-5 text-blue-600" />
+                    Pricing Settings
+                  </span>
+                  <span className="text-xs text-gray-500">
+                    {showPricingSettings ? "Hide" : "Show"} advanced pricing options
+                  </span>
+                </Button>
+
+                {showPricingSettings && (
+                  <div className="border-t p-4 bg-gray-50">
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                      <FormField
+                        control={form.control}
+                        name="laborRate"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Labor Rate ($/hour)</FormLabel>
+                            <FormControl>
+                              <Input type="number" {...field} />
+                            </FormControl>
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={form.control}
+                        name="materialMarkup"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Material Markup (%)</FormLabel>
+                            <FormControl>
+                              <Input type="number" {...field} />
+                            </FormControl>
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={form.control}
+                        name="taxRate"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Tax Rate (%)</FormLabel>
+                            <Select onValueChange={field.onChange} value={field.value}>
                               <FormControl>
-                                <Input type="number" {...field} />
+                                <SelectTrigger>
+                                  <SelectValue />
+                                </SelectTrigger>
                               </FormControl>
-                              <div className="mt-2">
-                                <Slider
-                                  value={[parseFloat(field.value)]}
-                                  onValueChange={(value) => field.onChange(value[0].toString())}
-                                  max={200}
-                                  min={10}
-                                  step={5}
-                                  className="w-full"
-                                />
-                              </div>
-                            </FormItem>
-                          )}
-                        />
+                              <SelectContent>
+                                <SelectItem value="0">0%</SelectItem>
+                                <SelectItem value="5">5%</SelectItem>
+                                <SelectItem value="8.25">8.25%</SelectItem>
+                                <SelectItem value="10">10%</SelectItem>
+                                <SelectItem value="12">12%</SelectItem>
+                              </SelectContent>
+                            </Select>
+                          </FormItem>
+                        )}
+                      />
 
-                        <FormField
-                          control={form.control}
-                          name="materialMarkup"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Material Markup (%)</FormLabel>
-                              <FormControl>
-                                <Input type="number" {...field} />
-                              </FormControl>
-                              <div className="mt-2">
-                                <Slider
-                                  value={[parseFloat(field.value)]}
-                                  onValueChange={(value) => field.onChange(value[0].toString())}
-                                  max={50}
-                                  min={0}
-                                  step={1}
-                                  className="w-full"
-                                />
-                              </div>
-                            </FormItem>
-                          )}
-                        />
-                      </div>
+                      <FormField
+                        control={form.control}
+                        name="shippingCost"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Shipping/Delivery ($)</FormLabel>
+                            <FormControl>
+                              <Input type="number" {...field} />
+                            </FormControl>
+                          </FormItem>
+                        )}
+                      />
 
-                      <div className="space-y-4">
-                        <FormField
-                          control={form.control}
-                          name="taxRate"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Tax Rate (%)</FormLabel>
-                              <Select onValueChange={field.onChange} value={field.value}>
-                                <FormControl>
-                                  <SelectTrigger>
-                                    <SelectValue />
-                                  </SelectTrigger>
-                                </FormControl>
-                                <SelectContent>
-                                  <SelectItem value="0">0%</SelectItem>
-                                  <SelectItem value="5">5%</SelectItem>
-                                  <SelectItem value="8.25">8.25%</SelectItem>
-                                  <SelectItem value="10">10%</SelectItem>
-                                  <SelectItem value="12">12%</SelectItem>
-                                </SelectContent>
-                              </Select>
-                            </FormItem>
-                          )}
-                        />
-
-                        <FormField
-                          control={form.control}
-                          name="shippingCost"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Shipping/Delivery ($)</FormLabel>
-                              <FormControl>
-                                <Input type="number" {...field} />
-                              </FormControl>
-                            </FormItem>
-                          )}
-                        />
-
-                        <FormField
-                          control={form.control}
-                          name="discountPercent"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Discount (%)</FormLabel>
-                              <FormControl>
-                                <Input type="number" {...field} />
-                              </FormControl>
-                            </FormItem>
-                          )}
-                        />
-                      </div>
+                      <FormField
+                        control={form.control}
+                        name="discountPercent"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Discount (%)</FormLabel>
+                            <FormControl>
+                              <Input type="number" {...field} />
+                            </FormControl>
+                          </FormItem>
+                        )}
+                      />
                     </div>
 
-                    {/* Quick Service Templates */}
+                    {/* Quick Add Templates */}
                     {form.watch("serviceType") && predefinedItems[form.watch("serviceType") as keyof typeof predefinedItems] && (
-                      <div className="space-y-3">
-                        <Label>Quick Add Common Items</Label>
-                        <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+                      <div className="mt-4">
+                        <Label className="text-sm font-medium mb-2 block">Quick Add Common Items</Label>
+                        <div className="flex flex-wrap gap-2">
                           {predefinedItems[form.watch("serviceType") as keyof typeof predefinedItems].map((item, index) => (
                             <Button
                               key={index}
@@ -765,293 +744,128 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
                         </div>
                       </div>
                     )}
-                  </CardContent>
-                </Card>
+                  </div>
+                )}
+              </div>
 
-                {/* Live Cost Breakdown */}
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Live Cost Breakdown</CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-3">
+              {/* Line Items Section */}
+              <div>
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="text-lg font-semibold">Line Items</h3>
+                  <Button type="button" onClick={addCustomItem} size="sm">
+                    <Plus className="h-4 w-4 mr-2" />
+                    Add Item
+                  </Button>
+                </div>
+
+                {lineItems.length === 0 ? (
+                  <div className="text-center py-12 border-2 border-dashed border-gray-200 rounded-lg bg-gray-50">
+                    <Calculator className="h-12 w-12 mx-auto mb-4 text-gray-400" />
+                    <h3 className="text-lg font-medium text-gray-900 mb-2">No items added yet</h3>
+                    <p className="text-gray-500 mb-4">Add line items to build your quote</p>
+                    <Button type="button" onClick={addCustomItem}>
+                      <Plus className="h-4 w-4 mr-2" />
+                      Add First Item
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="border rounded-lg overflow-hidden">
+                    {/* Table Header */}
+                    <div className="bg-gray-50 grid grid-cols-12 gap-4 p-4 text-sm font-medium text-gray-700">
+                      <div className="col-span-5">Description</div>
+                      <div className="col-span-2">Qty/Unit</div>
+                      <div className="col-span-2">Unit Price</div>
+                      <div className="col-span-2">Total</div>
+                      <div className="col-span-1">Actions</div>
+                    </div>
+
+                    {/* Table Rows */}
+                    {lineItems.map((item, index) => (
+                      <div key={index} className="grid grid-cols-12 gap-4 p-4 border-t border-gray-200 hover:bg-gray-50">
+                        <div className="col-span-5 space-y-2">
+                          <Input
+                            placeholder="Item description"
+                            value={item.description}
+                            onChange={(e) => updateLineItem(index, "description", e.target.value)}
+                            className="font-medium"
+                          />
+                          <Textarea
+                            placeholder="Additional details..."
+                            value={item.details}
+                            onChange={(e) => updateLineItem(index, "details", e.target.value)}
+                            rows={2}
+                            className="text-sm resize-none"
+                          />
+                        </div>
+
+                        <div className="col-span-2 space-y-2">
+                          <Input
+                            type="number"
+                            step="0.01"
+                            placeholder="Quantity"
+                            value={item.quantity}
+                            onChange={(e) => updateLineItem(index, "quantity", e.target.value)}
+                          />
+                          <Input
+                            placeholder="Unit (ea, hrs)"
+                            value={item.unit}
+                            onChange={(e) => updateLineItem(index, "unit", e.target.value)}
+                            className="text-sm"
+                          />
+                        </div>
+
+                        <div className="col-span-2">
+                          <Input
+                            type="number"
+                            step="0.01"
+                            placeholder="0.00"
+                            value={item.unitPrice}
+                            onChange={(e) => updateLineItem(index, "unitPrice", e.target.value)}
+                          />
+                        </div>
+
+                        <div className="col-span-2">
+                          <div className="text-lg font-semibold py-2">
+                            ${parseFloat(item.total || "0").toFixed(2)}
+                          </div>
+                        </div>
+
+                        <div className="col-span-1">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => removeLineItem(index)}
+                            className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Totals Section */}
+              {lineItems.length > 0 && (
+                <div className="flex justify-end">
+                  <div className="w-80 bg-gray-50 rounded-lg p-6">
+                    <h3 className="font-semibold mb-4">Quote Summary</h3>
                     <div className="space-y-2 text-sm">
                       <div className="flex justify-between">
                         <span>Subtotal:</span>
-                        <span data-testid="breakdown-subtotal">${subtotal.toFixed(2)}</span>
-                      </div>
-                      {parseFloat(form.watch("discountPercent") || "0") > 0 && (
-                        <div className="flex justify-between text-red-600">
-                          <span>Discount ({form.watch("discountPercent")}%):</span>
-                          <span data-testid="breakdown-discount">-${discountAmount.toFixed(2)}</span>
-                        </div>
-                      )}
-                      <div className="flex justify-between">
-                        <span>After Discount:</span>
-                        <span data-testid="breakdown-after-discount">${subtotalAfterDiscount.toFixed(2)}</span>
-                      </div>
-                      {parseFloat(form.watch("taxRate") || "0") > 0 && (
-                        <div className="flex justify-between">
-                          <span>Tax ({form.watch("taxRate")}%):</span>
-                          <span data-testid="breakdown-tax">${taxAmount.toFixed(2)}</span>
-                        </div>
-                      )}
-                      {parseFloat(form.watch("shippingCost") || "0") > 0 && (
-                        <div className="flex justify-between">
-                          <span>Shipping:</span>
-                          <span data-testid="breakdown-shipping">${shippingCost.toFixed(2)}</span>
-                        </div>
-                      )}
-                      <Separator />
-                      <div className="flex justify-between font-bold text-lg">
-                        <span>Total:</span>
-                        <span data-testid="breakdown-total">${total.toFixed(2)}</span>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              </div>
-            </TabsContent>
-
-            {/* Tab 3: Line Items */}
-            <TabsContent value="items" className="space-y-6">
-              <Card>
-                <CardHeader>
-                  <div className="flex items-center justify-between">
-                    <CardTitle>Line Items</CardTitle>
-                    <Button type="button" onClick={addCustomItem}>
-                      <Plus className="h-4 w-4 mr-2" />
-                      Add Custom Item
-                    </Button>
-                  </div>
-                </CardHeader>
-                <CardContent>
-                  {lineItems.length === 0 ? (
-                    <div className="text-center py-12 border-2 border-dashed border-gray-200 rounded-lg">
-                      <Calculator className="h-12 w-12 mx-auto mb-4 text-gray-400" />
-                      <h3 className="text-lg font-medium text-gray-900 mb-2">No items added yet</h3>
-                      <p className="text-gray-500 mb-4">Add items using the cost calculator or create custom items</p>
-                      <Button type="button" onClick={addCustomItem}>
-                        <Plus className="h-4 w-4 mr-2" />
-                        Add First Item
-                      </Button>
-                    </div>
-                  ) : (
-                    <div className="space-y-4">
-                      {lineItems.map((item, index) => (
-                        <div key={index} className="p-4 border border-gray-200 rounded-lg bg-gray-50">
-                          <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
-                            <div>
-                              <Label className="text-xs font-medium text-gray-700 mb-1 block">Description</Label>
-                              <Input
-                                placeholder="Item description"
-                                value={item.description}
-                                onChange={(e) => updateLineItem(index, "description", e.target.value)}
-                                className="h-9 text-sm"
-                              />
-                            </div>
-                            <div>
-                              <Label className="text-xs font-medium text-gray-700 mb-1 block">Category</Label>
-                              <Select 
-                                value={item.category} 
-                                onValueChange={(value) => updateLineItem(index, "category", value)}
-                              >
-                                <SelectTrigger className="h-9 text-sm">
-                                  <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                  {itemCategories.map(cat => (
-                                    <SelectItem key={cat} value={cat}>{cat}</SelectItem>
-                                  ))}
-                                </SelectContent>
-                              </Select>
-                            </div>
-                            <div>
-                              <Label className="text-xs font-medium text-gray-700 mb-1 block">Quantity</Label>
-                              <Input
-                                type="number"
-                                placeholder="1"
-                                value={item.quantity}
-                                onChange={(e) => updateLineItem(index, "quantity", e.target.value)}
-                                className="h-9 text-sm"
-                              />
-                            </div>
-                            <div>
-                              <Label className="text-xs font-medium text-gray-700 mb-1 block">Unit</Label>
-                              <Input
-                                placeholder="ea"
-                                value={item.unit}
-                                onChange={(e) => updateLineItem(index, "unit", e.target.value)}
-                                className="h-9 text-sm"
-                              />
-                            </div>
-                          </div>
-
-                          <div className="grid grid-cols-1 md:grid-cols-5 gap-4 items-end">
-                            <div>
-                              <Label className="text-xs font-medium text-gray-700 mb-1 block">Material Cost ($)</Label>
-                              <Input
-                                type="number"
-                                placeholder="0.00"
-                                value={item.materialCost}
-                                onChange={(e) => updateLineItem(index, "materialCost", e.target.value)}
-                                className="h-9 text-sm"
-                              />
-                            </div>
-                            <div>
-                              <Label className="text-xs font-medium text-gray-700 mb-1 block">Labor Hours</Label>
-                              <Input
-                                type="number"
-                                placeholder="0"
-                                value={item.laborHours}
-                                onChange={(e) => updateLineItem(index, "laborHours", e.target.value)}
-                                className="h-9 text-sm"
-                              />
-                            </div>
-                            <div>
-                              <Label className="text-xs font-medium text-gray-700 mb-1 block">Unit Price ($)</Label>
-                              <Input
-                                type="number"
-                                placeholder="0.00"
-                                value={item.unitPrice}
-                                onChange={(e) => updateLineItem(index, "unitPrice", e.target.value)}
-                                className="h-9 text-sm"
-                              />
-                            </div>
-                            <div>
-                              <Label className="text-xs font-medium text-gray-700 mb-1 block">Total</Label>
-                              <div className="h-9 px-3 py-2 border border-gray-200 rounded-md bg-gray-100 flex items-center text-sm font-medium">
-                                ${parseFloat(item.total || "0").toFixed(2)}
-                              </div>
-                            </div>
-                            <div>
-                              <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                onClick={() => removeLineItem(index)}
-                                className="w-full border-red-200 text-red-600 hover:bg-red-50"
-                              >
-                                <Trash2 className="h-4 w-4" />
-                              </Button>
-                            </div>
-                          </div>
-
-                          <div className="mt-3">
-                            <Label className="text-xs font-medium text-gray-700 mb-1 block">Additional Details</Label>
-                            <Textarea
-                              placeholder="Additional details or specifications..."
-                              value={item.details}
-                              onChange={(e) => updateLineItem(index, "details", e.target.value)}
-                              rows={2}
-                              className="text-sm resize-none"
-                            />
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-            </TabsContent>
-
-            {/* Tab 4: Quote Output */}
-            <TabsContent value="output" className="space-y-6">
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                <Card className="lg:col-span-2">
-                  <CardHeader>
-                    <CardTitle>Quote Summary</CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    <div className="space-y-4">
-                      <FormField
-                        control={form.control}
-                        name="validUntil"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Valid Until</FormLabel>
-                            <FormControl>
-                              <Input type="date" {...field} />
-                            </FormControl>
-                          </FormItem>
-                        )}
-                      />
-
-                      <FormField
-                        control={form.control}
-                        name="terms"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Terms & Conditions</FormLabel>
-                            <FormControl>
-                              <Textarea 
-                                placeholder="Payment terms, delivery conditions, warranty information..."
-                                rows={4}
-                                {...field}
-                              />
-                            </FormControl>
-                          </FormItem>
-                        )}
-                      />
-
-                      <FormField
-                        control={form.control}
-                        name="notes"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Internal Notes</FormLabel>
-                            <FormControl>
-                              <Textarea 
-                                placeholder="Private notes (not visible to client)"
-                                rows={3}
-                                className="border-dashed"
-                                {...field}
-                              />
-                            </FormControl>
-                          </FormItem>
-                        )}
-                      />
-                    </div>
-
-                    {/* File Attachments Summary */}
-                    {attachedFiles.length > 0 && (
-                      <div className="space-y-2">
-                        <Label>Attached Files</Label>
-                        <div className="bg-gray-50 p-3 rounded-lg">
-                          {attachedFiles.map((file, index) => (
-                            <div key={index} className="flex items-center gap-2 text-sm">
-                              <Paperclip className="h-4 w-4 text-gray-500" />
-                              <span>{file.name}</span>
-                              <Badge variant="outline" className="text-xs">
-                                {(file.size / 1024).toFixed(1)} KB
-                              </Badge>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                  </CardContent>
-                </Card>
-
-                {/* Actions & Final Summary */}
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Final Quote</CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    <div className="bg-gray-50 p-4 rounded-lg space-y-2 text-sm">
-                      <div className="flex justify-between">
-                        <span>Items ({lineItems.length}):</span>
                         <span>${subtotal.toFixed(2)}</span>
                       </div>
                       {discountAmount > 0 && (
                         <div className="flex justify-between text-red-600">
-                          <span>Discount:</span>
+                          <span>Discount ({(discountPercent * 100).toFixed(1)}%):</span>
                           <span>-${discountAmount.toFixed(2)}</span>
                         </div>
                       )}
                       {taxAmount > 0 && (
                         <div className="flex justify-between">
-                          <span>Tax:</span>
+                          <span>Tax ({(taxRate * 100).toFixed(1)}%):</span>
                           <span>${taxAmount.toFixed(2)}</span>
                         </div>
                       )}
@@ -1061,59 +875,89 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
                           <span>${shippingCost.toFixed(2)}</span>
                         </div>
                       )}
-                      <Separator />
+                      <Separator className="my-2" />
                       <div className="flex justify-between font-bold text-lg">
                         <span>Total:</span>
                         <span>${total.toFixed(2)}</span>
                       </div>
                     </div>
+                  </div>
+                </div>
+              )}
 
-                    <div className="space-y-3">
-                      <Button
-                        type="button"
-                        onClick={form.handleSubmit(handleSave)}
-                        disabled={isLoading}
-                        className="w-full"
-                      >
-                        {isLoading ? (
-                          <>
-                            <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent mr-2" />
-                            Saving...
-                          </>
-                        ) : (
-                          <>
-                            <FileText className="h-4 w-4 mr-2" />
-                            Save Quote
-                          </>
-                        )}
-                      </Button>
+              {/* Terms and Notes */}
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <FormField
+                  control={form.control}
+                  name="terms"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Terms & Conditions</FormLabel>
+                      <FormControl>
+                        <Textarea 
+                          placeholder="Payment terms, delivery conditions, warranty information..."
+                          rows={6}
+                          {...field}
+                        />
+                      </FormControl>
+                    </FormItem>
+                  )}
+                />
 
-                      <Button
-                        type="button"
-                        onClick={form.handleSubmit(handleSend)}
-                        disabled={isLoading}
-                        variant="outline"
-                        className="w-full border-green-200 text-green-700 hover:bg-green-50"
-                      >
-                        <Mail className="h-4 w-4 mr-2" />
-                        Send to Client
-                      </Button>
-
-                      <Button
-                        type="button"
-                        variant="outline"
-                        className="w-full"
-                        onClick={() => toast({ title: "PDF generation will be available after saving" })}
-                      >
-                        <Eye className="h-4 w-4 mr-2" />
-                        Preview & Export PDF
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
+                <FormField
+                  control={form.control}
+                  name="notes"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Internal Notes</FormLabel>
+                      <FormControl>
+                        <Textarea 
+                          placeholder="Private notes (not visible to client)"
+                          rows={6}
+                          className="border-dashed"
+                          {...field}
+                        />
+                      </FormControl>
+                    </FormItem>
+                  )}
+                />
               </div>
-            </TabsContent>
-          </Tabs>
+
+              {/* Action Buttons */}
+              <div className="flex justify-end space-x-4 pt-6 border-t">
+                <Button
+                  type="button"
+                  onClick={form.handleSubmit(handleSave)}
+                  disabled={isLoading}
+                  variant="outline"
+                  size="lg"
+                >
+                  {isLoading ? (
+                    <>
+                      <div className="h-4 w-4 animate-spin rounded-full border-2 border-gray-400 border-t-transparent mr-2" />
+                      Saving...
+                    </>
+                  ) : (
+                    <>
+                      <FileText className="h-4 w-4 mr-2" />
+                      Save Quote
+                    </>
+                  )}
+                </Button>
+
+                <Button
+                  type="button"
+                  onClick={form.handleSubmit(handleSend)}
+                  disabled={isLoading}
+                  size="lg"
+                  className="bg-blue-600 hover:bg-blue-700"
+                >
+                  <Mail className="h-4 w-4 mr-2" />
+                  Send to Client
+                </Button>
+              </div>
+            </div>
+          </div>
         </div>
       </Form>
     </div>
