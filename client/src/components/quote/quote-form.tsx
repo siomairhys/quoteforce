@@ -1,9 +1,10 @@
+
 import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { Plus, Calendar, Upload, FileText, Mail, Calculator, Building2, Trash2, Paperclip, Eye, Check, X } from "lucide-react";
+import { Plus, Calendar, Upload, FileText, Mail, Calculator, Building2, Trash2, Paperclip, Eye, Check, X, Settings } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -365,29 +366,57 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-slate-50">
       <Form {...form}>
-        <div className="max-w-5xl mx-auto px-6 py-8">
-          {/* Quote Document Layout */}
-          <div className="bg-white shadow-lg rounded-lg overflow-hidden">
-            {/* Header Section */}
-            <div className="bg-gradient-to-r from-blue-600 to-blue-700 text-white p-8">
+        <div className="max-w-5xl mx-auto p-8">
+          {/* Professional Quote Document */}
+          <div className="bg-white shadow-2xl border border-slate-200 rounded-none">
+            
+            {/* Document Header */}
+            <div className="border-b-4 border-slate-900 bg-white p-8">
               <div className="flex justify-between items-start">
-                <div>
-                  <h1 className="text-3xl font-bold mb-2">QUOTE</h1>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
-                    <div>
+                {/* Company Info */}
+                <div className="flex-1">
+                  <div className="mb-6">
+                    <h1 className="text-sm font-bold text-slate-600 uppercase tracking-wider mb-1">
+                      From
+                    </h1>
+                    <div className="text-lg font-bold text-slate-900 mb-2">
+                      {company?.name || "Your Company Inc."}
+                    </div>
+                    <div className="text-sm text-slate-600 leading-relaxed">
+                      {company?.address ? (
+                        company.address.split('\n').map((line, i) => (
+                          <div key={i}>{line}</div>
+                        ))
+                      ) : (
+                        <>
+                          <div>1234 Business Street</div>
+                          <div>Business City, ST 12345</div>
+                          <div>Phone: (555) 123-4567</div>
+                          <div>Email: info@company.com</div>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Quote Title & Number */}
+                <div className="text-right">
+                  <h1 className="text-5xl font-bold text-slate-900 mb-4">QUOTE</h1>
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-end gap-4">
+                      <span className="text-sm font-medium text-slate-600 w-20 text-right">Quote #</span>
                       <FormField
                         control={form.control}
                         name="number"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel className="text-blue-100">Quote Number</FormLabel>
                             <FormControl>
                               <Input 
                                 placeholder="QT-2024-001" 
                                 {...field} 
-                                className="bg-white/10 border-white/20 text-white placeholder:text-blue-100"
+                                className="w-40 text-right border-0 border-b-2 border-slate-300 rounded-none bg-transparent font-medium focus:border-slate-600"
                               />
                             </FormControl>
                             <FormMessage />
@@ -395,18 +424,28 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
                         )}
                       />
                     </div>
-                    <div>
+                    <div className="flex items-center justify-end gap-4">
+                      <span className="text-sm font-medium text-slate-600 w-20 text-right">Date</span>
+                      <span className="w-40 text-right text-sm font-medium">
+                        {new Date().toLocaleDateString('en-US', {
+                          month: 'long',
+                          day: 'numeric',
+                          year: 'numeric'
+                        })}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-end gap-4">
+                      <span className="text-sm font-medium text-slate-600 w-20 text-right">Valid Until</span>
                       <FormField
                         control={form.control}
                         name="validUntil"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel className="text-blue-100">Valid Until</FormLabel>
                             <FormControl>
                               <Input 
                                 type="date" 
                                 {...field} 
-                                className="bg-white/10 border-white/20 text-white"
+                                className="w-40 text-right border-0 border-b-2 border-slate-300 rounded-none bg-transparent font-medium focus:border-slate-600"
                               />
                             </FormControl>
                           </FormItem>
@@ -415,54 +454,27 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
                     </div>
                   </div>
                 </div>
-
-                {/* Company Logo Placeholder */}
-                <div className="text-right">
-                  <div className="w-32 h-16 bg-white/10 border-2 border-dashed border-white/30 rounded flex items-center justify-center">
-                    <div className="text-xs text-blue-100 text-center">
-                      <Upload className="h-4 w-4 mx-auto mb-1" />
-                      Company Logo
-                    </div>
-                  </div>
-                  <div className="mt-4 text-sm">
-                    <div className="font-medium">{company?.name || "Your Company"}</div>
-                    <div className="text-blue-100 text-xs">
-                      {company?.address ? (
-                        company.address.split('\n').slice(0, 2).map((line, i) => (
-                          <div key={i}>{line}</div>
-                        ))
-                      ) : (
-                        <>
-                          <div>Your Address</div>
-                          <div>City, State 12345</div>
-                        </>
-                      )}
-                    </div>
-                  </div>
-                </div>
               </div>
             </div>
 
-            {/* Main Content */}
-            <div className="p-8 space-y-8">
-              {/* Project & Client Information */}
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            {/* Bill To & Project Information */}
+            <div className="p-8 border-b border-slate-200">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
+                
                 {/* Bill To Section */}
                 <div>
-                  <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
-                    <Building2 className="h-5 w-5 text-blue-600" />
+                  <h2 className="text-sm font-bold text-slate-600 uppercase tracking-wider mb-4">
                     Bill To
-                  </h3>
-                  <div className="space-y-4 p-4 bg-gray-50 rounded-lg">
+                  </h2>
+                  <div className="space-y-4">
                     <FormField
                       control={form.control}
                       name="clientId"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Existing Client</FormLabel>
                           <Select onValueChange={field.onChange} value={field.value}>
                             <FormControl>
-                              <SelectTrigger>
+                              <SelectTrigger className="border-0 border-b-2 border-slate-300 rounded-none bg-transparent focus:border-slate-600">
                                 <SelectValue placeholder="Select existing client..." />
                               </SelectTrigger>
                             </FormControl>
@@ -478,55 +490,68 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
                       )}
                     />
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="grid grid-cols-2 gap-4">
                       <FormField
                         control={form.control}
                         name="clientName"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel>Contact Name *</FormLabel>
                             <FormControl>
-                              <Input placeholder="John Doe" {...field} />
+                              <Input 
+                                placeholder="Client Name *" 
+                                {...field} 
+                                className="border-0 border-b-2 border-slate-300 rounded-none bg-transparent focus:border-slate-600 font-medium"
+                              />
                             </FormControl>
                             <FormMessage />
                           </FormItem>
                         )}
                       />
-
                       <FormField
                         control={form.control}
                         name="clientCompany"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel>Company</FormLabel>
                             <FormControl>
-                              <Input placeholder="ABC Corporation" {...field} />
+                              <Input 
+                                placeholder="Company" 
+                                {...field} 
+                                className="border-0 border-b-2 border-slate-300 rounded-none bg-transparent focus:border-slate-600"
+                              />
                             </FormControl>
                           </FormItem>
                         )}
                       />
+                    </div>
 
+                    <div className="grid grid-cols-2 gap-4">
                       <FormField
                         control={form.control}
                         name="clientEmail"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel>Email</FormLabel>
                             <FormControl>
-                              <Input type="email" placeholder="john@example.com" {...field} />
+                              <Input 
+                                type="email" 
+                                placeholder="Email" 
+                                {...field} 
+                                className="border-0 border-b-2 border-slate-300 rounded-none bg-transparent focus:border-slate-600"
+                              />
                             </FormControl>
                           </FormItem>
                         )}
                       />
-
                       <FormField
                         control={form.control}
                         name="clientPhone"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel>Phone</FormLabel>
                             <FormControl>
-                              <Input placeholder="+1 (555) 123-4567" {...field} />
+                              <Input 
+                                placeholder="Phone" 
+                                {...field} 
+                                className="border-0 border-b-2 border-slate-300 rounded-none bg-transparent focus:border-slate-600"
+                              />
                             </FormControl>
                           </FormItem>
                         )}
@@ -538,9 +563,13 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
                       name="clientAddress"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Address</FormLabel>
                           <FormControl>
-                            <Textarea placeholder="123 Main St, City, State 12345" {...field} />
+                            <Textarea 
+                              placeholder="Address" 
+                              {...field} 
+                              rows={3}
+                              className="border-0 border-b-2 border-slate-300 rounded-none bg-transparent focus:border-slate-600 resize-none"
+                            />
                           </FormControl>
                         </FormItem>
                       )}
@@ -550,36 +579,37 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
 
                 {/* Project Details */}
                 <div>
-                  <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
-                    <FileText className="h-5 w-5 text-blue-600" />
+                  <h2 className="text-sm font-bold text-slate-600 uppercase tracking-wider mb-4">
                     Project Details
-                  </h3>
-                  <div className="space-y-4 p-4 bg-gray-50 rounded-lg">
+                  </h2>
+                  <div className="space-y-4">
                     <FormField
                       control={form.control}
                       name="title"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Project Title *</FormLabel>
                           <FormControl>
-                            <Input placeholder="Website Development Project" {...field} />
+                            <Input 
+                              placeholder="Project Title *" 
+                              {...field} 
+                              className="border-0 border-b-2 border-slate-300 rounded-none bg-transparent focus:border-slate-600 font-medium text-lg"
+                            />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
                       )}
                     />
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="grid grid-cols-2 gap-4">
                       <FormField
                         control={form.control}
                         name="serviceType"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel>Service Type</FormLabel>
                             <Select onValueChange={field.onChange} value={field.value}>
                               <FormControl>
-                                <SelectTrigger>
-                                  <SelectValue placeholder="Select service..." />
+                                <SelectTrigger className="border-0 border-b-2 border-slate-300 rounded-none bg-transparent focus:border-slate-600">
+                                  <SelectValue placeholder="Service Type" />
                                 </SelectTrigger>
                               </FormControl>
                               <SelectContent>
@@ -591,15 +621,17 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
                           </FormItem>
                         )}
                       />
-
                       <FormField
                         control={form.control}
                         name="deadline"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel>Deadline</FormLabel>
                             <FormControl>
-                              <Input type="date" {...field} />
+                              <Input 
+                                type="date" 
+                                {...field} 
+                                className="border-0 border-b-2 border-slate-300 rounded-none bg-transparent focus:border-slate-600"
+                              />
                             </FormControl>
                           </FormItem>
                         )}
@@ -611,12 +643,12 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
                       name="specifications"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Project Description</FormLabel>
                           <FormControl>
                             <Textarea 
-                              placeholder="Detailed project specifications and requirements..."
-                              rows={4}
+                              placeholder="Project description and specifications..."
                               {...field}
+                              rows={6}
+                              className="border-0 border-b-2 border-slate-300 rounded-none bg-transparent focus:border-slate-600 resize-none"
                             />
                           </FormControl>
                         </FormItem>
@@ -625,316 +657,349 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
                   </div>
                 </div>
               </div>
+            </div>
 
-              {/* Pricing Settings - Collapsible */}
-              <div className="border rounded-lg">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  onClick={() => setShowPricingSettings(!showPricingSettings)}
-                  className="w-full justify-between p-4 h-auto"
-                >
-                  <span className="flex items-center gap-2 font-semibold">
-                    <Calculator className="h-5 w-5 text-blue-600" />
+            {/* Pricing Settings Panel */}
+            <div className="border-b border-slate-200">
+              <button
+                type="button"
+                onClick={() => setShowPricingSettings(!showPricingSettings)}
+                className="w-full flex items-center justify-between p-6 text-left hover:bg-slate-50 transition-colors"
+              >
+                <div className="flex items-center gap-3">
+                  <Settings className="h-5 w-5 text-slate-600" />
+                  <span className="text-sm font-bold text-slate-600 uppercase tracking-wider">
                     Pricing Settings
                   </span>
-                  <span className="text-xs text-gray-500">
-                    {showPricingSettings ? "Hide" : "Show"} advanced pricing options
-                  </span>
-                </Button>
+                </div>
+                <div className="text-xs text-slate-500">
+                  {showPricingSettings ? "Hide" : "Show"} configuration
+                </div>
+              </button>
 
-                {showPricingSettings && (
-                  <div className="border-t p-4 bg-gray-50">
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                      <FormField
-                        control={form.control}
-                        name="laborRate"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Labor Rate ($/hour)</FormLabel>
+              {showPricingSettings && (
+                <div className="px-6 pb-6">
+                  <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+                    <FormField
+                      control={form.control}
+                      name="laborRate"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-xs text-slate-600">Labor Rate ($/hr)</FormLabel>
+                          <FormControl>
+                            <Input 
+                              type="number" 
+                              {...field} 
+                              className="border border-slate-300 rounded focus:border-slate-600"
+                            />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="materialMarkup"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-xs text-slate-600">Material Markup (%)</FormLabel>
+                          <FormControl>
+                            <Input 
+                              type="number" 
+                              {...field} 
+                              className="border border-slate-300 rounded focus:border-slate-600"
+                            />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="taxRate"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-xs text-slate-600">Tax Rate (%)</FormLabel>
+                          <Select onValueChange={field.onChange} value={field.value}>
                             <FormControl>
-                              <Input type="number" {...field} />
+                              <SelectTrigger className="border border-slate-300 rounded focus:border-slate-600">
+                                <SelectValue />
+                              </SelectTrigger>
                             </FormControl>
-                          </FormItem>
-                        )}
-                      />
-
-                      <FormField
-                        control={form.control}
-                        name="materialMarkup"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Material Markup (%)</FormLabel>
-                            <FormControl>
-                              <Input type="number" {...field} />
-                            </FormControl>
-                          </FormItem>
-                        )}
-                      />
-
-                      <FormField
-                        control={form.control}
-                        name="taxRate"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Tax Rate (%)</FormLabel>
-                            <Select onValueChange={field.onChange} value={field.value}>
-                              <FormControl>
-                                <SelectTrigger>
-                                  <SelectValue />
-                                </SelectTrigger>
-                              </FormControl>
-                              <SelectContent>
-                                <SelectItem value="0">0%</SelectItem>
-                                <SelectItem value="5">5%</SelectItem>
-                                <SelectItem value="8.25">8.25%</SelectItem>
-                                <SelectItem value="10">10%</SelectItem>
-                                <SelectItem value="12">12%</SelectItem>
-                              </SelectContent>
-                            </Select>
-                          </FormItem>
-                        )}
-                      />
-
-                      <FormField
-                        control={form.control}
-                        name="shippingCost"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Shipping/Delivery ($)</FormLabel>
-                            <FormControl>
-                              <Input type="number" {...field} />
-                            </FormControl>
-                          </FormItem>
-                        )}
-                      />
-
-                      <FormField
-                        control={form.control}
-                        name="discountPercent"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Discount (%)</FormLabel>
-                            <FormControl>
-                              <Input type="number" {...field} />
-                            </FormControl>
-                          </FormItem>
-                        )}
-                      />
-                    </div>
-
-                    {/* Quick Add Templates */}
-                    {form.watch("serviceType") && predefinedItems[form.watch("serviceType") as keyof typeof predefinedItems] && (
-                      <div className="mt-4">
-                        <Label className="text-sm font-medium mb-2 block">Quick Add Common Items</Label>
-                        <div className="flex flex-wrap gap-2">
-                          {predefinedItems[form.watch("serviceType") as keyof typeof predefinedItems].map((item, index) => (
-                            <Button
-                              key={index}
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              onClick={() => addPredefinedItem(item)}
-                              className="text-xs"
-                            >
-                              <Plus className="h-3 w-3 mr-1" />
-                              {item.name}
-                            </Button>
-                          ))}
-                        </div>
-                      </div>
-                    )}
+                            <SelectContent>
+                              <SelectItem value="0">0%</SelectItem>
+                              <SelectItem value="5">5%</SelectItem>
+                              <SelectItem value="8.25">8.25%</SelectItem>
+                              <SelectItem value="10">10%</SelectItem>
+                              <SelectItem value="12">12%</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="shippingCost"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-xs text-slate-600">Shipping ($)</FormLabel>
+                          <FormControl>
+                            <Input 
+                              type="number" 
+                              {...field} 
+                              className="border border-slate-300 rounded focus:border-slate-600"
+                            />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="discountPercent"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-xs text-slate-600">Discount (%)</FormLabel>
+                          <FormControl>
+                            <Input 
+                              type="number" 
+                              {...field} 
+                              className="border border-slate-300 rounded focus:border-slate-600"
+                            />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
                   </div>
-                )}
+
+                  {/* Quick Add Templates */}
+                  {form.watch("serviceType") && predefinedItems[form.watch("serviceType") as keyof typeof predefinedItems] && (
+                    <div className="mt-6">
+                      <Label className="text-xs text-slate-600 mb-3 block">Quick Add Common Items</Label>
+                      <div className="flex flex-wrap gap-2">
+                        {predefinedItems[form.watch("serviceType") as keyof typeof predefinedItems].map((item, index) => (
+                          <Button
+                            key={index}
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => addPredefinedItem(item)}
+                            className="text-xs border-slate-300 hover:border-slate-600"
+                          >
+                            <Plus className="h-3 w-3 mr-1" />
+                            {item.name}
+                          </Button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Line Items Section */}
+            <div className="p-8 border-b border-slate-200">
+              <div className="flex items-center justify-between mb-6">
+                <h2 className="text-sm font-bold text-slate-600 uppercase tracking-wider">
+                  Items & Services
+                </h2>
+                <Button 
+                  type="button" 
+                  onClick={addCustomItem} 
+                  variant="outline"
+                  size="sm"
+                  className="border-slate-300 hover:border-slate-600"
+                >
+                  <Plus className="h-4 w-4 mr-2" />
+                  Add Item
+                </Button>
               </div>
 
-              {/* Line Items Section */}
-              <div>
-                <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-lg font-semibold">Line Items</h3>
-                  <Button type="button" onClick={addCustomItem} size="sm">
+              {lineItems.length === 0 ? (
+                <div className="text-center py-16 border-2 border-dashed border-slate-300 bg-slate-50">
+                  <Calculator className="h-12 w-12 mx-auto mb-4 text-slate-400" />
+                  <h3 className="text-lg font-medium text-slate-700 mb-2">No items added yet</h3>
+                  <p className="text-slate-500 mb-6">Add line items to build your quote</p>
+                  <Button type="button" onClick={addCustomItem} className="bg-slate-900 hover:bg-slate-800">
                     <Plus className="h-4 w-4 mr-2" />
-                    Add Item
+                    Add First Item
                   </Button>
                 </div>
-
-                {lineItems.length === 0 ? (
-                  <div className="text-center py-12 border-2 border-dashed border-gray-200 rounded-lg bg-gray-50">
-                    <Calculator className="h-12 w-12 mx-auto mb-4 text-gray-400" />
-                    <h3 className="text-lg font-medium text-gray-900 mb-2">No items added yet</h3>
-                    <p className="text-gray-500 mb-4">Add line items to build your quote</p>
-                    <Button type="button" onClick={addCustomItem}>
-                      <Plus className="h-4 w-4 mr-2" />
-                      Add First Item
-                    </Button>
+              ) : (
+                <div className="border border-slate-300">
+                  {/* Table Header */}
+                  <div className="bg-slate-900 text-white grid grid-cols-12 gap-4 p-4 text-sm font-medium">
+                    <div className="col-span-5">Description</div>
+                    <div className="col-span-2 text-center">Qty</div>
+                    <div className="col-span-2 text-center">Unit Price</div>
+                    <div className="col-span-2 text-center">Amount</div>
+                    <div className="col-span-1 text-center">Actions</div>
                   </div>
-                ) : (
-                  <div className="border rounded-lg overflow-hidden">
-                    {/* Table Header */}
-                    <div className="bg-gray-50 grid grid-cols-12 gap-4 p-4 text-sm font-medium text-gray-700">
-                      <div className="col-span-5">Description</div>
-                      <div className="col-span-2">Qty/Unit</div>
-                      <div className="col-span-2">Unit Price</div>
-                      <div className="col-span-2">Total</div>
-                      <div className="col-span-1">Actions</div>
-                    </div>
 
-                    {/* Table Rows */}
-                    {lineItems.map((item, index) => (
-                      <div key={index} className="grid grid-cols-12 gap-4 p-4 border-t border-gray-200 hover:bg-gray-50">
-                        <div className="col-span-5 space-y-2">
-                          <Input
-                            placeholder="Item description"
-                            value={item.description}
-                            onChange={(e) => updateLineItem(index, "description", e.target.value)}
-                            className="font-medium"
-                          />
-                          <Textarea
-                            placeholder="Additional details..."
-                            value={item.details}
-                            onChange={(e) => updateLineItem(index, "details", e.target.value)}
-                            rows={2}
-                            className="text-sm resize-none"
-                          />
-                        </div>
+                  {/* Table Rows */}
+                  {lineItems.map((item, index) => (
+                    <div key={index} className="grid grid-cols-12 gap-4 p-4 border-b border-slate-200 hover:bg-slate-50">
+                      <div className="col-span-5 space-y-2">
+                        <Input
+                          placeholder="Item description"
+                          value={item.description}
+                          onChange={(e) => updateLineItem(index, "description", e.target.value)}
+                          className="font-medium border-slate-300 focus:border-slate-600"
+                        />
+                        <Textarea
+                          placeholder="Additional details..."
+                          value={item.details}
+                          onChange={(e) => updateLineItem(index, "details", e.target.value)}
+                          rows={2}
+                          className="text-sm resize-none border-slate-300 focus:border-slate-600"
+                        />
+                      </div>
 
-                        <div className="col-span-2 space-y-2">
-                          <Input
-                            type="number"
-                            step="0.01"
-                            placeholder="Quantity"
-                            value={item.quantity}
-                            onChange={(e) => updateLineItem(index, "quantity", e.target.value)}
-                          />
-                          <Input
-                            placeholder="Unit (ea, hrs)"
-                            value={item.unit}
-                            onChange={(e) => updateLineItem(index, "unit", e.target.value)}
-                            className="text-sm"
-                          />
-                        </div>
+                      <div className="col-span-2">
+                        <Input
+                          type="number"
+                          step="0.01"
+                          placeholder="1"
+                          value={item.quantity}
+                          onChange={(e) => updateLineItem(index, "quantity", e.target.value)}
+                          className="text-center border-slate-300 focus:border-slate-600"
+                        />
+                      </div>
 
-                        <div className="col-span-2">
-                          <Input
-                            type="number"
-                            step="0.01"
-                            placeholder="0.00"
-                            value={item.unitPrice}
-                            onChange={(e) => updateLineItem(index, "unitPrice", e.target.value)}
-                          />
-                        </div>
+                      <div className="col-span-2">
+                        <Input
+                          type="number"
+                          step="0.01"
+                          placeholder="0.00"
+                          value={item.unitPrice}
+                          onChange={(e) => updateLineItem(index, "unitPrice", e.target.value)}
+                          className="text-center border-slate-300 focus:border-slate-600"
+                        />
+                      </div>
 
-                        <div className="col-span-2">
-                          <div className="text-lg font-semibold py-2">
-                            ${parseFloat(item.total || "0").toFixed(2)}
-                          </div>
-                        </div>
-
-                        <div className="col-span-1">
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => removeLineItem(index)}
-                            className="text-red-600 hover:text-red-700 hover:bg-red-50"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
+                      <div className="col-span-2">
+                        <div className="text-lg font-bold text-center py-2 text-slate-900">
+                          ${parseFloat(item.total || "0").toFixed(2)}
                         </div>
                       </div>
-                    ))}
-                  </div>
-                )}
-              </div>
 
-              {/* Totals Section */}
-              {lineItems.length > 0 && (
+                      <div className="col-span-1 text-center">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => removeLineItem(index)}
+                          className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Totals Section */}
+            {lineItems.length > 0 && (
+              <div className="p-8 border-b border-slate-200">
                 <div className="flex justify-end">
-                  <div className="w-80 bg-gray-50 rounded-lg p-6">
-                    <h3 className="font-semibold mb-4">Quote Summary</h3>
-                    <div className="space-y-2 text-sm">
-                      <div className="flex justify-between">
+                  <div className="w-80">
+                    <div className="space-y-3">
+                      <div className="flex justify-between text-slate-700">
                         <span>Subtotal:</span>
-                        <span>${subtotal.toFixed(2)}</span>
+                        <span className="font-medium">${subtotal.toFixed(2)}</span>
                       </div>
                       {discountAmount > 0 && (
                         <div className="flex justify-between text-red-600">
                           <span>Discount ({(discountPercent * 100).toFixed(1)}%):</span>
-                          <span>-${discountAmount.toFixed(2)}</span>
+                          <span className="font-medium">-${discountAmount.toFixed(2)}</span>
                         </div>
                       )}
                       {taxAmount > 0 && (
-                        <div className="flex justify-between">
+                        <div className="flex justify-between text-slate-700">
                           <span>Tax ({(taxRate * 100).toFixed(1)}%):</span>
-                          <span>${taxAmount.toFixed(2)}</span>
+                          <span className="font-medium">${taxAmount.toFixed(2)}</span>
                         </div>
                       )}
                       {shippingCost > 0 && (
-                        <div className="flex justify-between">
+                        <div className="flex justify-between text-slate-700">
                           <span>Shipping:</span>
-                          <span>${shippingCost.toFixed(2)}</span>
+                          <span className="font-medium">${shippingCost.toFixed(2)}</span>
                         </div>
                       )}
-                      <Separator className="my-2" />
-                      <div className="flex justify-between font-bold text-lg">
-                        <span>Total:</span>
-                        <span>${total.toFixed(2)}</span>
+                      <div className="border-t-2 border-slate-900 pt-3">
+                        <div className="flex justify-between text-xl font-bold text-slate-900">
+                          <span>Total:</span>
+                          <span>${total.toFixed(2)}</span>
+                        </div>
                       </div>
                     </div>
                   </div>
                 </div>
-              )}
-
-              {/* Terms and Notes */}
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <FormField
-                  control={form.control}
-                  name="terms"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Terms & Conditions</FormLabel>
-                      <FormControl>
-                        <Textarea 
-                          placeholder="Payment terms, delivery conditions, warranty information..."
-                          rows={6}
-                          {...field}
-                        />
-                      </FormControl>
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="notes"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Internal Notes</FormLabel>
-                      <FormControl>
-                        <Textarea 
-                          placeholder="Private notes (not visible to client)"
-                          rows={6}
-                          className="border-dashed"
-                          {...field}
-                        />
-                      </FormControl>
-                    </FormItem>
-                  )}
-                />
               </div>
+            )}
 
-              {/* Action Buttons */}
-              <div className="flex justify-end space-x-4 pt-6 border-t">
+            {/* Terms and Notes */}
+            <div className="p-8 border-b border-slate-200">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <div>
+                  <h3 className="text-sm font-bold text-slate-600 uppercase tracking-wider mb-4">
+                    Terms & Conditions
+                  </h3>
+                  <FormField
+                    control={form.control}
+                    name="terms"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormControl>
+                          <Textarea 
+                            placeholder="Payment terms, delivery conditions, warranty information..."
+                            rows={8}
+                            {...field}
+                            className="border border-slate-300 rounded focus:border-slate-600 resize-none"
+                          />
+                        </FormControl>
+                      </FormItem>
+                    )}
+                  />
+                </div>
+
+                <div>
+                  <h3 className="text-sm font-bold text-slate-600 uppercase tracking-wider mb-4">
+                    Internal Notes
+                  </h3>
+                  <FormField
+                    control={form.control}
+                    name="notes"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormControl>
+                          <Textarea 
+                            placeholder="Private notes (not visible to client)"
+                            rows={8}
+                            {...field}
+                            className="border-2 border-dashed border-slate-300 rounded focus:border-slate-600 resize-none bg-slate-50"
+                          />
+                        </FormControl>
+                      </FormItem>
+                    )}
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Action Buttons */}
+            <div className="p-8 bg-slate-50">
+              <div className="flex justify-end space-x-4">
                 <Button
                   type="button"
                   onClick={form.handleSubmit(handleSave)}
                   disabled={isLoading}
                   variant="outline"
                   size="lg"
+                  className="border-slate-300 hover:border-slate-600 text-slate-700"
                 >
                   {isLoading ? (
                     <>
-                      <div className="h-4 w-4 animate-spin rounded-full border-2 border-gray-400 border-t-transparent mr-2" />
+                      <div className="h-4 w-4 animate-spin rounded-full border-2 border-slate-400 border-t-transparent mr-2" />
                       Saving...
                     </>
                   ) : (
@@ -950,7 +1015,7 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
                   onClick={form.handleSubmit(handleSend)}
                   disabled={isLoading}
                   size="lg"
-                  className="bg-blue-600 hover:bg-blue-700"
+                  className="bg-slate-900 hover:bg-slate-800 text-white"
                 >
                   <Mail className="h-4 w-4 mr-2" />
                   Send to Client
