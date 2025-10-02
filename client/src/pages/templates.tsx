@@ -100,6 +100,114 @@ const predefinedTemplates: QuoteTemplate[] = [
     ]
   },
   {
+    id: "construction-commercial",
+    name: "Commercial Construction",
+    industry: "Construction",
+    description: "Large-scale commercial building projects with structural steel, HVAC, and electrical systems",
+    icon: Building,
+    color: "bg-orange-100 text-orange-700 border-orange-200",
+    laborRate: "65",
+    materialMarkup: "18",
+    taxRate: "8.5",
+    terms: "Payment terms: 20% down, 30% at foundation completion, 30% at rough-in, 20% upon final completion. Performance bond required. All work subject to inspection and approval.",
+    lineItems: [
+      {
+        description: "Structural Steel Framework",
+        details: "Steel beams, columns, and structural support",
+        category: "Materials",
+        quantity: "50",
+        unitPrice: "3500",
+        unit: "tons"
+      },
+      {
+        description: "Concrete Slab & Foundation",
+        details: "Commercial-grade foundation and flooring",
+        category: "Materials",
+        quantity: "200",
+        unitPrice: "180",
+        unit: "cubic yards"
+      },
+      {
+        description: "HVAC System Installation",
+        details: "Commercial heating, ventilation, and AC system",
+        category: "Labor",
+        quantity: "120",
+        unitPrice: "85",
+        unit: "hours"
+      },
+      {
+        description: "Electrical Distribution System",
+        details: "Main panel, wiring, and distribution",
+        category: "Labor",
+        quantity: "160",
+        unitPrice: "90",
+        unit: "hours"
+      },
+      {
+        description: "Interior Finishing",
+        details: "Drywall, flooring, paint, and trim",
+        category: "Labor",
+        quantity: "200",
+        unitPrice: "45",
+        unit: "hours"
+      }
+    ]
+  },
+  {
+    id: "landscaping-residential",
+    name: "Residential Landscaping",
+    industry: "General Services",
+    description: "Complete landscaping design and installation for residential properties",
+    icon: Wrench,
+    color: "bg-green-100 text-green-700 border-green-200",
+    laborRate: "40",
+    materialMarkup: "35",
+    taxRate: "7",
+    terms: "Payment terms: 40% deposit, 30% at material delivery, 30% upon completion. Includes 90-day warranty on plants. Weather-dependent scheduling.",
+    lineItems: [
+      {
+        description: "Landscape Design & Planning",
+        details: "Site analysis, design concept, and planting plan",
+        category: "Consulting",
+        quantity: "8",
+        unitPrice: "75",
+        unit: "hours"
+      },
+      {
+        description: "Soil Preparation & Grading",
+        details: "Topsoil, grading, and drainage setup",
+        category: "Labor",
+        quantity: "16",
+        unitPrice: "40",
+        unit: "hours"
+      },
+      {
+        description: "Plant Materials",
+        details: "Trees, shrubs, flowers, and ground cover",
+        category: "Materials",
+        quantity: "1",
+        unitPrice: "2500",
+        unit: "package"
+      },
+      {
+        description: "Hardscaping & Pathways",
+        details: "Pavers, walkways, and retaining walls",
+        category: "Materials",
+        quantity: "300",
+        unitPrice: "12",
+        unit: "square feet"
+      },
+      {
+        description: "Irrigation System Installation",
+        details: "Sprinkler system with timer and zones",
+        category: "Labor",
+        quantity: "12",
+        unitPrice: "55",
+        unit: "hours"
+      }
+    ]
+  },
+  {
     id: "web-development-ecommerce",
     name: "E-Commerce Website Development",
     industry: "Web Development",
@@ -365,6 +473,346 @@ const predefinedTemplates: QuoteTemplate[] = [
         category: "Labor",
         quantity: "4",
         unitPrice: "75",
+        unit: "hours"
+      }
+    ]
+  },
+  {
+    id: "marketing-digital",
+    name: "Digital Marketing Campaign",
+    industry: "Design",
+    description: "Comprehensive digital marketing strategy including SEO, social media, and content creation",
+    icon: Palette,
+    color: "bg-pink-100 text-pink-700 border-pink-200",
+    laborRate: "80",
+    materialMarkup: "20",
+    taxRate: "0",
+    terms: "Payment terms: 50% upfront, 25% at mid-campaign, 25% upon completion. Includes monthly analytics reports. Minimum 3-month commitment recommended for best results.",
+    lineItems: [
+      {
+        description: "Marketing Strategy Development",
+        details: "Market analysis, target audience research, campaign planning",
+        category: "Strategy",
+        quantity: "20",
+        unitPrice: "90",
+        unit: "hours"
+      },
+      {
+        description: "SEO Optimization",
+        details: "Keyword research, on-page optimization, link building",
+        category: "Marketing",
+        quantity: "30",
+        unitPrice: "75",
+        unit: "hours"
+      },
+      {
+        description: "Social Media Management",
+        details: "Content creation, posting schedule, community engagement",
+        category: "Marketing",
+        quantity: "40",
+        unitPrice: "65",
+        unit: "hours"
+      },
+      {
+        description: "Content Creation",
+        details: "Blog posts, graphics, videos, and infographics",
+        category: "Content",
+        quantity: "25",
+        unitPrice: "80",
+        unit: "hours"
+      },
+      {
+        description: "Ad Campaign Management",
+        details: "Google Ads and social media advertising setup and monitoring",
+        category: "Marketing",
+        quantity: "15",
+        unitPrice: "85",
+        unit: "hours"
+      }
+    ]
+  },
+  {
+    id: "it-network-setup",
+    name: "IT Network Infrastructure Setup",
+    industry: "Web Development",
+    description: "Complete business network infrastructure including servers, security, and workstations",
+    icon: Code,
+    color: "bg-indigo-100 text-indigo-700 border-indigo-200",
+    laborRate: "95",
+    materialMarkup: "22",
+    taxRate: "8",
+    terms: "Payment terms: 40% down, 30% at equipment installation, 30% upon completion and testing. Includes 6-month support contract. Extended warranties available.",
+    lineItems: [
+      {
+        description: "Network Assessment & Planning",
+        details: "Site survey, infrastructure planning, security analysis",
+        category: "Consulting",
+        quantity: "16",
+        unitPrice: "110",
+        unit: "hours"
+      },
+      {
+        description: "Server Hardware & Licensing",
+        details: "Server equipment, operating systems, and software licenses",
+        category: "Equipment",
+        quantity: "1",
+        unitPrice: "8500",
+        unit: "package"
+      },
+      {
+        description: "Network Equipment",
+        details: "Routers, switches, access points, and cabling",
+        category: "Equipment",
+        quantity: "1",
+        unitPrice: "3200",
+        unit: "package"
+      },
+      {
+        description: "Installation & Configuration",
+        details: "Hardware setup, network configuration, and system integration",
+        category: "Labor",
+        quantity: "40",
+        unitPrice: "95",
+        unit: "hours"
+      },
+      {
+        description: "Security Implementation",
+        details: "Firewall setup, VPN configuration, security policies",
+        category: "Labor",
+        quantity: "20",
+        unitPrice: "105",
+        unit: "hours"
+      },
+      {
+        description: "Training & Documentation",
+        details: "Staff training and comprehensive system documentation",
+        category: "Training",
+        quantity: "12",
+        unitPrice: "85",
+        unit: "hours"
+      }
+    ]
+  },
+  {
+    id: "catering-event",
+    name: "Corporate Event Catering",
+    industry: "General Services",
+    description: "Full-service catering for corporate events, meetings, and conferences",
+    icon: Wrench,
+    color: "bg-yellow-100 text-yellow-700 border-yellow-200",
+    laborRate: "35",
+    materialMarkup: "45",
+    taxRate: "8",
+    terms: "Payment terms: 25% deposit at booking, 50% one week before event, 25% day of event. Final headcount required 48 hours prior. Cancellations within 7 days subject to 50% fee.",
+    lineItems: [
+      {
+        description: "Menu Planning & Consultation",
+        details: "Custom menu design, dietary accommodations, tastings",
+        category: "Consulting",
+        quantity: "4",
+        unitPrice: "75",
+        unit: "hours"
+      },
+      {
+        description: "Food & Beverage",
+        details: "Appetizers, entrees, desserts, and beverages for 100 guests",
+        category: "Materials",
+        quantity: "100",
+        unitPrice: "45",
+        unit: "person"
+      },
+      {
+        description: "Service Staff",
+        details: "Servers, bartenders, and event coordinators",
+        category: "Labor",
+        quantity: "24",
+        unitPrice: "35",
+        unit: "hours"
+      },
+      {
+        description: "Equipment Rental",
+        details: "Tables, chairs, linens, serving equipment",
+        category: "Equipment",
+        quantity: "1",
+        unitPrice: "850",
+        unit: "package"
+      },
+      {
+        description: "Setup & Cleanup",
+        details: "Event setup, breakdown, and venue cleanup",
+        category: "Labor",
+        quantity: "8",
+        unitPrice: "30",
+        unit: "hours"
+      }
+    ]
+  },
+  {
+    id: "photography-wedding",
+    name: "Wedding Photography Package",
+    industry: "Design",
+    description: "Complete wedding photography coverage with engagement session and digital delivery",
+    icon: Palette,
+    color: "bg-purple-100 text-purple-700 border-purple-200",
+    laborRate: "150",
+    materialMarkup: "30",
+    taxRate: "0",
+    terms: "Payment terms: 30% non-refundable deposit at booking, 40% two weeks before event, 30% upon delivery. Includes 8 hours coverage and all edited digital files. Print rights included.",
+    lineItems: [
+      {
+        description: "Engagement Photo Session",
+        details: "1-hour session at location of choice with 25 edited images",
+        category: "Photography",
+        quantity: "1",
+        unitPrice: "400",
+        unit: "session"
+      },
+      {
+        description: "Wedding Day Coverage",
+        details: "8 hours of professional photography coverage",
+        category: "Photography",
+        quantity: "8",
+        unitPrice: "200",
+        unit: "hours"
+      },
+      {
+        description: "Second Photographer",
+        details: "Additional photographer for comprehensive coverage",
+        category: "Photography",
+        quantity: "8",
+        unitPrice: "100",
+        unit: "hours"
+      },
+      {
+        description: "Photo Editing & Retouching",
+        details: "Professional editing of 400+ images",
+        category: "Post-Production",
+        quantity: "20",
+        unitPrice: "75",
+        unit: "hours"
+      },
+      {
+        description: "Digital Album & USB",
+        details: "Custom designed online gallery and USB with all images",
+        category: "Deliverables",
+        quantity: "1",
+        unitPrice: "350",
+        unit: "package"
+      }
+    ]
+  },
+  {
+    id: "cleaning-commercial",
+    name: "Commercial Cleaning Services",
+    industry: "General Services",
+    description: "Regular commercial office cleaning and janitorial services",
+    icon: Wrench,
+    color: "bg-teal-100 text-teal-700 border-teal-200",
+    laborRate: "25",
+    materialMarkup: "40",
+    taxRate: "7",
+    terms: "Payment terms: Monthly recurring billing. 30-day notice for cancellation. Includes all cleaning supplies and equipment. Service frequency: 3x per week.",
+    lineItems: [
+      {
+        description: "Office Space Cleaning",
+        details: "Vacuum, dust, empty trash, sanitize surfaces (5,000 sq ft)",
+        category: "Labor",
+        quantity: "12",
+        unitPrice: "30",
+        unit: "hours/week"
+      },
+      {
+        description: "Restroom Sanitation",
+        details: "Deep cleaning and sanitization of all restrooms",
+        category: "Labor",
+        quantity: "3",
+        unitPrice: "35",
+        unit: "hours/week"
+      },
+      {
+        description: "Floor Care",
+        details: "Mopping, buffing, and floor maintenance",
+        category: "Labor",
+        quantity: "4",
+        unitPrice: "28",
+        unit: "hours/week"
+      },
+      {
+        description: "Cleaning Supplies",
+        details: "Eco-friendly cleaning products and materials",
+        category: "Materials",
+        quantity: "1",
+        unitPrice: "150",
+        unit: "month"
+      },
+      {
+        description: "Window Cleaning",
+        details: "Interior and exterior window cleaning (monthly)",
+        category: "Labor",
+        quantity: "6",
+        unitPrice: "32",
+        unit: "hours/month"
+      }
+    ]
+  },
+  {
+    id: "app-mobile-development",
+    name: "Mobile App Development",
+    industry: "Web Development",
+    description: "Native iOS and Android mobile application development from concept to launch",
+    icon: Code,
+    color: "bg-blue-100 text-blue-700 border-blue-200",
+    laborRate: "110",
+    materialMarkup: "10",
+    taxRate: "0",
+    terms: "Payment terms: 30% at project start, 40% at beta release, 30% upon final delivery. Includes 3 months post-launch support. App store submission assistance included.",
+    lineItems: [
+      {
+        description: "Requirements & Planning",
+        details: "Feature definition, wireframes, technical architecture",
+        category: "Planning",
+        quantity: "40",
+        unitPrice: "100",
+        unit: "hours"
+      },
+      {
+        description: "UI/UX Design",
+        details: "App interface design for iOS and Android",
+        category: "Design",
+        quantity: "60",
+        unitPrice: "95",
+        unit: "hours"
+      },
+      {
+        description: "iOS Development",
+        details: "Native iOS app development in Swift",
+        category: "Development",
+        quantity: "120",
+        unitPrice: "115",
+        unit: "hours"
+      },
+      {
+        description: "Android Development",
+        details: "Native Android app development in Kotlin",
+        category: "Development",
+        quantity: "120",
+        unitPrice: "115",
+        unit: "hours"
+      },
+      {
+        description: "Backend API Development",
+        details: "RESTful API, database design, server setup",
+        category: "Development",
+        quantity: "80",
+        unitPrice: "110",
+        unit: "hours"
+      },
+      {
+        description: "Testing & QA",
+        details: "Comprehensive testing on multiple devices and OS versions",
+        category: "QA",
+        quantity: "40",
+        unitPrice: "85",
         unit: "hours"
       }
     ]
