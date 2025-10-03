@@ -172,16 +172,24 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
         
         // Set line items from template
         if (template.lineItems && template.lineItems.length > 0) {
-          const templateLineItems = template.lineItems.map((item: any, index: number) => ({
-            ...item,
-            sortOrder: index,
-            total: calculateItemTotal({
-              quantity: item.quantity,
-              unitPrice: item.unitPrice,
+          const templateLineItems = template.lineItems.map((item: any, index: number) => {
+            const quantity = parseFloat(item.quantity || "0");
+            const unitPrice = parseFloat(item.unitPrice || "0");
+            const total = (quantity * unitPrice).toFixed(2);
+            
+            return {
+              description: item.description || "",
+              details: item.details || "",
+              category: item.category || "Other",
+              quantity: item.quantity || "1",
+              unitPrice: item.unitPrice || "0",
               materialCost: "0",
-              laborHours: "0"
-            } as LineItem).toFixed(2)
-          }));
+              laborHours: "0",
+              total: total,
+              unit: item.unit || "ea",
+              sortOrder: index
+            };
+          });
           setLineItems(templateLineItems);
         }
         
