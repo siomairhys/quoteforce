@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useLocation } from "wouter";
-import { FileText, Users, BarChart3, Settings, LogOut, Menu, X, Key } from "lucide-react";
+import { FileText, Users, BarChart3, Settings, LogOut, Menu, X, Key, Copy, Eye, EyeOff, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { cn } from "@/lib/utils";
 import { apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 
 const navigationItems = [
   { href: "/dashboard", icon: BarChart3, label: "Dashboard" },
@@ -18,6 +20,10 @@ const navigationItems = [
 
 function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const [location, setLocation] = useLocation();
+  const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const [isKeyVisible, setIsKeyVisible] = useState(false);
+  const [copiedKey, setCopiedKey] = useState(false);
+  const { toast } = useToast();
 
   const { data: quotesData } = useQuery({
     queryKey: ["/api/quotes"],
@@ -31,9 +37,15 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
     queryKey: ["/api/auth/me"],
   });
 
+  const { data: apiKeysData } = useQuery({
+    queryKey: ["/api/api-keys"],
+  });
+
   const company = (companyData as any)?.company;
   const user = (userData as any)?.user;
   const quotesCount = (quotesData as any)?.quotes?.length || 0;
+  const apiKeys = (apiKeysData as any)?.apiKeys || [];
+  const primaryApiKey = apiKeys.find((key: any) => key.isActive) || apiKeys[0];
 
   const handleLogout = async () => {
     try {
@@ -43,6 +55,22 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
     } catch (error) {
       console.error("Logout failed:", error);
     }
+  };
+
+  const copyApiKey = () => {
+    if (primaryApiKey) {
+      navigator.clipboard.writeText(primaryApiKey.key);
+      setCopiedKey(true);
+      toast({ title: "API Key copied to clipboard" });
+      setTimeout(() => setCopiedKey(false), 2000);
+    }
+  };
+
+  const obscureKey = (key: string) => {
+    if (!key) return "";
+    const prefix = key.substring(0, 7);
+    const suffix = key.substring(key.length - 4);
+    return `${prefix}${"•".repeat(32)}${suffix}`;
   };
 
   return (
@@ -117,30 +145,94 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
 
       {/* User Profile */}
       <div className="p-4 border-t border-gray-800">
-        <div className="flex items-center space-x-3">
-          <div className="w-8 h-8 bg-gradient-to-br from-blue-600 to-blue-700 rounded-full flex items-center justify-center">
-            <span className="text-white text-sm font-medium" data-testid="user-initials">
-              {user?.username?.charAt(0).toUpperCase() || "U"}
-            </span>
+        <Collapsible open={isProfileOpen} onOpenChange={setIsProfileOpen}>
+          <div className="flex items-center space-x-3">
+            <CollapsibleTrigger asChild>
+              <div className="flex items-center space-x-3 flex-1 cursor-pointer hover:opacity-80">
+                <div className="w-8 h-8 bg-gradient-to-br from-blue-600 to-blue-700 rounded-full flex items-center justify-center">
+                  <span className="text-white text-sm font-medium" data-testid="user-initials">
+                    {user?.username?.charAt(0).toUpperCase() || "U"}
+                  </span>
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium truncate text-white" data-testid="user-name">
+                    {user?.username || "User"}
+                  </p>
+                  <p className="text-xs text-gray-400 truncate" data-testid="user-email">
+                    {user?.email || "user@example.com"}
+                  </p>
+                </div>
+              </div>
+            </CollapsibleTrigger>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={handleLogout}
+              className="text-gray-300 hover:text-white hover:bg-gray-800"
+              data-testid="button-logout"
+            >
+              <LogOut className="h-4 w-4" />
+            </Button>
           </div>
-          <div className="flex-1 min-w-0">
-            <p className="text-sm font-medium truncate text-white" data-testid="user-name">
-              {user?.username || "User"}
-            </p>
-            <p className="text-xs text-gray-400 truncate" data-testid="user-email">
-              {user?.email || "user@example.com"}
-            </p>
-          </div>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={handleLogout}
-            className="text-gray-300 hover:text-white hover:bg-gray-800"
-            data-testid="button-logout"
-          >
-            <LogOut className="h-4 w-4" />
-          </Button>
-        </div>
+          
+          <CollapsibleContent>
+            <div className="mt-3 p-3 bg-gray-800 rounded-lg">
+              <div className="flex items-center justify-between mb-2">
+                <div className="flex items-center space-x-2">
+                  <Key className="h-3 w-3 text-gray-400" />
+                  <span className="text-xs font-medium text-gray-300">API Key</span>
+                </div>
+                <Link href="/api-settings">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-6 px-2 text-xs text-blue-400 hover:text-blue-300 hover:bg-gray-700"
+                    onClick={() => onNavigate?.()}
+                  >
+                    Manage
+                  </Button>
+                </Link>
+              </div>
+              
+              {primaryApiKey ? (
+                <div className="space-y-2">
+                  <div className="flex items-center space-x-2">
+                    <code className="flex-1 text-xs text-gray-300 bg-gray-900 px-2 py-1.5 rounded font-mono truncate">
+                      {isKeyVisible ? primaryApiKey.key : obscureKey(primaryApiKey.key)}
+                    </code>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setIsKeyVisible(!isKeyVisible)}
+                      className="h-7 w-7 p-0 text-gray-400 hover:text-white hover:bg-gray-700"
+                      data-testid="button-toggle-key-visibility"
+                    >
+                      {isKeyVisible ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={copyApiKey}
+                      className="h-7 w-7 p-0 text-gray-400 hover:text-white hover:bg-gray-700"
+                      data-testid="button-copy-api-key"
+                    >
+                      {copiedKey ? (
+                        <CheckCircle2 className="h-3 w-3 text-green-500" />
+                      ) : (
+                        <Copy className="h-3 w-3" />
+                      )}
+                    </Button>
+                  </div>
+                  <p className="text-xs text-gray-500">
+                    {primaryApiKey.name}
+                  </p>
+                </div>
+              ) : (
+                <p className="text-xs text-gray-500">No API key available</p>
+              )}
+            </div>
+          </CollapsibleContent>
+        </Collapsible>
       </div>
     </div>
   );
