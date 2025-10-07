@@ -102,6 +102,16 @@ export const pricingRules = pgTable("pricing_rules", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+export const apiKeys = pgTable("api_keys", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  name: text("name").notNull(),
+  key: text("key").notNull().unique(),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  lastUsedAt: timestamp("last_used_at"),
+});
+
 // Insert schemas
 export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
@@ -134,6 +144,12 @@ export const insertPricingRuleSchema = createInsertSchema(pricingRules).omit({
   id: true,
   createdAt: true,
   updatedAt: true,
+});
+
+export const insertApiKeySchema = createInsertSchema(apiKeys).omit({
+  id: true,
+  createdAt: true,
+  lastUsedAt: true,
 });
 
 // Secure update schemas - exclude ownership and system fields
@@ -186,6 +202,39 @@ export type LineItem = typeof lineItems.$inferSelect;
 
 export type InsertPricingRule = z.infer<typeof insertPricingRuleSchema>;
 export type PricingRule = typeof pricingRules.$inferSelect;
+
+export type InsertApiKey = z.infer<typeof insertApiKeySchema>;
+export type ApiKey = typeof apiKeys.$inferSelect;
+
+// External API schema for creating quotes from CRM
+export const externalQuoteSchema = z.object({
+  client: z.object({
+    name: z.string().min(1, "Client name is required"),
+    email: z.string().email().optional(),
+    phone: z.string().optional(),
+    company: z.string().optional(),
+    address: z.string().optional(),
+  }),
+  quote: z.object({
+    title: z.string().min(1, "Quote title is required"),
+    description: z.string().optional(),
+    validUntil: z.string().optional(),
+    taxRate: z.string().default("0"),
+    discountPercent: z.string().default("0"),
+    shippingCost: z.string().default("0"),
+    terms: z.string().optional(),
+    notes: z.string().optional(),
+  }),
+  lineItems: z.array(z.object({
+    description: z.string().min(1, "Description is required"),
+    details: z.string().optional(),
+    quantity: z.string().min(1),
+    unitPrice: z.string().min(1),
+    unit: z.string().default("ea"),
+  })).min(1, "At least one line item is required"),
+});
+
+export type ExternalQuoteRequest = z.infer<typeof externalQuoteSchema>;
 
 // Extended types for API responses
 export type QuoteWithDetails = Quote & {

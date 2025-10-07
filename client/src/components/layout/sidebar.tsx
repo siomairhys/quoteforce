@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useLocation } from "wouter";
-import { FileText, Users, Settings, BarChart3, LogOut, Menu, X } from "lucide-react";
+import { FileText, Users, BarChart3, Settings, LogOut, Menu, X, Key } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
@@ -13,15 +13,16 @@ const navigationItems = [
   { href: "/clients", icon: Users, label: "Clients" },
   { href: "/templates", icon: Settings, label: "Templates" },
   { href: "/reports", icon: BarChart3, label: "Reports" },
+  { href: "/api-settings", icon: Key, label: "API Integration" },
 ];
 
 function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const [location, setLocation] = useLocation();
-  
+
   const { data: quotesData } = useQuery({
     queryKey: ["/api/quotes"],
   });
-  
+
   const { data: companyData } = useQuery({
     queryKey: ["/api/company"],
   });

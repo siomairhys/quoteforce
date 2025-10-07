@@ -856,6 +856,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // API Key authentication middleware
+  const requireApiKey = async (req: any, res: any, next: any) => {
+    const apiKey = req.headers['x-api-key'];
+    
+    if (!apiKey) {
+      return res.status(401).json({ message: "API key required" });
+    }
+
+    try {
+      const keyData = await storage.getApiKeyByKey(apiKey);
+      
+      if (!keyData || !keyData.isActive) {
+        return res.status(401).json({ message: "Invalid or inactive API key" });
+      }
+
+      // Update last used timestamp
+      await storage.updateApiKeyLastUsed(keyData.id);
+      
+      // Attach user ID to request
+      req.apiUserId = keyData.userId;
+      next();
+    } catch (error) {
+      console.error("API key validation error:", error);
+      return res.status(500).json({ message: "Error validating API key" });
+    }
+  };
+
   // Admin middleware
   const requireAdmin = (req: any, res: any, next: any) => {
     if (!req.session.userId) {
@@ -955,6 +982,174 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error: any) {
       console.error("Update pricing rule (admin) error:", error);
       res.status(400).json({ message: error.message || "An error occurred while updating pricing rule." });
+    }
+  });
+
+  // External API Routes (for CRM integration)
+  app.post("/api/external/quotes", requireApiKey, async (req, res) => {
+    try {
+      const { externalQuoteSchema } = await import("@shared/schema");
+      const validatedData = externalQuoteSchema.parse(req.body);
+
+      // Check if client exists by email or create new one
+      let client;
+      const clients = await storage.getClientsByUserId(req.apiUserId);
+      
+      if (validatedData.client.email) {
+        client = clients.find(c => c.email === validatedData.client.email);
+      }
+
+      if (!client) {
+        client = await storage.createClient({
+          ...validatedData.client,
+          userId: req.apiUserId,
+        });
+      }
+
+      // Get next quote number
+      const number = await storage.getNextQuoteNumber(req.apiUserId);
+
+      // Create quote
+      const quoteData = {
+        ...validatedData.quote,
+        userId: req.apiUserId,
+        clientId: client.id,
+        number,
+        status: "draft",
+        validUntil: validatedData.quote.validUntil ? new Date(validatedData.quote.validUntil) : undefined,
+      };
+
+      // Calculate totals
+      let subtotal = 0;
+      const lineItemsData = validatedData.lineItems.map((item, index) => {
+        const quantity = parseFloat(item.quantity);
+        const unitPrice = parseFloat(item.unitPrice);
+        const total = quantity * unitPrice;
+        subtotal += total;
+
+        return {
+          quoteId: "", // Will be set after quote creation
+          description: item.description,
+          details: item.details || "",
+          quantity: item.quantity,
+          unitPrice: item.unitPrice,
+          total: total.toFixed(2),
+          unit: item.unit,
+          sortOrder: index,
+        };
+      });
+
+      const taxRate = parseFloat(quoteData.taxRate || "0");
+      const discountPercent = parseFloat(quoteData.discountPercent || "0");
+      const shippingCost = parseFloat(quoteData.shippingCost || "0");
+      
+      const discountAmount = (subtotal * discountPercent) / 100;
+      const subtotalAfterDiscount = subtotal - discountAmount;
+      const taxAmount = (subtotalAfterDiscount * taxRate) / 100;
+      const total = subtotalAfterDiscount + taxAmount + shippingCost;
+
+      const quote = await storage.createQuote({
+        ...quoteData,
+        subtotal: subtotal.toFixed(2),
+        taxAmount: taxAmount.toFixed(2),
+        discountAmount: discountAmount.toFixed(2),
+        total: total.toFixed(2),
+      });
+
+      // Create line items
+      for (const itemData of lineItemsData) {
+        await storage.createLineItem({
+          ...itemData,
+          quoteId: quote.id,
+        }, req.apiUserId);
+      }
+
+      // Fetch complete quote with details
+      const completeQuote = await storage.getQuote(quote.id, req.apiUserId);
+
+      res.status(201).json({ 
+        success: true,
+        quote: completeQuote,
+        message: "Quote created successfully"
+      });
+    } catch (error: any) {
+      console.error("External quote creation error:", error);
+      res.status(400).json({ 
+        success: false,
+        message: error.message || "An error occurred while creating quote." 
+      });
+    }
+  });
+
+  // Get quote by ID (external API)
+  app.get("/api/external/quotes/:id", requireApiKey, async (req, res) => {
+    try {
+      const quote = await storage.getQuote(req.params.id, req.apiUserId);
+      if (!quote) {
+        return res.status(404).json({ message: "Quote not found" });
+      }
+      res.json({ quote });
+    } catch (error: any) {
+      console.error("Get external quote error:", error);
+      res.status(500).json({ message: error.message || "An error occurred while fetching quote." });
+    }
+  });
+
+  // List all quotes (external API)
+  app.get("/api/external/quotes", requireApiKey, async (req, res) => {
+    try {
+      const quotes = await storage.getQuotesByUserId(req.apiUserId);
+      res.json({ quotes });
+    } catch (error: any) {
+      console.error("Get external quotes error:", error);
+      res.status(500).json({ message: error.message || "An error occurred while fetching quotes." });
+    }
+  });
+
+  // API Key management routes
+  app.get("/api/api-keys", requireAuth, async (req, res) => {
+    try {
+      const keys = await storage.getApiKeysByUserId(req.session.userId!);
+      res.json({ apiKeys: keys });
+    } catch (error: any) {
+      console.error("Get API keys error:", error);
+      res.status(500).json({ message: error.message || "An error occurred while fetching API keys." });
+    }
+  });
+
+  app.post("/api/api-keys", requireAuth, async (req, res) => {
+    try {
+      const { name } = req.body;
+      
+      if (!name) {
+        return res.status(400).json({ message: "API key name is required" });
+      }
+
+      // Generate a random API key
+      const crypto = await import("crypto");
+      const key = `qf_${crypto.randomBytes(32).toString('hex')}`;
+
+      const apiKey = await storage.createApiKey({
+        userId: req.session.userId!,
+        name,
+        key,
+        isActive: true,
+      });
+
+      res.status(201).json({ apiKey });
+    } catch (error: any) {
+      console.error("Create API key error:", error);
+      res.status(400).json({ message: error.message || "An error occurred while creating API key." });
+    }
+  });
+
+  app.delete("/api/api-keys/:id", requireAuth, async (req, res) => {
+    try {
+      await storage.deleteApiKey(req.params.id, req.session.userId!);
+      res.json({ success: true });
+    } catch (error: any) {
+      console.error("Delete API key error:", error);
+      res.status(500).json({ message: error.message || "An error occurred while deleting API key." });
     }
   });
 

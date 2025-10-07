@@ -1,4 +1,4 @@
-import { type User, type InsertUser, type Company, type InsertCompany, type Client, type InsertClient, type Quote, type InsertQuote, type InsertLineItem, type QuoteWithDetails, type LineItem, users, companies, clients, quotes, lineItems, pricingRules } from "@shared/schema";
+import { type User, type InsertUser, type Company, type InsertCompany, type Client, type InsertClient, type Quote, type InsertQuote, type InsertLineItem, type QuoteWithDetails, type LineItem, users, companies, clients, quotes, lineItems, pricingRules, apiKeys } from "@shared/schema";
 import { eq, and, desc } from "drizzle-orm";
 import { db } from "./db";
 import { randomUUID } from "crypto";
@@ -48,6 +48,13 @@ export interface IStorage {
   getPricingRules(): Promise<any[]>;
   createPricingRule(data: any): Promise<any>;
   updatePricingRule(id: string, data: any): Promise<any>;
+
+  // API Keys
+  createApiKey(data: any): Promise<any>;
+  getApiKeysByUserId(userId: string): Promise<any[]>;
+  getApiKeyByKey(key: string): Promise<any | undefined>;
+  updateApiKeyLastUsed(keyId: string): Promise<void>;
+  deleteApiKey(id: string, userId: string): Promise<boolean>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -476,18 +483,39 @@ export class DatabaseStorage implements IStorage {
   }
 
   async updatePricingRule(id: string, data: any): Promise<any> {
-    try {
-      await db
-        .update(pricingRules)
-        .set({ ...data, updatedAt: new Date() })
-        .where(eq(pricingRules.id, id));
+    const [rule] = await db.update(pricingRules)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(pricingRules.id, id))
+      .returning();
+    return rule;
+  }
 
-      const [rule] = await db.select().from(pricingRules).where(eq(pricingRules.id, id));
-      return rule;
-    } catch (error) {
-      console.error("Error updating pricing rule:", error);
-      return null;
-    }
+  // API Key methods
+  async createApiKey(data: any) {
+    const [apiKey] = await db.insert(apiKeys).values(data).returning();
+    return apiKey;
+  }
+
+  async getApiKeysByUserId(userId: string) {
+    return await db.select().from(apiKeys).where(eq(apiKeys.userId, userId));
+  }
+
+  async getApiKeyByKey(key: string) {
+    const [apiKey] = await db.select().from(apiKeys).where(eq(apiKeys.key, key));
+    return apiKey;
+  }
+
+  async updateApiKeyLastUsed(keyId: string) {
+    await db.update(apiKeys)
+      .set({ lastUsedAt: new Date() })
+      .where(eq(apiKeys.id, keyId));
+  }
+
+  async deleteApiKey(id: string, userId: string) {
+    await db.delete(apiKeys).where(
+      and(eq(apiKeys.id, id), eq(apiKeys.userId, userId))
+    );
+    return true;
   }
 }
 
