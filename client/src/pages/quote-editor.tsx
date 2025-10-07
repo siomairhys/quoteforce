@@ -211,24 +211,6 @@ export default function QuoteEditor() {
                   <Save className="mr-2 h-4 w-4" />
                   Save Draft
                 </Button>
-
-                <Button
-                  size="sm"
-                  onClick={async () => {
-                    // Get current form data and send quote
-                    const formData = document.querySelector('form');
-                    if (formData) {
-                      // This will trigger the send functionality
-                      const sendEvent = new CustomEvent('send-quote');
-                      formData.dispatchEvent(sendEvent);
-                    }
-                  }}
-                  disabled={createQuoteMutation.isPending || updateQuoteMutation.isPending}
-                  className="bg-blue-600 hover:bg-blue-700 text-white shadow-md"
-                >
-                  <Send className="mr-2 h-4 w-4" />
-                  Send Quote
-                </Button>
               </div>
             </div>
           </div>
