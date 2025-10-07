@@ -148,7 +148,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
         <Collapsible open={isProfileOpen} onOpenChange={setIsProfileOpen}>
           <div className="flex items-center space-x-3">
             <CollapsibleTrigger asChild>
-              <div className="flex items-center space-x-3 flex-1 cursor-pointer hover:opacity-80">
+              <button className="flex items-center space-x-3 flex-1 cursor-pointer hover:opacity-80 text-left bg-transparent border-0 p-0">
                 <div className="w-8 h-8 bg-gradient-to-br from-blue-600 to-blue-700 rounded-full flex items-center justify-center">
                   <span className="text-white text-sm font-medium" data-testid="user-initials">
                     {user?.username?.charAt(0).toUpperCase() || "U"}
@@ -162,7 +162,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
                     {user?.email || "user@example.com"}
                   </p>
                 </div>
-              </div>
+              </button>
             </CollapsibleTrigger>
             <Button
               variant="ghost"
