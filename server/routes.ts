@@ -360,8 +360,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
         password: hashedPassword
       });
 
+      // Automatically create a default API key for the new user
+      const crypto = await import("crypto");
+      const apiKey = `qf_${crypto.randomBytes(32).toString('hex')}`;
+      await storage.createApiKey({
+        userId: user.id,
+        name: "Default API Key",
+        key: apiKey,
+        isActive: true,
+      });
+
       req.session.userId = user.id;
-      console.log(`User ${user.username} registered successfully, session: ${req.session.id}, userId: ${req.session.userId}`);
+      console.log(`User ${user.username} registered successfully with auto-generated API key, session: ${req.session.id}, userId: ${req.session.userId}`);
       res.json({ user: { ...user, password: undefined } });
     } catch (error: any) {
       console.error("Registration error:", error); // Log the error for debugging
@@ -1114,6 +1124,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error: any) {
       console.error("Get API keys error:", error);
       res.status(500).json({ message: error.message || "An error occurred while fetching API keys." });
+    }
+  });
+
+  // Create default API key for existing user (if they don't have one)
+  app.post("/api/api-keys/generate-default", requireAuth, async (req, res) => {
+    try {
+      const existingKeys = await storage.getApiKeysByUserId(req.session.userId!);
+      
+      if (existingKeys.length > 0) {
+        return res.status(400).json({ message: "User already has API keys" });
+      }
+
+      const crypto = await import("crypto");
+      const key = `qf_${crypto.randomBytes(32).toString('hex')}`;
+
+      const apiKey = await storage.createApiKey({
+        userId: req.session.userId!,
+        name: "Default API Key",
+        key,
+        isActive: true,
+      });
+
+      res.status(201).json({ apiKey });
+    } catch (error: any) {
+      console.error("Create default API key error:", error);
+      res.status(400).json({ message: error.message || "An error occurred while creating default API key." });
     }
   });
 

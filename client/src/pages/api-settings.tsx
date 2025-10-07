@@ -47,6 +47,26 @@ export default function ApiSettingsPage() {
     },
   });
 
+  const generateDefaultKeyMutation = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest("POST", "/api/api-keys/generate-default", {});
+      return response.json();
+    },
+    onSuccess: (data) => {
+      toast({ title: "Default API Key generated successfully" });
+      queryClient.invalidateQueries({ queryKey: ["/api/api-keys"] });
+      // Auto-copy the new key
+      copyToClipboard(data.apiKey.key);
+    },
+    onError: (error: any) => {
+      toast({ 
+        title: "Error generating default API key", 
+        description: error.message,
+        variant: "destructive" 
+      });
+    },
+  });
+
   const deleteApiKeyMutation = useMutation({
     mutationFn: async (id: string) => {
       const response = await apiRequest("DELETE", `/api/api-keys/${id}`);
@@ -190,7 +210,16 @@ export default function ApiSettingsPage() {
               {isLoading ? (
                 <p className="text-gray-500">Loading...</p>
               ) : apiKeys.length === 0 ? (
-                <p className="text-gray-500">No API keys created yet</p>
+                <div className="text-center py-8">
+                  <p className="text-gray-500 mb-4">No API keys created yet</p>
+                  <Button
+                    onClick={() => generateDefaultKeyMutation.mutate()}
+                    disabled={generateDefaultKeyMutation.isPending}
+                    className="bg-blue-600 hover:bg-blue-700"
+                  >
+                    {generateDefaultKeyMutation.isPending ? "Generating..." : "Generate Default API Key"}
+                  </Button>
+                </div>
               ) : (
                 <div className="space-y-3">
                   {apiKeys.map((key: ApiKey) => (
