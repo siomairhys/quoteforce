@@ -310,7 +310,20 @@ export class DatabaseStorage implements IStorage {
       .where(eq(quotes.userId, userId));
 
     const yearQuotes = userQuotes.filter(quote => quote.number.includes(`-${year}-`));
-    const nextNumber = yearQuotes.length + 1;
+    
+    // Find the highest existing number for this year
+    let maxNumber = 0;
+    yearQuotes.forEach(quote => {
+      const match = quote.number.match(/-(\d+)$/);
+      if (match) {
+        const num = parseInt(match[1], 10);
+        if (num > maxNumber) {
+          maxNumber = num;
+        }
+      }
+    });
+    
+    const nextNumber = maxNumber + 1;
     return `Q-${year}-${nextNumber.toString().padStart(3, '0')}`;
   }
 
