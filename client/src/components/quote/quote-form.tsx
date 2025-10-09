@@ -447,10 +447,10 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
                 {/* Company Info - Editable */}
                 <div className="flex-1">
                   <div className="mb-6">
-                    <h1 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">
+                    <h1 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">
                       From
                     </h1>
-                    <div className="space-y-3">
+                    <div className="space-y-2">
                       <FormField
                         control={form.control}
                         name="companyName"
@@ -460,7 +460,7 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
                               <Input 
                                 placeholder="Your Company Inc." 
                                 {...field} 
-                                className="text-xl font-bold border-gray-300 focus:border-blue-600"
+                                className="text-lg font-bold border-0 border-b-2 border-gray-300 rounded-none bg-transparent focus:border-blue-600 px-0"
                               />
                             </FormControl>
                           </FormItem>
@@ -473,51 +473,48 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
                         render={({ field }) => (
                           <FormItem>
                             <FormControl>
-                              <Textarea 
-                                placeholder="1234 Business Street&#10;Business City, ST 12345" 
+                              <Input 
+                                placeholder="1234 Business Street, City, ST 12345" 
                                 {...field} 
-                                rows={3}
-                                className="text-sm border-gray-300 focus:border-blue-600 resize-none"
+                                className="text-sm border-0 border-b border-gray-300 rounded-none bg-transparent focus:border-blue-600 px-0"
                               />
                             </FormControl>
                           </FormItem>
                         )}
                       />
                       
-                      <div className="grid grid-cols-2 gap-3">
-                        <FormField
-                          control={form.control}
-                          name="companyPhone"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormControl>
-                                <Input 
-                                  placeholder="Phone: (555) 123-4567" 
-                                  {...field} 
-                                  className="text-sm border-gray-300 focus:border-blue-600"
-                                />
-                              </FormControl>
-                            </FormItem>
-                          )}
-                        />
-                        
-                        <FormField
-                          control={form.control}
-                          name="companyEmail"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormControl>
-                                <Input 
-                                  type="email"
-                                  placeholder="Email: info@company.com" 
-                                  {...field} 
-                                  className="text-sm border-gray-300 focus:border-blue-600"
-                                />
-                              </FormControl>
-                            </FormItem>
-                          )}
-                        />
-                      </div>
+                      <FormField
+                        control={form.control}
+                        name="companyPhone"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormControl>
+                              <Input 
+                                placeholder="Phone: (555) 123-4567" 
+                                {...field} 
+                                className="text-sm border-0 border-b border-gray-300 rounded-none bg-transparent focus:border-blue-600 px-0"
+                              />
+                            </FormControl>
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <FormField
+                        control={form.control}
+                        name="companyEmail"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormControl>
+                              <Input 
+                                type="email"
+                                placeholder="Email: info@company.com" 
+                                {...field} 
+                                className="text-sm border-0 border-b border-gray-300 rounded-none bg-transparent focus:border-blue-600 px-0"
+                              />
+                            </FormControl>
+                          </FormItem>
+                        )}
+                      />
                     </div>
                   </div>
                 </div>
