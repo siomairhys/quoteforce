@@ -530,7 +530,7 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
             <div className="px-8 py-6 border-b border-gray-200 bg-gray-50">
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                 {/* Bill To Section */}
-                <div className="bg-white p-6 rounded-lg border border-gray-200">
+                <div>
                   <h2 className="text-sm font-bold text-gray-600 uppercase tracking-wider mb-4 flex items-center">
                     <Building2 className="h-4 w-4 mr-2" />
                     Bill To
@@ -647,7 +647,7 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
                 </div>
 
                 {/* Project Details */}
-                <div className="bg-white p-6 rounded-lg border border-gray-200">
+                <div>
                   <h2 className="text-sm font-bold text-gray-600 uppercase tracking-wider mb-4 flex items-center">
                     <FileText className="h-4 w-4 mr-2" />
                     Project Details
