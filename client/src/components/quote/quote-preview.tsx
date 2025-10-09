@@ -49,14 +49,14 @@ export default function QuotePreview({ quote }: QuotePreviewProps) {
       <div className="bg-white text-black max-w-4xl mx-auto p-12 shadow-lg print:shadow-none" data-testid="quote-preview">
         {/* Header Section */}
         <div className="flex justify-between items-start mb-12">
-          {/* Company Info */}
+          {/* Company Info (FROM) */}
           <div>
             <h1 className="text-lg font-medium mb-1" data-testid="preview-company-name">
-              {company?.name || "Your Company Inc."}
+              {quote.companyName || company?.name || "Your Company Inc."}
             </h1>
             <div className="text-sm text-gray-600 space-y-0.5" data-testid="preview-company-address">
-              {company?.address ? (
-                company.address.split('\n').map((line, index) => (
+              {(quote.companyAddress || company?.address) ? (
+                (quote.companyAddress || company?.address || "").split('\n').map((line, index) => (
                   <div key={index}>{line}</div>
                 ))
               ) : (
@@ -66,6 +66,12 @@ export default function QuotePreview({ quote }: QuotePreviewProps) {
                 </>
               )}
             </div>
+            {quote.companyEmail && (
+              <div className="text-sm text-gray-600 mt-1">{quote.companyEmail}</div>
+            )}
+            {quote.companyPhone && (
+              <div className="text-sm text-gray-600">{quote.companyPhone}</div>
+            )}
           </div>
 
           {/* Upload Logo Button */}

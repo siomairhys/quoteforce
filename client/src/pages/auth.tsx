@@ -74,8 +74,8 @@ export default function AuthPage() {
       // Set fresh user data
       queryClient.setQueryData(["/api/auth/me"], { user: data.user });
       
-      // New users always need company setup first
-      setLocation("/company-setup");
+      // Navigate to dashboard
+      setLocation("/dashboard");
     },
     onError: (error: any) => {
       console.error("Registration error:", error);

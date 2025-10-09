@@ -75,6 +75,11 @@ export const quotes = pgTable("quotes", {
   shippedToState: text("shipped_to_state"),
   shippedToPostalCode: text("shipped_to_postal_code"),
   shippedToSameAsClient: boolean("shipped_to_same_as_client").default(true),
+  // Company details (FROM section)
+  companyName: text("company_name"),
+  companyEmail: text("company_email"),
+  companyPhone: text("company_phone"),
+  companyAddress: text("company_address"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });

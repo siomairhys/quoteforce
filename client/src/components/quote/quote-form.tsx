@@ -32,6 +32,11 @@ const quoteFormSchema = z.object({
   clientPhone: z.string().optional(),
   clientCompany: z.string().optional(),
   clientAddress: z.string().optional(),
+  // Company details (FROM section)
+  companyName: z.string().optional(),
+  companyEmail: z.string().optional(),
+  companyPhone: z.string().optional(),
+  companyAddress: z.string().optional(),
   // Project details
   serviceType: z.string().optional(),
   projectLocation: z.string().optional(),
@@ -139,6 +144,10 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
       clientPhone: quote?.client?.phone || "",
       clientCompany: "",
       clientAddress: quote?.client?.address || "",
+      companyName: quote?.companyName || company?.name || "",
+      companyEmail: quote?.companyEmail || company?.email || "",
+      companyPhone: quote?.companyPhone || company?.phone || "",
+      companyAddress: quote?.companyAddress || company?.address || "",
       serviceType: "",
       projectLocation: "",
       deadline: "",
@@ -382,6 +391,10 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
       discountAmount: discountAmount.toFixed(2),
       total: total.toFixed(2),
       validUntil: formData.validUntil ? new Date(formData.validUntil) : undefined,
+      companyName: formData.companyName || "",
+      companyEmail: formData.companyEmail || "",
+      companyPhone: formData.companyPhone || "",
+      companyAddress: formData.companyAddress || "",
       clientData: formData.clientName ? {
         name: formData.clientName,
         email: formData.clientEmail || "",
@@ -406,6 +419,10 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
       discountAmount: discountAmount.toFixed(2),
       total: total.toFixed(2),
       validUntil: formData.validUntil ? new Date(formData.validUntil) : undefined,
+      companyName: formData.companyName || "",
+      companyEmail: formData.companyEmail || "",
+      companyPhone: formData.companyPhone || "",
+      companyAddress: formData.companyAddress || "",
       clientData: formData.clientName ? {
         name: formData.clientName,
         email: formData.clientEmail || "",
@@ -513,6 +530,83 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
             <div className="px-8 py-6 border-b border-gray-200 bg-gray-50">
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                 
+                {/* FROM Section (Company Details) */}
+                <div className="bg-white p-6 rounded-lg border border-gray-200">
+                  <h2 className="text-sm font-bold text-gray-600 uppercase tracking-wider mb-4 flex items-center">
+                    <Building2 className="h-4 w-4 mr-2" />
+                    FROM
+                  </h2>
+                  <div className="space-y-4">
+                    <FormField
+                      control={form.control}
+                      name="companyName"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormControl>
+                            <Input 
+                              placeholder="Company Name" 
+                              {...field} 
+                              className="border-gray-300 focus:border-blue-600 font-medium"
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <div className="grid grid-cols-2 gap-4">
+                      <FormField
+                        control={form.control}
+                        name="companyEmail"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormControl>
+                              <Input 
+                                type="email" 
+                                placeholder="Email" 
+                                {...field} 
+                                className="border-gray-300 focus:border-blue-600"
+                              />
+                            </FormControl>
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={form.control}
+                        name="companyPhone"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormControl>
+                              <Input 
+                                placeholder="Phone" 
+                                {...field} 
+                                className="border-gray-300 focus:border-blue-600"
+                              />
+                            </FormControl>
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+
+                    <FormField
+                      control={form.control}
+                      name="companyAddress"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormControl>
+                            <Textarea 
+                              placeholder="Address" 
+                              {...field} 
+                              rows={3}
+                              className="border-gray-300 focus:border-blue-600 resize-none"
+                            />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                </div>
+
                 {/* Bill To Section */}
                 <div className="bg-white p-6 rounded-lg border border-gray-200">
                   <h2 className="text-sm font-bold text-gray-600 uppercase tracking-wider mb-4 flex items-center">
