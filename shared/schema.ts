@@ -1,5 +1,5 @@
 import { sql, relations } from "drizzle-orm";
-import { pgTable, text, varchar, integer, decimal, timestamp, boolean } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, integer, decimal, timestamp, boolean, unique } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -45,7 +45,7 @@ export const quotes = pgTable("quotes", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").notNull().references(() => users.id),
   clientId: varchar("client_id").notNull().references(() => clients.id),
-  number: text("number").notNull().unique(),
+  number: text("number").notNull(),
   publicToken: varchar("public_token").unique().default(sql`gen_random_uuid()`),
   title: text("title").notNull(),
   description: text("description"),
@@ -82,7 +82,9 @@ export const quotes = pgTable("quotes", {
   companyAddress: text("company_address"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
-});
+}, (table) => ({
+  uniqueNumberPerUser: unique().on(table.userId, table.number)
+}));
 
 export const lineItems = pgTable("line_items", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
