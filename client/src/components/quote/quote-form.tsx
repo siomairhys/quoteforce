@@ -450,7 +450,7 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
                     <h1 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">
                       From
                     </h1>
-                    <div className="space-y-4">
+                    <div className="space-y-2">
                       <FormField
                         control={form.control}
                         name="companyName"
@@ -460,7 +460,7 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
                               <Input 
                                 placeholder="Your Company Inc." 
                                 {...field} 
-                                className="text-base font-semibold border-0 border-b border-gray-300 rounded-none bg-transparent focus:border-gray-400 focus-visible:ring-0 focus-visible:ring-offset-0 px-0 py-1"
+                                className="text-lg font-bold border-0 border-b-2 border-gray-300 rounded-none bg-transparent focus:border-blue-600 px-0"
                               />
                             </FormControl>
                           </FormItem>
@@ -476,7 +476,7 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
                               <Input 
                                 placeholder="1234 Business Street, City, ST 12345" 
                                 {...field} 
-                                className="text-sm border-0 border-b border-gray-300 rounded-none bg-transparent focus:border-gray-400 focus-visible:ring-0 focus-visible:ring-offset-0 px-0 py-1"
+                                className="text-sm border-0 border-b border-gray-300 rounded-none bg-transparent focus:border-blue-600 px-0"
                               />
                             </FormControl>
                           </FormItem>
@@ -492,7 +492,7 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
                               <Input 
                                 placeholder="Phone: (555) 123-4567" 
                                 {...field} 
-                                className="text-sm border-0 border-b border-gray-300 rounded-none bg-transparent focus:border-gray-400 focus-visible:ring-0 focus-visible:ring-offset-0 px-0 py-1"
+                                className="text-sm border-0 border-b border-gray-300 rounded-none bg-transparent focus:border-blue-600 px-0"
                               />
                             </FormControl>
                           </FormItem>
@@ -509,7 +509,7 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
                                 type="email"
                                 placeholder="Email: info@company.com" 
                                 {...field} 
-                                className="text-sm border-0 border-b border-gray-300 rounded-none bg-transparent focus:border-gray-400 focus-visible:ring-0 focus-visible:ring-offset-0 px-0 py-1"
+                                className="text-sm border-0 border-b border-gray-300 rounded-none bg-transparent focus:border-blue-600 px-0"
                               />
                             </FormControl>
                           </FormItem>
