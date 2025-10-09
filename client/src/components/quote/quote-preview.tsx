@@ -46,22 +46,20 @@ export default function QuotePreview({ quote }: QuotePreviewProps) {
           {/* Company Info (FROM) */}
           <div>
             <h1 className="text-lg font-medium mb-1" data-testid="preview-company-name">
-              {(quote as any).companyName || "Your Company"}
+              {quote.companyName || "Your Company Inc."}
             </h1>
             <div className="text-sm text-gray-600 space-y-0.5" data-testid="preview-company-address">
-              {(quote as any).companyAddress ? (
-                (quote as any).companyAddress.split('\n').map((line: string, index: number) => (
-                  <div key={index}>{line}</div>
-                ))
+              {quote.companyAddress ? (
+                <div>{quote.companyAddress}</div>
               ) : (
-                <div className="text-gray-400">Enter company address in quote form</div>
+                <div className="text-gray-400">1234 Business Street, City, ST 12345</div>
               )}
             </div>
-            {(quote as any).companyPhone && (
-              <div className="text-sm text-gray-600 mt-1">Phone: {(quote as any).companyPhone}</div>
+            {quote.companyPhone && (
+              <div className="text-sm text-gray-600 mt-1">{quote.companyPhone}</div>
             )}
-            {(quote as any).companyEmail && (
-              <div className="text-sm text-gray-600">Email: {(quote as any).companyEmail}</div>
+            {quote.companyEmail && (
+              <div className="text-sm text-gray-600">{quote.companyEmail}</div>
             )}
           </div>
 
