@@ -118,7 +118,7 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
     sortOrder: item.sortOrder || 0
   })) || []);
   const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
-  const [showPricingSettings, setShowPricingSettings] = useState(false);
+  const [showPricingSettings, setShowPricingSettings] = useState(true);
 
   const { data: clientsData } = useQuery({
     queryKey: ["/api/clients"],
@@ -731,24 +731,14 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
 
             {/* Pricing Settings Panel */}
             <div className="border-b border-gray-200 bg-blue-50">
-              <button
-                type="button"
-                onClick={() => setShowPricingSettings(!showPricingSettings)}
-                className="w-full flex items-center justify-between p-6 text-left hover:bg-blue-100 transition-colors"
-              >
-                <div className="flex items-center gap-3">
-                  <Settings className="h-5 w-5 text-blue-600" />
-                  <span className="text-sm font-bold text-blue-600 uppercase tracking-wider">
-                    Pricing Configuration
-                  </span>
-                </div>
-                <div className="text-xs text-blue-500">
-                  {showPricingSettings ? "Hide" : "Show"} settings
-                </div>
-              </button>
-
-              {showPricingSettings && (
-                <div className="px-6 pb-6 bg-white border-t border-blue-200">
+              <div className="flex items-center gap-3 px-6 py-4">
+                <Settings className="h-5 w-5 text-blue-600" />
+                <span className="text-sm font-bold text-blue-600 uppercase tracking-wider">
+                  Pricing Configuration
+                </span>
+              </div>
+              
+              <div className="px-6 pb-6 bg-white border-t border-blue-200">
                   <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
                     <FormField
                       control={form.control}
@@ -859,7 +849,6 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
                     </div>
                   )}
                 </div>
-              )}
             </div>
 
             {/* Line Items Section */}
