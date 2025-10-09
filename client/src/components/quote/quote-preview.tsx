@@ -1,5 +1,4 @@
 
-import { useQuery } from "@tanstack/react-query";
 import { Download, Share2, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { QuoteWithDetails } from "@shared/schema";
@@ -9,11 +8,6 @@ interface QuotePreviewProps {
 }
 
 export default function QuotePreview({ quote }: QuotePreviewProps) {
-  const { data: companyData } = useQuery({
-    queryKey: ["/api/company"],
-  });
-
-  const company = (companyData as any)?.company;
 
   if (!quote) {
     return (
@@ -52,18 +46,15 @@ export default function QuotePreview({ quote }: QuotePreviewProps) {
           {/* Company Info (FROM) */}
           <div>
             <h1 className="text-lg font-medium mb-1" data-testid="preview-company-name">
-              {quote.companyName || company?.name || "Your Company Inc."}
+              {quote.companyName || "Your Company"}
             </h1>
             <div className="text-sm text-gray-600 space-y-0.5" data-testid="preview-company-address">
-              {(quote.companyAddress || company?.address) ? (
-                (quote.companyAddress || company?.address || "").split('\n').map((line, index) => (
+              {quote.companyAddress ? (
+                quote.companyAddress.split('\n').map((line, index) => (
                   <div key={index}>{line}</div>
                 ))
               ) : (
-                <>
-                  <div>1234 Company St</div>
-                  <div>Company Town, ST 12345</div>
-                </>
+                <div className="text-gray-400">Enter company address in quote form</div>
               )}
             </div>
             {quote.companyEmail && (
@@ -233,7 +224,7 @@ export default function QuotePreview({ quote }: QuotePreviewProps) {
             ) : (
               <>
                 <div>Payment is due in 14 days</div>
-                <div>Please make checks payable to {company?.name || "Your Company Inc."}</div>
+                <div>Please make checks payable to {quote.companyName || "Your Company"}</div>
               </>
             )}
           </div>

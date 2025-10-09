@@ -105,27 +105,12 @@ function AuthenticatedRoute() {
 
     // Handle regular user routing
     if (user.role !== 'admin') {
-      // If company is loading, wait for it to complete
-      if (companyLoading) return;
-
-      // If no company exists and not on setup page, redirect to setup
-      if (!company && location !== '/company-setup') {
-        setLocation('/company-setup');
-        return;
-      }
-
-      // If company exists and on setup page, redirect to dashboard
-      if (company && location === '/company-setup') {
-        setLocation('/dashboard');
-        return;
-      }
-
-      // If company exists and no specific location, redirect to dashboard
-      if (company && location === '/') {
+      // If on root path, redirect to dashboard
+      if (location === '/') {
         setLocation('/dashboard');
       }
     }
-  }, [user, company, companyLoading, location, setLocation]);
+  }, [user, location, setLocation]);
 
   if (authLoading) {
     return (
@@ -150,23 +135,7 @@ function AuthenticatedRoute() {
     return <AuthenticatedRouter />;
   }
 
-  // Regular users need company setup
-  if (companyLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-center">
-          <div className="text-lg font-medium">Loading...</div>
-          <div className="text-sm text-muted-foreground">Checking your company profile...</div>
-        </div>
-      </div>
-    );
-  }
-
-  // Only show loading/redirect if company doesn't exist and not on setup page
-  if (!company && location !== '/company-setup') {
-    return null; // Will redirect via useEffect
-  }
-
+  // Regular users
   return <AuthenticatedRouter />;
 }
 
