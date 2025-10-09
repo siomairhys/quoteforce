@@ -323,7 +323,7 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
     const formData = form.getValues();
 
     // Create a mock QuoteWithDetails object from current form data
-    const previewQuote: QuoteWithDetails = {
+    const previewQuote: any = {
       id: "preview",
       number: formData.number || "PREVIEW",
       title: formData.title || "",
@@ -343,6 +343,11 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
       notes: formData.notes || "",
       clientId: formData.clientId || "",
       userId: "",
+      // Add company data from form
+      companyName: formData.companyName || "",
+      companyEmail: formData.companyEmail || "",
+      companyPhone: formData.companyPhone || "",
+      companyAddress: formData.companyAddress || "",
       client: {
         id: "preview-client",
         name: formData.clientName || "Preview Client",
