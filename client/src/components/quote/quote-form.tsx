@@ -144,10 +144,10 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
       clientPhone: quote?.client?.phone || "",
       clientCompany: "",
       clientAddress: quote?.client?.address || "",
-      companyName: quote?.companyName || company?.name || "",
-      companyEmail: quote?.companyEmail || company?.email || "",
-      companyPhone: quote?.companyPhone || company?.phone || "",
-      companyAddress: quote?.companyAddress || company?.address || "",
+      companyName: quote?.companyName || "",
+      companyEmail: quote?.companyEmail || "",
+      companyPhone: quote?.companyPhone || "",
+      companyAddress: quote?.companyAddress || "",
       serviceType: "",
       projectLocation: "",
       deadline: "",
@@ -531,12 +531,12 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                 
                 {/* FROM Section (Company Details) */}
-                <div className="bg-white p-6 rounded-lg border border-gray-200">
+                <div>
                   <h2 className="text-sm font-bold text-gray-600 uppercase tracking-wider mb-4 flex items-center">
                     <Building2 className="h-4 w-4 mr-2" />
                     FROM
                   </h2>
-                  <div className="space-y-4">
+                  <div className="space-y-3">
                     <FormField
                       control={form.control}
                       name="companyName"
@@ -546,7 +546,8 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
                             <Input 
                               placeholder="Company Name" 
                               {...field} 
-                              className="border-gray-300 focus:border-blue-600 font-medium"
+                              className="bg-white"
+                              data-testid="input-company-name"
                             />
                           </FormControl>
                           <FormMessage />
@@ -554,7 +555,7 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
                       )}
                     />
 
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-2 gap-3">
                       <FormField
                         control={form.control}
                         name="companyEmail"
@@ -565,7 +566,8 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
                                 type="email" 
                                 placeholder="Email" 
                                 {...field} 
-                                className="border-gray-300 focus:border-blue-600"
+                                className="bg-white"
+                                data-testid="input-company-email"
                               />
                             </FormControl>
                           </FormItem>
@@ -580,7 +582,8 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
                               <Input 
                                 placeholder="Phone" 
                                 {...field} 
-                                className="border-gray-300 focus:border-blue-600"
+                                className="bg-white"
+                                data-testid="input-company-phone"
                               />
                             </FormControl>
                           </FormItem>
@@ -598,7 +601,8 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
                               placeholder="Address" 
                               {...field} 
                               rows={3}
-                              className="border-gray-300 focus:border-blue-600 resize-none"
+                              className="bg-white resize-none"
+                              data-testid="input-company-address"
                             />
                           </FormControl>
                         </FormItem>
