@@ -268,39 +268,42 @@ export default function AdminPanel() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {allQuotes.slice(0, 5).map((quote: any) => (
-                      <TableRow key={quote.id}>
-                        <TableCell className="font-medium text-foreground">{quote.number}</TableCell>
-                        <TableCell className="text-muted-foreground">{quote.client?.name}</TableCell>
-                        <TableCell className="text-muted-foreground">{formatCurrency(quote.total || 0)}</TableCell>
-                        <TableCell>{getStatusBadge(quote.status)}</TableCell>
-                        <TableCell className="text-muted-foreground">{new Date(quote.createdAt).toLocaleDateString()}</TableCell>
-                        <TableCell>
-                          <div className="flex gap-2">
-                            {quote.status === 'pending' && (
-                              <>
-                                <Button 
-                                  variant="outline" 
-                                  size="sm"
-                                  onClick={() => handleStatusUpdate(quote.id, 'approved')}
-                                  className="border-green-600 text-green-600 hover:bg-green-600 hover:text-white"
-                                >
-                                  <CheckCircle className="h-4 w-4" />
-                                </Button>
-                                <Button 
-                                  variant="outline" 
-                                  size="sm"
-                                  onClick={() => handleStatusUpdate(quote.id, 'rejected')}
-                                  className="border-red-600 text-red-600 hover:bg-red-600 hover:text-white"
-                                >
-                                  <XCircle className="h-4 w-4" />
-                                </Button>
-                              </>
-                            )}
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    ))}
+                    {[...allQuotes]
+                      .sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+                      .slice(0, 5)
+                      .map((quote: any) => (
+                        <TableRow key={quote.id}>
+                          <TableCell className="font-medium text-foreground">{quote.number}</TableCell>
+                          <TableCell className="text-muted-foreground">{quote.client?.name}</TableCell>
+                          <TableCell className="text-muted-foreground">{formatCurrency(quote.total || 0)}</TableCell>
+                          <TableCell>{getStatusBadge(quote.status)}</TableCell>
+                          <TableCell className="text-muted-foreground">{new Date(quote.createdAt).toLocaleDateString()}</TableCell>
+                          <TableCell>
+                            <div className="flex gap-2">
+                              {quote.status === 'pending' && (
+                                <>
+                                  <Button 
+                                    variant="outline" 
+                                    size="sm"
+                                    onClick={() => handleStatusUpdate(quote.id, 'approved')}
+                                    className="border-green-600 text-green-600 hover:bg-green-600 hover:text-white"
+                                  >
+                                    <CheckCircle className="h-4 w-4" />
+                                  </Button>
+                                  <Button 
+                                    variant="outline" 
+                                    size="sm"
+                                    onClick={() => handleStatusUpdate(quote.id, 'rejected')}
+                                    className="border-red-600 text-red-600 hover:bg-red-600 hover:text-white"
+                                  >
+                                    <XCircle className="h-4 w-4" />
+                                  </Button>
+                                </>
+                              )}
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ))}
                   </TableBody>
                 </Table>
               )}
