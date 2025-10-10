@@ -20,7 +20,7 @@ export default function QuoteEditor() {
   const [isGeneratingPDF, setIsGeneratingPDF] = useState(false);
   const [previewData, setPreviewData] = useState<QuoteWithDetails | null>(null);
   const quoteFormRef = useRef<QuoteFormRef>(null);
-  
+
   const isEditing = !!id;
 
   // Fetch existing quote if editing
@@ -192,7 +192,7 @@ export default function QuoteEditor() {
                   <Eye className="mr-2 h-4 w-4" />
                   Preview
                 </Button>
-                
+
                 <Button
                   variant="outline"
                   size="sm"
