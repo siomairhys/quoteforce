@@ -33,6 +33,7 @@ export const clients = pgTable("clients", {
   name: text("name").notNull(),
   email: text("email"),
   phone: text("phone"),
+  company: text("company"),
   address: text("address"),
   city: text("city"),
   state: text("state"),
