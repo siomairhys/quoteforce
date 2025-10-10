@@ -314,9 +314,125 @@ export default function AdminPanel() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="text-center py-8 text-muted-foreground">
-              Quote management interface would go here
-            </div>
+            {quotesLoading ? (
+              <div className="text-center py-8 text-muted-foreground">Loading quotes...</div>
+            ) : allQuotes.length === 0 ? (
+              <div className="text-center py-8 text-muted-foreground">No quotes found in the system</div>
+            ) : (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="text-muted-foreground">Quote #</TableHead>
+                    <TableHead className="text-muted-foreground">Client</TableHead>
+                    <TableHead className="text-muted-foreground">Amount</TableHead>
+                    <TableHead className="text-muted-foreground">Status</TableHead>
+                    <TableHead className="text-muted-foreground">Created</TableHead>
+                    <TableHead className="text-muted-foreground">Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {allQuotes.map((quote: any) => (
+                    <TableRow key={quote.id}>
+                      <TableCell className="font-medium text-foreground">{quote.number}</TableCell>
+                      <TableCell className="text-muted-foreground">{quote.client?.name}</TableCell>
+                      <TableCell className="text-muted-foreground">{formatCurrency(quote.total || 0)}</TableCell>
+                      <TableCell>{getStatusBadge(quote.status)}</TableCell>
+                      <TableCell className="text-muted-foreground">{new Date(quote.createdAt).toLocaleDateString()}</TableCell>
+                      <TableCell>
+                        <div className="flex gap-2">
+                          <Dialog>
+                            <DialogTrigger asChild>
+                              <Button 
+                                variant="outline" 
+                                size="sm"
+                                onClick={() => setSelectedQuote(quote)}
+                                className="border-blue-600 text-blue-600 hover:bg-blue-600 hover:text-white"
+                              >
+                                <Eye className="h-4 w-4" />
+                              </Button>
+                            </DialogTrigger>
+                            <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
+                              <DialogHeader>
+                                <DialogTitle>Quote Details - {quote.number}</DialogTitle>
+                              </DialogHeader>
+                              {selectedQuote && selectedQuote.id === quote.id && (
+                                <div className="space-y-4">
+                                  <div className="grid grid-cols-2 gap-4">
+                                    <div>
+                                      <Label className="text-muted-foreground">Client</Label>
+                                      <p className="font-medium">{quote.client?.name}</p>
+                                    </div>
+                                    <div>
+                                      <Label className="text-muted-foreground">Email</Label>
+                                      <p className="font-medium">{quote.client?.email}</p>
+                                    </div>
+                                    <div>
+                                      <Label className="text-muted-foreground">Total Amount</Label>
+                                      <p className="font-medium">{formatCurrency(quote.total || 0)}</p>
+                                    </div>
+                                    <div>
+                                      <Label className="text-muted-foreground">Status</Label>
+                                      <div>{getStatusBadge(quote.status)}</div>
+                                    </div>
+                                  </div>
+                                  
+                                  <div>
+                                    <Label className="text-muted-foreground">Line Items</Label>
+                                    <Table>
+                                      <TableHeader>
+                                        <TableRow>
+                                          <TableHead>Description</TableHead>
+                                          <TableHead className="text-right">Qty</TableHead>
+                                          <TableHead className="text-right">Unit Price</TableHead>
+                                          <TableHead className="text-right">Total</TableHead>
+                                        </TableRow>
+                                      </TableHeader>
+                                      <TableBody>
+                                        {quote.lineItems?.map((item: any) => (
+                                          <TableRow key={item.id}>
+                                            <TableCell>{item.description}</TableCell>
+                                            <TableCell className="text-right">{item.quantity}</TableCell>
+                                            <TableCell className="text-right">{formatCurrency(item.unitPrice)}</TableCell>
+                                            <TableCell className="text-right">{formatCurrency(item.total)}</TableCell>
+                                          </TableRow>
+                                        ))}
+                                      </TableBody>
+                                    </Table>
+                                  </div>
+                                </div>
+                              )}
+                            </DialogContent>
+                          </Dialog>
+                          
+                          {quote.status === 'pending' && (
+                            <>
+                              <Button 
+                                variant="outline" 
+                                size="sm"
+                                onClick={() => handleStatusUpdate(quote.id, 'approved')}
+                                disabled={updateQuoteStatusMutation.isPending}
+                                className="border-green-600 text-green-600 hover:bg-green-600 hover:text-white"
+                              >
+                                <CheckCircle className="h-4 w-4" />
+                              </Button>
+                              <Button 
+                                variant="outline" 
+                                size="sm"
+                                onClick={() => handleStatusUpdate(quote.id, 'rejected')}
+                                disabled={updateQuoteStatusMutation.isPending}
+                                className="border-red-600 text-red-600 hover:bg-red-600 hover:text-white"
+                              >
+                                <XCircle className="h-4 w-4" />
+                              </Button>
+                            </>
+                          )}
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            )}
           </CardContent>
         </Card>
       )}
