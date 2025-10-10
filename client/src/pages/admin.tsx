@@ -81,8 +81,14 @@ export default function AdminPanel() {
     queryKey: ["/api/admin/pricing-rules"],
   });
 
+  // Fetch all users
+  const { data: usersData, isLoading: usersLoading } = useQuery({
+    queryKey: ["/api/admin/users"],
+  });
+
   const allQuotes = (allQuotesData as any)?.quotes || [];
   const pricingRules = (pricingRulesData as any)?.rules || [];
+  const allUsers = (usersData as any)?.users || [];
 
   // Update quote status mutation
   const updateQuoteStatusMutation = useMutation({
@@ -460,9 +466,46 @@ export default function AdminPanel() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="text-center py-8 text-muted-foreground">
-              User management interface would go here
-            </div>
+            {usersLoading ? (
+              <div className="text-center py-8 text-muted-foreground">Loading users...</div>
+            ) : allUsers.length === 0 ? (
+              <div className="text-center py-8 text-muted-foreground">No users found in the system</div>
+            ) : (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="text-muted-foreground">Username</TableHead>
+                    <TableHead className="text-muted-foreground">Email</TableHead>
+                    <TableHead className="text-muted-foreground">Role</TableHead>
+                    <TableHead className="text-muted-foreground">Created</TableHead>
+                    <TableHead className="text-muted-foreground">Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {allUsers.map((user: any) => (
+                    <TableRow key={user.id}>
+                      <TableCell className="font-medium text-foreground">{user.username}</TableCell>
+                      <TableCell className="text-muted-foreground">{user.email}</TableCell>
+                      <TableCell>
+                        <Badge variant="outline" className={user.role === 'admin' ? 'bg-purple-100 text-purple-800 border-purple-300' : 'bg-blue-100 text-blue-800 border-blue-300'}>
+                          {user.role.charAt(0).toUpperCase() + user.role.slice(1)}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-muted-foreground">{new Date(user.createdAt).toLocaleDateString()}</TableCell>
+                      <TableCell>
+                        <Button 
+                          variant="outline" 
+                          size="sm"
+                          className="border-gray-300 text-gray-600 hover:bg-gray-50 hover:text-gray-900"
+                        >
+                          <Settings className="h-4 w-4" />
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            )}
           </CardContent>
         </Card>
       )}

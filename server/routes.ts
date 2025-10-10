@@ -322,12 +322,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   const requireAuth = (req: any, res: any, next: any) => {
     console.log(`Auth check for ${req.method} ${req.path}: session exists=${!!req.session}, userId=${req.session?.userId}, sessionId=${req.session?.id}`);
     console.log(`Session data:`, req.session);
-    
+
     if (!req.session || !req.session.userId) {
       console.log("Authentication failed: No session or userId");
       return res.status(401).json({ message: "Authentication required" });
     }
-    
+
     console.log(`Authentication successful for user ${req.session.userId}`);
     next();
   };
@@ -399,7 +399,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Set session data directly without regeneration for now
       req.session.userId = user.id;
-      
+
       console.log(`User ${user.username} logged in successfully, session: ${req.session.id}, userId: ${req.session.userId}`);
       res.json({ user: { ...user, password: undefined } });
     } catch (error: any) {
@@ -412,7 +412,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     if (!req.session) {
       return res.json({ success: true });
     }
-    
+
     req.session.destroy((err) => {
       if (err) {
         console.error("Logout error:", err);
@@ -428,7 +428,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!req.session.userId) {
         return res.status(401).json({ message: "Session invalid" });
       }
-      
+
       const user = await storage.getUser(req.session.userId);
       if (!user) {
         // Clear invalid session
@@ -869,21 +869,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // API Key authentication middleware
   const requireApiKey = async (req: any, res: any, next: any) => {
     const apiKey = req.headers['x-api-key'];
-    
+
     if (!apiKey) {
       return res.status(401).json({ message: "API key required" });
     }
 
     try {
       const keyData = await storage.getApiKeyByKey(apiKey);
-      
+
       if (!keyData || !keyData.isActive) {
         return res.status(401).json({ message: "Invalid or inactive API key" });
       }
 
       // Update last used timestamp
       await storage.updateApiKeyLastUsed(keyData.id);
-      
+
       // Attach user ID to request
       req.apiUserId = keyData.userId;
       next();
@@ -938,15 +938,40 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Admin routes
-  app.get("/api/admin/quotes", requireAdmin, async (req, res) => {
-    try {
-      const quotes = await storage.getAllQuotes();
-      res.json({ quotes });
-    } catch (error: any) {
-      console.error("Get all quotes (admin) error:", error);
-      res.status(500).json({ message: error.message || "An error occurred while fetching all quotes." });
+  app.get("/api/admin/quotes", requireAuth, async (req, res) => {
+    if (req.session.userId) {
+      const currentUser = await storage.getUser(req.session.userId); // Use storage.getUser
+
+      if (currentUser?.role !== "admin") {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      const quotes = await storage.getAllQuotes(); // Use storage.getAllQuotes
+
+      return res.json({ quotes });
     }
+    res.status(401).json({ message: "Not authenticated" });
   });
+
+  // Admin: Get all users
+  app.get("/api/admin/users", requireAuth, async (req, res) => {
+    if (req.session.userId) {
+      const currentUser = await storage.getUser(req.session.userId); // Use storage.getUser
+
+      if (currentUser?.role !== "admin") {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      const allUsers = await storage.getAllUsers(); // Use storage.getAllUsers
+
+      // Remove password from response
+      const sanitizedUsers = allUsers.map(({ password, ...user }) => user);
+
+      return res.json({ users: sanitizedUsers });
+    }
+    res.status(401).json({ message: "Not authenticated" });
+  });
+
 
   app.put("/api/admin/quotes/:id/status", requireAdmin, async (req, res) => {
     try {
@@ -1004,7 +1029,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Check if client exists by email or create new one
       let client;
       const clients = await storage.getClientsByUserId(req.apiUserId);
-      
+
       if (validatedData.client.email) {
         client = clients.find(c => c.email === validatedData.client.email);
       }
@@ -1052,7 +1077,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const taxRate = parseFloat(quoteData.taxRate || "0");
       const discountPercent = parseFloat(quoteData.discountPercent || "0");
       const shippingCost = parseFloat(quoteData.shippingCost || "0");
-      
+
       const discountAmount = (subtotal * discountPercent) / 100;
       const subtotalAfterDiscount = subtotal - discountAmount;
       const taxAmount = (subtotalAfterDiscount * taxRate) / 100;
@@ -1077,16 +1102,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Fetch complete quote with details
       const completeQuote = await storage.getQuote(quote.id, req.apiUserId);
 
-      res.status(201).json({ 
+      res.status(201).json({
         success: true,
         quote: completeQuote,
         message: "Quote created successfully"
       });
     } catch (error: any) {
       console.error("External quote creation error:", error);
-      res.status(400).json({ 
+      res.status(400).json({
         success: false,
-        message: error.message || "An error occurred while creating quote." 
+        message: error.message || "An error occurred while creating quote."
       });
     }
   });
@@ -1131,7 +1156,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/api-keys/generate-default", requireAuth, async (req, res) => {
     try {
       const existingKeys = await storage.getApiKeysByUserId(req.session.userId!);
-      
+
       if (existingKeys.length > 0) {
         return res.status(400).json({ message: "User already has API keys" });
       }
@@ -1156,7 +1181,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/api-keys", requireAuth, async (req, res) => {
     try {
       const { name } = req.body;
-      
+
       if (!name) {
         return res.status(400).json({ message: "API key name is required" });
       }
