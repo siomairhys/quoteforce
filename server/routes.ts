@@ -999,17 +999,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // External API Routes (for CRM integration)
   app.post("/api/external/quotes", requireApiKey, async (req, res) => {
     try {
-      // FORCE ERROR TO TEST IF CODE IS LOADED
-      throw new Error("TESTING IF THIS CODE IS ACTUALLY RUNNING!");
-      
-      // DEBUG: Write request data to file
-      writeFileSync('/tmp/external-api-request.json', JSON.stringify(req.body, null, 2));
-      
       const { externalQuoteSchema } = await import("@shared/schema");
       const validatedData = externalQuoteSchema.parse(req.body);
-      
-      // DEBUG: Write validated data to file  
-      writeFileSync('/tmp/external-api-validated.json', JSON.stringify(validatedData, null, 2));
 
       // Check if client exists by email or create new one
       let client;
