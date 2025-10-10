@@ -11,6 +11,7 @@ export interface IStorage {
   createUser(user: InsertUser): Promise<User>;
   deleteUser(id: string): Promise<boolean>;
   promoteToAdmin(userId: string): Promise<any>;
+  getAllUsers(): Promise<User[]>;
 
   // Companies
   getCompanyByUserId(userId: string): Promise<Company | undefined>;
@@ -101,6 +102,16 @@ export class DatabaseStorage implements IStorage {
     } catch (error) {
       console.error("Error promoting user to admin:", error);
       return null;
+    }
+  }
+
+  async getAllUsers(): Promise<User[]> {
+    try {
+      const allUsers = await db.select().from(users);
+      return allUsers;
+    } catch (error) {
+      console.error("Error fetching all users:", error);
+      return [];
     }
   }
 
