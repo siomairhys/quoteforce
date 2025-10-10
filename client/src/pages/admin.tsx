@@ -255,6 +255,8 @@ export default function AdminPanel() {
             <CardContent>
               {quotesLoading ? (
                 <div className="text-center py-8 text-muted-foreground">Loading quotes...</div>
+              ) : allQuotes.length === 0 ? (
+                <div className="text-center py-8 text-muted-foreground">No quotes available</div>
               ) : (
                 <Table>
                   <TableHeader>
@@ -269,12 +271,16 @@ export default function AdminPanel() {
                   </TableHeader>
                   <TableBody>
                     {[...allQuotes]
-                      .sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+                      .sort((a: any, b: any) => {
+                        const dateA = new Date(a.updatedAt || a.createdAt).getTime();
+                        const dateB = new Date(b.updatedAt || b.createdAt).getTime();
+                        return dateB - dateA;
+                      })
                       .slice(0, 5)
                       .map((quote: any) => (
                         <TableRow key={quote.id}>
                           <TableCell className="font-medium text-foreground">{quote.number}</TableCell>
-                          <TableCell className="text-muted-foreground">{quote.client?.name}</TableCell>
+                          <TableCell className="text-muted-foreground">{quote.client?.name || 'N/A'}</TableCell>
                           <TableCell className="text-muted-foreground">{formatCurrency(quote.total || 0)}</TableCell>
                           <TableCell>{getStatusBadge(quote.status)}</TableCell>
                           <TableCell className="text-muted-foreground">{new Date(quote.createdAt).toLocaleDateString()}</TableCell>
