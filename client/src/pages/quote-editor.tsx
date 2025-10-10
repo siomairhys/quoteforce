@@ -61,6 +61,7 @@ export default function QuoteEditor() {
       toast({ title: "Quote updated successfully" });
       queryClient.invalidateQueries({ queryKey: ["/api/quotes"] });
       queryClient.invalidateQueries({ queryKey: ["/api/quotes", id] });
+      navigate("/dashboard");
     },
     onError: (error: any) => {
       toast({ 
