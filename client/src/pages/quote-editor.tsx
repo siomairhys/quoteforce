@@ -187,7 +187,7 @@ export default function QuoteEditor() {
                   variant="outline"
                   size="sm"
                   onClick={handlePreview}
-                  className="border-gray-300 hover:border-gray-400 hover:bg-gray-50"
+                  className="border-gray-300 hover:border-gray-400 hover:bg-gray-50 hover:text-gray-900"
                 >
                   <Eye className="mr-2 h-4 w-4" />
                   Preview
@@ -206,7 +206,7 @@ export default function QuoteEditor() {
                     }
                   }}
                   disabled={createQuoteMutation.isPending || updateQuoteMutation.isPending}
-                  className="border-gray-300 hover:border-gray-400 hover:bg-gray-50"
+                  className="border-gray-300 hover:border-gray-400 hover:bg-gray-50 hover:text-gray-900"
                 >
                   <Save className="mr-2 h-4 w-4" />
                   Save Draft
