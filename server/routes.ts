@@ -955,23 +955,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Admin: Get all users
   app.get("/api/admin/users", requireAuth, async (req, res) => {
-    if (req.session.userId) {
-      const currentUser = await storage.getUser(req.session.userId); // Use storage.getUser
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Not authenticated" });
+      }
+
+      const currentUser = await storage.getUser(req.session.userId);
 
       if (currentUser?.role !== "admin") {
         return res.status(403).json({ message: "Admin access required" });
       }
 
-      const allUsers = await storage.getAllUsers(); // Use storage.getAllUsers
-      console.log("All users fetched:", allUsers.length, "users");
-
+      const allUsers = await storage.getAllUsers();
+      
       // Remove password from response
       const sanitizedUsers = allUsers.map(({ password, ...user }) => user);
 
-      console.log("Sanitized users:", sanitizedUsers.length, "users");
+      console.log(`[ADMIN] Fetched ${sanitizedUsers.length} users for admin:`, currentUser.username);
+      
       return res.json({ users: sanitizedUsers });
+    } catch (error: any) {
+      console.error("Get all users error:", error);
+      return res.status(500).json({ message: error.message || "An error occurred while fetching users." });
     }
-    res.status(401).json({ message: "Not authenticated" });
   });
 
 
