@@ -215,6 +215,12 @@ export type ApiKey = typeof apiKeys.$inferSelect;
 
 // External API schema for creating quotes from CRM
 export const externalQuoteSchema = z.object({
+  company: z.object({
+    companyName: z.string().optional(),
+    companyEmail: z.string().optional(),
+    companyPhone: z.string().optional(),
+    companyAddress: z.string().optional(),
+  }).optional(),
   client: z.object({
     name: z.string().min(1, "Client name is required"),
     email: z.string().email().optional(),

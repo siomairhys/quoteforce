@@ -5,6 +5,7 @@ import { insertUserSchema, insertCompanySchema, insertClientSchema, insertQuoteS
 import puppeteer from "puppeteer";
 import bcrypt from "bcrypt";
 import session from "express-session";
+import { writeFileSync } from "fs";
 
 // Extend Express session interface
 declare module "express-session" {
@@ -998,8 +999,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // External API Routes (for CRM integration)
   app.post("/api/external/quotes", requireApiKey, async (req, res) => {
     try {
+      // FORCE ERROR TO TEST IF CODE IS LOADED
+      throw new Error("TESTING IF THIS CODE IS ACTUALLY RUNNING!");
+      
+      // DEBUG: Write request data to file
+      writeFileSync('/tmp/external-api-request.json', JSON.stringify(req.body, null, 2));
+      
       const { externalQuoteSchema } = await import("@shared/schema");
       const validatedData = externalQuoteSchema.parse(req.body);
+      
+      // DEBUG: Write validated data to file  
+      writeFileSync('/tmp/external-api-validated.json', JSON.stringify(validatedData, null, 2));
 
       // Check if client exists by email or create new one
       let client;
@@ -1019,7 +1029,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Get next quote number
       const number = await storage.getNextQuoteNumber(req.apiUserId);
 
-      // Create quote
+      // Create quote  
+      writeFileSync('/tmp/api-debug.json', JSON.stringify({
+        body: req.body,
+        validated: validatedData,
+        company: validatedData.company
+      }, null, 2));
+      
       const quoteData = {
         ...validatedData.quote,
         userId: req.apiUserId,
@@ -1027,7 +1043,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         number,
         status: "draft",
         validUntil: validatedData.quote.validUntil ? new Date(validatedData.quote.validUntil) : undefined,
+        // Add company information if provided
+        companyName: validatedData.company?.companyName,
+        companyEmail: validatedData.company?.companyEmail,
+        companyPhone: validatedData.company?.companyPhone,
+        companyAddress: validatedData.company?.companyAddress,
       };
+      console.error("Quote data:", JSON.stringify(quoteData, null, 2));
 
       // Calculate totals
       let subtotal = 0;
