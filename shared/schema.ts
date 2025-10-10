@@ -232,6 +232,10 @@ export const externalQuoteSchema = z.object({
     shippingCost: z.string().default("0"),
     terms: z.string().optional(),
     notes: z.string().optional(),
+    companyName: z.string().optional(),
+    companyEmail: z.string().optional(),
+    companyPhone: z.string().optional(),
+    companyAddress: z.string().optional(),
   }),
   lineItems: z.array(z.object({
     description: z.string().min(1, "Description is required"),
