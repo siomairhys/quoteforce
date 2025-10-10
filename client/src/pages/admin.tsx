@@ -131,22 +131,27 @@ export default function AdminPanel() {
   };
 
   const getStatusBadge = (status: string) => {
-    const variants = {
-      draft: "secondary",
-      pending: "default",
-      approved: "default",
-      rejected: "destructive"
-    } as const;
+    const statusConfig = {
+      draft: {
+        className: "bg-gray-100 text-gray-800 border-gray-300"
+      },
+      pending: {
+        className: "bg-yellow-100 text-yellow-800 border-yellow-300"
+      },
+      approved: {
+        className: "bg-green-100 text-green-800 border-green-300"
+      },
+      rejected: {
+        className: "bg-red-100 text-red-800 border-red-300"
+      }
+    };
 
-    const colors = {
-      draft: "text-muted-foreground",
-      pending: "text-yellow-600",
-      approved: "text-green-600", 
-      rejected: "text-destructive"
+    const config = statusConfig[status as keyof typeof statusConfig] || {
+      className: "bg-gray-100 text-gray-800 border-gray-300"
     };
 
     return (
-      <Badge variant={variants[status as keyof typeof variants]} className={colors[status as keyof typeof colors]}>
+      <Badge variant="outline" className={config.className}>
         {status.charAt(0).toUpperCase() + status.slice(1)}
       </Badge>
     );
