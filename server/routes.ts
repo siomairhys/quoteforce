@@ -963,10 +963,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const allUsers = await storage.getAllUsers(); // Use storage.getAllUsers
+      console.log("All users fetched:", allUsers.length, "users");
 
       // Remove password from response
       const sanitizedUsers = allUsers.map(({ password, ...user }) => user);
 
+      console.log("Sanitized users:", sanitizedUsers.length, "users");
       return res.json({ users: sanitizedUsers });
     }
     res.status(401).json({ message: "Not authenticated" });
