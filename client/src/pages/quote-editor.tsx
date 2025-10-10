@@ -197,12 +197,9 @@ export default function QuoteEditor() {
                   variant="outline"
                   size="sm"
                   onClick={async () => {
-                    // Get current form data and save as draft
-                    const formData = document.querySelector('form');
-                    if (formData) {
-                      // Trigger save functionality
-                      const saveEvent = new Event('submit');
-                      formData.dispatchEvent(saveEvent);
+                    if (quoteFormRef.current) {
+                      const formData = quoteFormRef.current.getCurrentFormData();
+                      await handleSave(formData, formData.lineItems || []);
                     }
                   }}
                   disabled={createQuoteMutation.isPending || updateQuoteMutation.isPending}
@@ -215,12 +212,9 @@ export default function QuoteEditor() {
                 <Button
                   size="sm"
                   onClick={async () => {
-                    // Get current form data and send quote
-                    const formData = document.querySelector('form');
-                    if (formData) {
-                      // This will trigger the send functionality
-                      const sendEvent = new CustomEvent('send-quote');
-                      formData.dispatchEvent(sendEvent);
+                    if (quoteFormRef.current) {
+                      const formData = quoteFormRef.current.getCurrentFormData();
+                      await handleSend(formData, formData.lineItems || []);
                     }
                   }}
                   disabled={createQuoteMutation.isPending || updateQuoteMutation.isPending}
