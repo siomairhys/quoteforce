@@ -780,19 +780,308 @@ export default function AdminPanel() {
       )}
 
       {currentSection === 'settings' && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-foreground">System Settings</CardTitle>
-            <CardDescription className="text-muted-foreground">
-              Configure system-wide settings and preferences
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="text-center py-8 text-muted-foreground">
-              System settings interface would go here
-            </div>
-          </CardContent>
-        </Card>
+        <div className="space-y-6">
+          {/* General Settings */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-foreground">General Settings</CardTitle>
+              <CardDescription className="text-muted-foreground">
+                Configure system-wide preferences and defaults
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="space-y-2">
+                  <Label htmlFor="default-currency">Default Currency</Label>
+                  <Select defaultValue="usd">
+                    <SelectTrigger id="default-currency">
+                      <SelectValue placeholder="Select currency" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="usd">USD ($)</SelectItem>
+                      <SelectItem value="eur">EUR (€)</SelectItem>
+                      <SelectItem value="gbp">GBP (£)</SelectItem>
+                      <SelectItem value="cad">CAD ($)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="default-tax-rate">Default Tax Rate (%)</Label>
+                  <Input
+                    id="default-tax-rate"
+                    type="number"
+                    step="0.01"
+                    defaultValue="0"
+                    placeholder="0.00"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="quote-validity">Quote Validity (days)</Label>
+                  <Input
+                    id="quote-validity"
+                    type="number"
+                    defaultValue="30"
+                    placeholder="30"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="quote-prefix">Quote Number Prefix</Label>
+                  <Input
+                    id="quote-prefix"
+                    defaultValue="Q-"
+                    placeholder="Q-"
+                  />
+                </div>
+              </div>
+
+              <div className="pt-4">
+                <Button className="bg-blue-600 hover:bg-blue-700 text-white">
+                  Save General Settings
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Email Settings */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-foreground">Email Settings</CardTitle>
+              <CardDescription className="text-muted-foreground">
+                Configure email notifications and templates
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <div className="space-y-0.5">
+                    <Label>Quote Approval Notifications</Label>
+                    <p className="text-sm text-muted-foreground">
+                      Send email when quotes are approved
+                    </p>
+                  </div>
+                  <input
+                    type="checkbox"
+                    defaultChecked
+                    className="h-4 w-4 rounded border-gray-300"
+                  />
+                </div>
+
+                <div className="flex items-center justify-between">
+                  <div className="space-y-0.5">
+                    <Label>Quote Rejection Notifications</Label>
+                    <p className="text-sm text-muted-foreground">
+                      Send email when quotes are rejected
+                    </p>
+                  </div>
+                  <input
+                    type="checkbox"
+                    defaultChecked
+                    className="h-4 w-4 rounded border-gray-300"
+                  />
+                </div>
+
+                <div className="flex items-center justify-between">
+                  <div className="space-y-0.5">
+                    <Label>New Quote Notifications</Label>
+                    <p className="text-sm text-muted-foreground">
+                      Notify admins when new quotes are submitted
+                    </p>
+                  </div>
+                  <input
+                    type="checkbox"
+                    defaultChecked
+                    className="h-4 w-4 rounded border-gray-300"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="admin-email">Admin Email</Label>
+                  <Input
+                    id="admin-email"
+                    type="email"
+                    placeholder="admin@example.com"
+                  />
+                </div>
+              </div>
+
+              <div className="pt-4">
+                <Button className="bg-blue-600 hover:bg-blue-700 text-white">
+                  Save Email Settings
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Security Settings */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-foreground">Security Settings</CardTitle>
+              <CardDescription className="text-muted-foreground">
+                Manage authentication and access control
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <div className="space-y-0.5">
+                    <Label>Require Strong Passwords</Label>
+                    <p className="text-sm text-muted-foreground">
+                      Enforce minimum 8 characters with mixed case and numbers
+                    </p>
+                  </div>
+                  <input
+                    type="checkbox"
+                    defaultChecked
+                    className="h-4 w-4 rounded border-gray-300"
+                  />
+                </div>
+
+                <div className="flex items-center justify-between">
+                  <div className="space-y-0.5">
+                    <Label>Two-Factor Authentication</Label>
+                    <p className="text-sm text-muted-foreground">
+                      Require 2FA for admin accounts
+                    </p>
+                  </div>
+                  <input
+                    type="checkbox"
+                    className="h-4 w-4 rounded border-gray-300"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="session-timeout">Session Timeout (minutes)</Label>
+                  <Input
+                    id="session-timeout"
+                    type="number"
+                    defaultValue="60"
+                    placeholder="60"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="max-login-attempts">Max Login Attempts</Label>
+                  <Input
+                    id="max-login-attempts"
+                    type="number"
+                    defaultValue="5"
+                    placeholder="5"
+                  />
+                </div>
+              </div>
+
+              <div className="pt-4">
+                <Button className="bg-blue-600 hover:bg-blue-700 text-white">
+                  Save Security Settings
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Backup & Maintenance */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-foreground">Backup & Maintenance</CardTitle>
+              <CardDescription className="text-muted-foreground">
+                System backup and maintenance operations
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <div className="space-y-0.5">
+                    <Label>Automatic Backups</Label>
+                    <p className="text-sm text-muted-foreground">
+                      Enable automated daily backups
+                    </p>
+                  </div>
+                  <input
+                    type="checkbox"
+                    defaultChecked
+                    className="h-4 w-4 rounded border-gray-300"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="backup-retention">Backup Retention (days)</Label>
+                  <Input
+                    id="backup-retention"
+                    type="number"
+                    defaultValue="30"
+                    placeholder="30"
+                  />
+                </div>
+
+                <div className="flex gap-3 pt-2">
+                  <Button variant="outline" className="border-blue-600 text-blue-600 hover:bg-blue-600 hover:text-white">
+                    Create Backup Now
+                  </Button>
+                  <Button variant="outline" className="border-gray-600 text-gray-600 hover:bg-gray-600 hover:text-white">
+                    View Backup History
+                  </Button>
+                </div>
+              </div>
+
+              <div className="border-t pt-6">
+                <div className="space-y-2 mb-4">
+                  <Label className="text-red-600">Danger Zone</Label>
+                  <p className="text-sm text-muted-foreground">
+                    These actions are irreversible and should be used with caution
+                  </p>
+                </div>
+                <div className="flex gap-3">
+                  <Button variant="outline" className="border-orange-600 text-orange-600 hover:bg-orange-600 hover:text-white">
+                    Clear Cache
+                  </Button>
+                  <Button variant="outline" className="border-red-600 text-red-600 hover:bg-red-600 hover:text-white">
+                    Reset System
+                  </Button>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* System Information */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-foreground">System Information</CardTitle>
+              <CardDescription className="text-muted-foreground">
+                View system status and version details
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-1">
+                  <Label className="text-muted-foreground">Version</Label>
+                  <p className="font-medium">1.0.0</p>
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-muted-foreground">Database</Label>
+                  <p className="font-medium">PostgreSQL 14.5</p>
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-muted-foreground">Environment</Label>
+                  <p className="font-medium">Production</p>
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-muted-foreground">Uptime</Label>
+                  <p className="font-medium">7 days, 14 hours</p>
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-muted-foreground">Total Users</Label>
+                  <p className="font-medium">{allUsers.length}</p>
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-muted-foreground">Total Quotes</Label>
+                  <p className="font-medium">{allQuotes.length}</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
       )}
     </div>
   );
