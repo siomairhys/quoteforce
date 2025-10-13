@@ -511,19 +511,272 @@ export default function AdminPanel() {
       )}
 
       {currentSection === 'pricing' && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-foreground">Pricing Rules</CardTitle>
-            <CardDescription className="text-muted-foreground">
-              Configure automated pricing rules and markup formulas
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="text-center py-8 text-muted-foreground">
-              Pricing rules interface would go here
-            </div>
-          </CardContent>
-        </Card>
+        <div className="space-y-6">
+          {/* Pricing Rules Management */}
+          <Card>
+            <CardHeader>
+              <div className="flex items-center justify-between">
+                <div>
+                  <CardTitle className="text-foreground">Pricing Rules</CardTitle>
+                  <CardDescription className="text-muted-foreground">
+                    Configure automated pricing rules and markup formulas
+                  </CardDescription>
+                </div>
+                <Dialog open={isEditingRule} onOpenChange={setIsEditingRule}>
+                  <DialogTrigger asChild>
+                    <Button 
+                      onClick={() => {
+                        setSelectedRule(null);
+                        setIsEditingRule(true);
+                      }}
+                      className="bg-blue-600 hover:bg-blue-700 text-white"
+                    >
+                      <BarChart3 className="h-4 w-4 mr-2" />
+                      New Pricing Rule
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent className="max-w-2xl">
+                    <DialogHeader>
+                      <DialogTitle>
+                        {selectedRule ? 'Edit Pricing Rule' : 'Create New Pricing Rule'}
+                      </DialogTitle>
+                    </DialogHeader>
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        const formData = new FormData(e.currentTarget);
+                        const ruleData = {
+                          id: selectedRule?.id,
+                          name: formData.get('name') as string,
+                          category: formData.get('category') as string,
+                          basePrice: formData.get('basePrice') as string,
+                          markup: formData.get('markup') as string,
+                          isActive: formData.get('isActive') === 'on',
+                        };
+                        savePricingRuleMutation.mutate(ruleData);
+                      }}
+                      className="space-y-4"
+                    >
+                      <div className="grid grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                          <Label htmlFor="name">Rule Name</Label>
+                          <Input
+                            id="name"
+                            name="name"
+                            defaultValue={selectedRule?.name || ''}
+                            placeholder="e.g., Standard Labor Rate"
+                            required
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label htmlFor="category">Category</Label>
+                          <Select
+                            name="category"
+                            defaultValue={selectedRule?.category || 'labor'}
+                          >
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select category" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="labor">Labor</SelectItem>
+                              <SelectItem value="materials">Materials</SelectItem>
+                              <SelectItem value="equipment">Equipment</SelectItem>
+                              <SelectItem value="service">Service</SelectItem>
+                              <SelectItem value="other">Other</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                          <Label htmlFor="basePrice">Base Price ($)</Label>
+                          <Input
+                            id="basePrice"
+                            name="basePrice"
+                            type="number"
+                            step="0.01"
+                            defaultValue={selectedRule?.basePrice || '0'}
+                            placeholder="0.00"
+                            required
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label htmlFor="markup">Markup (%)</Label>
+                          <Input
+                            id="markup"
+                            name="markup"
+                            type="number"
+                            step="0.01"
+                            defaultValue={selectedRule?.markup || '0'}
+                            placeholder="0.00"
+                            required
+                          />
+                        </div>
+                      </div>
+
+                      <div className="flex items-center space-x-2">
+                        <input
+                          type="checkbox"
+                          id="isActive"
+                          name="isActive"
+                          defaultChecked={selectedRule?.isActive !== false}
+                          className="h-4 w-4 rounded border-gray-300"
+                        />
+                        <Label htmlFor="isActive" className="font-normal">
+                          Active (rule will be applied to quotes)
+                        </Label>
+                      </div>
+
+                      <div className="flex justify-end gap-2 pt-4">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => {
+                            setIsEditingRule(false);
+                            setSelectedRule(null);
+                          }}
+                        >
+                          Cancel
+                        </Button>
+                        <Button
+                          type="submit"
+                          disabled={savePricingRuleMutation.isPending}
+                          className="bg-blue-600 hover:bg-blue-700"
+                        >
+                          {savePricingRuleMutation.isPending ? 'Saving...' : 'Save Rule'}
+                        </Button>
+                      </div>
+                    </form>
+                  </DialogContent>
+                </Dialog>
+              </div>
+            </CardHeader>
+            <CardContent>
+              {rulesLoading ? (
+                <div className="text-center py-8 text-muted-foreground">Loading pricing rules...</div>
+              ) : pricingRules.length === 0 ? (
+                <div className="text-center py-12">
+                  <BarChart3 className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+                  <h3 className="text-lg font-medium text-gray-900 mb-2">No pricing rules yet</h3>
+                  <p className="text-sm text-gray-500 mb-4">
+                    Create your first pricing rule to automate quote calculations
+                  </p>
+                  <Button
+                    onClick={() => {
+                      setSelectedRule(null);
+                      setIsEditingRule(true);
+                    }}
+                    className="bg-blue-600 hover:bg-blue-700 text-white"
+                  >
+                    Create First Rule
+                  </Button>
+                </div>
+              ) : (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="text-muted-foreground">Rule Name</TableHead>
+                      <TableHead className="text-muted-foreground">Category</TableHead>
+                      <TableHead className="text-muted-foreground">Base Price</TableHead>
+                      <TableHead className="text-muted-foreground">Markup</TableHead>
+                      <TableHead className="text-muted-foreground">Final Price</TableHead>
+                      <TableHead className="text-muted-foreground">Status</TableHead>
+                      <TableHead className="text-muted-foreground">Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {pricingRules.map((rule: any) => {
+                      const basePrice = parseFloat(rule.basePrice || '0');
+                      const markup = parseFloat(rule.markup || '0');
+                      const finalPrice = basePrice * (1 + markup / 100);
+                      
+                      return (
+                        <TableRow key={rule.id}>
+                          <TableCell className="font-medium text-foreground">{rule.name}</TableCell>
+                          <TableCell>
+                            <Badge variant="outline" className="capitalize">
+                              {rule.category}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="text-muted-foreground">{formatCurrency(basePrice)}</TableCell>
+                          <TableCell className="text-muted-foreground">{markup}%</TableCell>
+                          <TableCell className="font-medium text-green-600">{formatCurrency(finalPrice)}</TableCell>
+                          <TableCell>
+                            {rule.isActive ? (
+                              <Badge className="bg-green-100 text-green-800 border-green-300">Active</Badge>
+                            ) : (
+                              <Badge variant="outline" className="bg-gray-100 text-gray-800 border-gray-300">Inactive</Badge>
+                            )}
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex gap-2">
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => {
+                                  setSelectedRule(rule);
+                                  setIsEditingRule(true);
+                                }}
+                                className="border-blue-600 text-blue-600 hover:bg-blue-600 hover:text-white"
+                              >
+                                <Edit className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Pricing Statistics */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium text-muted-foreground">Total Rules</CardTitle>
+                <BarChart3 className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold text-foreground">{pricingRules.length}</div>
+                <p className="text-xs text-muted-foreground mt-1">
+                  {pricingRules.filter((r: any) => r.isActive).length} active
+                </p>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium text-muted-foreground">Avg. Markup</CardTitle>
+                <TrendingUp className="h-4 w-4 text-green-500" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold text-foreground">
+                  {pricingRules.length > 0
+                    ? (pricingRules.reduce((sum: number, r: any) => sum + parseFloat(r.markup || '0'), 0) / pricingRules.length).toFixed(1)
+                    : '0'}%
+                </div>
+                <p className="text-xs text-muted-foreground mt-1">Across all rules</p>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium text-muted-foreground">Categories</CardTitle>
+                <Settings className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold text-foreground">
+                  {new Set(pricingRules.map((r: any) => r.category)).size}
+                </div>
+                <p className="text-xs text-muted-foreground mt-1">Unique categories</p>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
       )}
 
       {currentSection === 'settings' && (
