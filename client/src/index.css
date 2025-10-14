@@ -11,7 +11,7 @@
   --popover-foreground: hsl(210, 20%, 15%);
   --primary: hsl(210, 85%, 48%);
   --primary-foreground: hsl(0, 0%, 98%);
-  --secondary: 57 87 153;
+  --secondary: hsl(210, 10%, 96%);
   --secondary-foreground: hsl(210, 20%, 20%);
   --muted: hsl(210, 15%, 95%);
   --muted-foreground: hsl(210, 10%, 45%);
@@ -60,7 +60,7 @@
   --popover-foreground: hsl(210, 20%, 90%);
   --primary: hsl(210, 85%, 55%);
   --primary-foreground: hsl(0, 0%, 8%);
-  --secondary: 57 87 153;
+  --secondary: hsl(210, 20%, 15%);
   --secondary-foreground: hsl(210, 20%, 80%);
   --muted: hsl(210, 20%, 18%);
   --muted-foreground: hsl(210, 10%, 60%);
