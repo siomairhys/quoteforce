@@ -96,7 +96,7 @@ export default function ScoroNavigation() {
                   className={cn(
                     "relative px-4 py-2 text-sm font-medium rounded-md transition-all duration-200",
                     isActive
-                      ? "bg-white text-indigo-600 shadow-md"
+                      ? "bg-white text-indigo-600 shadow-md hover:text-indigo-700"
                       : "text-gray-600 hover:text-gray-900 hover:bg-white/60"
                   )}
                   data-testid={`nav-${item.label.toLowerCase()}`}
