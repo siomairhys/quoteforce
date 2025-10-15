@@ -69,24 +69,71 @@ function AdminNavigation() {
 
           {/* Desktop Navigation */}
           <nav className="hidden md:flex items-center space-x-1">
-            {adminNavigationItems.map((item) => {
-              const isActive = location === item.href;
-              return (
-                <Link key={item.href} href={item.href}>
-                  <button
-                    className={cn(
-                      "px-4 py-2 text-sm font-medium rounded-md transition-colors bg-transparent border-0 cursor-pointer",
-                      isActive
-                        ? "text-primary bg-primary/5"
-                        : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
-                    )}
-                    data-testid={`admin-nav-${item.label.toLowerCase().replace(" ", "-")}`}
-                  >
-                    {item.label}
-                  </button>
-                </Link>
-              );
-            })}
+            <Link href="/admin">
+              <button
+                className={cn(
+                  "px-4 py-2 rounded-md text-base font-semibold transition-colors",
+                  location === "/admin"
+                    ? "bg-primary/10 text-primary"
+                    : "text-gray-700 hover:text-foreground hover:bg-muted/50"
+                )}
+                data-testid="link-overview"
+              >
+                Overview
+              </button>
+            </Link>
+            <Link href="/admin/quotes">
+              <button
+                className={cn(
+                  "px-4 py-2 rounded-md text-base font-semibold transition-colors",
+                  location === "/admin/quotes"
+                    ? "bg-primary/10 text-primary"
+                    : "text-gray-700 hover:text-foreground hover:bg-muted/50"
+                )}
+                data-testid="link-quotes"
+              >
+                Quotes
+              </button>
+            </Link>
+            <Link href="/admin/users">
+              <button
+                className={cn(
+                  "px-4 py-2 rounded-md text-base font-semibold transition-colors",
+                  location === "/admin/users"
+                    ? "bg-primary/10 text-primary"
+                    : "text-gray-700 hover:text-foreground hover:bg-muted/50"
+                )}
+                data-testid="link-users"
+              >
+                Users
+              </button>
+            </Link>
+            <Link href="/admin/pricing">
+              <button
+                className={cn(
+                  "px-4 py-2 rounded-md text-base font-semibold transition-colors",
+                  location === "/admin/pricing"
+                    ? "bg-primary/10 text-primary"
+                    : "text-gray-700 hover:text-foreground hover:bg-muted/50"
+                )}
+                data-testid="link-pricing"
+              >
+                Pricing
+              </button>
+            </Link>
+            <Link href="/admin/settings">
+              <button
+                className={cn(
+                  "px-4 py-2 rounded-md text-base font-semibold transition-colors",
+                  location === "/admin/settings"
+                    ? "bg-primary/10 text-primary"
+                    : "text-gray-700 hover:text-foreground hover:bg-muted/50"
+                )}
+                data-testid="link-settings"
+              >
+                Settings
+              </button>
+            </Link>
           </nav>
 
           {/* Right side - Admin actions */}
