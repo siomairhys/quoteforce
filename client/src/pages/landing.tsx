@@ -41,7 +41,7 @@ export default function LandingPage() {
             </nav>
             <div className="flex items-center space-x-3">
               <Link href="/login">
-                <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-foreground" data-testid="button-sign-in">
+                <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-foreground hover:bg-muted" data-testid="button-sign-in">
                   Sign In
                 </Button>
               </Link>
