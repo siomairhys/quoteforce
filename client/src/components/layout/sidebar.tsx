@@ -74,16 +74,16 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   };
 
   return (
-    <div className="flex flex-col h-full bg-sidebar text-sidebar-foreground">
+    <div className="flex flex-col h-full bg-gray-900 text-white">
       {/* Logo and Company */}
-      <div className="p-6 border-b border-sidebar-border">
+      <div className="p-6 border-b border-gray-800">
         <div className="flex items-center space-x-3">
-          <div className="w-9 h-9 bg-primary rounded-md flex items-center justify-center shadow-sm">
-            <FileText className="text-primary-foreground h-5 w-5" />
+          <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
+            <FileText className="text-white h-4 w-4" />
           </div>
           <div>
-            <h1 className="text-base font-semibold text-sidebar-foreground tracking-tight" data-testid="app-title">QuoteBuilder</h1>
-            <p className="text-xs text-sidebar-foreground/60" data-testid="company-name">
+            <h1 className="text-lg font-semibold text-white" data-testid="app-title">QuoteBuilder</h1>
+            <p className="text-xs text-gray-400" data-testid="company-name">
               {company?.name || "Your Company"}
             </p>
           </div>
@@ -91,8 +91,8 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
       </div>
 
       {/* Navigation */}
-      <nav className="flex-1 p-3 overflow-y-auto">
-        <div className="space-y-0.5">
+      <nav className="flex-1 p-4">
+        <div className="space-y-1">
           {navigationItems.map((item) => {
             const isActive = location === item.href;
             return (
@@ -100,16 +100,16 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
                 <Button
                   variant="ghost"
                   className={cn(
-                    "w-full justify-start h-9 px-3 text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground rounded-md transition-colors",
-                    isActive && "bg-sidebar-primary text-sidebar-primary-foreground hover:bg-sidebar-primary/90 shadow-sm"
+                    "w-full justify-start h-10 px-4 text-gray-300 hover:bg-gray-800 hover:text-white",
+                    isActive && "bg-blue-600 text-white hover:bg-blue-700"
                   )}
                   onClick={() => onNavigate?.()}
                   data-testid={`nav-${item.label.toLowerCase()}`}
                 >
                   <item.icon className="mr-3 h-4 w-4" />
-                  <span className="text-sm font-medium">{item.label}</span>
+                  <span className="font-medium">{item.label}</span>
                   {item.count && quotesCount > 0 && (
-                    <span className="ml-auto bg-primary/20 text-primary-foreground text-xs px-2 py-0.5 rounded-full font-semibold">
+                    <span className="ml-auto bg-blue-600 text-white text-xs px-2 py-0.5 rounded-full font-medium">
                       {quotesCount}
                     </span>
                   )}
@@ -119,22 +119,22 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
           })}
         </div>
 
-        <div className="mt-6">
-          <h3 className="text-xs font-semibold text-sidebar-foreground/50 uppercase tracking-wider mb-2 px-3">
+        <div className="mt-8">
+          <h3 className="text-xs font-medium text-gray-400 uppercase tracking-wider mb-3 px-4">
             Recent Quotes
           </h3>
-          <div className="space-y-0.5">
+          <div className="space-y-1">
             {((quotesData as any)?.quotes)?.slice(0, 3).map((quote: any) => (
               <Link key={quote.id} href={`/quotes/${quote.id}/edit`}>
                 <Button
                   variant="ghost"
-                  className="w-full justify-start p-3 h-auto text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground rounded-md transition-colors"
+                  className="w-full justify-start p-3 h-auto text-gray-300 hover:bg-gray-800 hover:text-white"
                   onClick={() => onNavigate?.()}
                   data-testid={`recent-quote-${quote.id}`}
                 >
                   <div className="text-left">
                     <div className="font-medium text-sm">{quote.number}</div>
-                    <div className="text-xs text-sidebar-foreground/50">{quote.client.name}</div>
+                    <div className="text-xs text-gray-400">{quote.client.name}</div>
                   </div>
                 </Button>
               </Link>
