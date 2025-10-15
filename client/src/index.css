@@ -162,7 +162,7 @@
   }
   
   .scoro-table thead {
-    @apply bg-muted/30 border-b border-border/50;
+    @apply bg-muted border-b border-border;
   }
   
   .scoro-table th {
@@ -170,7 +170,7 @@
   }
   
   .scoro-table td {
-    @apply px-6 py-4 text-sm text-foreground border-b border-border/50;
+    @apply px-6 py-4 text-sm text-foreground border-b border-border;
   }
   
   .scoro-table tbody tr {
@@ -178,12 +178,13 @@
   }
   
   .scoro-table tbody tr:hover {
-    @apply bg-muted/20;
+    @apply bg-muted;
   }
   
   /* Premium glass effect */
   .glass-effect {
-    @apply bg-white/80 backdrop-blur-xl border border-border/50;
+    @apply bg-white backdrop-blur-xl border border-border;
+    opacity: 0.8;
   }
   
   /* Premium gradient backgrounds */
