@@ -19,6 +19,7 @@ import LandingPage from "@/pages/landing";
 import AdminLayout from "@/components/layout/admin-layout";
 import ScoroLayout from "@/components/layout/scoro-layout";
 import ApiSettingsPage from "@/pages/api-settings";
+import SettingsPage from "@/pages/settings";
 
 function AuthenticatedRouter() {
   const { data: userData } = useQuery({
@@ -54,6 +55,7 @@ function AuthenticatedRouter() {
         <Route path="/clients" component={ClientsPage} />
         <Route path="/templates" component={TemplatesPage} />
         <Route path="/reports" component={ReportsPage} />
+        <Route path="/settings" component={SettingsPage} />
         <Route path="/company-setup" component={CompanySetupPage} />
         <Route component={NotFound} />
       </Switch>
