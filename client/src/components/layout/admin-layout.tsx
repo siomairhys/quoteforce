@@ -12,6 +12,11 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 
@@ -139,24 +144,108 @@ function AdminNavigation() {
           {/* Right side - Admin actions */}
           <div className="hidden md:flex items-center space-x-3">
             {/* Notifications */}
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-9 w-9 p-0 text-gray-700 hover:text-foreground hover:bg-gray-100"
-              data-testid="admin-button-notifications"
-            >
-              <Bell className="h-5 w-5" />
-            </Button>
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-9 w-9 p-0 text-gray-700 hover:text-foreground hover:bg-gray-100 relative"
+                  data-testid="admin-button-notifications"
+                >
+                  <Bell className="h-5 w-5" />
+                  <span className="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full"></span>
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-80" align="end">
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <h4 className="font-semibold text-sm">Notifications</h4>
+                    <Button variant="ghost" size="sm" className="h-auto p-0 text-xs text-primary">
+                      Mark all as read
+                    </Button>
+                  </div>
+                  <div className="space-y-2">
+                    <div className="p-3 bg-muted/50 rounded-lg hover:bg-muted transition-colors cursor-pointer">
+                      <div className="flex items-start gap-2">
+                        <div className="w-2 h-2 bg-primary rounded-full mt-1.5"></div>
+                        <div className="flex-1">
+                          <p className="text-sm font-medium">New quote submitted</p>
+                          <p className="text-xs text-muted-foreground">Quote #1234 pending approval</p>
+                          <p className="text-xs text-muted-foreground mt-1">2 minutes ago</p>
+                        </div>
+                      </div>
+                    </div>
+                    <div className="p-3 rounded-lg hover:bg-muted/50 transition-colors cursor-pointer">
+                      <div className="flex items-start gap-2">
+                        <div className="w-2 h-2 bg-transparent rounded-full mt-1.5"></div>
+                        <div className="flex-1">
+                          <p className="text-sm">User registration</p>
+                          <p className="text-xs text-muted-foreground">New user account created</p>
+                          <p className="text-xs text-muted-foreground mt-1">1 hour ago</p>
+                        </div>
+                      </div>
+                    </div>
+                    <div className="p-3 rounded-lg hover:bg-muted/50 transition-colors cursor-pointer">
+                      <div className="flex items-start gap-2">
+                        <div className="w-2 h-2 bg-transparent rounded-full mt-1.5"></div>
+                        <div className="flex-1">
+                          <p className="text-sm">System update</p>
+                          <p className="text-xs text-muted-foreground">New features available</p>
+                          <p className="text-xs text-muted-foreground mt-1">3 hours ago</p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <Button variant="outline" className="w-full" size="sm">
+                    View all notifications
+                  </Button>
+                </div>
+              </PopoverContent>
+            </Popover>
 
             {/* Help */}
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-9 w-9 p-0 text-gray-700 hover:text-foreground hover:bg-gray-100"
-              data-testid="admin-button-help"
-            >
-              <HelpCircle className="h-5 w-5" />
-            </Button>
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-9 w-9 p-0 text-gray-700 hover:text-foreground hover:bg-gray-100"
+                  data-testid="admin-button-help"
+                >
+                  <HelpCircle className="h-5 w-5" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-72" align="end">
+                <div className="space-y-3">
+                  <h4 className="font-semibold text-sm">Help & Support</h4>
+                  <div className="space-y-1">
+                    <Button variant="ghost" className="w-full justify-start h-auto p-2 text-sm font-normal" asChild>
+                      <a href="#" onClick={(e) => e.preventDefault()}>
+                        <FileText className="mr-2 h-4 w-4" />
+                        Documentation
+                      </a>
+                    </Button>
+                    <Button variant="ghost" className="w-full justify-start h-auto p-2 text-sm font-normal" asChild>
+                      <a href="#" onClick={(e) => e.preventDefault()}>
+                        <Users className="mr-2 h-4 w-4" />
+                        Contact Support
+                      </a>
+                    </Button>
+                    <Button variant="ghost" className="w-full justify-start h-auto p-2 text-sm font-normal" asChild>
+                      <a href="#" onClick={(e) => e.preventDefault()}>
+                        <Settings className="mr-2 h-4 w-4" />
+                        System Status
+                      </a>
+                    </Button>
+                  </div>
+                  <div className="pt-2 border-t">
+                    <p className="text-xs text-muted-foreground">
+                      Version 1.0.0
+                    </p>
+                  </div>
+                </div>
+              </PopoverContent>
+            </Popover>
 
             {/* User Menu */}
             <DropdownMenu>
