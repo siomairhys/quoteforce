@@ -328,9 +328,6 @@ export default function LandingPage() {
 
           <div className="grid md:grid-cols-2 gap-12 items-center">
             <div>
-              <p className="text-muted-foreground mb-4 leading-relaxed text-lg">
-                Our platform makes requesting and sending accurate, professional quotes effortless across industries: from construction and manufacturing to events and creative services.
-              </p>
               <p className="text-muted-foreground leading-relaxed text-lg">
                 Clients can submit requirements, get itemized estimates instantly, and businesses can manage and deliver quotes seamlessly. Fast, clear, and adaptable, it's a smarter way to handle costing for any sector.
               </p>
