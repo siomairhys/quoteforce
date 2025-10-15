@@ -55,12 +55,12 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
       // Call logout endpoint to clear server session
       await apiRequest("POST", "/api/auth/logout");
       
-      // Redirect directly to login page
-      setLocation("/login");
+      // Redirect to landing page
+      setLocation("/");
     } catch (error) {
       console.error("Logout failed:", error);
-      // Still redirect to login even if logout API fails
-      setLocation("/login");
+      // Still redirect to landing page even if logout API fails
+      setLocation("/");
     }
   };
 
