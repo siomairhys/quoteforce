@@ -4,55 +4,55 @@
 @tailwind utilities;
 
 :root {
-  /* Premium light color scheme with visual balance */
-  --background: hsl(210, 40%, 98%);
-  --foreground: hsl(222, 47%, 11%);
+  /* Premium warm neutral color scheme with visual balance */
+  --background: hsl(40, 15%, 98%);
+  --foreground: hsl(30, 25%, 12%);
   --card: hsl(0, 0%, 100%);
-  --card-foreground: hsl(222, 47%, 11%);
+  --card-foreground: hsl(30, 25%, 12%);
   --popover: hsl(0, 0%, 100%);
-  --popover-foreground: hsl(222, 47%, 11%);
+  --popover-foreground: hsl(30, 25%, 12%);
   
-  /* Primary - Softer blue with better balance */
-  --primary: hsl(217, 91%, 60%);
+  /* Primary - Warm amber/gold */
+  --primary: hsl(35, 85%, 55%);
   --primary-foreground: hsl(0, 0%, 100%);
   
-  /* Secondary - Light and airy */
-  --secondary: hsl(214, 32%, 95%);
-  --secondary-foreground: hsl(222, 47%, 11%);
+  /* Secondary - Soft warm gray */
+  --secondary: hsl(30, 15%, 94%);
+  --secondary-foreground: hsl(30, 25%, 12%);
   
   /* Muted backgrounds and text */
-  --muted: hsl(210, 40%, 96%);
-  --muted-foreground: hsl(215, 16%, 47%);
+  --muted: hsl(35, 20%, 96%);
+  --muted-foreground: hsl(30, 10%, 45%);
   
-  /* Accent color - vibrant but balanced */
-  --accent: hsl(210, 40%, 96%);
-  --accent-foreground: hsl(222, 47%, 11%);
+  /* Accent color - Warm terracotta */
+  --accent: hsl(15, 50%, 92%);
+  --accent-foreground: hsl(15, 65%, 35%);
   
-  /* Destructive/error states - softer red */
-  --destructive: hsl(0, 84%, 60%);
+  /* Destructive/error states - Warm red */
+  --destructive: hsl(0, 75%, 55%);
   --destructive-foreground: hsl(0, 0%, 100%);
   
-  /* Borders and inputs - lighter and softer */
-  --border: hsl(214, 32%, 91%);
-  --input: hsl(214, 32%, 91%);
-  --ring: hsl(217, 91%, 60%);
+  /* Borders and inputs - Warm neutral */
+  --border: hsl(30, 20%, 88%);
+  --input: hsl(30, 20%, 88%);
+  --ring: hsl(35, 85%, 55%);
   
-  /* Status colors - lighter and more vibrant */
-  --status-success: hsl(142, 76%, 36%);
-  --status-success-bg: hsl(142, 76%, 96%);
-  --status-info: hsl(217, 91%, 60%);
-  --status-info-bg: hsl(214, 95%, 96%);
-  --status-warning: hsl(38, 92%, 50%);
-  --status-warning-bg: hsl(38, 92%, 95%);
-  --status-pending: hsl(262, 80%, 50%);
-  --status-pending-bg: hsl(262, 80%, 96%);
+  /* Status colors - Warm and balanced */
+  --status-success: hsl(145, 65%, 42%);
+  --status-success-bg: hsl(145, 65%, 95%);
+  --status-info: hsl(200, 75%, 50%);
+  --status-info-bg: hsl(200, 75%, 95%);
+  --status-warning: hsl(35, 90%, 55%);
+  --status-warning-bg: hsl(35, 90%, 95%);
+  --status-pending: hsl(265, 65%, 58%);
+  --status-pending-bg: hsl(265, 65%, 95%);
   
-  /* Chart colors - lighter and more balanced */
-  --chart-1: hsl(217, 91%, 60%);
-  --chart-2: hsl(142, 76%, 36%);
-  --chart-3: hsl(38, 92%, 50%);
-  --chart-4: hsl(199, 89%, 48%);
-  --chart-5: hsl(271, 76%, 53%);
+  /* Chart colors - Warm and harmonious */
+  --chart-1: hsl(35, 85%, 55%);
+  --chart-2: hsl(145, 65%, 42%);
+  --chart-3: hsl(20, 80%, 58%);
+  --chart-4: hsl(200, 75%, 50%);
+  --chart-5: hsl(265, 65%, 58%);
   
   /* Typography */
   --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -71,34 +71,34 @@
 }
 
 .dark {
-  --background: hsl(222, 47%, 11%);
-  --foreground: hsl(210, 40%, 98%);
-  --card: hsl(222, 47%, 11%);
-  --card-foreground: hsl(210, 40%, 98%);
-  --popover: hsl(222, 47%, 11%);
-  --popover-foreground: hsl(210, 40%, 98%);
-  --primary: hsl(217, 91%, 60%);
-  --primary-foreground: hsl(222, 47%, 11%);
-  --secondary: hsl(217, 33%, 17%);
-  --secondary-foreground: hsl(210, 40%, 98%);
-  --muted: hsl(223, 47%, 11%);
-  --muted-foreground: hsl(215, 20%, 65%);
-  --accent: hsl(216, 34%, 17%);
-  --accent-foreground: hsl(210, 40%, 98%);
-  --destructive: hsl(0, 84%, 60%);
-  --destructive-foreground: hsl(210, 40%, 98%);
-  --border: hsl(217, 33%, 17%);
-  --input: hsl(217, 33%, 17%);
-  --ring: hsl(224, 76%, 48%);
+  --background: hsl(30, 15%, 10%);
+  --foreground: hsl(40, 15%, 98%);
+  --card: hsl(30, 15%, 12%);
+  --card-foreground: hsl(40, 15%, 98%);
+  --popover: hsl(30, 15%, 12%);
+  --popover-foreground: hsl(40, 15%, 98%);
+  --primary: hsl(35, 85%, 55%);
+  --primary-foreground: hsl(30, 15%, 10%);
+  --secondary: hsl(30, 10%, 18%);
+  --secondary-foreground: hsl(40, 15%, 98%);
+  --muted: hsl(30, 15%, 15%);
+  --muted-foreground: hsl(30, 10%, 60%);
+  --accent: hsl(30, 10%, 18%);
+  --accent-foreground: hsl(40, 15%, 98%);
+  --destructive: hsl(0, 75%, 55%);
+  --destructive-foreground: hsl(40, 15%, 98%);
+  --border: hsl(30, 10%, 18%);
+  --input: hsl(30, 10%, 18%);
+  --ring: hsl(35, 85%, 55%);
   
-  --status-success: hsl(142, 76%, 36%);
-  --status-success-bg: hsl(142, 76%, 10%);
-  --status-info: hsl(217, 91%, 60%);
-  --status-info-bg: hsl(217, 91%, 10%);
-  --status-warning: hsl(38, 92%, 50%);
-  --status-warning-bg: hsl(38, 92%, 10%);
-  --status-pending: hsl(262, 80%, 50%);
-  --status-pending-bg: hsl(262, 80%, 10%);
+  --status-success: hsl(145, 65%, 42%);
+  --status-success-bg: hsl(145, 65%, 12%);
+  --status-info: hsl(200, 75%, 50%);
+  --status-info-bg: hsl(200, 75%, 12%);
+  --status-warning: hsl(35, 90%, 55%);
+  --status-warning-bg: hsl(35, 90%, 12%);
+  --status-pending: hsl(265, 65%, 58%);
+  --status-pending-bg: hsl(265, 65%, 12%);
 }
 
 @layer base {
@@ -142,25 +142,25 @@
   .status-success {
     background-color: var(--status-success-bg);
     color: var(--status-success);
-    border-color: hsl(142, 76%, 85%);
+    border-color: hsl(145, 65%, 85%);
   }
   
   .status-info {
     background-color: var(--status-info-bg);
     color: var(--status-info);
-    border-color: hsl(214, 95%, 85%);
+    border-color: hsl(200, 75%, 85%);
   }
   
   .status-warning {
     background-color: var(--status-warning-bg);
     color: var(--status-warning);
-    border-color: hsl(38, 92%, 85%);
+    border-color: hsl(35, 90%, 85%);
   }
   
   .status-pending {
     background-color: var(--status-pending-bg);
     color: var(--status-pending);
-    border-color: hsl(262, 80%, 85%);
+    border-color: hsl(265, 65%, 85%);
   }
   
   /* Table styles with lighter colors */
