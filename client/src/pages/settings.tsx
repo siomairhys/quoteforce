@@ -326,6 +326,31 @@ export default function SettingsPage() {
                 </Form>
               </CardContent>
             </Card>
+
+            {/* API Keys Section */}
+            <Card>
+              <CardHeader>
+                <CardTitle>API Integration</CardTitle>
+                <CardDescription>
+                  Manage your API keys for CRM integration
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  <p className="text-sm text-muted-foreground">
+                    You can view and manage your API keys from the API Settings page. API keys are used to integrate QuoteForce with your CRM or other systems.
+                  </p>
+                  <Button
+                    variant="outline"
+                    onClick={() => window.location.href = '/api-settings'}
+                    className="w-full sm:w-auto"
+                  >
+                    <Key className="h-4 w-4 mr-2" />
+                    Manage API Keys
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
           </TabsContent>
 
           {/* Company Tab */}
