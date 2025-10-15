@@ -68,17 +68,17 @@ export default function ScoroNavigation() {
   };
 
   return (
-    <header className="bg-white border-b border-border/60 sticky top-0 z-50 backdrop-blur-sm bg-white/95">
-      <div className="mx-auto px-6">
-        <div className="flex items-center justify-between h-16">
+    <header className="bg-white/95 border-b border-border/40 sticky top-0 z-50 backdrop-blur-md shadow-sm">
+      <div className="mx-auto px-8">
+        <div className="flex items-center justify-between h-20">
           {/* Logo */}
-          <div className="flex items-center space-x-6">
+          <div className="flex items-center space-x-8">
             <Link href="/dashboard">
-              <button className="flex items-center space-x-2 bg-transparent border-0 cursor-pointer" data-testid="link-logo">
-                <div className="w-8 h-8 bg-primary rounded-md flex items-center justify-center">
-                  <FileText className="text-primary-foreground h-4 w-4" />
+              <button className="flex items-center space-x-3 bg-transparent border-0 cursor-pointer hover:opacity-90 transition-opacity" data-testid="link-logo">
+                <div className="w-10 h-10 bg-gradient-to-br from-primary to-purple-600 rounded-xl flex items-center justify-center shadow-md">
+                  <FileText className="text-primary-foreground h-5 w-5" />
                 </div>
-                <span className="text-lg font-semibold text-foreground">
+                <span className="text-xl font-bold bg-gradient-to-r from-primary to-purple-600 bg-clip-text text-transparent">
                   QuoteForce
                 </span>
               </button>
@@ -86,28 +86,32 @@ export default function ScoroNavigation() {
           </div>
 
           {/* Main Navigation */}
-          <nav className="hidden lg:flex items-center space-x-1">
+          <nav className="hidden lg:flex items-center space-x-2">
             {navigationItems.map((item) => {
               const isActive = location === item.href || location.startsWith(item.href + "/");
               return (
                 <Link
+                  key={item.href}
                   href={item.href}
                   className={cn(
-                    "flex items-center gap-3 rounded-lg px-4 py-3 text-base font-medium transition-colors",
+                    "relative px-5 py-2.5 text-sm font-semibold rounded-lg transition-all duration-200",
                     isActive
-                      ? "bg-primary text-primary-foreground"
-                      : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                      ? "bg-primary text-primary-foreground shadow-lg shadow-primary/25"
+                      : "text-muted-foreground hover:text-foreground hover:bg-secondary/80"
                   )}
                   data-testid={`nav-${item.label.toLowerCase()}`}
                 >
                   {item.label}
+                  {isActive && (
+                    <span className="absolute bottom-0 left-1/2 -translate-x-1/2 w-1/2 h-0.5 bg-primary-foreground rounded-full" />
+                  )}
                 </Link>
               );
             })}
           </nav>
 
           {/* Right Side Actions */}
-          <div className="flex items-center space-x-3">
+          <div className="flex items-center space-x-2">
             {/* Search */}
             <div className="hidden md:flex items-center relative">
               <Popover open={isSearchExpanded} onOpenChange={setIsSearchExpanded}>
@@ -115,10 +119,10 @@ export default function ScoroNavigation() {
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="h-9 w-9 p-0 text-muted-foreground hover:text-foreground"
+                    className="h-10 w-10 p-0 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary/80 transition-colors"
                     data-testid="button-search"
                   >
-                    <Search className="h-4 w-4" />
+                    <Search className="h-5 w-5" />
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent className="w-[480px] p-0" align="end">
@@ -150,20 +154,20 @@ export default function ScoroNavigation() {
             <Button
               variant="ghost"
               size="sm"
-              className="h-9 w-9 p-0 text-muted-foreground hover:text-foreground"
+              className="h-10 w-10 p-0 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary/80 transition-colors"
               data-testid="button-notifications"
             >
-              <Bell className="h-4 w-4" />
+              <Bell className="h-5 w-5" />
             </Button>
 
             {/* Help */}
             <Button
               variant="ghost"
               size="sm"
-              className="h-9 w-9 p-0 text-muted-foreground hover:text-foreground"
+              className="h-10 w-10 p-0 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary/80 transition-colors"
               data-testid="button-help"
             >
-              <HelpCircle className="h-4 w-4" />
+              <HelpCircle className="h-5 w-5" />
             </Button>
 
             {/* User Menu */}
@@ -171,17 +175,17 @@ export default function ScoroNavigation() {
               <DropdownMenuTrigger asChild>
                 <Button
                   variant="ghost"
-                  className="h-9 px-3 text-sm font-medium text-foreground hover:bg-muted/50"
+                  className="h-10 px-4 text-sm font-semibold rounded-lg text-foreground hover:bg-secondary/80 transition-colors"
                   data-testid="button-user-menu"
                 >
-                  <div className="flex items-center space-x-2">
-                    <div className="w-7 h-7 bg-primary rounded-full flex items-center justify-center">
-                      <span className="text-primary-foreground text-xs font-medium">
+                  <div className="flex items-center space-x-3">
+                    <div className="w-8 h-8 bg-gradient-to-br from-primary to-purple-600 rounded-full flex items-center justify-center shadow-md ring-2 ring-primary/20">
+                      <span className="text-primary-foreground text-sm font-semibold">
                         {user?.username?.charAt(0).toUpperCase() || "U"}
                       </span>
                     </div>
                     <span className="hidden md:inline">{user?.username || "User"}</span>
-                    <ChevronDown className="h-3 w-3 text-muted-foreground" />
+                    <ChevronDown className="h-4 w-4 text-muted-foreground" />
                   </div>
                 </Button>
               </DropdownMenuTrigger>
