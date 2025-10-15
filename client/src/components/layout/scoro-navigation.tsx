@@ -24,6 +24,11 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 
@@ -106,29 +111,49 @@ export default function ScoroNavigation() {
           <div className="flex items-center space-x-3">
             {/* Search */}
             <div className="hidden md:flex items-center relative">
-              {isSearchExpanded ? (
-                <div className="flex items-center relative">
-                  <Search className="absolute left-3 h-4 w-4 text-muted-foreground" />
-                  <Input
-                    type="text"
-                    placeholder="Search..."
-                    className="pl-9 w-64 h-9 bg-muted/30 border-border focus:bg-white"
-                    data-testid="input-search"
-                    autoFocus
-                    onBlur={() => setIsSearchExpanded(false)}
-                  />
-                </div>
-              ) : (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="h-9 w-9 p-0 text-muted-foreground hover:text-foreground"
-                  onClick={() => setIsSearchExpanded(true)}
-                  data-testid="button-search"
-                >
-                  <Search className="h-4 w-4" />
-                </Button>
-              )}
+              <Popover open={isSearchExpanded} onOpenChange={setIsSearchExpanded}>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-9 w-9 p-0 text-muted-foreground hover:text-foreground"
+                    data-testid="button-search"
+                  >
+                    <Search className="h-4 w-4" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-[480px] p-0" align="end">
+                  <div className="p-4 space-y-3">
+                    <div className="relative">
+                      <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                      <Input
+                        type="text"
+                        placeholder="Type something to search from the site."
+                        className="pl-9 h-10 bg-background border-border"
+                        data-testid="input-search"
+                        autoFocus
+                      />
+                    </div>
+                    <div className="flex items-start gap-2 p-3 bg-blue-50 rounded-md">
+                      <div className="w-4 h-4 rounded-full bg-blue-500 flex items-center justify-center flex-shrink-0 mt-0.5">
+                        <span className="text-white text-xs font-bold">i</span>
+                      </div>
+                      <p className="text-sm text-muted-foreground">
+                        Type something to search from the site.
+                      </p>
+                    </div>
+                    <div className="flex justify-end pt-2">
+                      <Button
+                        variant="link"
+                        size="sm"
+                        className="text-muted-foreground h-auto p-0 text-sm"
+                      >
+                        Search settings ⚙️
+                      </Button>
+                    </div>
+                  </div>
+                </PopoverContent>
+              </Popover>
             </div>
 
             {/* Notifications */}
