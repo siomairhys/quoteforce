@@ -34,10 +34,10 @@ export default function LandingPage() {
                 </button>
               </Link>
             </div>
-            <nav className="hidden md:flex items-center space-x-8">
-              <a href="#features" className="text-sm text-muted-foreground hover:text-foreground font-medium transition-colors" data-testid="link-features">Features</a>
-              <a href="#pricing" className="text-sm text-muted-foreground hover:text-foreground font-medium transition-colors" data-testid="link-pricing">Pricing</a>
-              <a href="#about" className="text-sm text-muted-foreground hover:text-foreground font-medium transition-colors" data-testid="link-about">About</a>
+            <nav className="hidden md:flex items-center space-x-10">
+              <a href="#features" className="text-base text-muted-foreground hover:text-foreground font-medium transition-colors" data-testid="link-features">Features</a>
+              <a href="#pricing" className="text-base text-muted-foreground hover:text-foreground font-medium transition-colors" data-testid="link-pricing">Pricing</a>
+              <a href="#about" className="text-base text-muted-foreground hover:text-foreground font-medium transition-colors" data-testid="link-about">About</a>
             </nav>
             <div className="flex items-center space-x-3">
               <Link href="/login">
