@@ -70,14 +70,14 @@ export default function ScoroNavigation() {
           {/* Logo */}
           <div className="flex items-center space-x-6">
             <Link href="/dashboard">
-              <a className="flex items-center space-x-2" data-testid="link-logo">
+              <button className="flex items-center space-x-2 bg-transparent border-0 cursor-pointer" data-testid="link-logo">
                 <div className="w-8 h-8 bg-primary rounded-md flex items-center justify-center">
                   <FileText className="text-primary-foreground h-4 w-4" />
                 </div>
                 <span className="text-lg font-semibold text-foreground">
                   {company?.name || "QuoteForce"}
                 </span>
-              </a>
+              </button>
             </Link>
           </div>
 
@@ -87,9 +87,9 @@ export default function ScoroNavigation() {
               const isActive = location === item.href || location.startsWith(item.href + "/");
               return (
                 <Link key={item.href} href={item.href}>
-                  <a
+                  <button
                     className={cn(
-                      "px-4 py-2 text-sm font-medium rounded-md transition-colors",
+                      "px-4 py-2 text-sm font-medium rounded-md transition-colors bg-transparent border-0 cursor-pointer",
                       isActive
                         ? "text-primary bg-primary/5"
                         : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
@@ -97,7 +97,7 @@ export default function ScoroNavigation() {
                     data-testid={`nav-${item.label.toLowerCase()}`}
                   >
                     {item.label}
-                  </a>
+                  </button>
                 </Link>
               );
             })}
@@ -167,22 +167,18 @@ export default function ScoroNavigation() {
                   </div>
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem asChild>
-                  <Link href="/company-setup">
-                    <a className="flex items-center cursor-pointer" data-testid="link-company-settings">
-                      <Building2 className="mr-2 h-4 w-4" />
-                      <span>Company Settings</span>
-                    </a>
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link href="/settings">
-                    <a className="flex items-center cursor-pointer" data-testid="link-settings">
-                      <Settings className="mr-2 h-4 w-4" />
-                      <span>Settings</span>
-                    </a>
-                  </Link>
-                </DropdownMenuItem>
+                <Link href="/company-setup">
+                  <DropdownMenuItem data-testid="link-company-settings">
+                    <Building2 className="mr-2 h-4 w-4" />
+                    <span>Company Settings</span>
+                  </DropdownMenuItem>
+                </Link>
+                <Link href="/settings">
+                  <DropdownMenuItem data-testid="link-settings">
+                    <Settings className="mr-2 h-4 w-4" />
+                    <span>Settings</span>
+                  </DropdownMenuItem>
+                </Link>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={handleLogout} data-testid="button-logout">
                   <LogOut className="mr-2 h-4 w-4" />

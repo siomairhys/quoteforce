@@ -26,12 +26,12 @@ export default function LandingPage() {
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center">
               <Link href="/">
-                <a className="flex items-center space-x-2" data-testid="link-logo">
+                <button className="flex items-center space-x-2 bg-transparent border-0 cursor-pointer" data-testid="link-logo">
                   <div className="w-8 h-8 bg-primary rounded-md flex items-center justify-center">
                     <FileText className="h-4 w-4 text-primary-foreground" />
                   </div>
                   <span className="text-lg font-semibold text-foreground">QuoteForce</span>
-                </a>
+                </button>
               </Link>
             </div>
             <nav className="hidden md:flex items-center space-x-8">

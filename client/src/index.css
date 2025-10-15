@@ -146,7 +146,8 @@
   }
   
   .scoro-table thead {
-    @apply bg-muted/50 border-b border-border;
+    @apply bg-muted border-b border-border;
+    background-color: hsl(var(--muted) / 0.3);
   }
   
   .scoro-table th {
@@ -158,6 +159,10 @@
   }
   
   .scoro-table tbody tr {
-    @apply hover:bg-muted/30 transition-colors;
+    @apply transition-colors;
+  }
+  
+  .scoro-table tbody tr:hover {
+    background-color: hsl(var(--muted) / 0.2);
   }
 }

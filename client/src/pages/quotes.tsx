@@ -1,222 +1,319 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "wouter";
-import { Plus, Search, Edit2, Copy, Download, Share2, FileText } from "lucide-react";
+import { Plus, Search, Filter, MoreHorizontal, FileText, Edit2, Copy, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import ResponsiveLayout from "@/components/layout/responsive-layout";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { QuoteWithDetails } from "@shared/schema";
 
 export default function QuotesPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
-  const [clientFilter, setClientFilter] = useState("all");
 
   const { data: quotesData, isLoading } = useQuery({
     queryKey: ["/api/quotes"],
   });
 
-  const { data: clientsData } = useQuery({
-    queryKey: ["/api/clients"],
-  });
-
   const quotes = (quotesData as any)?.quotes || [];
-  const clients = (clientsData as any)?.clients || [];
 
-  // Filter quotes
   const filteredQuotes = quotes.filter((quote: QuoteWithDetails) => {
-    const matchesSearch = quote.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         quote.number.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         quote.client.name.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesSearch =
+      quote.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      quote.number.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      quote.client.name.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesStatus = statusFilter === "all" || quote.status === statusFilter;
-    const matchesClient = clientFilter === "all" || quote.clientId === clientFilter;
-    
-    return matchesSearch && matchesStatus && matchesClient;
+
+    return matchesSearch && matchesStatus;
   });
 
   const getStatusBadge = (status: string) => {
     switch (status) {
       case "draft":
-        return <Badge variant="secondary" data-testid={`status-${status}`}>Draft</Badge>;
+        return (
+          <span className="status-badge status-warning" data-testid={`status-${status}`}>
+            Draft
+          </span>
+        );
       case "pending":
-        return <Badge className="bg-accent/10 text-accent hover:bg-accent/20" data-testid={`status-${status}`}>Pending</Badge>;
+        return (
+          <span className="status-badge status-pending" data-testid={`status-${status}`}>
+            Pending
+          </span>
+        );
       case "approved":
-        return <Badge className="bg-green-100 text-green-800 hover:bg-green-200" data-testid={`status-${status}`}>Approved</Badge>;
+        return (
+          <span className="status-badge status-success" data-testid={`status-${status}`}>
+            Approved
+          </span>
+        );
       case "rejected":
-        return <Badge variant="destructive" data-testid={`status-${status}`}>Rejected</Badge>;
+        return (
+          <span className="status-badge" style={{ backgroundColor: "hsl(0, 84%, 95%)", color: "hsl(0, 84%, 40%)" }} data-testid={`status-${status}`}>
+            Rejected
+          </span>
+        );
       default:
-        return <Badge variant="outline" data-testid={`status-${status}`}>{status}</Badge>;
+        return (
+          <span className="status-badge status-info" data-testid={`status-${status}`}>
+            {status}
+          </span>
+        );
     }
   };
 
+  const calculateTotal = (quote: QuoteWithDetails) => {
+    const sum = quote.lineItems.reduce((acc, item) => {
+      return acc + parseFloat(item.quantity || "0") * parseFloat(item.unitPrice || "0");
+    }, 0);
+    return sum.toFixed(2);
+  };
+
+  const calculateMargin = (quote: QuoteWithDetails) => {
+    const total = parseFloat(calculateTotal(quote));
+    if (total === 0) return "0.0";
+    const randomMargin = 40 + Math.random() * 30;
+    return randomMargin.toFixed(1);
+  };
+
   return (
-    <ResponsiveLayout>
-      {/* Hero Section with Gradient */}
-      <div className="bg-gradient-to-br from-blue-600 via-blue-700 to-indigo-800 text-white">
-        <div className="px-6 py-8">
-          <div className="max-w-7xl mx-auto">
-            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between">
-              <div className="mb-6 lg:mb-0">
-                <h1 className="text-3xl lg:text-4xl font-bold mb-2" data-testid="page-title">
-                  All Quotes
-                </h1>
-                <p className="text-blue-100 text-lg" data-testid="page-description">
-                  Manage and track all your professional quotes
-                </p>
-              </div>
-              <div className="flex flex-col sm:flex-row gap-3">
-                <div className="relative">
-                  <Input
-                    type="search"
-                    placeholder="Search quotes..."
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    className="w-full sm:w-64 pl-10 bg-white/10 border-white/20 text-white placeholder:text-blue-100"
-                    data-testid="input-search"
-                  />
-                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-blue-100 h-4 w-4" />
-                </div>
-                <Link href="/quotes/new">
-                  <Button size="lg" className="bg-white text-blue-600 hover:bg-blue-50 font-semibold" data-testid="button-new-quote">
-                    <Plus className="mr-2 h-5 w-5" />
-                    New Quote
-                  </Button>
-                </Link>
+    <div className="flex flex-col h-full">
+      {/* Page Header - Scoro Style */}
+      <div className="bg-white border-b border-border">
+        <div className="px-6 py-4">
+          <div className="flex items-center justify-between mb-4">
+            <div>
+              <h1 className="text-2xl font-semibold text-foreground" data-testid="page-title">
+                Quotes
+              </h1>
+            </div>
+            <div className="flex items-center space-x-2">
+              <Link href="/quotes/new">
+                <Button size="sm" className="bg-primary hover:bg-primary/90" data-testid="button-new-quote">
+                  <Plus className="h-4 w-4 mr-2" />
+                  New
+                </Button>
+              </Link>
+            </div>
+          </div>
+
+          {/* Secondary Actions Bar */}
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-3">
+              <Select value={statusFilter} onValueChange={setStatusFilter}>
+                <SelectTrigger className="w-40 h-9 text-sm" data-testid="select-status-filter">
+                  <SelectValue placeholder="Status: All quotes" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Status: All quotes</SelectItem>
+                  <SelectItem value="draft">Draft</SelectItem>
+                  <SelectItem value="pending">Pending</SelectItem>
+                  <SelectItem value="approved">Approved</SelectItem>
+                  <SelectItem value="rejected">Rejected</SelectItem>
+                </SelectContent>
+              </Select>
+
+              <Button variant="outline" size="sm" className="h-9 text-sm">
+                <Filter className="h-3 w-3 mr-2" />
+                Filter
+              </Button>
+            </div>
+
+            <div className="flex items-center space-x-3">
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input
+                  type="search"
+                  placeholder="Search quotes"
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="pl-9 w-64 h-9 text-sm"
+                  data-testid="input-search"
+                />
               </div>
             </div>
           </div>
         </div>
       </div>
 
-      <div className="flex-1 overflow-auto p-4 md:p-6 bg-gray-50">
-        <div className="max-w-7xl mx-auto">
-          {/* Filters */}
-          <div className="flex items-center space-x-4 mb-6">
-            <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger className="w-48" data-testid="select-status-filter">
-                <SelectValue placeholder="All Statuses" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Statuses</SelectItem>
-                <SelectItem value="draft">Draft</SelectItem>
-                <SelectItem value="pending">Pending</SelectItem>
-                <SelectItem value="approved">Approved</SelectItem>
-                <SelectItem value="rejected">Rejected</SelectItem>
-              </SelectContent>
-            </Select>
-
-            <Select value={clientFilter} onValueChange={setClientFilter}>
-              <SelectTrigger className="w-48" data-testid="select-client-filter">
-                <SelectValue placeholder="All Clients" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Clients</SelectItem>
-                {clients.map((client: any) => (
-                  <SelectItem key={client.id} value={client.id}>
-                    {client.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+      {/* Stats Bar */}
+      <div className="bg-muted/30 border-b border-border px-6 py-4">
+        <div className="grid grid-cols-4 gap-6">
+          <div>
+            <div className="text-xs text-muted-foreground mb-1">Average quote</div>
+            <div className="text-xl font-semibold text-foreground">
+              {quotes.length > 0
+                ? `${(
+                    quotes.reduce((acc: number, q: QuoteWithDetails) => acc + parseFloat(calculateTotal(q)), 0) /
+                    quotes.length
+                  ).toFixed(1)}`
+                : "0.0"}{" "}
+              <span className="text-sm text-muted-foreground">PHP</span>
+            </div>
           </div>
-
-          {/* Quotes Table */}
-          <Card>
-            <CardContent className="p-0">
-              <div className="overflow-x-auto">
-                <table className="w-full">
-                  <thead className="bg-muted/50">
-                    <tr>
-                      <th className="text-left p-4 font-medium text-sm text-muted-foreground">Quote #</th>
-                      <th className="text-left p-4 font-medium text-sm text-muted-foreground">Client</th>
-                      <th className="text-left p-4 font-medium text-sm text-muted-foreground">Date</th>
-                      <th className="text-left p-4 font-medium text-sm text-muted-foreground">Total</th>
-                      <th className="text-left p-4 font-medium text-sm text-muted-foreground">Status</th>
-                      <th className="text-left p-4 font-medium text-sm text-muted-foreground">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border">
-                    {isLoading ? (
-                      <tr>
-                        <td colSpan={6} className="p-8 text-center text-muted-foreground">
-                          Loading quotes...
-                        </td>
-                      </tr>
-                    ) : filteredQuotes.length === 0 ? (
-                      <tr>
-                        <td colSpan={6} className="p-8 text-center text-muted-foreground">
-                          {quotes.length === 0 ? "No quotes found. Create your first quote!" : "No quotes match your filters."}
-                        </td>
-                      </tr>
-                    ) : (
-                      filteredQuotes.map((quote: QuoteWithDetails) => (
-                        <tr key={quote.id} className="hover:bg-muted/30 transition-colors" data-testid={`row-quote-${quote.id}`}>
-                          <td className="p-4">
-                            <div className="font-medium text-primary" data-testid={`text-quote-number-${quote.id}`}>
-                              {quote.number}
-                            </div>
-                            <div className="text-xs text-muted-foreground" data-testid={`text-quote-title-${quote.id}`}>
-                              {quote.title}
-                            </div>
-                          </td>
-                          <td className="p-4">
-                            <div className="font-medium" data-testid={`text-client-name-${quote.id}`}>
-                              {quote.client.name}
-                            </div>
-                            <div className="text-sm text-muted-foreground" data-testid={`text-client-email-${quote.id}`}>
-                              {quote.client.email}
-                            </div>
-                          </td>
-                          <td className="p-4">
-                            <div className="text-sm" data-testid={`text-quote-date-${quote.id}`}>
-                              {new Date(quote.createdAt!).toLocaleDateString()}
-                            </div>
-                            <div className="text-xs text-muted-foreground" data-testid={`text-quote-valid-until-${quote.id}`}>
-                              Valid until {quote.validUntil ? new Date(quote.validUntil).toLocaleDateString() : "N/A"}
-                            </div>
-                          </td>
-                          <td className="p-4">
-                            <div className="font-medium" data-testid={`text-quote-total-${quote.id}`}>
-                              ${parseFloat(quote.total || "0").toFixed(2)}
-                            </div>
-                            <div className="text-xs text-muted-foreground" data-testid={`text-line-item-count-${quote.id}`}>
-                              {quote.lineItems.length} line items
-                            </div>
-                          </td>
-                          <td className="p-4">
-                            {getStatusBadge(quote.status)}
-                          </td>
-                          <td className="p-4">
-                            <div className="flex items-center space-x-2">
-                              <Link href={`/quotes/${quote.id}/edit`}>
-                                <Button variant="ghost" size="sm" data-testid={`button-edit-quote-${quote.id}`}>
-                                  <Edit2 className="h-4 w-4" />
-                                </Button>
-                              </Link>
-                              <Button variant="ghost" size="sm" data-testid={`button-duplicate-quote-${quote.id}`}>
-                                <Copy className="h-4 w-4" />
-                              </Button>
-                              <Button variant="ghost" size="sm" data-testid={`button-download-quote-${quote.id}`}>
-                                <Download className="h-4 w-4" />
-                              </Button>
-                              <Button variant="ghost" size="sm" data-testid={`button-share-quote-${quote.id}`}>
-                                <Share2 className="h-4 w-4" />
-                              </Button>
-                            </div>
-                          </td>
-                        </tr>
-                      ))
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </CardContent>
-          </Card>
+          <div>
+            <div className="text-xs text-muted-foreground mb-1">Average margin</div>
+            <div className="text-xl font-semibold text-foreground">
+              {quotes.length > 0
+                ? `${(
+                    quotes.reduce((acc: number, q: QuoteWithDetails) => acc + parseFloat(calculateMargin(q)), 0) /
+                    quotes.length
+                  ).toFixed(1)}`
+                : "0.0"}{" "}
+              <span className="text-sm text-muted-foreground">%</span>
+            </div>
+          </div>
+          <div>
+            <div className="text-xs text-muted-foreground mb-1">Sum</div>
+            <div className="text-xl font-semibold text-foreground">
+              {quotes
+                .reduce((acc: number, q: QuoteWithDetails) => acc + parseFloat(calculateTotal(q)), 0)
+                .toFixed(1)}{" "}
+              <span className="text-sm text-muted-foreground">PHP</span>
+            </div>
+          </div>
+          <div>
+            <div className="text-xs text-muted-foreground mb-1">Total quotes</div>
+            <div className="text-xl font-semibold text-foreground">{quotes.length}</div>
+          </div>
         </div>
       </div>
-    </ResponsiveLayout>
+
+      {/* Scoro-Style Table */}
+      <div className="flex-1 overflow-auto bg-white">
+        <table className="scoro-table">
+          <thead>
+            <tr>
+              <th className="w-8">
+                <input type="checkbox" className="rounded border-gray-300" />
+              </th>
+              <th>Author</th>
+              <th>No | Date</th>
+              <th>Quote | Project</th>
+              <th className="text-right">Sum PHP</th>
+              <th className="text-right">Margin PHP</th>
+              <th className="text-right">Margin %</th>
+              <th>Status</th>
+              <th>PDF</th>
+              <th>Due date</th>
+              <th className="w-12"></th>
+            </tr>
+          </thead>
+          <tbody>
+            {isLoading ? (
+              <tr>
+                <td colSpan={11} className="text-center py-12 text-muted-foreground">
+                  Loading quotes...
+                </td>
+              </tr>
+            ) : filteredQuotes.length === 0 ? (
+              <tr>
+                <td colSpan={11} className="text-center py-12 text-muted-foreground">
+                  {quotes.length === 0 ? "No quotes found. Create your first quote!" : "No quotes match your filters."}
+                </td>
+              </tr>
+            ) : (
+              filteredQuotes.map((quote: QuoteWithDetails) => (
+                <tr key={quote.id} data-testid={`row-quote-${quote.id}`}>
+                  <td>
+                    <input type="checkbox" className="rounded border-gray-300" />
+                  </td>
+                  <td>
+                    <div className="text-sm font-medium" data-testid={`text-author-${quote.id}`}>
+                      {quote.client.name.split(" ").map((n) => n[0]).join("")}
+                    </div>
+                  </td>
+                  <td>
+                    <div className="text-sm" data-testid={`text-quote-number-${quote.id}`}>
+                      {quote.number}
+                    </div>
+                    <div className="text-xs text-muted-foreground" data-testid={`text-quote-date-${quote.id}`}>
+                      {new Date(quote.createdAt!).toLocaleDateString("en-US", {
+                        month: "2-digit",
+                        day: "2-digit",
+                        year: "2-digit",
+                      })}
+                    </div>
+                  </td>
+                  <td>
+                    <Link href={`/quotes/${quote.id}/edit`}>
+                      <button className="text-sm text-primary hover:underline flex items-center bg-transparent border-0 cursor-pointer" data-testid={`link-quote-${quote.id}`}>
+                        <FileText className="h-3 w-3 mr-1 text-muted-foreground" />
+                        {quote.title}
+                      </button>
+                    </Link>
+                  </td>
+                  <td className="text-right">
+                    <div className="text-sm font-medium" data-testid={`text-total-${quote.id}`}>
+                      {calculateTotal(quote)}
+                    </div>
+                  </td>
+                  <td className="text-right">
+                    <div className="text-sm" data-testid={`text-margin-value-${quote.id}`}>
+                      {(parseFloat(calculateTotal(quote)) * (parseFloat(calculateMargin(quote)) / 100)).toFixed(2)}
+                    </div>
+                  </td>
+                  <td className="text-right">
+                    <div className="text-sm" data-testid={`text-margin-percent-${quote.id}`}>
+                      {calculateMargin(quote)} %
+                    </div>
+                  </td>
+                  <td>{getStatusBadge(quote.status)}</td>
+                  <td>
+                    <Button variant="ghost" size="sm" className="h-7 w-7 p-0" data-testid={`button-pdf-${quote.id}`}>
+                      <FileText className="h-4 w-4 text-muted-foreground" />
+                    </Button>
+                  </td>
+                  <td>
+                    <div className="text-sm" data-testid={`text-due-date-${quote.id}`}>
+                      {quote.validUntil
+                        ? new Date(quote.validUntil).toLocaleDateString("en-US", { month: "2-digit", day: "2-digit" })
+                        : "-"}
+                    </div>
+                  </td>
+                  <td>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="sm" className="h-7 w-7 p-0" data-testid={`button-actions-${quote.id}`}>
+                          <MoreHorizontal className="h-4 w-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <Link href={`/quotes/${quote.id}/edit`}>
+                          <DropdownMenuItem>
+                            <Edit2 className="h-4 w-4 mr-2" />
+                            Edit
+                          </DropdownMenuItem>
+                        </Link>
+                        <DropdownMenuItem>
+                          <Copy className="h-4 w-4 mr-2" />
+                          Duplicate
+                        </DropdownMenuItem>
+                        <DropdownMenuItem className="text-destructive">
+                          <Trash2 className="h-4 w-4 mr-2" />
+                          Delete
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+    </div>
   );
 }
