@@ -90,18 +90,17 @@ export default function ScoroNavigation() {
             {navigationItems.map((item) => {
               const isActive = location === item.href || location.startsWith(item.href + "/");
               return (
-                <Link key={item.href} href={item.href}>
-                  <button
-                    className={cn(
-                      "px-3 py-1.5 text-sm font-medium rounded transition-colors bg-transparent border-0 cursor-pointer",
-                      isActive
-                        ? "text-primary"
-                        : "text-muted-foreground hover:text-foreground"
-                    )}
-                    data-testid={`nav-${item.label.toLowerCase()}`}
-                  >
-                    {item.label}
-                  </button>
+                <Link
+                  href={item.href}
+                  className={cn(
+                    "flex items-center gap-3 rounded-lg px-4 py-3 text-base font-medium transition-colors",
+                    isActive
+                      ? "bg-primary text-primary-foreground"
+                      : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                  )}
+                  data-testid={`nav-${item.label.toLowerCase()}`}
+                >
+                  {item.label}
                 </Link>
               );
             })}
