@@ -1,38 +1,53 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { FileText, Users, Calculator, Zap, ArrowRight, Play, BarChart3, Shield, Cloud, Building } from "lucide-react";
+import { 
+  FileText, 
+  Users, 
+  Calculator, 
+  Zap, 
+  ArrowRight, 
+  BarChart3, 
+  Shield, 
+  Cloud, 
+  Building, 
+  Check,
+  TrendingUp,
+  Clock,
+  Globe
+} from "lucide-react";
 import { Link } from "wouter";
 
 export default function LandingPage() {
   return (
     <div className="min-h-screen bg-white">
-      {/* Modern Salesforce-inspired Header */}
-      <header className="bg-white shadow-sm border-b">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center py-6">
+      {/* Clean Scoro-inspired Header */}
+      <header className="bg-white border-b border-border sticky top-0 z-50">
+        <div className="max-w-7xl mx-auto px-6">
+          <div className="flex justify-between items-center h-16">
             <div className="flex items-center">
-              <div className="flex items-center space-x-3">
-                <div className="w-8 h-8 bg-blue-600 rounded flex items-center justify-center">
-                  <FileText className="h-5 w-5 text-white" />
-                </div>
-                <span className="text-xl font-bold text-gray-900">QuoteForce</span>
-              </div>
+              <Link href="/">
+                <a className="flex items-center space-x-2" data-testid="link-logo">
+                  <div className="w-8 h-8 bg-primary rounded-md flex items-center justify-center">
+                    <FileText className="h-4 w-4 text-primary-foreground" />
+                  </div>
+                  <span className="text-lg font-semibold text-foreground">QuoteForce</span>
+                </a>
+              </Link>
             </div>
             <nav className="hidden md:flex items-center space-x-8">
-              <a href="#products" className="text-gray-700 hover:text-blue-600 font-medium" data-testid="link-products">Products</a>
-              <Link href="/quotes" className="text-gray-700 hover:text-blue-600 font-medium" data-testid="link-quotes">Quotes</Link>
-              <Link href="/clients" className="text-gray-700 hover:text-blue-600 font-medium" data-testid="link-clients">Clients</Link>
-              <Link href="/reports" className="text-gray-700 hover:text-blue-600 font-medium" data-testid="link-reports">Reports</Link>
+              <a href="#features" className="text-sm text-muted-foreground hover:text-foreground font-medium transition-colors" data-testid="link-features">Features</a>
+              <a href="#pricing" className="text-sm text-muted-foreground hover:text-foreground font-medium transition-colors" data-testid="link-pricing">Pricing</a>
+              <a href="#about" className="text-sm text-muted-foreground hover:text-foreground font-medium transition-colors" data-testid="link-about">About</a>
             </nav>
-            <div className="flex items-center space-x-4">
+            <div className="flex items-center space-x-3">
               <Link href="/login">
-                <Button variant="ghost" className="text-gray-700 hover:text-blue-600" data-testid="button-sign-in">
+                <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-foreground" data-testid="button-sign-in">
                   Sign In
                 </Button>
               </Link>
               <Link href="/login">
-                <Button className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-md font-medium" data-testid="button-get-started">
-                  Try for free
+                <Button size="sm" className="bg-primary hover:bg-primary/90 text-primary-foreground" data-testid="button-get-started">
+                  Get Started
                 </Button>
               </Link>
             </div>
@@ -40,237 +55,347 @@ export default function LandingPage() {
         </div>
       </header>
 
-      {/* Announcement Bar */}
-      <div className="bg-blue-600 text-white py-3 text-center">
-        <p className="text-sm font-medium">
-          🚀 New: AI-Powered Quote Generation - Create quotes 10x faster
-          <Link href="/quotes/new" className="ml-2 underline hover:no-underline font-medium" data-testid="link-demo">Try it now</Link>
-        </p>
-      </div>
-
-      {/* Hero Section - Salesforce-inspired */}
-      <section className="bg-gradient-to-br from-blue-50 to-indigo-50 py-20 px-4">
+      {/* Hero Section - Scoro-inspired clean design */}
+      <section className="bg-gradient-to-b from-muted/30 to-white py-20 px-6">
         <div className="max-w-7xl mx-auto">
-          <div className="text-center">
-            <h1 className="text-5xl lg:text-7xl font-bold text-gray-900 mb-6 leading-tight">
-              Close deals faster with
-              <span className="text-blue-600"> AI-powered quotes</span>
+          <div className="text-center max-w-4xl mx-auto">
+            <h1 className="text-5xl lg:text-6xl font-bold text-foreground mb-6 leading-tight tracking-tight">
+              Professional quote management
+              <span className="text-primary"> made simple</span>
             </h1>
-            <p className="text-xl lg:text-2xl text-gray-600 mb-10 max-w-4xl mx-auto leading-relaxed">
-              The complete quote management platform that helps businesses create professional quotes, 
-              manage clients, and win more deals with intelligent automation.
+            <p className="text-xl text-muted-foreground mb-10 leading-relaxed">
+              Create, manage, and track quotes with ease. QuoteForce helps businesses streamline 
+              their quoting process and close deals faster.
             </p>
-            <div className="flex flex-col sm:flex-row gap-4 justify-center mb-8">
+            <div className="flex flex-col sm:flex-row gap-4 justify-center mb-6">
               <Link href="/login">
                 <Button 
                   size="lg" 
-                  className="bg-blue-600 hover:bg-blue-700 text-white px-10 py-4 text-lg font-semibold rounded-md shadow-lg"
+                  className="bg-primary hover:bg-primary/90 text-primary-foreground px-8 font-medium"
                   data-testid="button-start-free-trial"
                 >
-                  Try for free
+                  Start Free Trial
                 </Button>
               </Link>
-              <Link href="/quotes/new">
-                <Button 
-                  size="lg" 
-                  variant="outline" 
-                  className="border-gray-300 text-gray-700 hover:bg-gray-50 hover:text-gray-900 hover:border-gray-400 px-10 py-4 text-lg font-semibold rounded-md shadow-lg bg-white"
-                  data-testid="button-watch-demo"
-                >
-                  <Play className="mr-2 h-5 w-5" />
-                  See live demo
-                </Button>
-              </Link>
+              <Button 
+                size="lg" 
+                variant="outline" 
+                className="border-border hover:bg-muted/50 px-8 font-medium"
+                data-testid="button-watch-demo"
+              >
+                Watch Demo
+              </Button>
             </div>
-            <p className="text-sm text-gray-500">
-              No credit card required • Free 30-day trial • Setup in minutes
+            <p className="text-sm text-muted-foreground">
+              No credit card required • 30-day free trial • Cancel anytime
             </p>
           </div>
         </div>
       </section>
 
-      {/* Trust Indicators - Salesforce style */}
-      <section className="py-16 px-4 bg-white">
-        <div className="max-w-7xl mx-auto text-center">
-          <p className="text-sm font-medium text-gray-500 mb-8">Trusted by industry leaders worldwide</p>
-          <div className="flex flex-wrap justify-center items-center gap-12 opacity-70">
-            <div className="flex items-center space-x-3 text-2xl font-bold text-gray-600">
-              <Building className="h-8 w-8 text-blue-600" />
-              <span>BuildCorp</span>
+      {/* Stats Section */}
+      <section className="py-16 px-6 bg-white border-y border-border">
+        <div className="max-w-7xl mx-auto">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
+            <div>
+              <div className="text-4xl font-bold text-foreground mb-2">10K+</div>
+              <div className="text-sm text-muted-foreground">Active Users</div>
             </div>
-            <div className="flex items-center space-x-3 text-2xl font-bold text-gray-600">
-              <Zap className="h-8 w-8 text-purple-600" />
-              <span>TechFlow</span>
+            <div>
+              <div className="text-4xl font-bold text-foreground mb-2">50K+</div>
+              <div className="text-sm text-muted-foreground">Quotes Created</div>
             </div>
-            <div className="flex items-center space-x-3 text-2xl font-bold text-gray-600">
-              <Shield className="h-8 w-8 text-green-600" />
-              <span>SecurePay</span>
+            <div>
+              <div className="text-4xl font-bold text-foreground mb-2">95%</div>
+              <div className="text-sm text-muted-foreground">Customer Satisfaction</div>
             </div>
-            <div className="flex items-center space-x-3 text-2xl font-bold text-gray-600">
-              <Cloud className="h-8 w-8 text-orange-600" />
-              <span>CloudTech</span>
+            <div>
+              <div className="text-4xl font-bold text-foreground mb-2">24/7</div>
+              <div className="text-sm text-muted-foreground">Support Available</div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Products Section - Salesforce style */}
-      <section className="py-20 px-4 bg-gray-50" id="products">
+      {/* Features Section - Scoro style */}
+      <section className="py-20 px-6 bg-muted/20" id="features">
         <div className="max-w-7xl mx-auto">
           <div className="text-center mb-16">
-            <h2 className="text-4xl font-bold text-gray-900 mb-4">Powerful products for every business</h2>
-            <p className="text-xl text-gray-600 max-w-3xl mx-auto">
-              Build stronger customer relationships with our complete suite of quote management tools
+            <h2 className="text-3xl font-bold text-foreground mb-4">Everything you need to manage quotes</h2>
+            <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
+              Powerful features designed to help you create professional quotes and close more deals
             </p>
           </div>
           
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
-            <Card className="bg-white border-0 shadow-lg hover:shadow-xl transition-shadow">
-              <CardContent className="p-8">
-                <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center mb-6">
-                  <Calculator className="h-6 w-6 text-blue-600" />
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <Card className="bg-white border-border hover:shadow-lg transition-shadow">
+              <CardContent className="p-6">
+                <div className="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center mb-4">
+                  <Calculator className="h-5 w-5 text-primary" />
                 </div>
-                <h3 className="text-xl font-bold text-gray-900 mb-4">Quote Builder</h3>
-                <p className="text-gray-600 mb-6">
-                  Create professional quotes with intelligent automation, smart calculations, and customizable templates.
+                <h3 className="text-lg font-semibold text-foreground mb-2">Smart Quote Builder</h3>
+                <p className="text-sm text-muted-foreground">
+                  Create professional quotes in minutes with intelligent templates and automatic calculations.
                 </p>
-                <Link href="/quotes/new">
-                  <Button variant="ghost" className="text-blue-600 hover:text-blue-700 p-0" data-testid="button-quote-builder">
-                    Learn more <ArrowRight className="ml-1 h-4 w-4" />
-                  </Button>
-                </Link>
               </CardContent>
             </Card>
 
-            <Card className="bg-white border-0 shadow-lg hover:shadow-xl transition-shadow">
-              <CardContent className="p-8">
-                <div className="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center mb-6">
-                  <Users className="h-6 w-6 text-green-600" />
+            <Card className="bg-white border-border hover:shadow-lg transition-shadow">
+              <CardContent className="p-6">
+                <div className="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center mb-4">
+                  <Users className="h-5 w-5 text-primary" />
                 </div>
-                <h3 className="text-xl font-bold text-gray-900 mb-4">Client Hub</h3>
-                <p className="text-gray-600 mb-6">
-                  Manage client relationships, track communication history, and store important contact details in one place.
+                <h3 className="text-lg font-semibold text-foreground mb-2">Client Management</h3>
+                <p className="text-sm text-muted-foreground">
+                  Keep track of all your clients and their quotes in one centralized location.
                 </p>
-                <Link href="/clients">
-                  <Button variant="ghost" className="text-blue-600 hover:text-blue-700 p-0" data-testid="button-client-hub">
-                    Learn more <ArrowRight className="ml-1 h-4 w-4" />
-                  </Button>
-                </Link>
               </CardContent>
             </Card>
 
-            <Card className="bg-white border-0 shadow-lg hover:shadow-xl transition-shadow">
-              <CardContent className="p-8">
-                <div className="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center mb-6">
-                  <BarChart3 className="h-6 w-6 text-purple-600" />
+            <Card className="bg-white border-border hover:shadow-lg transition-shadow">
+              <CardContent className="p-6">
+                <div className="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center mb-4">
+                  <BarChart3 className="h-5 w-5 text-primary" />
                 </div>
-                <h3 className="text-xl font-bold text-gray-900 mb-4">Analytics Cloud</h3>
-                <p className="text-gray-600 mb-6">
-                  Get powerful insights into your quote performance, win rates, and business metrics with real-time dashboards.
+                <h3 className="text-lg font-semibold text-foreground mb-2">Analytics & Reports</h3>
+                <p className="text-sm text-muted-foreground">
+                  Get insights into your quote performance with detailed analytics and reporting.
                 </p>
-                <Link href="/reports">
-                  <Button variant="ghost" className="text-blue-600 hover:text-blue-700 p-0" data-testid="button-analytics">
-                    Learn more <ArrowRight className="ml-1 h-4 w-4" />
-                  </Button>
-                </Link>
+              </CardContent>
+            </Card>
+
+            <Card className="bg-white border-border hover:shadow-lg transition-shadow">
+              <CardContent className="p-6">
+                <div className="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center mb-4">
+                  <Clock className="h-5 w-5 text-primary" />
+                </div>
+                <h3 className="text-lg font-semibold text-foreground mb-2">Time Saving</h3>
+                <p className="text-sm text-muted-foreground">
+                  Reduce quote creation time by up to 80% with automation and templates.
+                </p>
+              </CardContent>
+            </Card>
+
+            <Card className="bg-white border-border hover:shadow-lg transition-shadow">
+              <CardContent className="p-6">
+                <div className="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center mb-4">
+                  <Shield className="h-5 w-5 text-primary" />
+                </div>
+                <h3 className="text-lg font-semibold text-foreground mb-2">Secure & Reliable</h3>
+                <p className="text-sm text-muted-foreground">
+                  Your data is encrypted and backed up automatically with enterprise-grade security.
+                </p>
+              </CardContent>
+            </Card>
+
+            <Card className="bg-white border-border hover:shadow-lg transition-shadow">
+              <CardContent className="p-6">
+                <div className="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center mb-4">
+                  <Globe className="h-5 w-5 text-primary" />
+                </div>
+                <h3 className="text-lg font-semibold text-foreground mb-2">API Integration</h3>
+                <p className="text-sm text-muted-foreground">
+                  Connect with your CRM and other tools through our powerful API integration.
+                </p>
               </CardContent>
             </Card>
           </div>
         </div>
       </section>
 
-      {/* Call to Action - Salesforce style */}
-      <section className="py-20 px-4 bg-blue-600 text-white">
+      {/* Pricing Section */}
+      <section className="py-20 px-6 bg-white" id="pricing">
+        <div className="max-w-7xl mx-auto">
+          <div className="text-center mb-16">
+            <h2 className="text-3xl font-bold text-foreground mb-4">Simple, transparent pricing</h2>
+            <p className="text-lg text-muted-foreground">
+              Choose the plan that's right for your business
+            </p>
+          </div>
+
+          <div className="grid md:grid-cols-3 gap-6 max-w-5xl mx-auto">
+            <Card className="bg-white border-border">
+              <CardContent className="p-6">
+                <h3 className="text-lg font-semibold text-foreground mb-2">Starter</h3>
+                <div className="mb-4">
+                  <span className="text-3xl font-bold text-foreground">$29</span>
+                  <span className="text-muted-foreground">/month</span>
+                </div>
+                <ul className="space-y-3 mb-6">
+                  <li className="flex items-start text-sm">
+                    <Check className="h-4 w-4 text-primary mr-2 mt-0.5 flex-shrink-0" />
+                    <span className="text-muted-foreground">Up to 50 quotes/month</span>
+                  </li>
+                  <li className="flex items-start text-sm">
+                    <Check className="h-4 w-4 text-primary mr-2 mt-0.5 flex-shrink-0" />
+                    <span className="text-muted-foreground">Basic analytics</span>
+                  </li>
+                  <li className="flex items-start text-sm">
+                    <Check className="h-4 w-4 text-primary mr-2 mt-0.5 flex-shrink-0" />
+                    <span className="text-muted-foreground">Email support</span>
+                  </li>
+                </ul>
+                <Link href="/login">
+                  <Button variant="outline" className="w-full" data-testid="button-starter">
+                    Get Started
+                  </Button>
+                </Link>
+              </CardContent>
+            </Card>
+
+            <Card className="bg-primary text-primary-foreground border-primary shadow-lg scale-105">
+              <CardContent className="p-6">
+                <div className="flex justify-between items-start mb-2">
+                  <h3 className="text-lg font-semibold">Professional</h3>
+                  <span className="text-xs bg-primary-foreground text-primary px-2 py-1 rounded-full font-medium">Popular</span>
+                </div>
+                <div className="mb-4">
+                  <span className="text-3xl font-bold">$79</span>
+                  <span className="opacity-90">/month</span>
+                </div>
+                <ul className="space-y-3 mb-6">
+                  <li className="flex items-start text-sm">
+                    <Check className="h-4 w-4 mr-2 mt-0.5 flex-shrink-0" />
+                    <span className="opacity-90">Unlimited quotes</span>
+                  </li>
+                  <li className="flex items-start text-sm">
+                    <Check className="h-4 w-4 mr-2 mt-0.5 flex-shrink-0" />
+                    <span className="opacity-90">Advanced analytics</span>
+                  </li>
+                  <li className="flex items-start text-sm">
+                    <Check className="h-4 w-4 mr-2 mt-0.5 flex-shrink-0" />
+                    <span className="opacity-90">Priority support</span>
+                  </li>
+                  <li className="flex items-start text-sm">
+                    <Check className="h-4 w-4 mr-2 mt-0.5 flex-shrink-0" />
+                    <span className="opacity-90">API access</span>
+                  </li>
+                </ul>
+                <Link href="/login">
+                  <Button className="w-full bg-primary-foreground text-primary hover:bg-primary-foreground/90" data-testid="button-professional">
+                    Get Started
+                  </Button>
+                </Link>
+              </CardContent>
+            </Card>
+
+            <Card className="bg-white border-border">
+              <CardContent className="p-6">
+                <h3 className="text-lg font-semibold text-foreground mb-2">Enterprise</h3>
+                <div className="mb-4">
+                  <span className="text-3xl font-bold text-foreground">Custom</span>
+                </div>
+                <ul className="space-y-3 mb-6">
+                  <li className="flex items-start text-sm">
+                    <Check className="h-4 w-4 text-primary mr-2 mt-0.5 flex-shrink-0" />
+                    <span className="text-muted-foreground">Everything in Professional</span>
+                  </li>
+                  <li className="flex items-start text-sm">
+                    <Check className="h-4 w-4 text-primary mr-2 mt-0.5 flex-shrink-0" />
+                    <span className="text-muted-foreground">Custom integrations</span>
+                  </li>
+                  <li className="flex items-start text-sm">
+                    <Check className="h-4 w-4 text-primary mr-2 mt-0.5 flex-shrink-0" />
+                    <span className="text-muted-foreground">Dedicated support</span>
+                  </li>
+                  <li className="flex items-start text-sm">
+                    <Check className="h-4 w-4 text-primary mr-2 mt-0.5 flex-shrink-0" />
+                    <span className="text-muted-foreground">SLA guarantee</span>
+                  </li>
+                </ul>
+                <Button variant="outline" className="w-full" data-testid="button-enterprise">
+                  Contact Sales
+                </Button>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      </section>
+
+      {/* CTA Section - Scoro style */}
+      <section className="py-20 px-6 bg-primary text-primary-foreground">
         <div className="max-w-4xl mx-auto text-center">
-          <h2 className="text-4xl font-bold mb-6">Ready to transform your business?</h2>
-          <p className="text-xl mb-8 opacity-90">
-            Join thousands of businesses using QuoteForce to create professional quotes, 
-            manage clients, and close more deals with AI-powered automation.
+          <h2 className="text-3xl font-bold mb-4">Ready to get started?</h2>
+          <p className="text-lg mb-8 opacity-90">
+            Join thousands of businesses using QuoteForce to streamline their quoting process
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <Link href="/login">
               <Button 
                 size="lg" 
-                className="bg-white text-blue-600 hover:bg-gray-100 px-8 py-4 text-lg font-semibold"
+                className="bg-primary-foreground text-primary hover:bg-primary-foreground/90 px-8 font-medium"
                 data-testid="button-get-started-final"
               >
-                Try for free
+                Start Free Trial
               </Button>
             </Link>
-            <Link href="/clients">
-              <Button 
-                size="lg" 
-                variant="outline"
-                className="border-white text-gray-100 bg-white/10 hover:bg-white hover:text-blue-600 hover:border-white px-8 py-4 text-lg font-semibold"
-                data-testid="button-contact-sales"
-              >
-                Contact sales
-              </Button>
-            </Link>
+            <Button 
+              size="lg" 
+              variant="outline"
+              className="border-primary-foreground text-primary-foreground hover:bg-primary-foreground hover:text-primary px-8 font-medium"
+              data-testid="button-contact-sales"
+            >
+              Contact Sales
+            </Button>
           </div>
-          <p className="text-sm opacity-75 mt-6">
-            No credit card required • Free 30-day trial • Setup in minutes
-          </p>
         </div>
       </section>
 
-
-      {/* Modern Footer - Salesforce style */}
-      <footer className="py-16 px-4 bg-gray-900 text-gray-300">
+      {/* Footer - Clean Scoro style */}
+      <footer className="py-16 px-6 bg-muted/20 border-t border-border">
         <div className="max-w-7xl mx-auto">
           <div className="grid md:grid-cols-4 gap-8 mb-12">
-            <div className="col-span-1">
-              <div className="flex items-center space-x-3 mb-6">
-                <div className="w-8 h-8 bg-blue-600 rounded flex items-center justify-center">
-                  <FileText className="h-5 w-5 text-white" />
+            <div>
+              <div className="flex items-center space-x-2 mb-4">
+                <div className="w-8 h-8 bg-primary rounded-md flex items-center justify-center">
+                  <FileText className="h-4 w-4 text-primary-foreground" />
                 </div>
-                <span className="text-xl font-bold text-white">QuoteForce</span>
+                <span className="text-lg font-semibold text-foreground">QuoteForce</span>
               </div>
-              <p className="text-sm leading-6">
-                The complete quote management platform that helps businesses create professional quotes, 
-                manage clients, and close more deals.
+              <p className="text-sm text-muted-foreground leading-relaxed">
+                Professional quote management made simple for modern businesses.
               </p>
             </div>
             
             <div>
-              <h3 className="font-semibold text-white mb-6">Products</h3>
+              <h3 className="font-semibold text-foreground mb-4 text-sm">Product</h3>
               <ul className="space-y-3 text-sm">
-                <li><Link href="/quotes/new" className="hover:text-white transition-colors" data-testid="footer-quote-builder">Quote Builder</Link></li>
-                <li><Link href="/clients" className="hover:text-white transition-colors" data-testid="footer-client-hub">Client Hub</Link></li>
-                <li><Link href="/reports" className="hover:text-white transition-colors" data-testid="footer-analytics">Analytics Cloud</Link></li>
-                <li><Link href="/dashboard" className="hover:text-white transition-colors" data-testid="footer-dashboard">Dashboard</Link></li>
+                <li><Link href="/quotes" className="text-muted-foreground hover:text-foreground transition-colors" data-testid="footer-quotes">Quotes</Link></li>
+                <li><Link href="/clients" className="text-muted-foreground hover:text-foreground transition-colors" data-testid="footer-clients">Clients</Link></li>
+                <li><Link href="/reports" className="text-muted-foreground hover:text-foreground transition-colors" data-testid="footer-reports">Reports</Link></li>
+                <li><Link href="/templates" className="text-muted-foreground hover:text-foreground transition-colors" data-testid="footer-templates">Templates</Link></li>
               </ul>
             </div>
             
             <div>
-              <h3 className="font-semibold text-white mb-6">Resources</h3>
+              <h3 className="font-semibold text-foreground mb-4 text-sm">Resources</h3>
               <ul className="space-y-3 text-sm">
-                <li><Link href="/templates" className="hover:text-white transition-colors" data-testid="footer-templates">Templates</Link></li>
-                <li><Link href="/quotes" className="hover:text-white transition-colors" data-testid="footer-quotes">All Quotes</Link></li>
-                <li><span className="text-gray-400">Help Center</span></li>
-                <li><span className="text-gray-400">Developer API</span></li>
+                <li><span className="text-muted-foreground">Documentation</span></li>
+                <li><span className="text-muted-foreground">API Reference</span></li>
+                <li><span className="text-muted-foreground">Help Center</span></li>
+                <li><span className="text-muted-foreground">Community</span></li>
               </ul>
             </div>
             
             <div>
-              <h3 className="font-semibold text-white mb-6">Company</h3>
+              <h3 className="font-semibold text-foreground mb-4 text-sm">Company</h3>
               <ul className="space-y-3 text-sm">
-                <li><span className="text-gray-400">About Us</span></li>
-                <li><span className="text-gray-400">Careers</span></li>
-                <li><span className="text-gray-400">Contact</span></li>
-                <li><span className="text-gray-400">Security</span></li>
+                <li><span className="text-muted-foreground">About</span></li>
+                <li><span className="text-muted-foreground">Careers</span></li>
+                <li><span className="text-muted-foreground">Contact</span></li>
+                <li><span className="text-muted-foreground">Privacy</span></li>
               </ul>
             </div>
           </div>
           
-          <div className="border-t border-gray-800 pt-8 flex flex-col md:flex-row justify-between items-center">
-            <p className="text-sm text-gray-400">
-              © 2024 QuoteForce. All rights reserved.
+          <div className="border-t border-border pt-8 flex flex-col md:flex-row justify-between items-center text-sm">
+            <p className="text-muted-foreground">
+              © 2025 QuoteForce. All rights reserved.
             </p>
-            <div className="flex space-x-8 text-sm mt-4 md:mt-0">
-              <span className="text-gray-400">Terms of Service</span>
-              <span className="text-gray-400">Privacy Policy</span>
-              <span className="text-gray-400">Cookie Policy</span>
+            <div className="flex space-x-6 mt-4 md:mt-0 text-muted-foreground">
+              <span>Terms</span>
+              <span>Privacy</span>
+              <span>Cookies</span>
             </div>
           </div>
         </div>
