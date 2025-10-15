@@ -330,13 +330,10 @@ export default function LandingPage() {
             <div>
               <h3 className="text-2xl font-bold text-foreground mb-4">Our Story</h3>
               <p className="text-muted-foreground mb-4 leading-relaxed">
-                QuoteForce was founded with a simple goal: to make professional quote creation accessible to businesses of all sizes. We understand the challenges of managing quotes, tracking clients, and closing deals efficiently.
-              </p>
-              <p className="text-muted-foreground mb-4 leading-relaxed">
-                Our platform combines powerful features with an intuitive interface, helping you create stunning quotes in minutes, not hours.
+                Our platform makes requesting and sending accurate, professional quotes effortless across industries: from construction and manufacturing to events and creative services.
               </p>
               <p className="text-muted-foreground leading-relaxed">
-                Today, we serve thousands of businesses worldwide, helping them streamline their quoting process and grow their revenue.
+                Clients can submit requirements, get itemized estimates instantly, and businesses can manage and deliver quotes seamlessly. Fast, clear, and adaptable, it's a smarter way to handle costing for any sector.
               </p>
             </div>
 
