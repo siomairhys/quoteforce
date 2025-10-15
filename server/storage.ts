@@ -115,6 +115,20 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
+  async updateUser(userId: string, updates: Partial<User>): Promise<User | undefined> {
+    try {
+      const [updatedUser] = await db
+        .update(users)
+        .set(updates)
+        .where(eq(users.id, userId))
+        .returning();
+      return updatedUser || undefined;
+    } catch (error) {
+      console.error("Error updating user:", error);
+      return undefined;
+    }
+  }
+
 
   // Companies
   async getCompanyByUserId(userId: string): Promise<Company | undefined> {

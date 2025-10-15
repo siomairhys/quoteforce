@@ -423,24 +423,60 @@ export async function registerRoutes(app: Express): Promise<Server> {
     });
   });
 
+  // User routes
   app.get("/api/auth/me", requireAuth, async (req, res) => {
     try {
-      if (!req.session.userId) {
-        return res.status(401).json({ message: "Session invalid" });
-      }
-
-      const user = await storage.getUser(req.session.userId);
+      const user = await storage.getUserById(req.session.userId!);
       if (!user) {
-        // Clear invalid session
-        req.session.destroy((err) => {
-          if (err) console.error("Session destroy error:", err);
-        });
         return res.status(404).json({ message: "User not found" });
       }
-      res.json({ user: { ...user, password: undefined } });
-    } catch (error: any) {
-      console.error("Get user error:", error);
-      res.status(500).json({ message: error.message || "An error occurred while fetching user data." });
+      const { password, ...userWithoutPassword } = user;
+      res.json({ user: userWithoutPassword });
+    } catch (error) {
+      console.error("Error fetching user:", error);
+      res.status(500).json({ message: "Failed to fetch user" });
+    }
+  });
+
+  app.put("/api/auth/profile", requireAuth, async (req, res) => {
+    try {
+      const { username, email, currentPassword, newPassword } = req.body;
+      const userId = req.session.userId!;
+
+      const user = await storage.getUserById(userId);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      // If changing password, verify current password
+      if (newPassword) {
+        if (!currentPassword) {
+          return res.status(400).json({ message: "Current password is required" });
+        }
+        const isValidPassword = await bcrypt.compare(currentPassword, user.password);
+        if (!isValidPassword) {
+          return res.status(401).json({ message: "Current password is incorrect" });
+        }
+      }
+
+      // Update user
+      const updates: any = {};
+      if (username && username !== user.username) updates.username = username;
+      if (email && email !== user.email) updates.email = email;
+      if (newPassword) {
+        updates.password = await bcrypt.hash(newPassword, 10);
+      }
+
+      const updatedUser = await storage.updateUser(userId, updates);
+      if (!updatedUser) {
+        return res.status(500).json({ message: "Failed to update profile" });
+      }
+
+      const { password, ...userWithoutPassword } = updatedUser;
+      res.json({ user: userWithoutPassword });
+    } catch (error) {
+      console.error("Error updating profile:", error);
+      res.status(500).json({ message: "Failed to update profile" });
     }
   });
 
@@ -967,12 +1003,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const allUsers = await storage.getAllUsers();
-      
+
       // Remove password from response
       const sanitizedUsers = allUsers.map(({ password, ...user }) => user);
 
       console.log(`[ADMIN] Fetched ${sanitizedUsers.length} users for admin:`, currentUser.username);
-      
+
       return res.json({ users: sanitizedUsers });
     } catch (error: any) {
       console.error("Get all users error:", error);
