@@ -89,28 +89,27 @@ export default function QuotesPage() {
   };
 
   return (
-    <div className="flex flex-col h-full">
-      {/* Page Header - Scoro Style */}
-      <div className="bg-white border-b border-border">
-        <div className="px-6 py-4">
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h1 className="text-2xl font-semibold text-foreground" data-testid="page-title">
-                Quotes
-              </h1>
-            </div>
-            <div className="flex items-center space-x-2">
-              <Link href="/quotes/new">
-                <Button size="sm" className="bg-primary hover:bg-primary/90" data-testid="button-new-quote">
-                  <Plus className="h-4 w-4 mr-2" />
-                  New
-                </Button>
-              </Link>
-            </div>
-          </div>
+    <div className="space-y-6">
+      {/* Page Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-semibold text-foreground" data-testid="page-title">
+            Quotes
+          </h1>
+        </div>
+        <div className="flex items-center space-x-2">
+          <Link href="/quotes/new">
+            <Button className="bg-primary hover:bg-primary/90" data-testid="button-new-quote">
+              <Plus className="h-4 w-4 mr-2" />
+              New
+            </Button>
+          </Link>
+        </div>
+      </div>
 
-          {/* Secondary Actions Bar */}
-          <div className="flex items-center justify-between">
+      {/* Filters and Actions */}
+      <div className="flex flex-col space-y-4">
+        <div className="flex items-center justify-between">
             <div className="flex items-center space-x-3">
               <Select value={statusFilter} onValueChange={setStatusFilter}>
                 <SelectTrigger className="w-40 h-9 text-sm" data-testid="select-status-filter">
@@ -145,7 +144,6 @@ export default function QuotesPage() {
               </div>
             </div>
           </div>
-        </div>
       </div>
 
       {/* Stats Bar */}
