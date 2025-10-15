@@ -185,7 +185,7 @@
   }
   
   .scoro-table tbody tr:hover {
-    @apply bg-muted/50;
+    @apply bg-muted;
   }
   
   /* Card styles with lighter shadows */
@@ -194,7 +194,7 @@
   }
   
   .premium-card:hover {
-    @apply border-primary/20 shadow-md;
+    @apply border-primary shadow-md;
     transition: all 0.2s ease;
   }
 }
