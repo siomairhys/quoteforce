@@ -209,25 +209,12 @@ export default function AdminPanel() {
   return (
     <div className="flex-1 p-6 space-y-6 bg-background min-h-screen">
       {/* Header */}
-      <div className="bg-gradient-to-r from-indigo-600 to-purple-600 rounded-2xl shadow-xl border border-indigo-700/20 p-8 mb-2">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center space-x-4">
-            <div className="w-16 h-16 bg-white/20 backdrop-blur-sm rounded-2xl flex items-center justify-center shadow-lg">
-              <Shield className="h-9 w-9 text-white" />
-            </div>
-            <div>
-              <h1 className="text-4xl font-bold text-white mb-2">QuoteForce Admin</h1>
-              <p className="text-indigo-100 text-base">Manage quotes, users, pricing, and system settings</p>
-            </div>
-          </div>
-          <div className="flex items-center space-x-3">
-            <div className="text-right">
-              <p className="text-sm text-indigo-100">Logged in as</p>
-              <p className="text-white font-semibold">{user.username}</p>
-            </div>
-            <div className="w-12 h-12 bg-white/20 backdrop-blur-sm rounded-xl flex items-center justify-center">
-              <span className="text-white font-bold text-lg">{user.username.charAt(0).toUpperCase()}</span>
-            </div>
+      <div className="border-b border-border pb-6">
+        <div className="flex items-center space-x-3">
+          <Shield className="h-8 w-8 text-primary" />
+          <div>
+            <h1 className="text-3xl font-bold text-foreground">System Administration</h1>
+            <p className="text-muted-foreground mt-2">Manage quotes, users, pricing, and system settings</p>
           </div>
         </div>
       </div>
