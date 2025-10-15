@@ -14,7 +14,10 @@ import {
   Send,
   Eye,
   BarChart3,
-  Shield
+  Shield,
+  Key,
+  Copy,
+  CheckCircle2
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -45,6 +48,7 @@ export default function AdminPanel() {
   const [selectedQuote, setSelectedQuote] = useState<QuoteWithDetails | null>(null);
   const [isEditingRule, setIsEditingRule] = useState(false);
   const [selectedRule, setSelectedRule] = useState<PricingRule | null>(null);
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
   // Check if current user is admin
   const { data: userData } = useQuery({
@@ -86,9 +90,30 @@ export default function AdminPanel() {
     queryKey: ["/api/admin/users"],
   });
 
+  // Fetch API keys
+  const { data: apiKeysData } = useQuery({
+    queryKey: ["/api/api-keys"],
+  });
+
   const allQuotes = (allQuotesData as any)?.quotes || [];
   const pricingRules = (pricingRulesData as any)?.rules || [];
   const allUsers = (usersData as any)?.users || [];
+  const apiKeys = (apiKeysData as any)?.apiKeys || [];
+  const primaryApiKey = apiKeys.find((key: any) => key.isActive) || apiKeys[0];
+
+  const obscureKey = (key: string) => {
+    if (!key) return "";
+    const prefix = key.substring(0, 7);
+    const suffix = key.substring(key.length - 4);
+    return `${prefix}${"•".repeat(32)}${suffix}`;
+  };
+
+  const copyToClipboard = (key: string) => {
+    navigator.clipboard.writeText(key);
+    setCopiedKey(key);
+    toast({ title: "API Key copied to clipboard" });
+    setTimeout(() => setCopiedKey(null), 2000);
+  };
 
   // Update quote status mutation
   const updateQuoteStatusMutation = useMutation({
@@ -1040,6 +1065,57 @@ export default function AdminPanel() {
                     Reset System
                   </Button>
                 </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* API Integration */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-foreground">API Integration</CardTitle>
+              <CardDescription className="text-muted-foreground">
+                Manage your API keys for CRM integration
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                <p className="text-sm text-muted-foreground">
+                  You can view and manage your API keys from the API Settings page. API keys are used to integrate QuoteForce with your CRM or other systems.
+                </p>
+                {primaryApiKey ? (
+                  <div className="space-y-3">
+                    <div className="flex items-center space-x-2">
+                      <Key className="h-4 w-4 text-muted-foreground" />
+                      <span className="text-sm font-medium">{primaryApiKey.name}</span>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <code className="flex-1 text-sm bg-muted px-3 py-2 rounded font-mono">
+                        {obscureKey(primaryApiKey.key)}
+                      </code>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => copyToClipboard(primaryApiKey.key)}
+                      >
+                        {copiedKey === primaryApiKey.key ? (
+                          <CheckCircle2 className="h-4 w-4 text-green-600" />
+                        ) : (
+                          <Copy className="h-4 w-4" />
+                        )}
+                      </Button>
+                    </div>
+                    <a
+                      href="/api-settings"
+                      className="text-sm text-primary hover:underline inline-flex items-center"
+                    >
+                      Manage all API keys →
+                    </a>
+                  </div>
+                ) : (
+                  <div className="text-sm text-muted-foreground">
+                    No API keys available. <a href="/api-settings" className="text-primary hover:underline">Create one</a>
+                  </div>
+                )}
               </div>
             </CardContent>
           </Card>
