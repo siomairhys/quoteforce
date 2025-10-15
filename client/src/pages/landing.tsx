@@ -327,17 +327,44 @@ export default function LandingPage() {
           </div>
 
           <div className="grid md:grid-cols-2 gap-12 items-center">
-            <div className="bg-[#2C3E50] text-white p-12 rounded-lg">
-              <h3 className="text-4xl font-bold mb-8">About Us</h3>
+            <div>
+              <h3 className="text-2xl font-bold text-foreground mb-4">Our Story</h3>
+              <p className="text-muted-foreground mb-4 leading-relaxed">
+                QuoteForce was founded with a simple goal: to make professional quote creation accessible to businesses of all sizes. We understand the challenges of managing quotes, tracking clients, and closing deals efficiently.
+              </p>
+              <p className="text-muted-foreground mb-4 leading-relaxed">
+                Our platform combines powerful features with an intuitive interface, helping you create stunning quotes in minutes, not hours.
+              </p>
+              <p className="text-muted-foreground leading-relaxed">
+                Today, we serve thousands of businesses worldwide, helping them streamline their quoting process and grow their revenue.
+              </p>
             </div>
 
-            <div className="space-y-6">
-              <p className="text-lg text-[#F5A623] leading-relaxed">
-                Our platform makes requesting and sending accurate, professional quotes effortless across industries: from construction and manufacturing to events and creative services.
-              </p>
-              <p className="text-lg text-[#F5A623] leading-relaxed">
-                Clients can submit requirements, get itemized estimates instantly, and businesses can manage and deliver quotes seamlessly. Fast, clear, and adaptable, it's a smarter way to handle costing for any sector.
-              </p>
+            <div className="grid grid-cols-2 gap-6">
+              <Card className="bg-white border-border">
+                <CardContent className="p-6">
+                  <div className="text-3xl font-bold text-primary mb-2">10K+</div>
+                  <div className="text-sm text-muted-foreground">Happy Customers</div>
+                </CardContent>
+              </Card>
+              <Card className="bg-white border-border">
+                <CardContent className="p-6">
+                  <div className="text-3xl font-bold text-primary mb-2">50K+</div>
+                  <div className="text-sm text-muted-foreground">Quotes Created</div>
+                </CardContent>
+              </Card>
+              <Card className="bg-white border-border">
+                <CardContent className="p-6">
+                  <div className="text-3xl font-bold text-primary mb-2">95%</div>
+                  <div className="text-sm text-muted-foreground">Satisfaction Rate</div>
+                </CardContent>
+              </Card>
+              <Card className="bg-white border-border">
+                <CardContent className="p-6">
+                  <div className="text-3xl font-bold text-primary mb-2">24/7</div>
+                  <div className="text-sm text-muted-foreground">Support</div>
+                </CardContent>
+              </Card>
             </div>
           </div>
         </div>
