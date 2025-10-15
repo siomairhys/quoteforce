@@ -316,6 +316,60 @@ export default function LandingPage() {
         </div>
       </section>
 
+      {/* About Section */}
+      <section className="py-20 px-6 bg-muted/20" id="about">
+        <div className="max-w-7xl mx-auto">
+          <div className="text-center mb-16">
+            <h2 className="text-3xl font-bold text-foreground mb-4">About QuoteForce</h2>
+            <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
+              We're on a mission to simplify quote management for businesses worldwide
+            </p>
+          </div>
+
+          <div className="grid md:grid-cols-2 gap-12 items-center">
+            <div>
+              <h3 className="text-2xl font-bold text-foreground mb-4">Our Story</h3>
+              <p className="text-muted-foreground mb-4 leading-relaxed">
+                QuoteForce was founded with a simple goal: to make professional quote creation accessible to businesses of all sizes. We understand the challenges of managing quotes, tracking clients, and closing deals efficiently.
+              </p>
+              <p className="text-muted-foreground mb-4 leading-relaxed">
+                Our platform combines powerful features with an intuitive interface, helping you create stunning quotes in minutes, not hours.
+              </p>
+              <p className="text-muted-foreground leading-relaxed">
+                Today, we serve thousands of businesses worldwide, helping them streamline their quoting process and grow their revenue.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-2 gap-6">
+              <Card className="bg-white border-border">
+                <CardContent className="p-6">
+                  <div className="text-3xl font-bold text-primary mb-2">10K+</div>
+                  <div className="text-sm text-muted-foreground">Happy Customers</div>
+                </CardContent>
+              </Card>
+              <Card className="bg-white border-border">
+                <CardContent className="p-6">
+                  <div className="text-3xl font-bold text-primary mb-2">50K+</div>
+                  <div className="text-sm text-muted-foreground">Quotes Created</div>
+                </CardContent>
+              </Card>
+              <Card className="bg-white border-border">
+                <CardContent className="p-6">
+                  <div className="text-3xl font-bold text-primary mb-2">95%</div>
+                  <div className="text-sm text-muted-foreground">Satisfaction Rate</div>
+                </CardContent>
+              </Card>
+              <Card className="bg-white border-border">
+                <CardContent className="p-6">
+                  <div className="text-3xl font-bold text-primary mb-2">24/7</div>
+                  <div className="text-sm text-muted-foreground">Support</div>
+                </CardContent>
+              </Card>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* CTA Section - Scoro style */}
       <section className="py-20 px-6 bg-primary text-primary-foreground">
         <div className="max-w-4xl mx-auto text-center">
