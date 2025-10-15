@@ -102,63 +102,65 @@ export default function ReportsPage() {
 
       <div className="space-y-6">
           {/* Key Metrics */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            <Card className="border-0 shadow-lg">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <Card className="border border-border/60 shadow-sm hover:shadow-md transition-all duration-200">
               <CardContent className="p-6">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-medium text-gray-600">Total Quotes</p>
-                    <p className="text-3xl font-bold text-gray-900 mt-2">{analytics.totalQuotes}</p>
-                    <p className="text-sm text-gray-500 mt-1">{analytics.recentQuotes} this month</p>
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Total Quotes</p>
+                    <FileText className="h-4 w-4 text-muted-foreground/60" />
                   </div>
-                  <div className="h-12 w-12 bg-blue-100 rounded-lg flex items-center justify-center">
-                    <FileText className="h-6 w-6 text-blue-600" />
-                  </div>
+                  <p className="text-2xl font-medium text-foreground">{analytics.totalQuotes}</p>
+                  <p className="text-xs text-muted-foreground flex items-center">
+                    <TrendingUp className="h-3 w-3 mr-1" />
+                    {analytics.recentQuotes} this month
+                  </p>
                 </div>
               </CardContent>
             </Card>
 
-            <Card className="border-0 shadow-lg">
+            <Card className="border border-border/60 shadow-sm hover:shadow-md transition-all duration-200">
               <CardContent className="p-6">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-medium text-gray-600">Total Value</p>
-                    <p className="text-3xl font-bold text-gray-900 mt-2">{formatCurrency(analytics.totalValue)}</p>
-                    <p className="text-sm text-gray-500 mt-1">Approved: {formatCurrency(analytics.approvedValue)}</p>
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Total Value</p>
+                    <DollarSign className="h-4 w-4 text-muted-foreground/60" />
                   </div>
-                  <div className="h-12 w-12 bg-green-100 rounded-lg flex items-center justify-center">
-                    <DollarSign className="h-6 w-6 text-green-600" />
-                  </div>
+                  <p className="text-2xl font-medium text-foreground">{formatCurrency(analytics.totalValue)}</p>
+                  <p className="text-xs text-muted-foreground flex items-center">
+                    <TrendingUp className="h-3 w-3 mr-1" />
+                    Approved: {formatCurrency(analytics.approvedValue)}
+                  </p>
                 </div>
               </CardContent>
             </Card>
 
-            <Card className="border-0 shadow-lg">
+            <Card className="border border-border/60 shadow-sm hover:shadow-md transition-all duration-200">
               <CardContent className="p-6">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-medium text-gray-600">Conversion Rate</p>
-                    <p className="text-3xl font-bold text-gray-900 mt-2">{analytics.conversionRate.toFixed(1)}%</p>
-                    <p className="text-sm text-gray-500 mt-1">Quote to approval</p>
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Conversion Rate</p>
+                    <TrendingUp className="h-4 w-4 text-muted-foreground/60" />
                   </div>
-                  <div className="h-12 w-12 bg-purple-100 rounded-lg flex items-center justify-center">
-                    <TrendingUp className="h-6 w-6 text-purple-600" />
-                  </div>
+                  <p className="text-2xl font-medium text-foreground">{analytics.conversionRate.toFixed(1)}%</p>
+                  <p className="text-xs text-muted-foreground flex items-center">
+                    Quote to approval
+                  </p>
                 </div>
               </CardContent>
             </Card>
 
-            <Card className="border-0 shadow-lg">
+            <Card className="border border-border/60 shadow-sm hover:shadow-md transition-all duration-200">
               <CardContent className="p-6">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-medium text-gray-600">Avg Quote Value</p>
-                    <p className="text-3xl font-bold text-gray-900 mt-2">{formatCurrency(analytics.avgQuoteValue)}</p>
-                    <p className="text-sm text-gray-500 mt-1">Per quote</p>
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Avg Quote Value</p>
+                    <Calendar className="h-4 w-4 text-muted-foreground/60" />
                   </div>
-                  <div className="h-12 w-12 bg-orange-100 rounded-lg flex items-center justify-center">
-                    <Calendar className="h-6 w-6 text-orange-600" />
-                  </div>
+                  <p className="text-2xl font-medium text-foreground">{formatCurrency(analytics.avgQuoteValue)}</p>
+                  <p className="text-xs text-muted-foreground flex items-center">
+                    Per quote
+                  </p>
                 </div>
               </CardContent>
             </Card>
@@ -167,10 +169,10 @@ export default function ReportsPage() {
           {/* Charts */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Monthly Performance */}
-            <Card className="border-0 shadow-lg">
-              <CardHeader>
-                <CardTitle className="text-lg font-semibold">Monthly Performance</CardTitle>
-                <p className="text-sm text-gray-600">Quote volume and value over time</p>
+            <Card className="border border-border/60 shadow-sm">
+              <CardHeader className="pb-4">
+                <CardTitle className="text-lg font-medium text-foreground">Monthly Performance</CardTitle>
+                <p className="text-xs text-muted-foreground">Quote volume and value over time</p>
               </CardHeader>
               <CardContent>
                 <div className="h-80">
@@ -201,10 +203,10 @@ export default function ReportsPage() {
             </Card>
 
             {/* Revenue Trend */}
-            <Card className="border-0 shadow-lg">
-              <CardHeader>
-                <CardTitle className="text-lg font-semibold">Revenue Trend</CardTitle>
-                <p className="text-sm text-gray-600">Quote value progression</p>
+            <Card className="border border-border/60 shadow-sm">
+              <CardHeader className="pb-4">
+                <CardTitle className="text-lg font-medium text-foreground">Revenue Trend</CardTitle>
+                <p className="text-xs text-muted-foreground">Quote value progression</p>
               </CardHeader>
               <CardContent>
                 <div className="h-80">
@@ -240,10 +242,10 @@ export default function ReportsPage() {
 
           {/* Status Distribution */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <Card className="border-0 shadow-lg">
-              <CardHeader>
-                <CardTitle className="text-lg font-semibold">Quote Status Distribution</CardTitle>
-                <p className="text-sm text-gray-600">Breakdown by status</p>
+            <Card className="border border-border/60 shadow-sm">
+              <CardHeader className="pb-4">
+                <CardTitle className="text-lg font-medium text-foreground">Quote Status Distribution</CardTitle>
+                <p className="text-xs text-muted-foreground">Breakdown by status</p>
               </CardHeader>
               <CardContent>
                 <div className="h-80">
@@ -270,56 +272,56 @@ export default function ReportsPage() {
               </CardContent>
             </Card>
 
-            <Card className="border-0 shadow-lg">
-              <CardHeader>
-                <CardTitle className="text-lg font-semibold">Performance Insights</CardTitle>
-                <p className="text-sm text-gray-600">Key takeaways</p>
+            <Card className="border border-border/60 shadow-sm">
+              <CardHeader className="pb-4">
+                <CardTitle className="text-lg font-medium text-foreground">Performance Insights</CardTitle>
+                <p className="text-xs text-muted-foreground">Key takeaways</p>
               </CardHeader>
               <CardContent>
                 <div className="space-y-4">
                   <div className="flex items-start gap-3">
-                    <div className="h-8 w-8 bg-green-100 rounded-lg flex items-center justify-center flex-shrink-0">
-                      <TrendingUp className="h-4 w-4 text-green-600" />
+                    <div className="h-8 w-8 bg-muted rounded-lg flex items-center justify-center flex-shrink-0">
+                      <TrendingUp className="h-4 w-4 text-muted-foreground" />
                     </div>
                     <div>
-                      <p className="font-medium text-gray-900">Strong Conversion</p>
-                      <p className="text-sm text-gray-600">
+                      <p className="font-medium text-foreground">Strong Conversion</p>
+                      <p className="text-sm text-muted-foreground">
                         {analytics.conversionRate.toFixed(1)}% of quotes are being approved, showing effective quote quality.
                       </p>
                     </div>
                   </div>
 
                   <div className="flex items-start gap-3">
-                    <div className="h-8 w-8 bg-blue-100 rounded-lg flex items-center justify-center flex-shrink-0">
-                      <DollarSign className="h-4 w-4 text-blue-600" />
+                    <div className="h-8 w-8 bg-muted rounded-lg flex items-center justify-center flex-shrink-0">
+                      <DollarSign className="h-4 w-4 text-muted-foreground" />
                     </div>
                     <div>
-                      <p className="font-medium text-gray-900">Average Deal Size</p>
-                      <p className="text-sm text-gray-600">
+                      <p className="font-medium text-foreground">Average Deal Size</p>
+                      <p className="text-sm text-muted-foreground">
                         Your average quote value is {formatCurrency(analytics.avgQuoteValue)}.
                       </p>
                     </div>
                   </div>
 
                   <div className="flex items-start gap-3">
-                    <div className="h-8 w-8 bg-purple-100 rounded-lg flex items-center justify-center flex-shrink-0">
-                      <FileText className="h-4 w-4 text-purple-600" />
+                    <div className="h-8 w-8 bg-muted rounded-lg flex items-center justify-center flex-shrink-0">
+                      <FileText className="h-4 w-4 text-muted-foreground" />
                     </div>
                     <div>
-                      <p className="font-medium text-gray-900">Recent Activity</p>
-                      <p className="text-sm text-gray-600">
+                      <p className="font-medium text-foreground">Recent Activity</p>
+                      <p className="text-sm text-muted-foreground">
                         {analytics.recentQuotes} quotes created in the last 30 days.
                       </p>
                     </div>
                   </div>
 
                   <div className="flex items-start gap-3">
-                    <div className="h-8 w-8 bg-orange-100 rounded-lg flex items-center justify-center flex-shrink-0">
-                      <BarChart3 className="h-4 w-4 text-orange-600" />
+                    <div className="h-8 w-8 bg-muted rounded-lg flex items-center justify-center flex-shrink-0">
+                      <BarChart3 className="h-4 w-4 text-muted-foreground" />
                     </div>
                     <div>
-                      <p className="font-medium text-gray-900">Total Pipeline</p>
-                      <p className="text-sm text-gray-600">
+                      <p className="font-medium text-foreground">Total Pipeline</p>
+                      <p className="text-sm text-muted-foreground">
                         {formatCurrency(analytics.totalValue)} in total quote value across all statuses.
                       </p>
                     </div>
