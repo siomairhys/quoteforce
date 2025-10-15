@@ -55,146 +55,147 @@ export default function LandingPage() {
         </div>
       </header>
 
-      {/* Hero Section - Scoro-inspired clean design */}
-      <section className="bg-gradient-to-b from-muted/30 to-white py-20 px-6">
-        <div className="max-w-7xl mx-auto">
-          <div className="text-center max-w-4xl mx-auto">
-            <h1 className="text-5xl lg:text-6xl font-bold text-foreground mb-6 leading-tight tracking-tight">
-              Professional quote management
-              <span className="text-primary"> made simple</span>
+      {/* Hero Section - Premium minimalist design */}
+      <section className="relative py-24 lg:py-32 px-6 overflow-hidden">
+        <div className="absolute inset-0 bg-gradient-to-b from-muted/20 via-background to-background"></div>
+        <div className="max-w-6xl mx-auto relative">
+          <div className="text-center max-w-3xl mx-auto">
+            <h1 className="text-5xl lg:text-7xl font-bold text-foreground mb-8 leading-[1.1] tracking-tight">
+              Professional quotes,
+              <br />
+              <span className="text-primary">beautifully simple</span>
             </h1>
-            <p className="text-xl text-muted-foreground mb-10 leading-relaxed">
-              Create, manage, and track quotes with ease. QuoteForce helps businesses streamline 
-              their quoting process and close deals faster.
+            <p className="text-lg lg:text-xl text-muted-foreground mb-12 leading-relaxed font-light max-w-2xl mx-auto">
+              Create stunning, accurate quotes in minutes. From construction to creative services—streamline your workflow across any industry.
             </p>
-            <div className="flex flex-col sm:flex-row gap-4 justify-center mb-6">
+            <div className="flex flex-col sm:flex-row gap-4 justify-center mb-8">
               <Link href="/login">
                 <Button 
                   size="lg" 
-                  className="bg-primary hover:bg-primary/90 text-primary-foreground px-8 font-medium"
+                  className="bg-foreground hover:bg-foreground/90 text-background px-10 h-12 text-base font-normal rounded-full transition-all hover:scale-105"
                   data-testid="button-start-free-trial"
                 >
-                  Start Free Trial
+                  Get Started Free
                 </Button>
               </Link>
               <Button 
                 size="lg" 
-                variant="outline" 
-                className="border-border hover:bg-muted/50 px-8 font-medium"
+                variant="ghost" 
+                className="text-muted-foreground hover:text-foreground px-10 h-12 text-base font-normal hover:bg-transparent"
                 data-testid="button-watch-demo"
               >
-                Watch Demo
+                View Demo →
               </Button>
             </div>
-            <p className="text-sm text-muted-foreground">
-              No credit card required • 30-day free trial • Cancel anytime
+            <p className="text-xs text-muted-foreground/70 tracking-wide">
+              NO CREDIT CARD REQUIRED
             </p>
           </div>
         </div>
       </section>
 
       {/* Stats Section */}
-      <section className="py-16 px-6 bg-white border-y border-border">
-        <div className="max-w-7xl mx-auto">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
-            <div>
-              <div className="text-4xl font-bold text-foreground mb-2">10K+</div>
-              <div className="text-sm text-muted-foreground">Active Users</div>
+      <section className="py-20 px-6 border-y border-border/50">
+        <div className="max-w-5xl mx-auto">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-12 text-center">
+            <div className="space-y-2">
+              <div className="text-5xl font-light text-foreground">10K+</div>
+              <div className="text-sm text-muted-foreground/80 tracking-wide">Active Users</div>
             </div>
-            <div>
-              <div className="text-4xl font-bold text-foreground mb-2">50K+</div>
-              <div className="text-sm text-muted-foreground">Quotes Created</div>
+            <div className="space-y-2">
+              <div className="text-5xl font-light text-foreground">50K+</div>
+              <div className="text-sm text-muted-foreground/80 tracking-wide">Quotes Created</div>
             </div>
-            <div>
-              <div className="text-4xl font-bold text-foreground mb-2">95%</div>
-              <div className="text-sm text-muted-foreground">Customer Satisfaction</div>
+            <div className="space-y-2">
+              <div className="text-5xl font-light text-foreground">95%</div>
+              <div className="text-sm text-muted-foreground/80 tracking-wide">Satisfaction Rate</div>
             </div>
-            <div>
-              <div className="text-4xl font-bold text-foreground mb-2">24/7</div>
-              <div className="text-sm text-muted-foreground">Support Available</div>
+            <div className="space-y-2">
+              <div className="text-5xl font-light text-foreground">24/7</div>
+              <div className="text-sm text-muted-foreground/80 tracking-wide">Support</div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Features Section - Scoro style */}
-      <section className="py-20 px-6 bg-muted/20" id="features">
-        <div className="max-w-7xl mx-auto">
-          <div className="text-center mb-16">
-            <h2 className="text-3xl font-bold text-foreground mb-4">Everything you need to manage quotes</h2>
-            <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-              Powerful features designed to help you create professional quotes and close more deals
+      {/* Features Section */}
+      <section className="py-28 px-6" id="features">
+        <div className="max-w-6xl mx-auto">
+          <div className="text-center mb-20">
+            <h2 className="text-4xl lg:text-5xl font-bold text-foreground mb-6 tracking-tight">Everything you need</h2>
+            <p className="text-lg text-muted-foreground/80 max-w-2xl mx-auto font-light">
+              Powerful features designed to streamline your quoting process
             </p>
           </div>
 
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-            <Card className="bg-white border-border hover:shadow-lg transition-shadow">
-              <CardContent className="p-6">
-                <div className="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center mb-4">
-                  <Calculator className="h-5 w-5 text-primary" />
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+            <Card className="bg-white border-border/50 hover:border-border transition-all duration-300 group">
+              <CardContent className="p-8">
+                <div className="w-12 h-12 bg-foreground/5 rounded-2xl flex items-center justify-center mb-6 group-hover:bg-foreground/10 transition-colors">
+                  <Calculator className="h-6 w-6 text-foreground/70" />
                 </div>
-                <h3 className="text-lg font-semibold text-foreground mb-2">Smart Quote Builder</h3>
-                <p className="text-sm text-muted-foreground">
+                <h3 className="text-xl font-semibold text-foreground mb-3">Smart Quote Builder</h3>
+                <p className="text-sm text-muted-foreground/80 leading-relaxed">
                   Create professional quotes in minutes with intelligent templates and automatic calculations.
                 </p>
               </CardContent>
             </Card>
 
-            <Card className="bg-white border-border hover:shadow-lg transition-shadow">
-              <CardContent className="p-6">
-                <div className="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center mb-4">
-                  <Users className="h-5 w-5 text-primary" />
+            <Card className="bg-white border-border/50 hover:border-border transition-all duration-300 group">
+              <CardContent className="p-8">
+                <div className="w-12 h-12 bg-foreground/5 rounded-2xl flex items-center justify-center mb-6 group-hover:bg-foreground/10 transition-colors">
+                  <Users className="h-6 w-6 text-foreground/70" />
                 </div>
-                <h3 className="text-lg font-semibold text-foreground mb-2">Client Management</h3>
-                <p className="text-sm text-muted-foreground">
+                <h3 className="text-xl font-semibold text-foreground mb-3">Client Management</h3>
+                <p className="text-sm text-muted-foreground/80 leading-relaxed">
                   Keep track of all your clients and their quotes in one centralized location.
                 </p>
               </CardContent>
             </Card>
 
-            <Card className="bg-white border-border hover:shadow-lg transition-shadow">
-              <CardContent className="p-6">
-                <div className="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center mb-4">
-                  <BarChart3 className="h-5 w-5 text-primary" />
+            <Card className="bg-white border-border/50 hover:border-border transition-all duration-300 group">
+              <CardContent className="p-8">
+                <div className="w-12 h-12 bg-foreground/5 rounded-2xl flex items-center justify-center mb-6 group-hover:bg-foreground/10 transition-colors">
+                  <BarChart3 className="h-6 w-6 text-foreground/70" />
                 </div>
-                <h3 className="text-lg font-semibold text-foreground mb-2">Analytics & Reports</h3>
-                <p className="text-sm text-muted-foreground">
+                <h3 className="text-xl font-semibold text-foreground mb-3">Analytics & Reports</h3>
+                <p className="text-sm text-muted-foreground/80 leading-relaxed">
                   Get insights into your quote performance with detailed analytics and reporting.
                 </p>
               </CardContent>
             </Card>
 
-            <Card className="bg-white border-border hover:shadow-lg transition-shadow">
-              <CardContent className="p-6">
-                <div className="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center mb-4">
-                  <Clock className="h-5 w-5 text-primary" />
+            <Card className="bg-white border-border/50 hover:border-border transition-all duration-300 group">
+              <CardContent className="p-8">
+                <div className="w-12 h-12 bg-foreground/5 rounded-2xl flex items-center justify-center mb-6 group-hover:bg-foreground/10 transition-colors">
+                  <Clock className="h-6 w-6 text-foreground/70" />
                 </div>
-                <h3 className="text-lg font-semibold text-foreground mb-2">Time Saving</h3>
-                <p className="text-sm text-muted-foreground">
+                <h3 className="text-xl font-semibold text-foreground mb-3">Time Saving</h3>
+                <p className="text-sm text-muted-foreground/80 leading-relaxed">
                   Reduce quote creation time by up to 80% with automation and templates.
                 </p>
               </CardContent>
             </Card>
 
-            <Card className="bg-white border-border hover:shadow-lg transition-shadow">
-              <CardContent className="p-6">
-                <div className="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center mb-4">
-                  <Shield className="h-5 w-5 text-primary" />
+            <Card className="bg-white border-border/50 hover:border-border transition-all duration-300 group">
+              <CardContent className="p-8">
+                <div className="w-12 h-12 bg-foreground/5 rounded-2xl flex items-center justify-center mb-6 group-hover:bg-foreground/10 transition-colors">
+                  <Shield className="h-6 w-6 text-foreground/70" />
                 </div>
-                <h3 className="text-lg font-semibold text-foreground mb-2">Secure & Reliable</h3>
-                <p className="text-sm text-muted-foreground">
+                <h3 className="text-xl font-semibold text-foreground mb-3">Secure & Reliable</h3>
+                <p className="text-sm text-muted-foreground/80 leading-relaxed">
                   Your data is encrypted and backed up automatically with enterprise-grade security.
                 </p>
               </CardContent>
             </Card>
 
-            <Card className="bg-white border-border hover:shadow-lg transition-shadow">
-              <CardContent className="p-6">
-                <div className="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center mb-4">
-                  <Globe className="h-5 w-5 text-primary" />
+            <Card className="bg-white border-border/50 hover:border-border transition-all duration-300 group">
+              <CardContent className="p-8">
+                <div className="w-12 h-12 bg-foreground/5 rounded-2xl flex items-center justify-center mb-6 group-hover:bg-foreground/10 transition-colors">
+                  <Globe className="h-6 w-6 text-foreground/70" />
                 </div>
-                <h3 className="text-lg font-semibold text-foreground mb-2">API Integration</h3>
-                <p className="text-sm text-muted-foreground">
+                <h3 className="text-xl font-semibold text-foreground mb-3">API Integration</h3>
+                <p className="text-sm text-muted-foreground/80 leading-relaxed">
                   Connect with your CRM and other tools through our powerful API integration.
                 </p>
               </CardContent>
@@ -204,22 +205,22 @@ export default function LandingPage() {
       </section>
 
       {/* Pricing Section */}
-      <section className="py-20 px-6 bg-white" id="pricing">
-        <div className="max-w-7xl mx-auto">
-          <div className="text-center mb-16">
-            <h2 className="text-3xl font-bold text-foreground mb-4">Simple, transparent pricing</h2>
-            <p className="text-lg text-muted-foreground">
-              Choose the plan that's right for your business
+      <section className="py-28 px-6 bg-muted/10" id="pricing">
+        <div className="max-w-6xl mx-auto">
+          <div className="text-center mb-20">
+            <h2 className="text-4xl lg:text-5xl font-bold text-foreground mb-6 tracking-tight">Simple pricing</h2>
+            <p className="text-lg text-muted-foreground/80 font-light">
+              Choose the plan that fits your needs
             </p>
           </div>
 
-          <div className="grid md:grid-cols-3 gap-6 max-w-5xl mx-auto">
-            <Card className="bg-white border border-border shadow-sm flex flex-col h-full">
-            <CardContent className="p-6 flex flex-col flex-1">
-              <h3 className="text-lg font-semibold text-foreground mb-2">Starter</h3>
-              <div className="mb-4">
-                <span className="text-3xl font-bold text-foreground">$29</span>
-                <span className="text-muted-foreground">/month</span>
+          <div className="grid md:grid-cols-3 gap-8 max-w-5xl mx-auto">
+            <Card className="bg-white border border-border/50 hover:border-border transition-all duration-300 flex flex-col h-full">
+            <CardContent className="p-8 flex flex-col flex-1">
+              <h3 className="text-xl font-semibold text-foreground mb-4">Starter</h3>
+              <div className="mb-6">
+                <span className="text-5xl font-light text-foreground">$29</span>
+                <span className="text-muted-foreground/70 text-sm">/month</span>
               </div>
               <ul className="space-y-3 mb-6 flex-1">
                 <li className="flex items-start text-sm text-foreground">
@@ -244,15 +245,13 @@ export default function LandingPage() {
           </Card>
 
           {/* Professional - Popular */}
-          <Card className="bg-primary text-primary-foreground border-primary shadow-lg scale-105 flex flex-col h-full">
-            <CardContent className="p-6 flex flex-col flex-1">
-              <div className="flex justify-between items-start mb-2">
-                <h3 className="text-lg font-semibold">Professional</h3>
-                <span className="text-xs bg-primary-foreground text-primary px-2 py-1 rounded-full font-medium">Popular</span>
-              </div>
-              <div className="mb-4">
-                <span className="text-3xl font-bold">$79</span>
-                <span className="opacity-90">/month</span>
+          <Card className="bg-foreground text-background border-foreground shadow-xl scale-105 flex flex-col h-full relative overflow-hidden">
+            <div className="absolute top-0 right-0 bg-background text-foreground text-xs px-3 py-1 rounded-bl-lg font-medium tracking-wide">POPULAR</div>
+            <CardContent className="p-8 flex flex-col flex-1">
+              <h3 className="text-xl font-semibold mb-4">Professional</h3>
+              <div className="mb-6">
+                <span className="text-5xl font-light">$79</span>
+                <span className="opacity-70 text-sm">/month</span>
               </div>
               <ul className="space-y-3 mb-6 flex-1">
                 <li className="flex items-start text-sm">
@@ -281,11 +280,11 @@ export default function LandingPage() {
           </Card>
 
           {/* Enterprise */}
-          <Card className="bg-white border border-border shadow-sm flex flex-col h-full">
-            <CardContent className="p-6 flex flex-col flex-1">
-              <h3 className="text-lg font-semibold text-foreground mb-2">Enterprise</h3>
-              <div className="mb-4">
-                <span className="text-3xl font-bold text-foreground">Custom</span>
+          <Card className="bg-white border border-border/50 hover:border-border transition-all duration-300 flex flex-col h-full">
+            <CardContent className="p-8 flex flex-col flex-1">
+              <h3 className="text-xl font-semibold text-foreground mb-4">Enterprise</h3>
+              <div className="mb-6">
+                <span className="text-5xl font-light text-foreground">Custom</span>
               </div>
               <ul className="space-y-3 mb-6 flex-1">
                 <li className="flex items-start text-sm text-foreground">
@@ -317,49 +316,49 @@ export default function LandingPage() {
       </section>
 
       {/* About Section */}
-      <section className="py-20 px-6 bg-muted/20" id="about">
-        <div className="max-w-7xl mx-auto">
-          <div className="text-center mb-16">
-            <h2 className="text-3xl font-bold text-foreground mb-4">About QuoteForce</h2>
-            <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-              We're on a mission to simplify quote management for businesses worldwide
+      <section className="py-28 px-6" id="about">
+        <div className="max-w-6xl mx-auto">
+          <div className="text-center mb-20">
+            <h2 className="text-4xl lg:text-5xl font-bold text-foreground mb-6 tracking-tight">About QuoteForce</h2>
+            <p className="text-lg text-muted-foreground/80 max-w-2xl mx-auto font-light">
+              Simplifying quote management for businesses worldwide
             </p>
           </div>
 
-          <div className="grid md:grid-cols-2 gap-12 items-center">
-            <div>
-              <h3 className="text-2xl font-bold text-foreground mb-4">Our Story</h3>
-              <p className="text-muted-foreground mb-4 leading-relaxed">
+          <div className="grid md:grid-cols-2 gap-16 items-center">
+            <div className="space-y-6">
+              <h3 className="text-3xl font-bold text-foreground">Our Story</h3>
+              <p className="text-muted-foreground/80 leading-relaxed font-light text-lg">
                 Our platform makes requesting and sending accurate, professional quotes effortless across industries: from construction and manufacturing to events and creative services.
               </p>
-              <p className="text-muted-foreground leading-relaxed">
+              <p className="text-muted-foreground/80 leading-relaxed font-light text-lg">
                 Clients can submit requirements, get itemized estimates instantly, and businesses can manage and deliver quotes seamlessly. Fast, clear, and adaptable, it's a smarter way to handle costing for any sector.
               </p>
             </div>
 
             <div className="grid grid-cols-2 gap-6">
-              <Card className="bg-white border-border">
+              <Card className="bg-white border-border/50 hover:border-border transition-all duration-300">
                 <CardContent className="p-6">
-                  <div className="text-3xl font-bold text-primary mb-2">10K+</div>
-                  <div className="text-sm text-muted-foreground">Happy Customers</div>
+                  <div className="text-4xl font-light text-foreground mb-2">10K+</div>
+                  <div className="text-sm text-muted-foreground/70">Happy Customers</div>
                 </CardContent>
               </Card>
-              <Card className="bg-white border-border">
+              <Card className="bg-white border-border/50 hover:border-border transition-all duration-300">
                 <CardContent className="p-6">
-                  <div className="text-3xl font-bold text-primary mb-2">50K+</div>
-                  <div className="text-sm text-muted-foreground">Quotes Created</div>
+                  <div className="text-4xl font-light text-foreground mb-2">50K+</div>
+                  <div className="text-sm text-muted-foreground/70">Quotes Created</div>
                 </CardContent>
               </Card>
-              <Card className="bg-white border-border">
+              <Card className="bg-white border-border/50 hover:border-border transition-all duration-300">
                 <CardContent className="p-6">
-                  <div className="text-3xl font-bold text-primary mb-2">95%</div>
-                  <div className="text-sm text-muted-foreground">Satisfaction Rate</div>
+                  <div className="text-4xl font-light text-foreground mb-2">95%</div>
+                  <div className="text-sm text-muted-foreground/70">Satisfaction Rate</div>
                 </CardContent>
               </Card>
-              <Card className="bg-white border-border">
+              <Card className="bg-white border-border/50 hover:border-border transition-all duration-300">
                 <CardContent className="p-6">
-                  <div className="text-3xl font-bold text-primary mb-2">24/7</div>
-                  <div className="text-sm text-muted-foreground">Support</div>
+                  <div className="text-4xl font-light text-foreground mb-2">24/7</div>
+                  <div className="text-sm text-muted-foreground/70">Support</div>
                 </CardContent>
               </Card>
             </div>
@@ -367,18 +366,18 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* CTA Section - Scoro style */}
-      <section className="py-20 px-6 bg-primary text-primary-foreground">
+      {/* CTA Section */}
+      <section className="py-28 px-6 bg-foreground text-background">
         <div className="max-w-4xl mx-auto text-center">
-          <h2 className="text-3xl font-bold mb-4">Ready to get started?</h2>
-          <p className="text-lg mb-8 opacity-90">
-            Join thousands of businesses using QuoteForce to streamline their quoting process
+          <h2 className="text-4xl lg:text-5xl font-bold mb-6 tracking-tight">Ready to get started?</h2>
+          <p className="text-lg mb-12 opacity-80 font-light">
+            Join thousands of businesses streamlining their quoting process
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <Link href="/login">
               <Button 
                 size="lg" 
-                className="bg-primary-foreground text-primary hover:bg-primary-foreground/90 px-8 font-medium"
+                className="bg-background text-foreground hover:bg-background/90 px-10 h-12 rounded-full font-normal"
                 data-testid="button-get-started-final"
               >
                 Start Free Trial
@@ -386,20 +385,20 @@ export default function LandingPage() {
             </Link>
             <Button 
               size="lg" 
-              variant="outline"
-              className="border-primary-foreground text-primary-foreground hover:bg-primary-foreground hover:text-primary px-8 font-medium"
+              variant="ghost"
+              className="text-background hover:text-background/90 hover:bg-transparent px-10 h-12 font-normal"
               data-testid="button-contact-sales"
             >
-              Contact Sales
+              Contact Sales →
             </Button>
           </div>
         </div>
       </section>
 
-      {/* Footer - Clean Scoro style */}
-      <footer className="py-16 px-6 bg-muted/20 border-t border-border">
-        <div className="max-w-7xl mx-auto">
-          <div className="grid md:grid-cols-4 gap-8 mb-12">
+      {/* Footer */}
+      <footer className="py-20 px-6 border-t border-border/50">
+        <div className="max-w-6xl mx-auto">
+          <div className="grid md:grid-cols-4 gap-12 mb-16">
             <div>
               <div className="flex items-center space-x-2 mb-4">
                 <div className="w-8 h-8 bg-primary rounded-md flex items-center justify-center">
