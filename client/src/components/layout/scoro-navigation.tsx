@@ -37,6 +37,7 @@ const navigationItems = [
 
 export default function ScoroNavigation() {
   const [location, setLocation] = useLocation();
+  const [isSearchExpanded, setIsSearchExpanded] = useState(false);
 
   const { data: userData } = useQuery({
     queryKey: ["/api/auth/me"],
@@ -105,13 +106,29 @@ export default function ScoroNavigation() {
           <div className="flex items-center space-x-3">
             {/* Search */}
             <div className="hidden md:flex items-center relative">
-              <Search className="absolute left-3 h-4 w-4 text-muted-foreground" />
-              <Input
-                type="text"
-                placeholder="Search..."
-                className="pl-9 w-64 h-9 bg-muted/30 border-border focus:bg-white"
-                data-testid="input-search"
-              />
+              {isSearchExpanded ? (
+                <div className="flex items-center relative">
+                  <Search className="absolute left-3 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    type="text"
+                    placeholder="Search..."
+                    className="pl-9 w-64 h-9 bg-muted/30 border-border focus:bg-white"
+                    data-testid="input-search"
+                    autoFocus
+                    onBlur={() => setIsSearchExpanded(false)}
+                  />
+                </div>
+              ) : (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-9 w-9 p-0 text-muted-foreground hover:text-foreground"
+                  onClick={() => setIsSearchExpanded(true)}
+                  data-testid="button-search"
+                >
+                  <Search className="h-4 w-4" />
+                </Button>
+              )}
             </div>
 
             {/* Notifications */}
