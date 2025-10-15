@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { cn } from "@/lib/utils";
-import { apiRequest } from "@/lib/queryClient";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 
 const navigationItems = [
@@ -49,11 +49,18 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
 
   const handleLogout = async () => {
     try {
+      // Clear client-side cache immediately for faster UX
+      queryClient.clear();
+      
+      // Call logout endpoint to clear server session
       await apiRequest("POST", "/api/auth/logout");
-      // Use SPA navigation to redirect to landing page
-      setLocation("/");
+      
+      // Redirect directly to login page
+      setLocation("/login");
     } catch (error) {
       console.error("Logout failed:", error);
+      // Still redirect to login even if logout API fails
+      setLocation("/login");
     }
   };
 

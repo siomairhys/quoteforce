@@ -46,13 +46,18 @@ export default function ScoroNavigation() {
 
   const handleLogout = async () => {
     try {
+      // Clear client-side cache immediately for faster UX
+      queryClient.clear();
+      
+      // Call logout endpoint to clear server session
       await apiRequest("POST", "/api/auth/logout");
-      await queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
-      await queryClient.invalidateQueries({ queryKey: ["/api/company"] });
-      await queryClient.clear();
-      setLocation("/");
+      
+      // Redirect directly to login page
+      setLocation("/login");
     } catch (error) {
       console.error("Logout failed:", error);
+      // Still redirect to login even if logout API fails
+      setLocation("/login");
     }
   };
 
