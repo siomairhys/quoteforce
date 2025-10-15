@@ -123,7 +123,7 @@ export default function ScoroNavigation() {
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent className="w-[480px] p-0" align="end">
-                  <div className="p-4 space-y-3">
+                  <div className="p-4">
                     <div className="relative">
                       <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                       <Input
@@ -134,22 +134,13 @@ export default function ScoroNavigation() {
                         autoFocus
                       />
                     </div>
-                    <div className="flex items-start gap-2 p-3 bg-blue-50 rounded-md">
+                    <div className="flex items-start gap-2 p-3 bg-blue-50 rounded-md mt-3">
                       <div className="w-4 h-4 rounded-full bg-blue-500 flex items-center justify-center flex-shrink-0 mt-0.5">
                         <span className="text-white text-xs font-bold">i</span>
                       </div>
                       <p className="text-sm text-muted-foreground">
                         Type something to search from the site.
                       </p>
-                    </div>
-                    <div className="flex justify-end pt-2">
-                      <Button
-                        variant="link"
-                        size="sm"
-                        className="text-muted-foreground h-auto p-0 text-sm"
-                      >
-                        Search settings ⚙️
-                      </Button>
                     </div>
                   </div>
                 </PopoverContent>
