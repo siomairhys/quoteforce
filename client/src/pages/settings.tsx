@@ -24,7 +24,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
-import ScoroLayout from "@/components/layout/scoro-layout";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 
@@ -154,7 +153,6 @@ export default function SettingsPage() {
   };
 
   return (
-    <ScoroLayout>
       <div className="max-w-6xl mx-auto space-y-6">
         {/* Page Header */}
         <div>
@@ -629,6 +627,5 @@ export default function SettingsPage() {
           </TabsContent>
         </Tabs>
       </div>
-    </ScoroLayout>
   );
 }

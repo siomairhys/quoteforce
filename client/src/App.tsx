@@ -46,20 +46,36 @@ function AuthenticatedRouter() {
 
   // Regular users get the standard interface with Scoro layout
   return (
-    <ScoroLayout>
-      <Switch>
-        <Route path="/dashboard" component={Dashboard} />
-        <Route path="/quotes" component={QuotesPage} />
-        <Route path="/quotes/new" component={QuoteEditor} />
-        <Route path="/quotes/:id/edit" component={QuoteEditor} />
-        <Route path="/clients" component={ClientsPage} />
-        <Route path="/templates" component={TemplatesPage} />
-        <Route path="/reports" component={ReportsPage} />
-        <Route path="/settings" component={SettingsPage} />
-        <Route path="/company-setup" component={CompanySetupPage} />
-        <Route component={NotFound} />
-      </Switch>
-    </ScoroLayout>
+    <Switch>
+      <Route path="/dashboard">
+        <ScoroLayout><Dashboard /></ScoroLayout>
+      </Route>
+      <Route path="/quotes">
+        <ScoroLayout><QuotesPage /></ScoroLayout>
+      </Route>
+      <Route path="/quotes/new">
+        <ScoroLayout><QuoteEditor /></ScoroLayout>
+      </Route>
+      <Route path="/quotes/:id/edit">
+        <ScoroLayout><QuoteEditor /></ScoroLayout>
+      </Route>
+      <Route path="/clients">
+        <ScoroLayout><ClientsPage /></ScoroLayout>
+      </Route>
+      <Route path="/templates">
+        <ScoroLayout><TemplatesPage /></ScoroLayout>
+      </Route>
+      <Route path="/reports">
+        <ScoroLayout><ReportsPage /></ScoroLayout>
+      </Route>
+      <Route path="/settings">
+        <SettingsPage />
+      </Route>
+      <Route path="/company-setup">
+        <ScoroLayout><CompanySetupPage /></ScoroLayout>
+      </Route>
+      <Route component={NotFound} />
+    </Switch>
   );
 }
 
