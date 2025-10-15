@@ -1,10 +1,17 @@
-
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useLocation } from "wouter";
-import { Shield, FileText, Users, Settings, BarChart3, LogOut, Menu, TrendingUp } from "lucide-react";
+import { Shield, FileText, Users, Settings, BarChart3, LogOut, Menu, TrendingUp, Bell, HelpCircle, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 
@@ -33,7 +40,6 @@ function AdminNavigation() {
   const handleLogout = async () => {
     try {
       await apiRequest("POST", "/api/auth/logout");
-      // Clear all auth-related cache to prevent stale data
       await queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
       await queryClient.invalidateQueries({ queryKey: ["/api/company"] });
       await queryClient.clear();
@@ -44,62 +50,107 @@ function AdminNavigation() {
   };
 
   return (
-    <header className="bg-white border-b border-gray-200 sticky top-0 z-50">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between items-center h-16">
+    <header className="bg-white border-b border-border sticky top-0 z-50">
+      <div className="mx-auto px-6">
+        <div className="flex items-center justify-between h-14">
           {/* Admin Logo */}
-          <div className="flex items-center">
-            <Link href="/admin" className="flex items-center space-x-2">
-              <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
-                <Shield className="text-white h-5 w-5" />
-              </div>
-              <span className="text-xl font-bold text-gray-900" data-testid="admin-title">
-                QuoteForce Admin
-              </span>
+          <div className="flex items-center space-x-6">
+            <Link href="/admin">
+              <button className="flex items-center space-x-2 bg-transparent border-0 cursor-pointer" data-testid="admin-title">
+                <div className="w-8 h-8 bg-primary rounded-md flex items-center justify-center">
+                  <Shield className="text-primary-foreground h-4 w-4" />
+                </div>
+                <span className="text-lg font-semibold text-foreground">
+                  QuoteForce Admin
+                </span>
+              </button>
             </Link>
           </div>
 
           {/* Desktop Navigation */}
-          <nav className="hidden md:flex items-center space-x-6">
-            {adminNavigationItems.map((item) => (
-              <Link key={item.href} href={item.href}>
-                <a className={cn(
-                  "text-sm font-medium transition-colors hover:text-blue-600 flex items-center space-x-2",
-                  location === item.href ? "text-blue-600" : "text-gray-600"
-                )} data-testid={`admin-nav-${item.label.toLowerCase().replace(' ', '-')}`}>
-                  <item.icon className="h-4 w-4" />
-                  <span>{item.label}</span>
-                </a>
-              </Link>
-            ))}
+          <nav className="hidden md:flex items-center space-x-1">
+            {adminNavigationItems.map((item) => {
+              const isActive = location === item.href;
+              return (
+                <Link key={item.href} href={item.href}>
+                  <button
+                    className={cn(
+                      "px-4 py-2 text-sm font-medium rounded-md transition-colors bg-transparent border-0 cursor-pointer",
+                      isActive
+                        ? "text-primary bg-primary/5"
+                        : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
+                    )}
+                    data-testid={`admin-nav-${item.label.toLowerCase().replace(" ", "-")}`}
+                  >
+                    {item.label}
+                  </button>
+                </Link>
+              );
+            })}
           </nav>
 
-          {/* Right side - Admin user info */}
-          <div className="hidden md:flex items-center space-x-4">
-            <div className="flex items-center space-x-3">
-              <div className="w-8 h-8 bg-gradient-to-br from-blue-600 to-blue-700 rounded-full flex items-center justify-center">
-                <span className="text-white text-sm font-medium" data-testid="admin-user-initials">
-                  {user?.username?.charAt(0).toUpperCase() || "A"}
-                </span>
-              </div>
-              <div className="hidden lg:block">
-                <p className="text-sm font-medium text-gray-900" data-testid="admin-user-name">
-                  {user?.username || "Admin"}
-                </p>
-                <p className="text-xs text-gray-500" data-testid="admin-role">
-                  System Administrator
-                </p>
-              </div>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={handleLogout}
-                className="text-gray-600 hover:text-gray-900 hover:bg-gray-100"
-                data-testid="admin-button-logout"
-              >
-                <LogOut className="h-4 w-4" />
-              </Button>
-            </div>
+          {/* Right side - Admin actions */}
+          <div className="hidden md:flex items-center space-x-3">
+            {/* Notifications */}
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-9 w-9 p-0 text-muted-foreground hover:text-foreground"
+              data-testid="admin-button-notifications"
+            >
+              <Bell className="h-4 w-4" />
+            </Button>
+
+            {/* Help */}
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-9 w-9 p-0 text-muted-foreground hover:text-foreground"
+              data-testid="admin-button-help"
+            >
+              <HelpCircle className="h-4 w-4" />
+            </Button>
+
+            {/* User Menu */}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="ghost"
+                  className="h-9 px-3 text-sm font-medium text-foreground hover:bg-muted/50"
+                  data-testid="admin-button-user-menu"
+                >
+                  <div className="flex items-center space-x-2">
+                    <div className="w-7 h-7 bg-primary rounded-full flex items-center justify-center">
+                      <span className="text-primary-foreground text-xs font-medium" data-testid="admin-user-initials">
+                        {user?.username?.charAt(0).toUpperCase() || "A"}
+                      </span>
+                    </div>
+                    <span data-testid="admin-user-name">{user?.username || "Admin"}</span>
+                    <ChevronDown className="h-3 w-3 text-muted-foreground" />
+                  </div>
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56">
+                <DropdownMenuLabel>
+                  <div className="flex flex-col space-y-1">
+                    <p className="text-sm font-medium">{user?.username}</p>
+                    <p className="text-xs text-muted-foreground" data-testid="admin-role">System Administrator</p>
+                  </div>
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <Link href="/admin/settings">
+                  <DropdownMenuItem>
+                    <Settings className="mr-2 h-4 w-4" />
+                    <span>Settings</span>
+                  </DropdownMenuItem>
+                </Link>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={handleLogout} data-testid="admin-button-logout">
+                  <LogOut className="mr-2 h-4 w-4" />
+                  <span>Log out</span>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
 
           {/* Mobile menu button */}
@@ -109,20 +160,20 @@ function AdminNavigation() {
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="h-9 w-9 p-0 text-gray-600 hover:bg-gray-100"
+                  className="h-9 w-9 p-0 text-muted-foreground hover:bg-muted/50"
                   data-testid="admin-mobile-nav-trigger"
                 >
                   <Menu className="h-5 w-5" />
                 </Button>
               </SheetTrigger>
-              <SheetContent side="right" className="w-64 bg-white border-gray-200">
+              <SheetContent side="right" className="w-64 bg-white border-border">
                 <div className="flex flex-col h-full">
                   {/* Mobile Admin Logo */}
-                  <div className="flex items-center space-x-2 pb-4 border-b border-gray-200">
-                    <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
-                      <Shield className="text-white h-5 w-5" />
+                  <div className="flex items-center space-x-2 pb-4 border-b border-border">
+                    <div className="w-8 h-8 bg-primary rounded-md flex items-center justify-center">
+                      <Shield className="text-primary-foreground h-4 w-4" />
                     </div>
-                    <span className="text-xl font-bold text-gray-900">Admin Panel</span>
+                    <span className="text-lg font-semibold text-foreground">Admin Panel</span>
                   </div>
 
                   {/* Mobile Navigation */}
@@ -135,11 +186,11 @@ function AdminNavigation() {
                             <Button
                               variant="ghost"
                               className={cn(
-                                "w-full justify-start text-gray-600 hover:text-gray-900 hover:bg-gray-100",
-                                isActive && "bg-blue-50 text-blue-600 hover:bg-blue-100"
+                                "w-full justify-start text-muted-foreground hover:text-foreground hover:bg-muted/50",
+                                isActive && "bg-primary/5 text-primary hover:bg-primary/10"
                               )}
                               onClick={() => setMobileMenuOpen(false)}
-                              data-testid={`admin-mobile-nav-${item.label.toLowerCase().replace(' ', '-')}`}
+                              data-testid={`admin-mobile-nav-${item.label.toLowerCase().replace(" ", "-")}`}
                             >
                               <item.icon className="mr-3 h-4 w-4" />
                               {item.label}
@@ -151,25 +202,25 @@ function AdminNavigation() {
                   </nav>
 
                   {/* Mobile User Profile */}
-                  <div className="pt-4 border-t border-gray-200">
+                  <div className="pt-4 border-t border-border">
                     <div className="flex items-center space-x-3 mb-4">
-                      <div className="w-10 h-10 bg-gradient-to-br from-blue-600 to-blue-700 rounded-full flex items-center justify-center">
-                        <span className="text-white font-medium">
+                      <div className="w-10 h-10 bg-primary rounded-full flex items-center justify-center">
+                        <span className="text-primary-foreground font-medium">
                           {user?.username?.charAt(0).toUpperCase() || "A"}
                         </span>
                       </div>
                       <div className="flex-1">
-                        <p className="text-sm font-medium text-gray-900">
+                        <p className="text-sm font-medium text-foreground">
                           {user?.username || "Admin"}
                         </p>
-                        <p className="text-xs text-gray-500">
+                        <p className="text-xs text-muted-foreground">
                           System Administrator
                         </p>
                       </div>
                     </div>
                     <Button
                       variant="outline"
-                      className="w-full justify-start text-gray-600 border-gray-200 hover:bg-gray-100"
+                      className="w-full justify-start text-muted-foreground border-border hover:bg-muted/50"
                       onClick={() => {
                         handleLogout();
                         setMobileMenuOpen(false);
@@ -194,7 +245,7 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
   return (
     <div className="min-h-screen bg-background">
       <AdminNavigation />
-      <main className="flex-1">
+      <main className="mx-auto px-6 py-6">
         {children}
       </main>
     </div>
