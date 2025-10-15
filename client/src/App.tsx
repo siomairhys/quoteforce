@@ -17,6 +17,7 @@ import AuthPage from "@/pages/auth";
 import CompanySetupPage from "@/pages/company-setup";
 import LandingPage from "@/pages/landing";
 import AdminLayout from "@/components/layout/admin-layout";
+import ScoroLayout from "@/components/layout/scoro-layout";
 import ApiSettingsPage from "@/pages/api-settings";
 
 function AuthenticatedRouter() {
@@ -42,19 +43,21 @@ function AuthenticatedRouter() {
     );
   }
 
-  // Regular users get the standard interface
+  // Regular users get the standard interface with Scoro layout
   return (
-    <Switch>
-      <Route path="/dashboard" component={Dashboard} />
-      <Route path="/quotes" component={QuotesPage} />
-      <Route path="/quotes/new" component={QuoteEditor} />
-      <Route path="/quotes/:id/edit" component={QuoteEditor} />
-      <Route path="/clients" component={ClientsPage} />
-      <Route path="/templates" component={TemplatesPage} />
-      <Route path="/reports" component={ReportsPage} />
-      <Route path="/company-setup" component={CompanySetupPage} />
-      <Route component={NotFound} />
-    </Switch>
+    <ScoroLayout>
+      <Switch>
+        <Route path="/dashboard" component={Dashboard} />
+        <Route path="/quotes" component={QuotesPage} />
+        <Route path="/quotes/new" component={QuoteEditor} />
+        <Route path="/quotes/:id/edit" component={QuoteEditor} />
+        <Route path="/clients" component={ClientsPage} />
+        <Route path="/templates" component={TemplatesPage} />
+        <Route path="/reports" component={ReportsPage} />
+        <Route path="/company-setup" component={CompanySetupPage} />
+        <Route component={NotFound} />
+      </Switch>
+    </ScoroLayout>
   );
 }
 
