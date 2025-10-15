@@ -194,14 +194,58 @@ export default function ScoroNavigation() {
             </Popover>
 
             {/* Help */}
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-9 w-9 p-0 rounded-md text-gray-600 hover:text-gray-900 hover:bg-white/80 transition-colors"
-              data-testid="button-help"
-            >
-              <HelpCircle className="h-4 w-4" />
-            </Button>
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-9 w-9 p-0 rounded-md text-gray-600 hover:text-gray-900 hover:bg-white/80 transition-colors"
+                  data-testid="button-help"
+                >
+                  <HelpCircle className="h-4 w-4" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-[320px] p-0" align="end">
+                <div className="p-4">
+                  <h3 className="text-sm font-semibold mb-3">Help & Support</h3>
+                  <div className="space-y-2">
+                    <button className="w-full flex items-start gap-3 p-3 rounded-md hover:bg-gray-50 transition-colors text-left">
+                      <FileText className="h-4 w-4 text-indigo-600 flex-shrink-0 mt-0.5" />
+                      <div className="flex-1">
+                        <p className="text-sm font-medium text-gray-900">Documentation</p>
+                        <p className="text-xs text-gray-500 mt-0.5">Learn how to use QuoteForce</p>
+                      </div>
+                    </button>
+                    <button className="w-full flex items-start gap-3 p-3 rounded-md hover:bg-gray-50 transition-colors text-left">
+                      <Users className="h-4 w-4 text-indigo-600 flex-shrink-0 mt-0.5" />
+                      <div className="flex-1">
+                        <p className="text-sm font-medium text-gray-900">Contact Support</p>
+                        <p className="text-xs text-gray-500 mt-0.5">Get help from our team</p>
+                      </div>
+                    </button>
+                    <button className="w-full flex items-start gap-3 p-3 rounded-md hover:bg-gray-50 transition-colors text-left">
+                      <LayoutTemplate className="h-4 w-4 text-indigo-600 flex-shrink-0 mt-0.5" />
+                      <div className="flex-1">
+                        <p className="text-sm font-medium text-gray-900">Quick Start Guide</p>
+                        <p className="text-xs text-gray-500 mt-0.5">Get started in minutes</p>
+                      </div>
+                    </button>
+                    <button className="w-full flex items-start gap-3 p-3 rounded-md hover:bg-gray-50 transition-colors text-left">
+                      <Settings className="h-4 w-4 text-indigo-600 flex-shrink-0 mt-0.5" />
+                      <div className="flex-1">
+                        <p className="text-sm font-medium text-gray-900">Keyboard Shortcuts</p>
+                        <p className="text-xs text-gray-500 mt-0.5">Work faster with shortcuts</p>
+                      </div>
+                    </button>
+                  </div>
+                  <div className="mt-3 pt-3 border-t">
+                    <p className="text-xs text-gray-500 text-center">
+                      Version 1.0.0
+                    </p>
+                  </div>
+                </div>
+              </PopoverContent>
+            </Popover>
 
             {/* User Menu */}
             <DropdownMenu>
