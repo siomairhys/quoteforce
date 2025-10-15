@@ -42,13 +42,7 @@ export default function ScoroNavigation() {
     queryKey: ["/api/auth/me"],
   });
 
-  const { data: companyData } = useQuery({
-    queryKey: ["/api/company"],
-    enabled: !!(userData as any)?.user,
-  });
-
   const user = (userData as any)?.user;
-  const company = (companyData as any)?.company;
 
   const handleLogout = async () => {
     try {
@@ -74,7 +68,7 @@ export default function ScoroNavigation() {
                   <FileText className="text-primary-foreground h-4 w-4" />
                 </div>
                 <span className="text-lg font-semibold text-foreground">
-                  {company?.name || "QuoteForce"}
+                  QuoteForce
                 </span>
               </button>
             </Link>
