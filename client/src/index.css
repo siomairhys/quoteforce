@@ -1,103 +1,104 @@
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 :root {
-  /* Premium minimalist color scheme */
-  --background: hsl(0, 0%, 98%);
-  --foreground: hsl(240, 8%, 12%);
+  /* Premium light color scheme with visual balance */
+  --background: hsl(210, 40%, 98%);
+  --foreground: hsl(222, 47%, 11%);
   --card: hsl(0, 0%, 100%);
-  --card-foreground: hsl(240, 8%, 12%);
+  --card-foreground: hsl(222, 47%, 11%);
   --popover: hsl(0, 0%, 100%);
-  --popover-foreground: hsl(240, 8%, 12%);
+  --popover-foreground: hsl(222, 47%, 11%);
   
-  /* Primary - Sophisticated blue-gray */
-  --primary: hsl(215, 25%, 27%);
+  /* Primary - Softer blue with better balance */
+  --primary: hsl(217, 91%, 60%);
   --primary-foreground: hsl(0, 0%, 100%);
   
-  /* Secondary - Ultra subtle */
-  --secondary: hsl(240, 4%, 96%);
-  --secondary-foreground: hsl(240, 8%, 12%);
+  /* Secondary - Light and airy */
+  --secondary: hsl(214, 32%, 95%);
+  --secondary-foreground: hsl(222, 47%, 11%);
   
   /* Muted backgrounds and text */
-  --muted: hsl(240, 4%, 95%);
-  --muted-foreground: hsl(240, 3%, 46%);
+  --muted: hsl(210, 40%, 96%);
+  --muted-foreground: hsl(215, 16%, 47%);
   
-  /* Accent color */
-  --accent: hsl(240, 4%, 95%);
-  --accent-foreground: hsl(240, 8%, 12%);
+  /* Accent color - vibrant but balanced */
+  --accent: hsl(210, 40%, 96%);
+  --accent-foreground: hsl(222, 47%, 11%);
   
-  /* Destructive/error states */
-  --destructive: hsl(0, 65%, 48%);
+  /* Destructive/error states - softer red */
+  --destructive: hsl(0, 84%, 60%);
   --destructive-foreground: hsl(0, 0%, 100%);
   
-  /* Borders and inputs - ultra minimal */
-  --border: hsl(240, 6%, 92%);
-  --input: hsl(240, 6%, 92%);
-  --ring: hsl(215, 25%, 27%);
+  /* Borders and inputs - lighter and softer */
+  --border: hsl(214, 32%, 91%);
+  --input: hsl(214, 32%, 91%);
+  --ring: hsl(217, 91%, 60%);
   
-  /* Status colors - refined minimal palette */
-  --status-success: hsl(142, 50%, 45%);
-  --status-success-bg: hsl(142, 45%, 97%);
-  --status-info: hsl(215, 25%, 27%);
-  --status-info-bg: hsl(215, 20%, 97%);
-  --status-warning: hsl(38, 65%, 50%);
-  --status-warning-bg: hsl(38, 55%, 97%);
-  --status-pending: hsl(240, 20%, 50%);
-  --status-pending-bg: hsl(240, 15%, 97%);
+  /* Status colors - lighter and more vibrant */
+  --status-success: hsl(142, 76%, 36%);
+  --status-success-bg: hsl(142, 76%, 96%);
+  --status-info: hsl(217, 91%, 60%);
+  --status-info-bg: hsl(214, 95%, 96%);
+  --status-warning: hsl(38, 92%, 50%);
+  --status-warning-bg: hsl(38, 92%, 95%);
+  --status-pending: hsl(262, 80%, 50%);
+  --status-pending-bg: hsl(262, 80%, 96%);
   
-  /* Chart colors */
-  --chart-1: hsl(215, 25%, 27%);
-  --chart-2: hsl(142, 50%, 45%);
-  --chart-3: hsl(38, 65%, 50%);
-  --chart-4: hsl(200, 60%, 50%);
-  --chart-5: hsl(280, 40%, 50%);
+  /* Chart colors - lighter and more balanced */
+  --chart-1: hsl(217, 91%, 60%);
+  --chart-2: hsl(142, 76%, 36%);
+  --chart-3: hsl(38, 92%, 50%);
+  --chart-4: hsl(199, 89%, 48%);
+  --chart-5: hsl(271, 76%, 53%);
   
   /* Typography */
   --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-serif: "SF Pro Display", Georgia, serif;
   --font-mono: "SF Mono", Monaco, "Cascadia Code", "Roboto Mono", Consolas, monospace;
   
-  /* Border radius - minimal */
-  --radius: 6px;
+  /* Border radius - soft and modern */
+  --radius: 8px;
   
-  /* Shadows - ultra subtle */
-  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.02);
-  --shadow: 0 1px 3px 0 rgb(0 0 0 / 0.04), 0 1px 2px -1px rgb(0 0 0 / 0.04);
-  --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.05), 0 2px 4px -2px rgb(0 0 0 / 0.05);
-  --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.06), 0 4px 6px -4px rgb(0 0 0 / 0.06);
-  --shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.07), 0 8px 10px -6px rgb(0 0 0 / 0.07);
+  /* Shadows - soft and subtle */
+  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.04);
+  --shadow: 0 1px 3px 0 rgb(0 0 0 / 0.06), 0 1px 2px -1px rgb(0 0 0 / 0.06);
+  --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.08), 0 2px 4px -2px rgb(0 0 0 / 0.08);
+  --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.10), 0 4px 6px -4px rgb(0 0 0 / 0.10);
+  --shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.12), 0 8px 10px -6px rgb(0 0 0 / 0.12);
 }
 
 .dark {
-  --background: hsl(240, 10%, 6%);
-  --foreground: hsl(240, 10%, 98%);
-  --card: hsl(240, 10%, 9%);
-  --card-foreground: hsl(240, 10%, 98%);
-  --popover: hsl(240, 10%, 9%);
-  --popover-foreground: hsl(240, 10%, 98%);
-  --primary: hsl(239, 84%, 67%);
-  --primary-foreground: hsl(0, 0%, 100%);
-  --secondary: hsl(240, 10%, 13%);
-  --secondary-foreground: hsl(240, 10%, 98%);
-  --muted: hsl(240, 10%, 13%);
-  --muted-foreground: hsl(240, 5%, 60%);
-  --accent: hsl(240, 10%, 13%);
-  --accent-foreground: hsl(240, 10%, 98%);
-  --destructive: hsl(0, 72%, 51%);
-  --destructive-foreground: hsl(0, 0%, 100%);
-  --border: hsl(240, 10%, 18%);
-  --input: hsl(240, 10%, 18%);
-  --ring: hsl(239, 84%, 67%);
+  --background: hsl(222, 47%, 11%);
+  --foreground: hsl(210, 40%, 98%);
+  --card: hsl(222, 47%, 11%);
+  --card-foreground: hsl(210, 40%, 98%);
+  --popover: hsl(222, 47%, 11%);
+  --popover-foreground: hsl(210, 40%, 98%);
+  --primary: hsl(217, 91%, 60%);
+  --primary-foreground: hsl(222, 47%, 11%);
+  --secondary: hsl(217, 33%, 17%);
+  --secondary-foreground: hsl(210, 40%, 98%);
+  --muted: hsl(223, 47%, 11%);
+  --muted-foreground: hsl(215, 20%, 65%);
+  --accent: hsl(216, 34%, 17%);
+  --accent-foreground: hsl(210, 40%, 98%);
+  --destructive: hsl(0, 84%, 60%);
+  --destructive-foreground: hsl(210, 40%, 98%);
+  --border: hsl(217, 33%, 17%);
+  --input: hsl(217, 33%, 17%);
+  --ring: hsl(224, 76%, 48%);
   
-  --status-success: hsl(142, 71%, 45%);
-  --status-success-bg: hsl(142, 71%, 12%);
-  --status-info: hsl(221, 83%, 53%);
-  --status-info-bg: hsl(221, 83%, 12%);
-  --status-warning: hsl(32, 95%, 44%);
-  --status-warning-bg: hsl(32, 95%, 12%);
-  --status-pending: hsl(262, 83%, 58%);
-  --status-pending-bg: hsl(262, 83%, 12%);
+  --status-success: hsl(142, 76%, 36%);
+  --status-success-bg: hsl(142, 76%, 10%);
+  --status-info: hsl(217, 91%, 60%);
+  --status-info-bg: hsl(217, 91%, 10%);
+  --status-warning: hsl(38, 92%, 50%);
+  --status-warning-bg: hsl(38, 92%, 10%);
+  --status-pending: hsl(262, 80%, 50%);
+  --status-pending-bg: hsl(262, 80%, 10%);
 }
 
 @layer base {
@@ -132,7 +133,7 @@
 }
 
 @layer utilities {
-  /* Minimal status badges */
+  /* Status badges with lighter colors */
   .status-badge {
     @apply inline-flex items-center px-2.5 py-0.5 rounded text-xs font-medium;
     border: 1px solid;
@@ -141,28 +142,28 @@
   .status-success {
     background-color: var(--status-success-bg);
     color: var(--status-success);
-    border-color: hsl(142, 50%, 88%);
+    border-color: hsl(142, 76%, 85%);
   }
   
   .status-info {
     background-color: var(--status-info-bg);
     color: var(--status-info);
-    border-color: hsl(215, 20%, 88%);
+    border-color: hsl(214, 95%, 85%);
   }
   
   .status-warning {
     background-color: var(--status-warning-bg);
     color: var(--status-warning);
-    border-color: hsl(38, 55%, 88%);
+    border-color: hsl(38, 92%, 85%);
   }
   
   .status-pending {
     background-color: var(--status-pending-bg);
     color: var(--status-pending);
-    border-color: hsl(240, 15%, 88%);
+    border-color: hsl(262, 80%, 85%);
   }
   
-  /* Minimal table styles */
+  /* Table styles with lighter colors */
   .scoro-table {
     @apply w-full border-collapse;
   }
@@ -184,16 +185,16 @@
   }
   
   .scoro-table tbody tr:hover {
-    @apply bg-muted;
+    @apply bg-muted/50;
   }
   
-  /* Minimal card styles */
+  /* Card styles with lighter shadows */
   .premium-card {
     @apply bg-white border border-border rounded-lg shadow-sm;
   }
   
   .premium-card:hover {
-    @apply border-border shadow-md;
+    @apply border-primary/20 shadow-md;
     transition: all 0.2s ease;
   }
 }
