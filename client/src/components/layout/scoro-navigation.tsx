@@ -68,9 +68,9 @@ export default function ScoroNavigation() {
   };
 
   return (
-    <header className="bg-white border-b border-border sticky top-0 z-50">
+    <header className="bg-white border-b border-border/60 sticky top-0 z-50 backdrop-blur-sm bg-white/95">
       <div className="mx-auto px-6">
-        <div className="flex items-center justify-between h-14">
+        <div className="flex items-center justify-between h-16">
           {/* Logo */}
           <div className="flex items-center space-x-6">
             <Link href="/dashboard">
@@ -93,10 +93,10 @@ export default function ScoroNavigation() {
                 <Link key={item.href} href={item.href}>
                   <button
                     className={cn(
-                      "px-4 py-2 text-sm font-medium rounded-md transition-colors bg-transparent border-0 cursor-pointer",
+                      "px-3 py-1.5 text-sm font-medium rounded transition-colors bg-transparent border-0 cursor-pointer",
                       isActive
-                        ? "text-primary bg-primary/5"
-                        : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
+                        ? "text-primary"
+                        : "text-muted-foreground hover:text-foreground"
                     )}
                     data-testid={`nav-${item.label.toLowerCase()}`}
                   >

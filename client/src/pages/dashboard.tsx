@@ -154,95 +154,87 @@ export default function Dashboard() {
 
       <div>
             {/* Key Metrics Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-              <Card className="border-0 shadow-lg">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+              <Card className="border border-border/60 shadow-sm hover:shadow-md transition-all duration-200">
                 <CardContent className="p-6">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-sm font-medium text-gray-600 mb-1">Total Revenue</p>
-                      <p className="text-2xl font-bold text-gray-900" data-testid="stat-total-receivables">
-                        {formatCurrency(metrics.totalReceivables)}
-                      </p>
-                      <p className="text-sm text-green-600 flex items-center mt-1">
-                        <TrendingUp className="h-4 w-4 mr-1" />
-                        +12% from last month
-                      </p>
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Total Revenue</p>
+                      <DollarSign className="h-4 w-4 text-muted-foreground/60" />
                     </div>
-                    <div className="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
-                      <DollarSign className="h-6 w-6 text-green-600" />
-                    </div>
+                    <p className="text-2xl font-medium text-foreground" data-testid="stat-total-receivables">
+                      {formatCurrency(metrics.totalReceivables)}
+                    </p>
+                    <p className="text-xs text-muted-foreground flex items-center">
+                      <TrendingUp className="h-3 w-3 mr-1" />
+                      +12% from last month
+                    </p>
                   </div>
                 </CardContent>
               </Card>
 
-              <Card className="border-0 shadow-lg">
+              <Card className="border border-border/60 shadow-sm hover:shadow-md transition-all duration-200">
                 <CardContent className="p-6">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-sm font-medium text-gray-600 mb-1">Active Quotes</p>
-                      <p className="text-2xl font-bold text-gray-900" data-testid="stat-total-quotes">
-                        {metrics.totalQuotes}
-                      </p>
-                      <p className="text-sm text-blue-600 flex items-center mt-1">
-                        <TrendingUp className="h-4 w-4 mr-1" />
-                        {metrics.thisMonthQuotes} this month
-                      </p>
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Active Quotes</p>
+                      <FileText className="h-4 w-4 text-muted-foreground/60" />
                     </div>
-                    <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
-                      <FileText className="h-6 w-6 text-blue-600" />
-                    </div>
+                    <p className="text-2xl font-medium text-foreground" data-testid="stat-total-quotes">
+                      {metrics.totalQuotes}
+                    </p>
+                    <p className="text-xs text-muted-foreground flex items-center">
+                      <TrendingUp className="h-3 w-3 mr-1" />
+                      {metrics.thisMonthQuotes} this month
+                    </p>
                   </div>
                 </CardContent>
               </Card>
 
-              <Card className="border-0 shadow-lg">
+              <Card className="border border-border/60 shadow-sm hover:shadow-md transition-all duration-200">
                 <CardContent className="p-6">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-sm font-medium text-gray-600 mb-1">Success Rate</p>
-                      <p className="text-2xl font-bold text-gray-900" data-testid="success-rate">
-                        {successRate}%
-                      </p>
-                      <p className="text-sm text-green-600 flex items-center mt-1">
-                        <CheckCircle className="h-4 w-4 mr-1" />
-                        {metrics.approvedQuotes} approved
-                      </p>
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Success Rate</p>
+                      <BarChart3 className="h-4 w-4 text-muted-foreground/60" />
                     </div>
-                    <div className="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center">
-                      <BarChart3 className="h-6 w-6 text-purple-600" />
-                    </div>
+                    <p className="text-2xl font-medium text-foreground" data-testid="success-rate">
+                      {successRate}%
+                    </p>
+                    <p className="text-xs text-muted-foreground flex items-center">
+                      <CheckCircle className="h-3 w-3 mr-1" />
+                      {metrics.approvedQuotes} approved
+                    </p>
                   </div>
                 </CardContent>
               </Card>
 
-              <Card className="border-0 shadow-lg">
+              <Card className="border border-border/60 shadow-sm hover:shadow-md transition-all duration-200">
                 <CardContent className="p-6">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-sm font-medium text-gray-600 mb-1">Active Clients</p>
-                      <p className="text-2xl font-bold text-gray-900" data-testid="active-clients">
-                        {metrics.totalClients}
-                      </p>
-                      <p className="text-sm text-orange-600 flex items-center mt-1">
-                        <Users className="h-4 w-4 mr-1" />
-                        Growing network
-                      </p>
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Active Clients</p>
+                      <Users className="h-4 w-4 text-muted-foreground/60" />
                     </div>
-                    <div className="w-12 h-12 bg-orange-100 rounded-lg flex items-center justify-center">
-                      <Users className="h-6 w-6 text-orange-600" />
-                    </div>
+                    <p className="text-2xl font-medium text-foreground" data-testid="active-clients">
+                      {metrics.totalClients}
+                    </p>
+                    <p className="text-xs text-muted-foreground flex items-center">
+                      <Users className="h-3 w-3 mr-1" />
+                      Growing network
+                    </p>
                   </div>
                 </CardContent>
               </Card>
             </div>
 
             {/* Charts and Activity */}
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               {/* Monthly Performance Chart */}
-              <Card className="lg:col-span-2 border-0 shadow-lg">
+              <Card className="lg:col-span-2 border border-border/60 shadow-sm">
                 <CardHeader className="pb-4">
-                  <CardTitle className="text-lg font-semibold text-gray-900">Monthly Performance</CardTitle>
-                  <p className="text-sm text-gray-600">Quote volume and value trends</p>
+                  <CardTitle className="text-lg font-medium text-foreground">Monthly Performance</CardTitle>
+                  <p className="text-xs text-muted-foreground">Quote volume and value trends</p>
                 </CardHeader>
                 <CardContent>
                   <div className="h-80">
@@ -268,52 +260,52 @@ export default function Dashboard() {
               </Card>
 
               {/* Quote Status Distribution */}
-              <Card className="border-0 shadow-lg">
+              <Card className="border border-border/60 shadow-sm">
                 <CardHeader className="pb-4">
-                  <CardTitle className="text-lg font-semibold text-gray-900">Quote Status</CardTitle>
-                  <p className="text-sm text-gray-600">Distribution overview</p>
+                  <CardTitle className="text-lg font-medium text-foreground">Quote Status</CardTitle>
+                  <p className="text-xs text-muted-foreground">Distribution overview</p>
                 </CardHeader>
                 <CardContent>
-                  <div className="space-y-4">
-                    <div className="flex items-center justify-between p-3 bg-green-50 rounded-lg">
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between p-3 bg-status-success-bg border border-status-success/10 rounded">
                       <div className="flex items-center">
-                        <CheckCircle className="h-5 w-5 text-green-500 mr-3" />
-                        <span className="font-medium text-green-700">Approved</span>
+                        <CheckCircle className="h-4 w-4 text-status-success mr-2" />
+                        <span className="text-sm font-medium text-status-success">Approved</span>
                       </div>
                       <div className="text-right">
-                        <div className="font-bold text-green-700">{metrics.approvedQuotes}</div>
-                        <div className="text-xs text-green-600">{formatCurrency(metrics.totalReceivables)}</div>
+                        <div className="text-sm font-medium text-status-success">{metrics.approvedQuotes}</div>
+                        <div className="text-xs text-muted-foreground">{formatCurrency(metrics.totalReceivables)}</div>
                       </div>
                     </div>
-                    <div className="flex items-center justify-between p-3 bg-yellow-50 rounded-lg">
+                    <div className="flex items-center justify-between p-3 bg-status-warning-bg border border-status-warning/10 rounded">
                       <div className="flex items-center">
-                        <Clock className="h-5 w-5 text-yellow-500 mr-3" />
-                        <span className="font-medium text-yellow-700">Pending</span>
+                        <Clock className="h-4 w-4 text-status-warning mr-2" />
+                        <span className="text-sm font-medium text-status-warning">Pending</span>
                       </div>
                       <div className="text-right">
-                        <div className="font-bold text-yellow-700">{metrics.pendingQuotes}</div>
-                        <div className="text-xs text-yellow-600">{formatCurrency(metrics.pendingValue)}</div>
+                        <div className="text-sm font-medium text-status-warning">{metrics.pendingQuotes}</div>
+                        <div className="text-xs text-muted-foreground">{formatCurrency(metrics.pendingValue)}</div>
                       </div>
                     </div>
-                    <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                    <div className="flex items-center justify-between p-3 bg-muted/50 border border-border/40 rounded">
                       <div className="flex items-center">
-                        <AlertCircle className="h-5 w-5 text-gray-500 mr-3" />
-                        <span className="font-medium text-gray-700">Draft</span>
+                        <AlertCircle className="h-4 w-4 text-muted-foreground mr-2" />
+                        <span className="text-sm font-medium text-muted-foreground">Draft</span>
                       </div>
                       <div className="text-right">
-                        <div className="font-bold text-gray-700">{metrics.draftQuotes}</div>
-                        <div className="text-xs text-gray-600">In progress</div>
+                        <div className="text-sm font-medium text-foreground">{metrics.draftQuotes}</div>
+                        <div className="text-xs text-muted-foreground">In progress</div>
                       </div>
                     </div>
                     {metrics.rejectedQuotes > 0 && (
-                      <div className="flex items-center justify-between p-3 bg-red-50 rounded-lg">
+                      <div className="flex items-center justify-between p-3 bg-destructive/5 border border-destructive/10 rounded">
                         <div className="flex items-center">
-                          <XCircle className="h-5 w-5 text-red-500 mr-3" />
-                          <span className="font-medium text-red-700">Rejected</span>
+                          <XCircle className="h-4 w-4 text-destructive mr-2" />
+                          <span className="text-sm font-medium text-destructive">Rejected</span>
                         </div>
                         <div className="text-right">
-                          <div className="font-bold text-red-700">{metrics.rejectedQuotes}</div>
-                          <div className="text-xs text-red-600">Need review</div>
+                          <div className="text-sm font-medium text-destructive">{metrics.rejectedQuotes}</div>
+                          <div className="text-xs text-muted-foreground">Need review</div>
                         </div>
                       </div>
                     )}
@@ -323,10 +315,10 @@ export default function Dashboard() {
             </div>
 
             {/* Recent Activity */}
-            <Card className="mt-8 border-0 shadow-lg">
+            <Card className="mt-6 border border-border/60 shadow-sm">
               <CardHeader className="pb-4">
-                <CardTitle className="text-lg font-semibold text-gray-900">Recent Activity</CardTitle>
-                <p className="text-sm text-gray-600">Your latest quotes and updates</p>
+                <CardTitle className="text-lg font-medium text-foreground">Recent Activity</CardTitle>
+                <p className="text-xs text-muted-foreground">Your latest quotes and updates</p>
               </CardHeader>
               <CardContent>
                 {isLoading ? (
@@ -349,36 +341,36 @@ export default function Dashboard() {
                     </Link>
                   </div>
                 ) : (
-                  <div className="space-y-4">
+                  <div className="space-y-2">
                     {recentQuotes.map((quote: QuoteWithDetails) => (
-                      <div key={quote.id} className="flex items-center justify-between p-4 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors" data-testid={`recent-activity-${quote.id}`}>
-                        <div className="flex items-center space-x-4">
+                      <div key={quote.id} className="flex items-center justify-between p-4 bg-muted/30 rounded border border-transparent hover:border-border/60 transition-all duration-200" data-testid={`recent-activity-${quote.id}`}>
+                        <div className="flex items-center space-x-3">
                           <div className="flex-shrink-0">
                             {getStatusIcon(quote.status)}
                           </div>
                           <div>
-                            <h4 className="font-medium text-gray-900" data-testid={`activity-title-${quote.id}`}>
+                            <h4 className="text-sm font-medium text-foreground" data-testid={`activity-title-${quote.id}`}>
                               {quote.title || `Quote #${quote.number}`}
                             </h4>
-                            <div className="flex items-center space-x-4 text-sm text-gray-500 mt-1">
+                            <div className="flex items-center space-x-3 text-xs text-muted-foreground mt-1">
                               <span>{quote.client.name}</span>
                               <span>•</span>
                               <span>{new Date(quote.createdAt!).toLocaleDateString()}</span>
                             </div>
                           </div>
                         </div>
-                        <div className="text-right flex items-center space-x-4">
+                        <div className="text-right flex items-center space-x-3">
                           <div>
-                            <div className="font-bold text-gray-900">
+                            <div className="text-sm font-medium text-foreground">
                               {formatCurrency(parseFloat(quote.total || "0"))}
                             </div>
-                            <Badge variant={quote.status === "approved" ? "default" : quote.status === "pending" ? "secondary" : "outline"} className="text-xs">
+                            <Badge variant={quote.status === "approved" ? "default" : quote.status === "pending" ? "secondary" : "outline"} className="text-xs mt-1">
                               {quote.status}
                             </Badge>
                           </div>
                           <Link href={`/quotes/${quote.id}/edit`}>
-                            <Button variant="ghost" size="sm" className="text-gray-500 hover:text-gray-700">
-                              <ArrowUpRight className="h-4 w-4" />
+                            <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
+                              <ArrowUpRight className="h-3 w-3" />
                             </Button>
                           </Link>
                         </div>
