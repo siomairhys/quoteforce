@@ -126,7 +126,7 @@ export default function LandingPage() {
               Powerful features designed to help you create professional quotes and close more deals
             </p>
           </div>
-          
+
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
             <Card className="bg-white border-border hover:shadow-lg transition-shadow">
               <CardContent className="p-6">
@@ -214,100 +214,104 @@ export default function LandingPage() {
           </div>
 
           <div className="grid md:grid-cols-3 gap-6 max-w-5xl mx-auto">
-            <Card className="bg-white border-border">
-              <CardContent className="p-6">
-                <h3 className="text-lg font-semibold text-foreground mb-2">Starter</h3>
-                <div className="mb-4">
-                  <span className="text-3xl font-bold text-foreground">$29</span>
-                  <span className="text-muted-foreground">/month</span>
-                </div>
-                <ul className="space-y-3 mb-6">
-                  <li className="flex items-start text-sm">
-                    <Check className="h-4 w-4 text-primary mr-2 mt-0.5 flex-shrink-0" />
-                    <span className="text-muted-foreground">Up to 50 quotes/month</span>
-                  </li>
-                  <li className="flex items-start text-sm">
-                    <Check className="h-4 w-4 text-primary mr-2 mt-0.5 flex-shrink-0" />
-                    <span className="text-muted-foreground">Basic analytics</span>
-                  </li>
-                  <li className="flex items-start text-sm">
-                    <Check className="h-4 w-4 text-primary mr-2 mt-0.5 flex-shrink-0" />
-                    <span className="text-muted-foreground">Email support</span>
-                  </li>
-                </ul>
-                <Link href="/login">
-                  <Button variant="outline" className="w-full" data-testid="button-starter">
-                    Get Started
-                  </Button>
-                </Link>
-              </CardContent>
-            </Card>
+            <Card className="bg-white border border-border shadow-sm flex flex-col h-full">
+            <CardContent className="p-6 flex flex-col flex-1">
+              <h3 className="text-lg font-semibold text-foreground mb-2">Starter</h3>
+              <div className="mb-4">
+                <span className="text-3xl font-bold text-foreground">$29</span>
+                <span className="text-muted-foreground">/month</span>
+              </div>
+              <ul className="space-y-3 mb-6 flex-1">
+                <li className="flex items-start text-sm text-foreground">
+                  <Check className="h-4 w-4 mr-2 mt-0.5 flex-shrink-0 text-primary" />
+                  <span>Up to 50 quotes/month</span>
+                </li>
+                <li className="flex items-start text-sm text-foreground">
+                  <Check className="h-4 w-4 mr-2 mt-0.5 flex-shrink-0 text-primary" />
+                  <span>Basic analytics</span>
+                </li>
+                <li className="flex items-start text-sm text-foreground">
+                  <Check className="h-4 w-4 mr-2 mt-0.5 flex-shrink-0 text-primary" />
+                  <span>Email support</span>
+                </li>
+              </ul>
+              <Link href="/auth?register=true">
+                <Button variant="outline" className="w-full border-border text-foreground hover:bg-muted">
+                  Get Started
+                </Button>
+              </Link>
+            </CardContent>
+          </Card>
 
-            <Card className="bg-primary text-primary-foreground border-primary shadow-lg scale-105">
-              <CardContent className="p-6">
-                <div className="flex justify-between items-start mb-2">
-                  <h3 className="text-lg font-semibold">Professional</h3>
-                  <span className="text-xs bg-primary-foreground text-primary px-2 py-1 rounded-full font-medium">Popular</span>
-                </div>
-                <div className="mb-4">
-                  <span className="text-3xl font-bold">$79</span>
-                  <span className="opacity-90">/month</span>
-                </div>
-                <ul className="space-y-3 mb-6">
-                  <li className="flex items-start text-sm">
-                    <Check className="h-4 w-4 mr-2 mt-0.5 flex-shrink-0" />
-                    <span className="opacity-90">Unlimited quotes</span>
-                  </li>
-                  <li className="flex items-start text-sm">
-                    <Check className="h-4 w-4 mr-2 mt-0.5 flex-shrink-0" />
-                    <span className="opacity-90">Advanced analytics</span>
-                  </li>
-                  <li className="flex items-start text-sm">
-                    <Check className="h-4 w-4 mr-2 mt-0.5 flex-shrink-0" />
-                    <span className="opacity-90">Priority support</span>
-                  </li>
-                  <li className="flex items-start text-sm">
-                    <Check className="h-4 w-4 mr-2 mt-0.5 flex-shrink-0" />
-                    <span className="opacity-90">API access</span>
-                  </li>
-                </ul>
-                <Link href="/login">
-                  <Button className="w-full bg-primary-foreground text-primary hover:bg-primary-foreground/90" data-testid="button-professional">
-                    Get Started
-                  </Button>
-                </Link>
-              </CardContent>
-            </Card>
+          {/* Professional - Popular */}
+          <Card className="bg-primary text-primary-foreground border-primary shadow-lg scale-105 flex flex-col h-full">
+            <CardContent className="p-6 flex flex-col flex-1">
+              <div className="flex justify-between items-start mb-2">
+                <h3 className="text-lg font-semibold">Professional</h3>
+                <span className="text-xs bg-primary-foreground text-primary px-2 py-1 rounded-full font-medium">Popular</span>
+              </div>
+              <div className="mb-4">
+                <span className="text-3xl font-bold">$79</span>
+                <span className="opacity-90">/month</span>
+              </div>
+              <ul className="space-y-3 mb-6 flex-1">
+                <li className="flex items-start text-sm">
+                  <Check className="h-4 w-4 mr-2 mt-0.5 flex-shrink-0" />
+                  <span className="opacity-90">Unlimited quotes</span>
+                </li>
+                <li className="flex items-start text-sm">
+                  <Check className="h-4 w-4 mr-2 mt-0.5 flex-shrink-0" />
+                  <span className="opacity-90">Advanced analytics</span>
+                </li>
+                <li className="flex items-start text-sm">
+                  <Check className="h-4 w-4 mr-2 mt-0.5 flex-shrink-0" />
+                  <span className="opacity-90">Priority support</span>
+                </li>
+                <li className="flex items-start text-sm">
+                  <Check className="h-4 w-4 mr-2 mt-0.5 flex-shrink-0" />
+                  <span className="opacity-90">API access</span>
+                </li>
+              </ul>
+              <Link href="/auth?register=true">
+                <Button variant="secondary" className="w-full bg-primary-foreground text-primary hover:bg-primary-foreground/90">
+                  Get Started
+                </Button>
+              </Link>
+            </CardContent>
+          </Card>
 
-            <Card className="bg-white border-border">
-              <CardContent className="p-6">
-                <h3 className="text-lg font-semibold text-foreground mb-2">Enterprise</h3>
-                <div className="mb-4">
-                  <span className="text-3xl font-bold text-foreground">Custom</span>
-                </div>
-                <ul className="space-y-3 mb-6">
-                  <li className="flex items-start text-sm">
-                    <Check className="h-4 w-4 text-primary mr-2 mt-0.5 flex-shrink-0" />
-                    <span className="text-muted-foreground">Everything in Professional</span>
-                  </li>
-                  <li className="flex items-start text-sm">
-                    <Check className="h-4 w-4 text-primary mr-2 mt-0.5 flex-shrink-0" />
-                    <span className="text-muted-foreground">Custom integrations</span>
-                  </li>
-                  <li className="flex items-start text-sm">
-                    <Check className="h-4 w-4 text-primary mr-2 mt-0.5 flex-shrink-0" />
-                    <span className="text-muted-foreground">Dedicated support</span>
-                  </li>
-                  <li className="flex items-start text-sm">
-                    <Check className="h-4 w-4 text-primary mr-2 mt-0.5 flex-shrink-0" />
-                    <span className="text-muted-foreground">SLA guarantee</span>
-                  </li>
-                </ul>
-                <Button variant="outline" className="w-full" data-testid="button-enterprise">
+          {/* Enterprise */}
+          <Card className="bg-white border border-border shadow-sm flex flex-col h-full">
+            <CardContent className="p-6 flex flex-col flex-1">
+              <h3 className="text-lg font-semibold text-foreground mb-2">Enterprise</h3>
+              <div className="mb-4">
+                <span className="text-3xl font-bold text-foreground">Custom</span>
+              </div>
+              <ul className="space-y-3 mb-6 flex-1">
+                <li className="flex items-start text-sm text-foreground">
+                  <Check className="h-4 w-4 mr-2 mt-0.5 flex-shrink-0 text-primary" />
+                  <span>Everything in Professional</span>
+                </li>
+                <li className="flex items-start text-sm text-foreground">
+                  <Check className="h-4 w-4 mr-2 mt-0.5 flex-shrink-0 text-primary" />
+                  <span>Custom integrations</span>
+                </li>
+                <li className="flex items-start text-sm text-foreground">
+                  <Check className="h-4 w-4 mr-2 mt-0.5 flex-shrink-0 text-primary" />
+                  <span>Dedicated support</span>
+                </li>
+                <li className="flex items-start text-sm text-foreground">
+                  <Check className="h-4 w-4 mr-2 mt-0.5 flex-shrink-0 text-primary" />
+                  <span>SLA guarantee</span>
+                </li>
+              </ul>
+              <Link href="/auth?register=true">
+                <Button variant="outline" className="w-full border-border text-foreground hover:bg-muted">
                   Contact Sales
                 </Button>
-              </CardContent>
-            </Card>
+              </Link>
+            </CardContent>
+          </Card>
           </div>
         </div>
       </section>
@@ -356,7 +360,7 @@ export default function LandingPage() {
                 Professional quote management made simple for modern businesses.
               </p>
             </div>
-            
+
             <div>
               <h3 className="font-semibold text-foreground mb-4 text-sm">Product</h3>
               <ul className="space-y-3 text-sm">
@@ -366,7 +370,7 @@ export default function LandingPage() {
                 <li><Link href="/templates" className="text-muted-foreground hover:text-foreground transition-colors" data-testid="footer-templates">Templates</Link></li>
               </ul>
             </div>
-            
+
             <div>
               <h3 className="font-semibold text-foreground mb-4 text-sm">Resources</h3>
               <ul className="space-y-3 text-sm">
@@ -376,7 +380,7 @@ export default function LandingPage() {
                 <li><span className="text-muted-foreground">Community</span></li>
               </ul>
             </div>
-            
+
             <div>
               <h3 className="font-semibold text-foreground mb-4 text-sm">Company</h3>
               <ul className="space-y-3 text-sm">
@@ -387,7 +391,7 @@ export default function LandingPage() {
               </ul>
             </div>
           </div>
-          
+
           <div className="border-t border-border pt-8 flex flex-col md:flex-row justify-between items-center text-sm">
             <p className="text-muted-foreground">
               © 2025 QuoteForce. All rights reserved.
