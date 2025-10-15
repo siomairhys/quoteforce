@@ -168,7 +168,7 @@
   }
   
   .scoro-table thead {
-    @apply border-b border-border/60;
+    @apply border-b border-border;
   }
   
   .scoro-table th {
@@ -176,7 +176,7 @@
   }
   
   .scoro-table td {
-    @apply px-6 py-4 text-sm text-foreground border-b border-border/40;
+    @apply px-6 py-4 text-sm text-foreground border-b border-border;
   }
   
   .scoro-table tbody tr {
@@ -184,12 +184,12 @@
   }
   
   .scoro-table tbody tr:hover {
-    @apply bg-muted/40;
+    @apply bg-muted;
   }
   
   /* Minimal card styles */
   .premium-card {
-    @apply bg-white border border-border/60 rounded-lg shadow-sm;
+    @apply bg-white border border-border rounded-lg shadow-sm;
   }
   
   .premium-card:hover {
