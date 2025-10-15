@@ -12,7 +12,6 @@ import {
   Search,
   Bell,
   HelpCircle,
-  Building2,
   ChevronDown,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -167,12 +166,6 @@ export default function ScoroNavigation() {
                   </div>
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                <Link href="/company-setup">
-                  <DropdownMenuItem data-testid="link-company-settings">
-                    <Building2 className="mr-2 h-4 w-4" />
-                    <span>Company Settings</span>
-                  </DropdownMenuItem>
-                </Link>
                 <Link href="/settings">
                   <DropdownMenuItem data-testid="link-settings">
                     <Settings className="mr-2 h-4 w-4" />
