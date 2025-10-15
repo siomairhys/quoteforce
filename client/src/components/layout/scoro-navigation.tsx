@@ -43,6 +43,7 @@ const navigationItems = [
 export default function ScoroNavigation() {
   const [location, setLocation] = useLocation();
   const [isSearchExpanded, setIsSearchExpanded] = useState(false);
+  const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
 
   const { data: userData } = useQuery({
     queryKey: ["/api/auth/me"],
@@ -151,14 +152,46 @@ export default function ScoroNavigation() {
             </div>
 
             {/* Notifications */}
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-9 w-9 p-0 rounded-md text-gray-600 hover:text-gray-900 hover:bg-white/80 transition-colors"
-              data-testid="button-notifications"
-            >
-              <Bell className="h-4 w-4" />
-            </Button>
+            <Popover open={isNotificationsOpen} onOpenChange={setIsNotificationsOpen}>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-9 w-9 p-0 rounded-md text-gray-600 hover:text-gray-900 hover:bg-white/80 transition-colors"
+                  data-testid="button-notifications"
+                >
+                  <Bell className="h-4 w-4" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-[380px] p-0" align="end">
+                <div className="p-4">
+                  <h3 className="text-sm font-semibold mb-3">Notifications</h3>
+                  <div className="space-y-3">
+                    <div className="flex items-start gap-3 p-3 bg-blue-50 rounded-md hover:bg-blue-100 transition-colors cursor-pointer">
+                      <div className="w-2 h-2 rounded-full bg-blue-500 flex-shrink-0 mt-1.5"></div>
+                      <div className="flex-1">
+                        <p className="text-sm font-medium text-gray-900">New quote submitted</p>
+                        <p className="text-xs text-gray-500 mt-0.5">Quote #1234 is awaiting approval</p>
+                        <p className="text-xs text-gray-400 mt-1">2 hours ago</p>
+                      </div>
+                    </div>
+                    <div className="flex items-start gap-3 p-3 rounded-md hover:bg-gray-50 transition-colors cursor-pointer">
+                      <div className="w-2 h-2 rounded-full bg-gray-300 flex-shrink-0 mt-1.5"></div>
+                      <div className="flex-1">
+                        <p className="text-sm font-medium text-gray-900">Client added</p>
+                        <p className="text-xs text-gray-500 mt-0.5">New client "Acme Corp" was added to your list</p>
+                        <p className="text-xs text-gray-400 mt-1">1 day ago</p>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="mt-3 pt-3 border-t">
+                    <button className="text-sm text-indigo-600 hover:text-indigo-700 font-medium w-full text-center">
+                      View all notifications
+                    </button>
+                  </div>
+                </div>
+              </PopoverContent>
+            </Popover>
 
             {/* Help */}
             <Button
