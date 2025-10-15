@@ -383,7 +383,7 @@ export default function LandingPage() {
             <Link href="/login">
               <Button 
                 size="lg" 
-                className="bg-white text-foreground hover:bg-white/90 px-12 h-14 rounded-full text-lg font-medium shadow-2xl shadow-black/20"
+                className="bg-white text-primary hover:bg-white/90 hover:text-primary/90 px-12 h-14 rounded-full text-lg font-medium shadow-2xl shadow-black/20"
                 data-testid="button-get-started-final"
               >
                 Start Free Trial
@@ -392,7 +392,7 @@ export default function LandingPage() {
             <Button 
               size="lg" 
               variant="outline"
-              className="border-2 border-white text-white hover:bg-white/10 hover:border-white px-12 h-14 rounded-full text-lg font-medium backdrop-blur-sm"
+              className="border-2 border-white/80 bg-white/10 text-white hover:bg-white/20 hover:border-white px-12 h-14 rounded-full text-lg font-medium backdrop-blur-sm"
               data-testid="button-contact-sales"
             >
               Contact Sales →
