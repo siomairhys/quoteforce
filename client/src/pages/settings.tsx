@@ -14,6 +14,8 @@ import {
   Phone,
   MapPin,
   Key,
+  Copy,
+  CheckCircle2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -26,6 +28,72 @@ import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+
+// API Key Display Component
+function ApiKeyDisplay() {
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const { toast } = useToast();
+
+  const { data: apiKeysData } = useQuery({
+    queryKey: ["/api/api-keys"],
+  });
+
+  const apiKeys = (apiKeysData as any)?.apiKeys || [];
+  const primaryApiKey = apiKeys.find((key: any) => key.isActive) || apiKeys[0];
+
+  const obscureKey = (key: string) => {
+    if (!key) return "";
+    const prefix = key.substring(0, 7);
+    const suffix = key.substring(key.length - 4);
+    return `${prefix}${"•".repeat(32)}${suffix}`;
+  };
+
+  const copyToClipboard = (key: string) => {
+    navigator.clipboard.writeText(key);
+    setCopiedKey(key);
+    toast({ title: "API Key copied to clipboard" });
+    setTimeout(() => setCopiedKey(null), 2000);
+  };
+
+  if (!primaryApiKey) {
+    return (
+      <div className="text-sm text-muted-foreground">
+        No API keys available. <a href="/api-settings" className="text-primary hover:underline">Create one</a>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center space-x-2">
+        <Key className="h-4 w-4 text-muted-foreground" />
+        <span className="text-sm font-medium">{primaryApiKey.name}</span>
+      </div>
+      <div className="flex items-center space-x-2">
+        <code className="flex-1 text-sm bg-muted px-3 py-2 rounded font-mono">
+          {obscureKey(primaryApiKey.key)}
+        </code>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => copyToClipboard(primaryApiKey.key)}
+        >
+          {copiedKey === primaryApiKey.key ? (
+            <CheckCircle2 className="h-4 w-4 text-green-600" />
+          ) : (
+            <Copy className="h-4 w-4" />
+          )}
+        </Button>
+      </div>
+      <a
+        href="/api-settings"
+        className="text-sm text-primary hover:underline inline-flex items-center"
+      >
+        Manage all API keys →
+      </a>
+    </div>
+  );
+}
 
 const userProfileSchema = z.object({
   username: z.string().min(3, "Username must be at least 3 characters"),
@@ -340,14 +408,7 @@ export default function SettingsPage() {
                   <p className="text-sm text-muted-foreground">
                     You can view and manage your API keys from the API Settings page. API keys are used to integrate QuoteForce with your CRM or other systems.
                   </p>
-                  <Button
-                    variant="outline"
-                    onClick={() => window.location.href = '/api-settings'}
-                    className="w-full sm:w-auto"
-                  >
-                    <Key className="h-4 w-4 mr-2" />
-                    Manage API Keys
-                  </Button>
+                  <ApiKeyDisplay />
                 </div>
               </CardContent>
             </Card>
