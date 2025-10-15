@@ -6,7 +6,6 @@ import { Plus, TrendingUp, FileText, Users, DollarSign, Calendar, ArrowUpRight, 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import ResponsiveLayout from "@/components/layout/responsive-layout";
 import { QuoteWithDetails } from "@shared/schema";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer, PieChart, Pie, Cell, LineChart, Line, Tooltip } from "recharts";
 
@@ -132,42 +131,28 @@ export default function Dashboard() {
   const successRate = quotes.length > 0 ? Math.round((approvedQuotes.length / quotes.length) * 100) : 0;
 
   return (
-    <ResponsiveLayout>
-      <div className="min-h-screen bg-gray-50">
-        {/* Hero Section */}
-        <div className="bg-gradient-to-br from-blue-600 via-blue-700 to-indigo-800 text-white">
-          <div className="px-6 py-8">
-            <div className="max-w-7xl mx-auto">
-              <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between">
-                <div className="mb-6 lg:mb-0">
-                  <h1 className="text-3xl lg:text-4xl font-bold mb-2" data-testid="page-title">
-                    Hello, {user?.username || 'quote-user'}
-                  </h1>
-                  <p className="text-blue-100 text-lg" data-testid="page-subtitle">
-                    Here's what's happening with your business today
-                  </p>
-                </div>
-                <div className="flex flex-col sm:flex-row gap-3">
-                  <Link href="/quotes/new">
-                    <Button size="lg" className="bg-white text-blue-600 hover:bg-blue-50 font-semibold" data-testid="button-new-quote">
-                      <Plus className="mr-2 h-5 w-5" />
-                      New Quote
-                    </Button>
-                  </Link>
-                  <Link href="/quotes">
-                    <Button size="lg" variant="outline" className="border-white text-white hover:bg-white hover:text-blue-600 font-semibold bg-transparent" data-testid="button-view-quotes">
-                      <Eye className="mr-2 h-5 w-5" />
-                      View All Quotes
-                    </Button>
-                  </Link>
-                </div>
-              </div>
-            </div>
-          </div>
+    <div className="space-y-6">
+      {/* Page Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-semibold text-foreground" data-testid="page-title">
+            Dashboard
+          </h1>
+          <p className="text-sm text-muted-foreground mt-1">
+            Welcome back, {user?.username || 'quote-user'}
+          </p>
         </div>
+        <div className="flex gap-3">
+          <Link href="/quotes/new">
+            <Button className="bg-primary hover:bg-primary/90" data-testid="button-new-quote">
+              <Plus className="mr-2 h-4 w-4" />
+              New Quote
+            </Button>
+          </Link>
+        </div>
+      </div>
 
-        <div className="px-6 -mt-4 pb-8">
-          <div className="max-w-7xl mx-auto">
+      <div>
             {/* Key Metrics Cards */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
               <Card className="border-0 shadow-lg">
@@ -403,9 +388,7 @@ export default function Dashboard() {
                 )}
               </CardContent>
             </Card>
-          </div>
-        </div>
       </div>
-    </ResponsiveLayout>
+    </div>
   );
 }

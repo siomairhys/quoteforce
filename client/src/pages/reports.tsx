@@ -3,7 +3,6 @@ import { useQuery } from "@tanstack/react-query";
 import { BarChart3, TrendingUp, DollarSign, Users, FileText, Calendar } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import ResponsiveLayout from "@/components/layout/responsive-layout";
 import { BarChart, Bar, LineChart, Line, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
 import { useMemo } from "react";
 
@@ -82,33 +81,26 @@ export default function ReportsPage() {
   const COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6'];
 
   return (
-    <ResponsiveLayout>
-      {/* Hero Section */}
-      <div className="bg-gradient-to-br from-blue-600 via-blue-700 to-indigo-800 text-white">
-        <div className="px-6 py-8">
-          <div className="max-w-7xl mx-auto">
-            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between">
-              <div className="mb-6 lg:mb-0">
-                <h1 className="text-3xl lg:text-4xl font-bold mb-2" data-testid="page-title">
-                  Analytics & Reports
-                </h1>
-                <p className="text-blue-100 text-lg" data-testid="page-description">
-                  Track your quote performance and business metrics
-                </p>
-              </div>
-              <div className="flex gap-3">
-                <Button size="lg" className="bg-white text-blue-600 hover:bg-blue-50 font-semibold" data-testid="button-export-report">
-                  <BarChart3 className="mr-2 h-5 w-5" />
-                  Export Report
-                </Button>
-              </div>
-            </div>
-          </div>
+    <div className="space-y-6">
+      {/* Page Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-semibold text-foreground" data-testid="page-title">
+            Analytics & Reports
+          </h1>
+          <p className="text-sm text-muted-foreground mt-1">
+            Track your quote performance and business metrics
+          </p>
+        </div>
+        <div className="flex gap-3">
+          <Button className="bg-primary hover:bg-primary/90" data-testid="button-export-report">
+            <BarChart3 className="mr-2 h-4 w-4" />
+            Export Report
+          </Button>
         </div>
       </div>
 
-      <div className="flex-1 overflow-auto p-4 md:p-6 bg-gray-50">
-        <div className="max-w-7xl mx-auto space-y-6">
+      <div className="space-y-6">
           {/* Key Metrics */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             <Card className="border-0 shadow-lg">
@@ -336,8 +328,7 @@ export default function ReportsPage() {
               </CardContent>
             </Card>
           </div>
-        </div>
       </div>
-    </ResponsiveLayout>
+    </div>
   );
 }
