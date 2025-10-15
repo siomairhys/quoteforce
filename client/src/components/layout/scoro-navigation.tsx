@@ -175,7 +175,7 @@ export default function ScoroNavigation() {
               <DropdownMenuTrigger asChild>
                 <Button
                   variant="ghost"
-                  className="h-9 px-3 text-sm font-medium rounded-md text-gray-700 hover:bg-white/80 transition-colors"
+                  className="h-9 px-3 text-sm font-medium rounded-md text-gray-700 hover:bg-white/80 hover:text-gray-900 transition-colors"
                   data-testid="button-user-menu"
                 >
                   <div className="flex items-center space-x-2">
@@ -185,7 +185,7 @@ export default function ScoroNavigation() {
                       </span>
                     </div>
                     <span className="hidden md:inline">{user?.username || "User"}</span>
-                    <ChevronDown className="h-4 w-4 text-gray-500" />
+                    <ChevronDown className="h-4 w-4 text-gray-500 group-hover:text-gray-900" />
                   </div>
                 </Button>
               </DropdownMenuTrigger>
