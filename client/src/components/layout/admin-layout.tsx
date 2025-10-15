@@ -142,20 +142,20 @@ function AdminNavigation() {
             <Button
               variant="ghost"
               size="sm"
-              className="h-9 w-9 p-0 text-muted-foreground hover:text-foreground"
+              className="h-9 w-9 p-0 text-gray-700 hover:text-foreground hover:bg-gray-100"
               data-testid="admin-button-notifications"
             >
-              <Bell className="h-4 w-4" />
+              <Bell className="h-5 w-5" />
             </Button>
 
             {/* Help */}
             <Button
               variant="ghost"
               size="sm"
-              className="h-9 w-9 p-0 text-muted-foreground hover:text-foreground"
+              className="h-9 w-9 p-0 text-gray-700 hover:text-foreground hover:bg-gray-100"
               data-testid="admin-button-help"
             >
-              <HelpCircle className="h-4 w-4" />
+              <HelpCircle className="h-5 w-5" />
             </Button>
 
             {/* User Menu */}
@@ -163,7 +163,7 @@ function AdminNavigation() {
               <DropdownMenuTrigger asChild>
                 <Button
                   variant="ghost"
-                  className="h-9 px-3 text-sm font-medium text-foreground hover:bg-muted/50"
+                  className="h-9 px-3 text-sm font-medium text-gray-900 hover:bg-gray-100"
                   data-testid="admin-button-user-menu"
                 >
                   <div className="flex items-center space-x-2">
@@ -172,8 +172,8 @@ function AdminNavigation() {
                         {user?.username?.charAt(0).toUpperCase() || "A"}
                       </span>
                     </div>
-                    <span data-testid="admin-user-name">{user?.username || "Admin"}</span>
-                    <ChevronDown className="h-3 w-3 text-muted-foreground" />
+                    <span className="text-gray-900" data-testid="admin-user-name">{user?.username || "Admin"}</span>
+                    <ChevronDown className="h-3 w-3 text-gray-600" />
                   </div>
                 </Button>
               </DropdownMenuTrigger>
