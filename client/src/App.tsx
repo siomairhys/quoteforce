@@ -69,7 +69,7 @@ function AuthenticatedRouter() {
         <ScoroLayout><ReportsPage /></ScoroLayout>
       </Route>
       <Route path="/settings">
-        <SettingsPage />
+        <ScoroLayout><SettingsPage /></ScoroLayout>
       </Route>
       <Route path="/company-setup">
         <ScoroLayout><CompanySetupPage /></ScoroLayout>
