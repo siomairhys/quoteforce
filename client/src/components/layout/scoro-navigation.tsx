@@ -54,15 +54,15 @@ export default function ScoroNavigation() {
     try {
       // Clear client-side cache immediately for faster UX
       queryClient.clear();
-      
+
       // Call logout endpoint to clear server session
       await apiRequest("POST", "/api/auth/logout");
-      
+
       // Redirect to landing page
       setLocation("/");
     } catch (error) {
       console.error("Logout failed:", error);
-      // Still redirect to landing page even if logout API fails
+      // Still redirect to landing page even if logout fails
       setLocation("/");
     }
   };
