@@ -440,10 +440,10 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
     <div className="min-h-screen bg-gray-50">
       <Form {...form}>
         <div className="max-w-5xl mx-auto p-6">
-          {/* Document Header */}
+          {/* Document Container */}
           <div className="bg-white shadow-xl border border-gray-200 rounded-lg overflow-hidden">
 
-            {/* Document Header */}
+            {/* Quote Header */}
             <div className="border-b-4 border-blue-600 bg-white px-8 py-6">
               <div className="flex justify-between items-start">
                 {/* Company Info - Editable */}
