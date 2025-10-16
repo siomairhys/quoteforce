@@ -159,6 +159,85 @@ export default function QuoteEditor() {
   return (
     <ResponsiveLayout>
       <div className="flex-1 flex flex-col bg-gray-50">
+        {/* Action Bar */}
+        <div className="bg-white border-b border-gray-200 px-6 py-4">
+          <div className="max-w-5xl mx-auto flex items-center justify-between">
+            <div className="flex items-center space-x-4">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => window.history.back()}
+                className="text-gray-600 hover:text-gray-900"
+              >
+                <ArrowLeft className="mr-2 h-4 w-4" />
+                Back
+              </Button>
+              <div>
+                <h1 className="text-xl font-semibold text-gray-900">
+                  {quote?.number ? `Edit Quote ${quote.number}` : "New Quote"}
+                </h1>
+                <p className="text-sm text-gray-500">
+                  {quote?.id ? "Modify existing quote" : "Draft - Number will be assigned when saved"}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center space-x-3">
+              <Button
+                variant="outline"
+                size="sm"
+                type="button"
+                onClick={() => {
+                  if (quoteFormRef.current) {
+                    const currentData = quoteFormRef.current.getCurrentFormData();
+                    setPreviewData(currentData);
+                    setIsPreviewOpen(true);
+                  }
+                }}
+                className="border-gray-300"
+              >
+                <Eye className="mr-2 h-4 w-4" />
+                Preview
+              </Button>
+
+              <Button
+                variant="outline"
+                size="sm"
+                type="button"
+                onClick={() => {
+                  if (quoteFormRef.current) {
+                    const currentData = quoteFormRef.current.getCurrentFormData();
+                    const lineItems = currentData.lineItems || [];
+                    handleSave(currentData, lineItems);
+                  }
+                }}
+                disabled={createQuoteMutation.isPending || updateQuoteMutation.isPending}
+                className="border-gray-300"
+              >
+                <Save className="mr-2 h-4 w-4" />
+                Save Draft
+              </Button>
+
+              <Button
+                size="sm"
+                type="button"
+                onClick={() => {
+                  if (quoteFormRef.current) {
+                    const currentData = quoteFormRef.current.getCurrentFormData();
+                    const lineItems = currentData.lineItems || [];
+                    handleSend(currentData, lineItems);
+                  }
+                }}
+                disabled={createQuoteMutation.isPending || updateQuoteMutation.isPending}
+                className="bg-blue-600 hover:bg-blue-700"
+              >
+                <Send className="mr-2 h-4 w-4" />
+                Send Quote
+              </Button>
+            </div>
+          </div>
+        </div>
+
         {/* Quote Form */}
         <div className="flex-1 overflow-auto">
           <QuoteForm
