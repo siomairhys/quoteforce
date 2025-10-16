@@ -28,13 +28,16 @@ import {
   TrendingUp,
   Clock,
   Globe,
-  Lock
+  Lock,
+  Eye,
+  EyeOff
 } from "lucide-react";
 import { Link } from "wouter";
 
 export default function LandingPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [activeTab, setActiveTab] = useState("login"); // "login" or "register"
+  const [showPassword, setShowPassword] = useState(false);
   const [, navigate] = useLocation();
   const { toast } = useToast();
 
@@ -51,12 +54,12 @@ export default function LandingPage() {
         }),
         credentials: "include",
       });
-      
+
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({ message: "Login failed" }));
         throw new Error(errorData.message || "Login failed");
       }
-      
+
       return response.json();
     },
     onSuccess: async (data) => {
@@ -66,7 +69,7 @@ export default function LandingPage() {
         description: "Welcome back!",
       });
       setIsModalOpen(false);
-      
+
       // Navigate based on user role
       if (data.user?.role === 'admin') {
         navigate("/admin");
@@ -97,12 +100,12 @@ export default function LandingPage() {
         }),
         credentials: "include",
       });
-      
+
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({ message: "Registration failed" }));
         throw new Error(errorData.message || "Registration failed");
       }
-      
+
       return response.json();
     },
     onSuccess: async (data) => {
@@ -112,7 +115,7 @@ export default function LandingPage() {
         description: "Welcome to QuoteForce!",
       });
       setIsModalOpen(false);
-      
+
       // Navigate based on user role
       if (data.user?.role === 'admin') {
         navigate("/admin");
@@ -165,18 +168,18 @@ export default function LandingPage() {
               <a href="#about" className="text-base text-muted-foreground hover:text-foreground font-medium transition-colors" data-testid="link-about">About</a>
             </nav>
             <div className="flex items-center space-x-3">
-              <Button 
-                variant="ghost" 
-                size="sm" 
-                className="text-muted-foreground hover:text-foreground hover:bg-muted" 
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-muted-foreground hover:text-foreground hover:bg-muted"
                 data-testid="button-sign-in"
                 onClick={() => setIsModalOpen(true)}
               >
                 Sign In
               </Button>
-              <Button 
-                size="sm" 
-                className="bg-primary hover:bg-primary/90 text-primary-foreground" 
+              <Button
+                size="sm"
+                className="bg-primary hover:bg-primary/90 text-primary-foreground"
                 data-testid="button-get-started"
                 onClick={() => setIsModalOpen(true)}
               >
@@ -205,17 +208,17 @@ export default function LandingPage() {
               Create stunning, accurate quotes in minutes. From construction to creative services—streamline your workflow across any industry.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center mb-10">
-              <Button 
-                size="lg" 
+              <Button
+                size="lg"
                 className="bg-primary hover:bg-primary/90 text-primary-foreground px-12 h-14 text-lg font-medium rounded-full transition-all hover:scale-105 shadow-lg shadow-primary/25"
                 data-testid="button-start-free-trial"
                 onClick={() => setIsModalOpen(true)}
               >
                 Get Started Free
               </Button>
-              <Button 
-                size="lg" 
-                variant="outline" 
+              <Button
+                size="lg"
+                variant="outline"
                 className="border-border/50 hover:border-border text-foreground hover:bg-muted/50 px-12 h-14 text-lg font-medium rounded-full transition-all"
                 data-testid="button-watch-demo"
               >
@@ -505,16 +508,16 @@ export default function LandingPage() {
             Join thousands of businesses streamlining their quoting process
           </p>
           <div className="flex flex-col sm:flex-row gap-5 justify-center">
-            <Button 
-              size="lg" 
+            <Button
+              size="lg"
               className="bg-white text-primary hover:bg-white/90 hover:text-primary/90 px-12 h-14 rounded-full text-lg font-medium shadow-2xl shadow-black/20"
               data-testid="button-get-started-final"
               onClick={() => setIsModalOpen(true)}
             >
               Start Free Trial
             </Button>
-            <Button 
-              size="lg" 
+            <Button
+              size="lg"
               variant="outline"
               className="border-2 border-white/80 bg-white/10 text-white hover:bg-white/20 hover:border-white px-12 h-14 rounded-full text-lg font-medium backdrop-blur-sm"
               data-testid="button-contact-sales"
@@ -629,14 +632,28 @@ export default function LandingPage() {
                       <Label htmlFor="password" className="text-sm font-medium">
                         Password
                       </Label>
-                      <Input
-                        id="password"
-                        name="password"
-                        type="password"
-                        placeholder="Enter your password"
-                        className="h-11"
-                        required
-                      />
+                      <div className="relative">
+                        <Input
+                          id="password"
+                          name="password"
+                          type={showPassword ? "text" : "password"}
+                          placeholder="Enter your password"
+                          className="h-11 pr-10" 
+                          required
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowPassword(!showPassword)}
+                          className="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600"
+                          aria-label="Toggle password visibility"
+                        >
+                          {showPassword ? (
+                            <EyeOff className="h-5 w-5" />
+                          ) : (
+                            <Eye className="h-5 w-5" />
+                          )}
+                        </button>
+                      </div>
                     </div>
 
                     <div className="flex items-center justify-between text-sm">
@@ -657,9 +674,9 @@ export default function LandingPage() {
                       </span>
                     </div>
 
-                    <Button 
-                      type="submit" 
-                      className="w-full h-11 bg-primary hover:bg-primary/90" 
+                    <Button
+                      type="submit"
+                      className="w-full h-11 bg-primary hover:bg-primary/90"
                       disabled={loginMutation.isPending}
                     >
                       {loginMutation.isPending ? (
@@ -694,16 +711,31 @@ export default function LandingPage() {
                       <Label htmlFor="register-password" className="text-sm font-medium">
                         Password
                       </Label>
-                      <Input
-                        id="register-password"
-                        name="password"
-                        type="password"
-                        placeholder="Create a strong password"
-                        className="h-11"
-                        required
-                        minLength={8}
-                      />
-                      
+                      <div className="relative">
+                        <Input
+                          id="register-password"
+                          name="password"
+                          type={showPassword ? "text" : "password"}
+                          placeholder="Create a strong password"
+                          className="h-11 pr-10"
+                          required
+                          minLength={8}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowPassword(!showPassword)}
+                          className="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600"
+                          aria-label="Toggle password visibility"
+                        >
+                          {showPassword ? (
+                            <EyeOff className="h-5 w-5" />
+                          ) : (
+                            <Eye className="h-5 w-5" />
+                          )}
+                        </button>
+                      </div>
+
+
                       {/* Password Strength Indicator */}
                       <div className="space-y-2">
                         <div className="flex gap-1">
@@ -739,10 +771,10 @@ export default function LandingPage() {
                     </div>
 
                     <div className="flex items-start space-x-2">
-                      <input 
-                        type="checkbox" 
-                        id="terms" 
-                        className="mt-1 rounded border-gray-300" 
+                      <input
+                        type="checkbox"
+                        id="terms"
+                        className="mt-1 rounded border-gray-300"
                         required
                       />
                       <label htmlFor="terms" className="text-xs text-muted-foreground">
@@ -750,9 +782,9 @@ export default function LandingPage() {
                       </label>
                     </div>
 
-                    <Button 
-                      type="submit" 
-                      className="w-full h-11 bg-primary hover:bg-primary/90" 
+                    <Button
+                      type="submit"
+                      className="w-full h-11 bg-primary hover:bg-primary/90"
                       disabled={registerMutation.isPending}
                     >
                       {registerMutation.isPending ? (
