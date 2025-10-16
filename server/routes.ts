@@ -493,7 +493,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.put("/api/auth/email-notifications", requireAuth, async (req, res) => {
+    try {
+      const { autoSendQuoteEmails, emailCcRecipients } = req.body;
+      const userId = req.session.userId!;
 
+      const user = await storage.getUserById(userId);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      const updates: any = {
+        autoSendQuoteEmails: autoSendQuoteEmails ?? false,
+        emailCcRecipients: emailCcRecipients || null,
+      };
+
+      const updatedUser = await storage.updateUser(userId, updates);
+      if (!updatedUser) {
+        return res.status(500).json({ message: "Failed to update email notification settings" });
+      }
+
+      const { password, ...userWithoutPassword } = updatedUser;
+      res.json({ user: userWithoutPassword });
+    } catch (error) {
+      console.error("Error updating email notifications:", error);
+      res.status(500).json({ message: "Failed to update email notification settings" });
+    }
+  });
 
   // Temporary route to promote user to admin (remove in production)
   app.post("/api/auth/promote-to-admin", requireAuth, async (req, res) => {
