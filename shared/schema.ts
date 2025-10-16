@@ -9,9 +9,6 @@ export const users = pgTable("users", {
   password: text("password").notNull(),
   email: text("email").notNull().unique(),
   role: text("role").notNull().default("user"), // "admin" or "user"
-  // Email notification settings
-  autoSendQuoteEmails: boolean("auto_send_quote_emails").default(false),
-  emailCcRecipients: text("email_cc_recipients"), // Comma-separated email addresses
   createdAt: timestamp("created_at").defaultNow(),
 });
 

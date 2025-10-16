@@ -122,14 +122,8 @@ const companyInfoSchema = z.object({
   country: z.string().optional(),
 });
 
-const emailNotificationsSchema = z.object({
-  autoSendQuoteEmails: z.boolean(),
-  emailCcRecipients: z.string().optional(),
-});
-
 type UserProfileFormData = z.infer<typeof userProfileSchema>;
 type CompanyInfoFormData = z.infer<typeof companyInfoSchema>;
-type EmailNotificationsFormData = z.infer<typeof emailNotificationsSchema>;
 
 export default function SettingsPage() {
   const [activeTab, setActiveTab] = useState("profile");
@@ -170,15 +164,6 @@ export default function SettingsPage() {
       state: company?.state || "",
       postalCode: company?.postalCode || "",
       country: company?.country || "Philippines",
-    },
-  });
-
-  // Email Notifications Form
-  const emailNotificationsForm = useForm<EmailNotificationsFormData>({
-    resolver: zodResolver(emailNotificationsSchema),
-    defaultValues: {
-      autoSendQuoteEmails: user?.autoSendQuoteEmails || false,
-      emailCcRecipients: user?.emailCcRecipients || "",
     },
   });
 
@@ -227,35 +212,12 @@ export default function SettingsPage() {
     },
   });
 
-  // Update email notifications mutation
-  const updateEmailNotificationsMutation = useMutation({
-    mutationFn: async (data: EmailNotificationsFormData) => {
-      const response = await apiRequest("PUT", "/api/auth/email-notifications", data);
-      return response.json();
-    },
-    onSuccess: () => {
-      toast({ title: "Email notification settings updated successfully" });
-      queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
-    },
-    onError: (error: any) => {
-      toast({
-        title: "Error updating email notification settings",
-        description: error.message,
-        variant: "destructive",
-      });
-    },
-  });
-
   const handleUserProfileSubmit = (data: UserProfileFormData) => {
     updateUserMutation.mutate(data);
   };
 
   const handleCompanyInfoSubmit = (data: CompanyInfoFormData) => {
     updateCompanyMutation.mutate(data);
-  };
-
-  const handleEmailNotificationsSubmit = (data: EmailNotificationsFormData) => {
-    updateEmailNotificationsMutation.mutate(data);
   };
 
   return (
@@ -618,96 +580,76 @@ export default function SettingsPage() {
           <TabsContent value="notifications" className="space-y-6">
             <Card>
               <CardHeader>
-                <CardTitle>Email & Notifications</CardTitle>
+                <CardTitle>Notification Preferences</CardTitle>
                 <CardDescription>
-                  Configure automated email notifications for quotes
+                  Configure how you receive notifications
                 </CardDescription>
               </CardHeader>
-              <CardContent>
-                <Form {...emailNotificationsForm}>
-                  <form onSubmit={emailNotificationsForm.handleSubmit(handleEmailNotificationsSubmit)} className="space-y-6">
-                    {/* Auto-send Quote Emails */}
-                    <FormField
-                      control={emailNotificationsForm.control}
-                      name="autoSendQuoteEmails"
-                      render={({ field }) => (
-                        <FormItem className="flex items-center justify-between rounded-lg border p-4">
-                          <div className="space-y-0.5">
-                            <FormLabel className="text-base">
-                              Automatic Quote Summary Emails
-                            </FormLabel>
-                            <FormDescription>
-                              Automatically send a professional quotation summary email to clients when you click "Send Quote"
-                            </FormDescription>
-                          </div>
-                          <FormControl>
-                            <Switch
-                              checked={field.value}
-                              onCheckedChange={field.onChange}
-                              data-testid="toggle-auto-send-emails"
-                            />
-                          </FormControl>
-                        </FormItem>
-                      )}
-                    />
+              <CardContent className="space-y-6">
+                <div className="flex items-center justify-between">
+                  <div className="space-y-0.5">
+                    <Label>Email Notifications</Label>
+                    <p className="text-sm text-muted-foreground">
+                      Receive email updates about your quotes
+                    </p>
+                  </div>
+                  <Switch defaultChecked />
+                </div>
 
-                    <Separator />
+                <Separator />
 
-                    {/* CC Recipients */}
-                    <FormField
-                      control={emailNotificationsForm.control}
-                      name="emailCcRecipients"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>CC Recipients (Optional)</FormLabel>
-                          <FormDescription>
-                            Add email addresses to CC on quote emails. Separate multiple emails with commas.
-                          </FormDescription>
-                          <FormControl>
-                            <div className="relative">
-                              <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                              <Input 
-                                {...field} 
-                                className="pl-10" 
-                                placeholder="email1@example.com, email2@example.com"
-                                data-testid="input-cc-recipients"
-                              />
-                            </div>
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
+                <div className="flex items-center justify-between">
+                  <div className="space-y-0.5">
+                    <Label>Quote Status Updates</Label>
+                    <p className="text-sm text-muted-foreground">
+                      Get notified when quote status changes
+                    </p>
+                  </div>
+                  <Switch defaultChecked />
+                </div>
 
-                    <Separator />
+                <Separator />
 
-                    {/* Email Preview Info */}
-                    <div className="rounded-lg bg-muted p-4 space-y-2">
-                      <h4 className="font-medium flex items-center gap-2">
-                        <Bell className="h-4 w-4" />
-                        What's Included in the Email
-                      </h4>
-                      <ul className="text-sm text-muted-foreground space-y-1 ml-6 list-disc">
-                        <li>Professional quotation summary with your branding</li>
-                        <li>Complete line item breakdown with pricing</li>
-                        <li>Payment schedule and terms</li>
-                        <li>Quote validity information</li>
-                        <li>Your company contact details</li>
-                      </ul>
-                    </div>
+                <div className="flex items-center justify-between">
+                  <div className="space-y-0.5">
+                    <Label>New Client Alerts</Label>
+                    <p className="text-sm text-muted-foreground">
+                      Notifications when new clients are added
+                    </p>
+                  </div>
+                  <Switch defaultChecked />
+                </div>
 
-                    <div className="flex justify-end">
-                      <Button 
-                        type="submit" 
-                        disabled={updateEmailNotificationsMutation.isPending}
-                        data-testid="button-save-notifications"
-                      >
-                        <Save className="h-4 w-4 mr-2" />
-                        {updateEmailNotificationsMutation.isPending ? "Saving..." : "Save Settings"}
-                      </Button>
-                    </div>
-                  </form>
-                </Form>
+                <Separator />
+
+                <div className="flex items-center justify-between">
+                  <div className="space-y-0.5">
+                    <Label>Weekly Summary</Label>
+                    <p className="text-sm text-muted-foreground">
+                      Receive weekly summary of your activity
+                    </p>
+                  </div>
+                  <Switch />
+                </div>
+
+                <Separator />
+
+                <div className="flex items-center justify-between">
+                  <div className="space-y-0.5">
+                    <Label>Marketing Updates</Label>
+                    <p className="text-sm text-muted-foreground">
+                      Updates about new features and improvements
+                    </p>
+                  </div>
+                  <Switch />
+                </div>
+
+                <div className="flex justify-end pt-4">
+                  <Button>
+                    <Save className="h-4 w-4 mr-2" />
+                    Save Preferences
+                  </Button>
+                </div>
               </CardContent>
             </Card>
           </TabsContent>

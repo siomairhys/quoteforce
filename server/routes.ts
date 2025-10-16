@@ -5,7 +5,6 @@ import { insertUserSchema, insertCompanySchema, insertClientSchema, insertQuoteS
 import puppeteer from "puppeteer";
 import bcrypt from "bcrypt";
 import session from "express-session";
-import { generateQuoteEmailHTML, generateQuoteEmailSubject, generateQuoteEmailText } from "./email-template.js";
 
 // Extend Express session interface
 declare module "express-session" {
@@ -457,7 +456,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { username, email, currentPassword, newPassword } = req.body;
       const userId = req.session.userId!;
 
-      const user = await storage.getUser(userId);
+      const user = await storage.getUserById(userId);
       if (!user) {
         return res.status(404).json({ message: "User not found" });
       }
@@ -494,33 +493,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put("/api/auth/email-notifications", requireAuth, async (req, res) => {
-    try {
-      const { autoSendQuoteEmails, emailCcRecipients } = req.body;
-      const userId = req.session.userId!;
 
-      const user = await storage.getUser(userId);
-      if (!user) {
-        return res.status(404).json({ message: "User not found" });
-      }
-
-      const updates: any = {
-        autoSendQuoteEmails: autoSendQuoteEmails ?? false,
-        emailCcRecipients: emailCcRecipients || null,
-      };
-
-      const updatedUser = await storage.updateUser(userId, updates);
-      if (!updatedUser) {
-        return res.status(500).json({ message: "Failed to update email notification settings" });
-      }
-
-      const { password, ...userWithoutPassword } = updatedUser;
-      res.json({ user: userWithoutPassword });
-    } catch (error) {
-      console.error("Error updating email notifications:", error);
-      res.status(500).json({ message: "Failed to update email notification settings" });
-    }
-  });
 
   // Temporary route to promote user to admin (remove in production)
   app.post("/api/auth/promote-to-admin", requireAuth, async (req, res) => {
@@ -919,36 +892,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
             unit: item.unit || "ea",
             sortOrder: i
           }, req.session.userId!);
-        }
-      }
-
-      // Check if quote status changed to 'sent' and auto-send email is enabled
-      if (updateData.status === 'sent') {
-        const user = await storage.getUser(req.session.userId!);
-        
-        if (user?.autoSendQuoteEmails) {
-          // Get full quote details with client and line items for email
-          const quoteWithDetails = await storage.getQuote(req.params.id, req.session.userId!);
-          
-          if (quoteWithDetails && quoteWithDetails.client?.email) {
-            const emailHTML = generateQuoteEmailHTML(quoteWithDetails);
-            const emailSubject = generateQuoteEmailSubject(quoteWithDetails);
-            const emailText = generateQuoteEmailText(quoteWithDetails);
-            
-            // TODO: Replace with actual email service (SendGrid, AWS SES, etc.)
-            // For now, log what would be sent
-            console.log('='.repeat(80));
-            console.log('EMAIL WOULD BE SENT:');
-            console.log('='.repeat(80));
-            console.log('To:', quoteWithDetails.client.email);
-            console.log('CC:', user.emailCcRecipients || 'None');
-            console.log('Subject:', emailSubject);
-            console.log('='.repeat(80));
-            console.log('HTML Body (first 500 chars):', emailHTML.substring(0, 500) + '...');
-            console.log('='.repeat(80));
-            console.log('Text Body:', emailText);
-            console.log('='.repeat(80));
-          }
         }
       }
 
