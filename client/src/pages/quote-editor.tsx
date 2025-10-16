@@ -225,7 +225,6 @@ export default function QuoteEditor() {
                   }
                 }}
                 disabled={createQuoteMutation.isPending || updateQuoteMutation.isPending}
-                className="bg-blue-600 hover:bg-blue-700"
               >
                 <Send className="mr-2 h-4 w-4" />
                 Send Quote

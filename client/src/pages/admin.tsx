@@ -391,7 +391,7 @@ export default function AdminPanel() {
                                 variant="outline" 
                                 size="sm"
                                 onClick={() => setSelectedQuote(quote)}
-                                className="border-blue-600 text-blue-600 hover:bg-blue-600 hover:text-white"
+                                className="border-primary text-primary hover:bg-primary hover:text-white"
                               >
                                 <Eye className="h-4 w-4" />
                               </Button>
@@ -512,7 +512,7 @@ export default function AdminPanel() {
                       <TableCell className="font-medium text-foreground">{user.username}</TableCell>
                       <TableCell className="text-muted-foreground">{user.email}</TableCell>
                       <TableCell>
-                        <Badge variant="outline" className={user.role === 'admin' ? 'bg-purple-100 text-purple-800 border-purple-300' : 'bg-blue-100 text-blue-800 border-blue-300'}>
+                        <Badge variant="outline" className={user.role === 'admin' ? 'bg-purple-100 text-purple-800 border-purple-300' : 'bg-primary/10 text-primary border-primary/20'}>
                           {user.role.charAt(0).toUpperCase() + user.role.slice(1)}
                         </Badge>
                       </TableCell>
@@ -554,7 +554,7 @@ export default function AdminPanel() {
                         setSelectedRule(null);
                         setIsEditingRule(true);
                       }}
-                      className="bg-blue-600 hover:bg-blue-700 text-white"
+                      className="bg-primary hover:bg-primary/90 text-white"
                     >
                       <BarChart3 className="h-4 w-4 mr-2" />
                       New Pricing Rule
@@ -667,7 +667,7 @@ export default function AdminPanel() {
                         <Button
                           type="submit"
                           disabled={savePricingRuleMutation.isPending}
-                          className="bg-blue-600 hover:bg-blue-700"
+                          className="bg-primary hover:bg-primary/90"
                         >
                           {savePricingRuleMutation.isPending ? 'Saving...' : 'Save Rule'}
                         </Button>
@@ -692,7 +692,7 @@ export default function AdminPanel() {
                       setSelectedRule(null);
                       setIsEditingRule(true);
                     }}
-                    className="bg-blue-600 hover:bg-blue-700 text-white"
+                    className="bg-primary hover:bg-primary/90 text-white"
                   >
                     Create First Rule
                   </Button>
@@ -743,7 +743,7 @@ export default function AdminPanel() {
                                   setSelectedRule(rule);
                                   setIsEditingRule(true);
                                 }}
-                                className="border-blue-600 text-blue-600 hover:bg-blue-600 hover:text-white"
+                                className="border-primary text-primary hover:bg-primary hover:text-white"
                               >
                                 <Edit className="h-4 w-4" />
                               </Button>
@@ -863,7 +863,7 @@ export default function AdminPanel() {
               </div>
 
               <div className="pt-4">
-                <Button className="bg-blue-600 hover:bg-blue-700 text-white">
+                <Button className="bg-primary hover:bg-primary/90 text-white">
                   Save General Settings
                 </Button>
               </div>
@@ -933,7 +933,7 @@ export default function AdminPanel() {
               </div>
 
               <div className="pt-4">
-                <Button className="bg-blue-600 hover:bg-blue-700 text-white">
+                <Button className="bg-primary hover:bg-primary/90 text-white">
                   Save Email Settings
                 </Button>
               </div>
@@ -999,7 +999,7 @@ export default function AdminPanel() {
               </div>
 
               <div className="pt-4">
-                <Button className="bg-blue-600 hover:bg-blue-700 text-white">
+                <Button className="bg-primary hover:bg-primary/90 text-white">
                   Save Security Settings
                 </Button>
               </div>
@@ -1041,7 +1041,7 @@ export default function AdminPanel() {
                 </div>
 
                 <div className="flex gap-3 pt-2">
-                  <Button variant="outline" className="border-blue-600 text-blue-600 hover:bg-blue-600 hover:text-white">
+                  <Button variant="outline" className="border-primary text-primary hover:bg-primary hover:text-white">
                     Create Backup Now
                   </Button>
                   <Button variant="outline" className="border-gray-600 text-gray-600 hover:bg-gray-600 hover:text-white">

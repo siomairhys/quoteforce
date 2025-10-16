@@ -90,7 +90,7 @@ function TopNavigation() {
           {/* Logo */}
           <div className="flex items-center">
             <Link href="/dashboard" className="flex items-center space-x-2">
-              <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
+              <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
                 <FileText className="text-white h-5 w-5" />
               </div>
               <span className="text-xl font-bold text-gray-900" data-testid="app-title">
@@ -103,40 +103,40 @@ function TopNavigation() {
           <nav className="hidden md:flex items-center space-x-8">
             <Link href="/dashboard">
               <span className={cn(
-                "text-sm font-medium transition-colors hover:text-blue-600",
-                location === "/dashboard" ? "text-blue-600" : "text-gray-600"
+                "text-sm font-medium transition-colors hover:text-primary",
+                location === "/dashboard" ? "text-primary" : "text-gray-600"
               )} data-testid="nav-dashboard">
                 Dashboard
               </span>
             </Link>
             <Link href="/quotes">
               <span className={cn(
-                "text-sm font-medium transition-colors hover:text-blue-600",
-                location === "/quotes" ? "text-blue-600" : "text-gray-600"
+                "text-sm font-medium transition-colors hover:text-primary",
+                location === "/quotes" ? "text-primary" : "text-gray-600"
               )} data-testid="nav-quotes">
                 Quotes
               </span>
             </Link>
             <Link href="/clients">
               <span className={cn(
-                "text-sm font-medium transition-colors hover:text-blue-600",
-                location === "/clients" ? "text-blue-600" : "text-gray-600"
+                "text-sm font-medium transition-colors hover:text-primary",
+                location === "/clients" ? "text-primary" : "text-gray-600"
               )} data-testid="nav-clients">
                 Clients
               </span>
             </Link>
             <Link href="/templates">
               <span className={cn(
-                "text-sm font-medium transition-colors hover:text-blue-600",
-                location === "/templates" ? "text-blue-600" : "text-gray-600"
+                "text-sm font-medium transition-colors hover:text-primary",
+                location === "/templates" ? "text-primary" : "text-gray-600"
               )} data-testid="nav-templates">
                 Templates
               </span>
             </Link>
             <Link href="/reports">
               <span className={cn(
-                "text-sm font-medium transition-colors hover:text-blue-600",
-                location === "/reports" ? "text-blue-600" : "text-gray-600"
+                "text-sm font-medium transition-colors hover:text-primary",
+                location === "/reports" ? "text-primary" : "text-gray-600"
               )} data-testid="nav-reports">
                 Reports
               </span>
@@ -144,8 +144,8 @@ function TopNavigation() {
             {user?.role === "admin" && (
               <Link href="/admin">
                 <span className={cn(
-                  "text-sm font-medium transition-colors hover:text-blue-600",
-                  location === "/admin" ? "text-blue-600" : "text-gray-600"
+                  "text-sm font-medium transition-colors hover:text-primary",
+                  location === "/admin" ? "text-primary" : "text-gray-600"
                 )} data-testid="nav-admin">
                   Admin
                 </span>
@@ -156,7 +156,7 @@ function TopNavigation() {
           {/* Right side - User menu and actions */}
           <div className="hidden md:flex items-center space-x-4">
             <Link href="/quotes/new">
-              <Button className="bg-blue-600 hover:bg-blue-700 text-white" data-testid="button-new-quote">
+              <Button className="bg-primary hover:bg-primary/90 text-white" data-testid="button-new-quote">
                 <Plus className="mr-2 h-4 w-4" />
                 New Quote
               </Button>
@@ -250,7 +250,7 @@ function TopNavigation() {
                 <div className="flex flex-col h-full">
                   {/* Mobile Logo */}
                   <div className="flex items-center space-x-2 pb-4 border-b">
-                    <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
+                    <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
                       <FileText className="text-white h-5 w-5" />
                     </div>
                     <span className="text-xl font-bold text-gray-900">QuoteForce</span>
@@ -267,7 +267,7 @@ function TopNavigation() {
                               variant="ghost"
                               className={cn(
                                 "w-full justify-start text-gray-600 hover:text-gray-900",
-                                isActive && "bg-blue-50 text-blue-600"
+                                isActive && "bg-muted text-primary"
                               )}
                               onClick={() => setMobileMenuOpen(false)}
                               data-testid={`mobile-nav-${item.label.toLowerCase()}`}
@@ -282,7 +282,7 @@ function TopNavigation() {
                     <div className="mt-6 pt-4 border-t">
                       <Link href="/quotes/new">
                         <Button
-                          className="w-full bg-blue-600 hover:bg-blue-700 text-white mb-4"
+                          className="w-full bg-primary hover:bg-primary/90 text-white mb-4"
                           onClick={() => setMobileMenuOpen(false)}
                           data-testid="mobile-button-new-quote"
                         >

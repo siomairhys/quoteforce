@@ -85,7 +85,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
       {/* Logo and Company */}
       <div className="p-6 border-b border-gray-800">
         <div className="flex items-center space-x-3">
-          <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
+          <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
             <FileText className="text-white h-4 w-4" />
           </div>
           <div>
@@ -108,7 +108,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
                   variant="ghost"
                   className={cn(
                     "w-full justify-start h-10 px-4 text-gray-300 hover:bg-gray-800 hover:text-white",
-                    isActive && "bg-blue-600 text-white hover:bg-blue-700"
+                    isActive && "bg-primary text-white hover:bg-primary/90"
                   )}
                   onClick={() => onNavigate?.()}
                   data-testid={`nav-${item.label.toLowerCase()}`}
@@ -116,7 +116,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
                   <item.icon className="mr-3 h-4 w-4" />
                   <span className="font-medium">{item.label}</span>
                   {item.count && quotesCount > 0 && (
-                    <span className="ml-auto bg-blue-600 text-white text-xs px-2 py-0.5 rounded-full font-medium">
+                    <span className="ml-auto bg-primary text-white text-xs px-2 py-0.5 rounded-full font-medium">
                       {quotesCount}
                     </span>
                   )}
@@ -193,7 +193,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="h-6 px-2 text-xs text-blue-400 hover:text-blue-300 hover:bg-gray-700"
+                    className="h-6 px-2 text-xs text-primary/70 hover:text-primary hover:bg-gray-700"
                     onClick={() => onNavigate?.()}
                   >
                     Manage

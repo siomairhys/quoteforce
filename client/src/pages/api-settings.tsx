@@ -115,7 +115,7 @@ export default function ApiSettingsPage() {
             </div>
             <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
               <DialogTrigger asChild>
-                <Button className="bg-blue-600 hover:bg-blue-700">
+                <Button className="bg-primary hover:bg-primary/90">
                   <Plus className="mr-2 h-4 w-4" />
                   Create API Key
                 </Button>
@@ -155,8 +155,8 @@ export default function ApiSettingsPage() {
               <CardDescription>How to integrate with your CRM system</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-                <h3 className="font-semibold text-blue-900 mb-2">Endpoint</h3>
+              <div className="bg-muted border border-border rounded-lg p-4">
+                <h3 className="font-semibold text-foreground mb-2">Endpoint</h3>
                 <code className="text-sm bg-white px-2 py-1 rounded border">
                   POST {window.location.origin}/api/external/quotes
                 </code>
@@ -215,7 +215,7 @@ export default function ApiSettingsPage() {
                   <Button
                     onClick={() => generateDefaultKeyMutation.mutate()}
                     disabled={generateDefaultKeyMutation.isPending}
-                    className="bg-blue-600 hover:bg-blue-700"
+                    className="bg-primary hover:bg-primary/90"
                   >
                     {generateDefaultKeyMutation.isPending ? "Generating..." : "Generate Default API Key"}
                   </Button>
@@ -225,7 +225,7 @@ export default function ApiSettingsPage() {
                   {apiKeys.map((key: ApiKey) => (
                     <div key={key.id} className="flex items-center justify-between p-4 border rounded-lg">
                       <div className="flex items-center space-x-4 flex-1">
-                        <Key className="h-5 w-5 text-blue-600" />
+                        <Key className="h-5 w-5 text-primary" />
                         <div className="flex-1">
                           <h4 className="font-medium">{key.name}</h4>
                           <p className="text-sm text-gray-500 font-mono">

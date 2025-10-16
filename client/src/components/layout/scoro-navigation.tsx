@@ -138,8 +138,8 @@ export default function ScoroNavigation() {
                         autoFocus
                       />
                     </div>
-                    <div className="flex items-start gap-2 p-3 bg-blue-50 rounded-md mt-3">
-                      <div className="w-4 h-4 rounded-full bg-blue-500 flex items-center justify-center flex-shrink-0 mt-0.5">
+                    <div className="flex items-start gap-2 p-3 bg-muted rounded-md mt-3">
+                      <div className="w-4 h-4 rounded-full bg-muted0 flex items-center justify-center flex-shrink-0 mt-0.5">
                         <span className="text-white text-xs font-bold">i</span>
                       </div>
                       <p className="text-sm text-muted-foreground">
@@ -167,8 +167,8 @@ export default function ScoroNavigation() {
                 <div className="p-4">
                   <h3 className="text-sm font-semibold mb-3">Notifications</h3>
                   <div className="space-y-3">
-                    <div className="flex items-start gap-3 p-3 bg-blue-50 rounded-md hover:bg-blue-100 transition-colors cursor-pointer">
-                      <div className="w-2 h-2 rounded-full bg-blue-500 flex-shrink-0 mt-1.5"></div>
+                    <div className="flex items-start gap-3 p-3 bg-muted rounded-md hover:bg-primary/10 transition-colors cursor-pointer">
+                      <div className="w-2 h-2 rounded-full bg-muted0 flex-shrink-0 mt-1.5"></div>
                       <div className="flex-1">
                         <p className="text-sm font-medium text-gray-900">New quote submitted</p>
                         <p className="text-xs text-gray-500 mt-0.5">Quote #1234 is awaiting approval</p>
