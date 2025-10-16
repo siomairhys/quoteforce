@@ -70,6 +70,15 @@ interface LineItem {
 
 interface QuoteFormProps {
   quote?: QuoteWithDetails;
+  urlPrefilledData?: {
+    billTo?: string;
+    projectTitle?: string;
+    serviceType?: string;
+    clientEmail?: string;
+    clientPhone?: string;
+    clientAddress?: string;
+    clientCompany?: string;
+  };
   onSave: (quoteData: any, lineItems: any[]) => void;
   onSend: (quoteData: any, lineItems: any[]) => void;
   isLoading?: boolean;
@@ -104,7 +113,7 @@ export interface QuoteFormRef {
   getCurrentFormData: () => QuoteWithDetails;
 }
 
-const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onSend, isLoading, onPreviewData }, ref) => {
+const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, urlPrefilledData, onSave, onSend, isLoading, onPreviewData }, ref) => {
   const [lineItems, setLineItems] = useState<LineItem[]>(quote?.lineItems?.map(item => ({
     ...item,
     details: item.details || "",
@@ -133,19 +142,19 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
     resolver: zodResolver(quoteFormSchema),
     defaultValues: {
       number: quote?.number || "",
-      title: quote?.title || "",
+      title: quote?.title || urlPrefilledData?.projectTitle || "",
       description: quote?.description || "",
       clientId: quote?.clientId || "",
-      clientName: quote?.client?.name || "",
-      clientEmail: quote?.client?.email || "",
-      clientPhone: quote?.client?.phone || "",
-      clientCompany: "",
-      clientAddress: quote?.client?.address || "",
+      clientName: quote?.client?.name || urlPrefilledData?.billTo || "",
+      clientEmail: quote?.client?.email || urlPrefilledData?.clientEmail || "",
+      clientPhone: quote?.client?.phone || urlPrefilledData?.clientPhone || "",
+      clientCompany: urlPrefilledData?.clientCompany || "",
+      clientAddress: quote?.client?.address || urlPrefilledData?.clientAddress || "",
       companyName: quote?.companyName || company?.name || "",
       companyEmail: quote?.companyEmail || company?.email || "",
       companyPhone: quote?.companyPhone || company?.phone || "",
       companyAddress: quote?.companyAddress || company?.address || "",
-      serviceType: "",
+      serviceType: urlPrefilledData?.serviceType || "",
       projectLocation: "",
       deadline: "",
       specifications: "",

@@ -22,6 +22,18 @@ export default function QuoteEditor() {
 
   const isEditing = !!id;
 
+  // Extract URL parameters for auto-filling form (from ProspectIQ)
+  const urlParams = new URLSearchParams(window.location.search);
+  const urlPrefilledData = {
+    billTo: urlParams.get('billTo') || urlParams.get('clientName') || '',
+    projectTitle: urlParams.get('projectTitle') || urlParams.get('title') || '',
+    serviceType: urlParams.get('serviceType') || urlParams.get('customService') || '',
+    clientEmail: urlParams.get('clientEmail') || urlParams.get('email') || '',
+    clientPhone: urlParams.get('clientPhone') || urlParams.get('phone') || '',
+    clientAddress: urlParams.get('clientAddress') || urlParams.get('address') || '',
+    clientCompany: urlParams.get('clientCompany') || urlParams.get('company') || '',
+  };
+
   // Fetch existing quote if editing
   const { data: quoteData, isLoading } = useQuery({
     queryKey: ["/api/quotes", id],
@@ -238,6 +250,7 @@ export default function QuoteEditor() {
           <QuoteForm
             ref={quoteFormRef}
             quote={quote}
+            urlPrefilledData={!isEditing ? urlPrefilledData : undefined}
             onSave={handleSave}
             onSend={handleSend}
             isLoading={createQuoteMutation.isPending || updateQuoteMutation.isPending}
