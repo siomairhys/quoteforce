@@ -591,23 +591,24 @@ export default function LandingPage() {
       <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
         <DialogContent className="sm:max-w-[440px] p-0 overflow-hidden border-0 shadow-2xl">
           <div className="relative">
-            {/* Minimalist Header */}
-            <div className="px-8 pt-10 pb-6 text-center border-b border-border/50">
-              <div className="w-12 h-12 bg-foreground rounded-lg flex items-center justify-center mx-auto mb-4">
-                <FileText className="h-6 w-6 text-background" />
+            {/* Enhanced Header with Gradient */}
+            <div className="relative px-8 pt-10 pb-6 text-center border-b border-border/30 bg-gradient-to-br from-primary/5 via-background to-background">
+              <div className="absolute inset-0 bg-[radial-gradient(circle_at_70%_30%,hsl(271,76%,53%,0.08),transparent_50%)]"></div>
+              <div className="relative w-14 h-14 bg-gradient-to-br from-primary to-primary/80 rounded-xl flex items-center justify-center mx-auto mb-4 shadow-lg shadow-primary/20">
+                <FileText className="h-7 w-7 text-white" />
               </div>
-              <h2 className="text-2xl font-semibold text-foreground mb-1.5 tracking-tight">Welcome back</h2>
-              <p className="text-sm text-muted-foreground font-light">Sign in to continue to QuoteForce</p>
+              <h2 className="relative text-2xl font-semibold text-foreground mb-1.5 tracking-tight">Welcome back</h2>
+              <p className="relative text-sm text-muted-foreground/80 font-light">Sign in to continue to QuoteForce</p>
             </div>
 
             {/* Form Section */}
-            <div className="px-8 py-6">
+            <div className="px-8 py-6 bg-gradient-to-b from-background to-muted/10">
               <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-                <TabsList className="grid w-full grid-cols-2 mb-6 bg-muted/50 p-1 h-11">
-                  <TabsTrigger value="login" className="data-[state=active]:bg-white data-[state=active]:text-foreground data-[state=active]:shadow-sm text-sm font-medium">
+                <TabsList className="grid w-full grid-cols-2 mb-6 bg-gradient-to-br from-muted/60 to-muted/40 p-1 h-11 border border-border/30">
+                  <TabsTrigger value="login" className="data-[state=active]:bg-white data-[state=active]:text-foreground data-[state=active]:shadow-md data-[state=active]:shadow-primary/5 text-sm font-medium transition-all">
                     Sign In
                   </TabsTrigger>
-                  <TabsTrigger value="register" className="data-[state=active]:bg-white data-[state=active]:text-foreground data-[state=active]:shadow-sm text-sm font-medium">
+                  <TabsTrigger value="register" className="data-[state=active]:bg-white data-[state=active]:text-foreground data-[state=active]:shadow-md data-[state=active]:shadow-primary/5 text-sm font-medium transition-all">
                     Register
                   </TabsTrigger>
                 </TabsList>
@@ -623,7 +624,7 @@ export default function LandingPage() {
                         name="email"
                         type="email"
                         placeholder="you@example.com"
-                        className="h-12 border-border/60 focus:border-foreground transition-colors"
+                        className="h-12 border-border/60 focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all bg-gradient-to-br from-background to-muted/20"
                         required
                       />
                     </div>
@@ -638,7 +639,7 @@ export default function LandingPage() {
                           name="password"
                           type={showPassword ? "text" : "password"}
                           placeholder="••••••••"
-                          className="h-12 pr-11 border-border/60 focus:border-foreground transition-colors" 
+                          className="h-12 pr-11 border-border/60 focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all bg-gradient-to-br from-background to-muted/20" 
                           required
                         />
                         <button
@@ -666,17 +667,17 @@ export default function LandingPage() {
                       </a>
                     </div>
 
-                    {/* Minimalist Security Indicator */}
-                    <div className="flex items-center gap-2 px-3 py-2.5 bg-muted/30 border border-border/40 rounded-lg">
-                      <Shield className="h-3.5 w-3.5 text-muted-foreground" />
-                      <span className="text-xs text-muted-foreground font-light">
+                    {/* Enhanced Security Indicator */}
+                    <div className="flex items-center gap-2 px-3 py-2.5 bg-gradient-to-r from-primary/5 to-primary/10 border border-primary/20 rounded-lg">
+                      <Shield className="h-3.5 w-3.5 text-primary" />
+                      <span className="text-xs text-primary/80 font-medium">
                         Secure encrypted connection
                       </span>
                     </div>
 
                     <Button
                       type="submit"
-                      className="w-full h-12 bg-foreground hover:bg-foreground/90 text-background font-medium rounded-lg transition-all"
+                      className="w-full h-12 bg-gradient-to-r from-primary to-primary/90 hover:from-primary/90 hover:to-primary/80 text-white font-medium rounded-lg transition-all shadow-lg shadow-primary/25 hover:shadow-xl hover:shadow-primary/30"
                       disabled={loginMutation.isPending}
                     >
                       {loginMutation.isPending ? (
@@ -702,7 +703,7 @@ export default function LandingPage() {
                         name="email"
                         type="email"
                         placeholder="you@example.com"
-                        className="h-12 border-border/60 focus:border-foreground transition-colors"
+                        className="h-12 border-border/60 focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all bg-gradient-to-br from-background to-muted/20"
                         required
                       />
                     </div>
@@ -717,7 +718,7 @@ export default function LandingPage() {
                           name="password"
                           type={showPassword ? "text" : "password"}
                           placeholder="••••••••"
-                          className="h-12 pr-11 border-border/60 focus:border-foreground transition-colors"
+                          className="h-12 pr-11 border-border/60 focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all bg-gradient-to-br from-background to-muted/20"
                           required
                           minLength={8}
                         />
@@ -735,34 +736,34 @@ export default function LandingPage() {
                         </button>
                       </div>
 
-                      {/* Minimalist Password Strength */}
+                      {/* Enhanced Password Strength */}
                       <div className="space-y-1.5 pt-1">
                         <div className="flex gap-1.5">
-                          <div className="h-1 flex-1 bg-border rounded-full overflow-hidden">
-                            <div className="h-full w-1/3 bg-foreground/40 rounded-full"></div>
+                          <div className="h-1 flex-1 bg-muted rounded-full overflow-hidden">
+                            <div className="h-full w-1/3 bg-gradient-to-r from-primary/60 to-primary rounded-full"></div>
                           </div>
-                          <div className="h-1 flex-1 bg-border rounded-full"></div>
-                          <div className="h-1 flex-1 bg-border rounded-full"></div>
+                          <div className="h-1 flex-1 bg-muted rounded-full"></div>
+                          <div className="h-1 flex-1 bg-muted rounded-full"></div>
                         </div>
-                        <p className="text-xs text-muted-foreground font-light">
+                        <p className="text-xs text-muted-foreground/80 font-light">
                           Minimum 8 characters required
                         </p>
                       </div>
                     </div>
 
-                    {/* Minimalist Requirements */}
-                    <div className="space-y-2 px-3 py-2.5 bg-muted/30 border border-border/40 rounded-lg">
+                    {/* Enhanced Requirements */}
+                    <div className="space-y-2 px-3 py-2.5 bg-gradient-to-br from-muted/40 to-muted/20 border border-border/30 rounded-lg">
                       <ul className="text-xs text-muted-foreground space-y-1.5 font-light">
                         <li className="flex items-center gap-2">
-                          <Check className="h-3 w-3 text-foreground/60" />
+                          <Check className="h-3 w-3 text-primary" />
                           At least 8 characters
                         </li>
                         <li className="flex items-center gap-2">
-                          <div className="h-1 w-1 rounded-full bg-border" />
+                          <div className="h-1 w-1 rounded-full bg-primary/40" />
                           One uppercase letter
                         </li>
                         <li className="flex items-center gap-2">
-                          <div className="h-1 w-1 rounded-full bg-border" />
+                          <div className="h-1 w-1 rounded-full bg-primary/40" />
                           One number
                         </li>
                       </ul>
@@ -782,7 +783,7 @@ export default function LandingPage() {
 
                     <Button
                       type="submit"
-                      className="w-full h-12 bg-foreground hover:bg-foreground/90 text-background font-medium rounded-lg transition-all"
+                      className="w-full h-12 bg-gradient-to-r from-primary to-primary/90 hover:from-primary/90 hover:to-primary/80 text-white font-medium rounded-lg transition-all shadow-lg shadow-primary/25 hover:shadow-xl hover:shadow-primary/30"
                       disabled={registerMutation.isPending}
                     >
                       {registerMutation.isPending ? (
@@ -798,16 +799,16 @@ export default function LandingPage() {
                 </TabsContent>
               </Tabs>
 
-              {/* Minimalist Trust Footer */}
-              <div className="mt-6 pt-5 border-t border-border/30">
-                <div className="flex items-center justify-center gap-5 text-xs text-muted-foreground/70">
+              {/* Enhanced Trust Footer */}
+              <div className="mt-6 pt-5 border-t border-border/20 bg-gradient-to-t from-muted/5 to-transparent">
+                <div className="flex items-center justify-center gap-5 text-xs text-muted-foreground/80">
                   <div className="flex items-center gap-1.5">
-                    <Shield className="h-3 w-3" />
+                    <Shield className="h-3 w-3 text-primary/70" />
                     <span className="font-light">SSL Encrypted</span>
                   </div>
-                  <div className="h-1 w-1 rounded-full bg-border/60" />
+                  <div className="h-1 w-1 rounded-full bg-primary/30" />
                   <div className="flex items-center gap-1.5">
-                    <Lock className="h-3 w-3" />
+                    <Lock className="h-3 w-3 text-primary/70" />
                     <span className="font-light">GDPR Compliant</span>
                   </div>
                 </div>
