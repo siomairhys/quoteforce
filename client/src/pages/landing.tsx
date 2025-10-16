@@ -39,23 +39,42 @@ export default function LandingPage() {
   const { toast } = useToast();
 
   const loginMutation = useMutation({
-    mutationFn: async (variables) => {
-      return apiRequest("/auth/login", {
+    mutationFn: async (variables: { email: string; password: string }) => {
+      const response = await fetch("/api/auth/login", {
         method: "POST",
-        body: JSON.stringify(variables),
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          username: variables.email, // Backend uses username field
+          password: variables.password,
+        }),
+        credentials: "include",
       });
+      
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({ message: "Login failed" }));
+        throw new Error(errorData.message || "Login failed");
+      }
+      
+      return response.json();
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries(["user"]);
+    onSuccess: async (data) => {
+      await queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
       toast({
         title: "Login Successful",
         description: "Welcome back!",
-        variant: "success",
       });
       setIsModalOpen(false);
-      navigate("/dashboard");
+      
+      // Navigate based on user role
+      if (data.user?.role === 'admin') {
+        navigate("/admin");
+      } else {
+        navigate("/dashboard");
+      }
     },
-    onError: (error) => {
+    onError: (error: Error) => {
       toast({
         title: "Login Failed",
         description: error.message || "An unexpected error occurred.",
@@ -65,21 +84,43 @@ export default function LandingPage() {
   });
 
   const registerMutation = useMutation({
-    mutationFn: async (variables) => {
-      return apiRequest("/auth/register", {
+    mutationFn: async (variables: { email: string; password: string }) => {
+      const response = await fetch("/api/auth/register", {
         method: "POST",
-        body: JSON.stringify(variables),
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          username: variables.email.split('@')[0], // Use email prefix as username
+          email: variables.email,
+          password: variables.password,
+        }),
+        credentials: "include",
       });
+      
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({ message: "Registration failed" }));
+        throw new Error(errorData.message || "Registration failed");
+      }
+      
+      return response.json();
     },
-    onSuccess: () => {
+    onSuccess: async (data) => {
+      await queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
       toast({
         title: "Registration Successful",
-        description: "Please log in to continue.",
-        variant: "success",
+        description: "Welcome to QuoteForce!",
       });
-      setActiveTab("login"); // Switch to login tab after successful registration
+      setIsModalOpen(false);
+      
+      // Navigate based on user role
+      if (data.user?.role === 'admin') {
+        navigate("/admin");
+      } else {
+        navigate("/dashboard");
+      }
     },
-    onError: (error) => {
+    onError: (error: Error) => {
       toast({
         title: "Registration Failed",
         description: error.message || "An unexpected error occurred.",
