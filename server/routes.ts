@@ -383,21 +383,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { username, password } = req.body;
 
+      console.log(`Login attempt with username/email: ${username}`);
+
       if (!username || !password) {
         return res.status(400).json({ message: "Username and password are required" });
       }
 
       // Try to find user by username first, then by email
       let user = await storage.getUserByUsername(username);
+      console.log(`User found by username: ${!!user}`);
       if (!user) {
         user = await storage.getUserByEmail(username);
+        console.log(`User found by email: ${!!user}`);
       }
       
       if (!user) {
+        console.log(`No user found for: ${username}`);
         return res.status(401).json({ message: "Invalid username or password" });
       }
 
+      console.log(`Comparing password for user: ${user.username}, stored hash length: ${user.password.length}`);
       const validPassword = await bcrypt.compare(password, user.password);
+      console.log(`Password valid: ${validPassword}`);
+      
       if (!validPassword) {
         return res.status(401).json({ message: "Invalid username or password" });
       }
