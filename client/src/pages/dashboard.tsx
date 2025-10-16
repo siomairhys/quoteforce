@@ -341,9 +341,9 @@ export default function Dashboard() {
                     </Link>
                   </div>
                 ) : (
-                  <div className="space-y-2">
+                  <div className="space-y-3">
                     {recentQuotes.map((quote: QuoteWithDetails) => (
-                      <div key={quote.id} className="flex items-center justify-between p-4 bg-muted/30 rounded border border-transparent hover:border-border/60 transition-all duration-200" data-testid={`recent-activity-${quote.id}`}>
+                      <div key={quote.id} className="flex items-center justify-between p-4 bg-muted/30 rounded border border-border/40 hover:border-border transition-all duration-200" data-testid={`recent-activity-${quote.id}`}>
                         <div className="flex items-center space-x-3">
                           <div className="flex-shrink-0">
                             {getStatusIcon(quote.status)}
