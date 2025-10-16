@@ -1,0 +1,133 @@
+CLIENT / OWNER: {{client_name}} / {{client_company}}
+ PROPERTY: {{project_address}}
+ ATTENTION: {{client_contact}} / {{client_email}}
+ PROJECT TITLE: {{project_title}}
+ DATE OF ISSUE: {{issue_date}}
+ FORMAL QUOTATION / PROPOSAL: {{project_name}}
+
+Executive Summary
+We are pleased to submit this proposal for your consideration regarding the project: {{project_title}}.
+ 
+Our objective is to provide a high-quality solution through our proven system and approach, ensuring long-term value and performance. Below is your Quotation Summary.
+
+I. Project Scope
+This proposal covers the comprehensive plan for:
+Project: {{project_name}}
+ Scope Includes:
+{{scope_item_1}}
+
+
+{{scope_item_2}}
+
+
+{{scope_item_3}}
+
+
+
+III. Proposed Solution
+System/Service: {{solution_name}}
+ Implementation Stages:
+Stage 1: {{stage_1_details}}
+
+
+Stage 2: {{stage_2_details}}
+
+
+(Optional future stages as applicable)
+
+
+IV. Project Logistics and Schedule
+Target Start Date: {{start_date}}
+ Target Completion Date: {{completion_date}}
+ Dependencies: {{dependencies}}
+
+V. Financial Summary
+Total Project Quote: {{total_cost}}
+Description
+Quantity
+Unit Price
+Total
+Item 1
+
+
+
+
+
+
+Item 2
+
+
+
+
+
+
+
+Total Project Cost:
+Payment Schedule:
+Down Payment (50%): Due upon acceptance
+
+
+Final Payment (50%): Due upon substantial completion
+
+
+VI. Quote Validity Notice
+Please note that this quotation remains valid for 30 calendar days from the date of issuance. After this period, pricing and availability may vary and will require a new quotation request.
+
+
+Validity Period: {{validity_period}}
+Quotation Terms and Conditions
+Validity Period
+ All quotations issued by {{company_name}} are valid for 30 days from the date of issuance unless otherwise stated. After this period, pricing, availability, and service terms may be subject to revision without prior notice.
+
+
+Scope of Quotation
+ The quotation covers only the products and services explicitly listed. Any additional work, materials, or services requested beyond the original scope will require a separate quotation or change order.
+
+
+Acceptance of Quote
+ Acceptance of a quotation must be made in writing (via email or online confirmation). Once accepted, the quotation becomes a binding agreement subject to {{company_name}}’s payment terms and project schedule.
+
+
+Pricing and Taxes
+ All quoted prices are in {{currency}} and are exclusive of applicable taxes unless stated otherwise. Taxes, fees, and surcharges required by law will be added to the final invoice as applicable.
+
+
+Payment Terms
+ Payment terms, including any required deposits or milestones, will be outlined in the final quotation or invoice. Failure to comply with the agreed payment schedule may result in delays or cancellation of the project.
+
+
+Changes and Revisions
+ Any requested changes to scope, specifications, or timelines after acceptance of the quotation may result in adjusted pricing or extended delivery schedules. Revised quotes will be issued accordingly.
+
+
+Delivery and Schedule
+ All timelines provided are estimates and subject to change based on material availability, site conditions, and client response times. {{company_name}} will make reasonable efforts to meet agreed schedules.
+
+
+Cancellation
+ Cancellations after acceptance of the quotation may incur costs for materials, labor, or administrative fees already committed or incurred at the time of cancellation.
+
+
+Liability
+ {{company_name}} shall not be liable for any indirect, incidental, or consequential damages arising from the use or delay of services. Liability is limited to the total amount paid by the client for the quoted services.
+
+
+Governing Law
+ All quotations and subsequent agreements are governed by the laws of {{jurisdiction}}, and any disputes shall be subject to the exclusive jurisdiction of the courts in that region.
+
+VII. Acceptance
+
+AUTHORIZED AGENTS
+The undersigned parties, as authorized agents of their respective companies, acknowledge that they have read, understood, and agree to the terms and conditions of this Agreement, including this Proposal with attached Terms and Conditions.
+By signing below, both parties acknowledge agreement to the outlined scope, pricing, and terms.
+PROVIDER / CONTRACTOR
+ Company: {{provider_company}}
+ Contact: {{provider_contact}} / {{provider_email}}
+ Signature: ___________________
+ Date: ___________________
+CLIENT / OWNER
+ Company: {{client_company}}
+ Contact: {{client_contact}} / {{client_email}}
+ Signature: ___________________
+ Date: ___________________
+
