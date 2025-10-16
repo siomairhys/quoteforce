@@ -1,15 +1,29 @@
+import { useState } from "react";
+import { useMutation } from "@tanstack/react-query";
+import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { 
-  FileText, 
-  Users, 
-  Calculator, 
-  Zap, 
-  ArrowRight, 
-  BarChart3, 
-  Shield, 
-  Cloud, 
-  Building, 
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import {
+  FileText,
+  Users,
+  Calculator,
+  Zap,
+  ArrowRight,
+  BarChart3,
+  Shield,
+  Cloud,
+  Building,
   Check,
   TrendingUp,
   Clock,
@@ -18,6 +32,75 @@ import {
 import { Link } from "wouter";
 
 export default function LandingPage() {
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState("login"); // "login" or "register"
+  const [, navigate] = useLocation();
+  const { toast } = useToast();
+
+  const loginMutation = useMutation({
+    mutationFn: async (variables) => {
+      return apiRequest("/auth/login", {
+        method: "POST",
+        body: JSON.stringify(variables),
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries(["user"]);
+      toast({
+        title: "Login Successful",
+        description: "Welcome back!",
+        variant: "success",
+      });
+      setIsModalOpen(false);
+      navigate("/dashboard");
+    },
+    onError: (error) => {
+      toast({
+        title: "Login Failed",
+        description: error.message || "An unexpected error occurred.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const registerMutation = useMutation({
+    mutationFn: async (variables) => {
+      return apiRequest("/auth/register", {
+        method: "POST",
+        body: JSON.stringify(variables),
+      });
+    },
+    onSuccess: () => {
+      toast({
+        title: "Registration Successful",
+        description: "Please log in to continue.",
+        variant: "success",
+      });
+      setActiveTab("login"); // Switch to login tab after successful registration
+    },
+    onError: (error) => {
+      toast({
+        title: "Registration Failed",
+        description: error.message || "An unexpected error occurred.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleLoginSubmit = (event) => {
+    event.preventDefault();
+    const email = event.target.elements.email.value;
+    const password = event.target.elements.password.value;
+    loginMutation.mutate({ email, password });
+  };
+
+  const handleRegisterSubmit = (event) => {
+    event.preventDefault();
+    const email = event.target.elements.email.value;
+    const password = event.target.elements.password.value;
+    registerMutation.mutate({ email, password });
+  };
+
   return (
     <div className="min-h-screen bg-white">
       {/* Clean Scoro-inspired Header */}
@@ -40,16 +123,23 @@ export default function LandingPage() {
               <a href="#about" className="text-base text-muted-foreground hover:text-foreground font-medium transition-colors" data-testid="link-about">About</a>
             </nav>
             <div className="flex items-center space-x-3">
-              <Link href="/login">
-                <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-foreground hover:bg-muted" data-testid="button-sign-in">
-                  Sign In
-                </Button>
-              </Link>
-              <Link href="/login">
-                <Button size="sm" className="bg-primary hover:bg-primary/90 text-primary-foreground" data-testid="button-get-started">
-                  Get Started
-                </Button>
-              </Link>
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                className="text-muted-foreground hover:text-foreground hover:bg-muted" 
+                data-testid="button-sign-in"
+                onClick={() => setIsModalOpen(true)}
+              >
+                Sign In
+              </Button>
+              <Button 
+                size="sm" 
+                className="bg-primary hover:bg-primary/90 text-primary-foreground" 
+                data-testid="button-get-started"
+                onClick={() => setIsModalOpen(true)}
+              >
+                Get Started
+              </Button>
             </div>
           </div>
         </div>
@@ -73,15 +163,14 @@ export default function LandingPage() {
               Create stunning, accurate quotes in minutes. From construction to creative services—streamline your workflow across any industry.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center mb-10">
-              <Link href="/login">
-                <Button 
-                  size="lg" 
-                  className="bg-primary hover:bg-primary/90 text-primary-foreground px-12 h-14 text-lg font-medium rounded-full transition-all hover:scale-105 shadow-lg shadow-primary/25"
-                  data-testid="button-start-free-trial"
-                >
-                  Get Started Free
-                </Button>
-              </Link>
+              <Button 
+                size="lg" 
+                className="bg-primary hover:bg-primary/90 text-primary-foreground px-12 h-14 text-lg font-medium rounded-full transition-all hover:scale-105 shadow-lg shadow-primary/25"
+                data-testid="button-start-free-trial"
+                onClick={() => setIsModalOpen(true)}
+              >
+                Get Started Free
+              </Button>
               <Button 
                 size="lg" 
                 variant="outline" 
@@ -240,11 +329,9 @@ export default function LandingPage() {
                   <span>Email support</span>
                 </li>
               </ul>
-              <Link href="/auth?register=true">
-                <Button variant="outline" className="w-full border-border text-foreground hover:bg-muted">
+                <Button variant="outline" className="w-full border-border text-foreground hover:bg-muted" onClick={() => setIsModalOpen(true)}>
                   Get Started
                 </Button>
-              </Link>
             </CardContent>
           </Card>
 
@@ -275,11 +362,9 @@ export default function LandingPage() {
                   <span className="opacity-90">API access</span>
                 </li>
               </ul>
-              <Link href="/auth?register=true">
-                <Button variant="secondary" className="w-full bg-primary-foreground text-primary hover:bg-primary-foreground/90">
+                <Button variant="secondary" className="w-full bg-primary-foreground text-primary hover:bg-primary-foreground/90" onClick={() => setIsModalOpen(true)}>
                   Get Started
                 </Button>
-              </Link>
             </CardContent>
           </Card>
 
@@ -308,11 +393,9 @@ export default function LandingPage() {
                   <span>SLA guarantee</span>
                 </li>
               </ul>
-              <Link href="/auth?register=true">
-                <Button variant="outline" className="w-full border-border text-foreground hover:bg-muted">
+                <Button variant="outline" className="w-full border-border text-foreground hover:bg-muted" onClick={() => setIsModalOpen(true)}>
                   Contact Sales
                 </Button>
-              </Link>
             </CardContent>
           </Card>
           </div>
@@ -380,15 +463,14 @@ export default function LandingPage() {
             Join thousands of businesses streamlining their quoting process
           </p>
           <div className="flex flex-col sm:flex-row gap-5 justify-center">
-            <Link href="/login">
-              <Button 
-                size="lg" 
-                className="bg-white text-primary hover:bg-white/90 hover:text-primary/90 px-12 h-14 rounded-full text-lg font-medium shadow-2xl shadow-black/20"
-                data-testid="button-get-started-final"
-              >
-                Start Free Trial
-              </Button>
-            </Link>
+            <Button 
+              size="lg" 
+              className="bg-white text-primary hover:bg-white/90 hover:text-primary/90 px-12 h-14 rounded-full text-lg font-medium shadow-2xl shadow-black/20"
+              data-testid="button-get-started-final"
+              onClick={() => setIsModalOpen(true)}
+            >
+              Start Free Trial
+            </Button>
             <Button 
               size="lg" 
               variant="outline"
@@ -460,6 +542,90 @@ export default function LandingPage() {
           </div>
         </div>
       </footer>
+
+      <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle>Welcome to QuoteForce</DialogTitle>
+          </DialogHeader>
+          <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+            <TabsList className="grid w-full grid-cols-2">
+              <TabsTrigger value="login">Sign In</TabsTrigger>
+              <TabsTrigger value="register">Register</TabsTrigger>
+            </TabsList>
+            <TabsContent value="login">
+              <form onSubmit={handleLoginSubmit}>
+                <div className="grid gap-4 py-4">
+                  <div className="grid grid-cols-4 items-center gap-4">
+                    <Label htmlFor="email" className="text-right">
+                      Email
+                    </Label>
+                    <Input
+                      id="email"
+                      name="email"
+                      type="email"
+                      className="col-span-3"
+                      required
+                    />
+                  </div>
+                  <div className="grid grid-cols-4 items-center gap-4">
+                    <Label htmlFor="password" className="text-right">
+                      Password
+                    </Label>
+                    <Input
+                      id="password"
+                      name="password"
+                      type="password"
+                      className="col-span-3"
+                      required
+                    />
+                  </div>
+                </div>
+                <div className="flex justify-end mt-6">
+                  <Button type="submit" disabled={loginMutation.isPending}>
+                    {loginMutation.isPending ? "Logging in..." : "Sign In"}
+                  </Button>
+                </div>
+              </form>
+            </TabsContent>
+            <TabsContent value="register">
+              <form onSubmit={handleRegisterSubmit}>
+                <div className="grid gap-4 py-4">
+                  <div className="grid grid-cols-4 items-center gap-4">
+                    <Label htmlFor="email" className="text-right">
+                      Email
+                    </Label>
+                    <Input
+                      id="email"
+                      name="email"
+                      type="email"
+                      className="col-span-3"
+                      required
+                    />
+                  </div>
+                  <div className="grid grid-cols-4 items-center gap-4">
+                    <Label htmlFor="password" className="text-right">
+                      Password
+                    </Label>
+                    <Input
+                      id="password"
+                      name="password"
+                      type="password"
+                      className="col-span-3"
+                      required
+                    />
+                  </div>
+                </div>
+                <div className="flex justify-end mt-6">
+                  <Button type="submit" disabled={registerMutation.isPending}>
+                    {registerMutation.isPending ? "Registering..." : "Register"}
+                  </Button>
+                </div>
+              </form>
+            </TabsContent>
+          </Tabs>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

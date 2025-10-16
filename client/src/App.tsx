@@ -13,7 +13,6 @@ import ClientsPage from "@/pages/clients";
 import TemplatesPage from "@/pages/templates";
 import ReportsPage from "@/pages/reports";
 import AdminPanel from "@/pages/admin";
-import AuthPage from "@/pages/auth";
 import CompanySetupPage from "@/pages/company-setup";
 import LandingPage from "@/pages/landing";
 import AdminLayout from "@/components/layout/admin-layout";
@@ -83,7 +82,6 @@ function Router() {
   return (
     <Switch>
       <Route path="/" component={LandingPage} />
-      <Route path="/login" component={AuthPage} />
       <Route>
         <AuthenticatedRoute />
       </Route>
@@ -145,7 +143,10 @@ function AuthenticatedRoute() {
   }
 
   if (!user || error) {
-    return <AuthPage />;
+    if (location !== '/') {
+      setLocation('/');
+    }
+    return <LandingPage />;
   }
 
   // Admin users get their own dedicated interface
