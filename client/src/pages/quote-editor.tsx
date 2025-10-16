@@ -25,13 +25,13 @@ export default function QuoteEditor() {
   // Extract URL parameters for auto-filling form (from ProspectIQ)
   const urlParams = new URLSearchParams(window.location.search);
   const urlPrefilledData = {
-    billTo: urlParams.get('billTo') || urlParams.get('clientName') || '',
+    billTo: urlParams.get('billTo') || urlParams.get('clientName') || urlParams.get('name') || '',
     projectTitle: urlParams.get('projectTitle') || urlParams.get('title') || '',
-    serviceType: urlParams.get('serviceType') || urlParams.get('customService') || '',
+    serviceType: urlParams.get('serviceType') || urlParams.get('customService') || urlParams.get('leadType') || '',
     clientEmail: urlParams.get('clientEmail') || urlParams.get('email') || '',
     clientPhone: urlParams.get('clientPhone') || urlParams.get('phone') || '',
     clientAddress: urlParams.get('clientAddress') || urlParams.get('address') || '',
-    clientCompany: urlParams.get('clientCompany') || urlParams.get('company') || '',
+    clientCompany: urlParams.get('clientCompany') || urlParams.get('company') || urlParams.get('name') || '',
   };
 
   // Fetch existing quote if editing
