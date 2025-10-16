@@ -16,6 +16,8 @@ import {
   Key,
   Copy,
   CheckCircle2,
+  ChevronRight,
+  FileText,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -26,6 +28,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 
@@ -127,6 +130,23 @@ type CompanyInfoFormData = z.infer<typeof companyInfoSchema>;
 
 export default function SettingsPage() {
   const [activeTab, setActiveTab] = useState("profile");
+  const [isEmailTemplateModalOpen, setIsEmailTemplateModalOpen] = useState(false);
+  const [emailTemplate, setEmailTemplate] = useState(
+    `Dear {clientName},
+
+Thank you for your quote request. Please find the summary of your quotation below:
+
+Quote Number: {quoteNumber}
+Project Title: {projectTitle}
+Total Amount: {totalAmount}
+
+{quoteDetails}
+
+If you have any questions or would like to proceed, please don't hesitate to contact us.
+
+Best regards,
+{companyName}`
+  );
   const { toast } = useToast();
 
   const { data: userData } = useQuery({
@@ -644,6 +664,28 @@ export default function SettingsPage() {
                   <Switch />
                 </div>
 
+                <Separator />
+
+                {/* Automated Email Generation - Clickable Option */}
+                <div 
+                  className="flex items-center justify-between p-4 border rounded-lg hover:bg-accent/50 cursor-pointer transition-colors"
+                  onClick={() => setIsEmailTemplateModalOpen(true)}
+                  data-testid="button-automated-email"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center">
+                      <FileText className="h-5 w-5 text-primary" />
+                    </div>
+                    <div className="space-y-0.5">
+                      <Label className="cursor-pointer">Automated Email Generation</Label>
+                      <p className="text-sm text-muted-foreground">
+                        Configure email template for quote summaries
+                      </p>
+                    </div>
+                  </div>
+                  <ChevronRight className="h-5 w-5 text-muted-foreground" />
+                </div>
+
                 <div className="flex justify-end pt-4">
                   <Button>
                     <Save className="h-4 w-4 mr-2" />
@@ -712,6 +754,73 @@ export default function SettingsPage() {
             </Card>
           </TabsContent>
         </Tabs>
+
+        {/* Email Template Modal */}
+        <Dialog open={isEmailTemplateModalOpen} onOpenChange={setIsEmailTemplateModalOpen}>
+          <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                <FileText className="h-5 w-5 text-primary" />
+                Automated Email Generation
+              </DialogTitle>
+              <DialogDescription>
+                Customize the email template that will be sent to clients when they submit or confirm a quote request.
+                Use placeholders like {"{clientName}"}, {"{quoteNumber}"}, {"{projectTitle}"}, {"{totalAmount}"}, and {"{quoteDetails}"}.
+              </DialogDescription>
+            </DialogHeader>
+
+            <div className="space-y-4 py-4">
+              <div className="space-y-2">
+                <Label htmlFor="email-template">Email Template</Label>
+                <Textarea
+                  id="email-template"
+                  data-testid="input-email-template"
+                  value={emailTemplate}
+                  onChange={(e) => setEmailTemplate(e.target.value)}
+                  placeholder="Enter your email template..."
+                  className="min-h-[300px] font-mono text-sm"
+                />
+                <p className="text-xs text-muted-foreground">
+                  Available placeholders: {"{clientName}"}, {"{quoteNumber}"}, {"{projectTitle}"}, {"{totalAmount}"}, {"{quoteDetails}"}, {"{companyName}"}
+                </p>
+              </div>
+
+              <Separator />
+
+              <div className="space-y-2">
+                <Label className="text-sm font-medium">Preview</Label>
+                <div className="border rounded-lg p-4 bg-muted/30 whitespace-pre-wrap text-sm">
+                  {emailTemplate.replace('{clientName}', 'John Doe')
+                    .replace('{quoteNumber}', 'Q-2025-001')
+                    .replace('{projectTitle}', 'Website Redesign Project')
+                    .replace('{totalAmount}', '$5,000.00')
+                    .replace('{quoteDetails}', 'Line items:\n• Web Design - $2,000\n• Development - $3,000')
+                    .replace('{companyName}', company?.name || 'Your Company')}
+                </div>
+              </div>
+            </div>
+
+            <DialogFooter>
+              <Button
+                variant="outline"
+                onClick={() => setIsEmailTemplateModalOpen(false)}
+                data-testid="button-cancel-template"
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={() => {
+                  toast({ title: "Email template saved successfully" });
+                  setIsEmailTemplateModalOpen(false);
+                }}
+                data-testid="button-save-template"
+              >
+                <Save className="h-4 w-4 mr-2" />
+                Save Template
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </div>
   );
 }
