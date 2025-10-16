@@ -1187,10 +1187,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // List all quotes (external API)
+  // List all quotes (external API) with optional filtering
   app.get("/api/external/quotes", requireApiKey, async (req, res) => {
     try {
-      const quotes = await storage.getQuotesByUserId(req.apiUserId);
+      const { billTo, quoteNumber, quoteId } = req.query;
+      
+      let quotes = await storage.getQuotesByUserId(req.apiUserId);
+      
+      // Filter by quoteId if provided (exact match)
+      if (quoteId && typeof quoteId === 'string') {
+        quotes = quotes.filter(q => q.id === quoteId);
+      }
+      
+      // Filter by quoteNumber if provided (exact match)
+      if (quoteNumber && typeof quoteNumber === 'string') {
+        quotes = quotes.filter(q => q.number === quoteNumber);
+      }
+      
+      // Filter by billTo (client name) if provided (case-insensitive partial match)
+      if (billTo && typeof billTo === 'string') {
+        const billToLower = billTo.toLowerCase();
+        quotes = quotes.filter(q => 
+          q.client?.name?.toLowerCase().includes(billToLower) ||
+          q.clientData?.name?.toLowerCase().includes(billToLower)
+        );
+      }
+      
       res.json({ quotes });
     } catch (error: any) {
       console.error("Get external quotes error:", error);
