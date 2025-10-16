@@ -4,7 +4,6 @@ import { useLocation, useParams } from "wouter";
 import { Save, Send, X, ArrowLeft, Download, Eye } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import ResponsiveLayout from "@/components/layout/responsive-layout";
 import QuoteForm, { QuoteFormRef } from "@/components/quote/quote-form";
 import QuotePreview from "@/components/quote/quote-preview";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -145,20 +144,17 @@ export default function QuoteEditor() {
 
   if (isEditing && isLoading) {
     return (
-      <ResponsiveLayout>
-        <div className="flex-1 flex items-center justify-center">
-          <div className="text-center">
-            <div className="text-lg font-medium">Loading quote...</div>
-            <div className="text-sm text-muted-foreground">Please wait while we fetch the quote details.</div>
-          </div>
+      <div className="flex-1 flex items-center justify-center">
+        <div className="text-center">
+          <div className="text-lg font-medium">Loading quote...</div>
+          <div className="text-sm text-muted-foreground">Please wait while we fetch the quote details.</div>
         </div>
-      </ResponsiveLayout>
+      </div>
     );
   }
 
   return (
-    <ResponsiveLayout>
-      <div className="flex-1 flex flex-col bg-gray-50">
+    <div className="flex-1 flex flex-col bg-gray-50">
         {/* Action Bar */}
         <div className="bg-white border-b border-gray-200 px-6 py-4">
           <div className="max-w-5xl mx-auto flex items-center justify-between">
@@ -249,19 +245,18 @@ export default function QuoteEditor() {
             onPreviewData={setPreviewData}
           />
         </div>
-      </div>
 
-      {/* Preview Dialog */}
-      <Dialog open={isPreviewOpen} onOpenChange={setIsPreviewOpen}>
-        <DialogContent className="max-w-4xl max-h-[90vh] overflow-auto">
-          <DialogHeader>
-            <DialogTitle>
-              Preview Quote
-            </DialogTitle>
-          </DialogHeader>
-          <QuotePreview quote={previewData || quote} />
-        </DialogContent>
-      </Dialog>
-    </ResponsiveLayout>
+        {/* Preview Dialog */}
+        <Dialog open={isPreviewOpen} onOpenChange={setIsPreviewOpen}>
+          <DialogContent className="max-w-4xl max-h-[90vh] overflow-auto">
+            <DialogHeader>
+              <DialogTitle>
+                Preview Quote
+              </DialogTitle>
+            </DialogHeader>
+            <QuotePreview quote={previewData || quote} />
+          </DialogContent>
+        </Dialog>
+      </div>
   );
 }
