@@ -1208,8 +1208,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (billTo && typeof billTo === 'string') {
         const billToLower = billTo.toLowerCase();
         quotes = quotes.filter(q => 
-          q.client?.name?.toLowerCase().includes(billToLower) ||
-          q.clientData?.name?.toLowerCase().includes(billToLower)
+          q.client?.name?.toLowerCase().includes(billToLower)
         );
       }
       
