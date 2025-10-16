@@ -618,6 +618,28 @@ Best regards,
 
                 <Separator />
 
+                {/* Automated Email Generation - Clickable Option */}
+                <div 
+                  className="flex items-center justify-between p-4 border rounded-lg hover:bg-accent/50 cursor-pointer transition-colors"
+                  onClick={() => setIsEmailTemplateModalOpen(true)}
+                  data-testid="button-automated-email"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center">
+                      <FileText className="h-5 w-5 text-primary" />
+                    </div>
+                    <div className="space-y-0.5">
+                      <Label className="cursor-pointer">Automated Email Generation</Label>
+                      <p className="text-sm text-muted-foreground">
+                        Configure email template for quote summaries
+                      </p>
+                    </div>
+                  </div>
+                  <ChevronRight className="h-5 w-5 text-muted-foreground" />
+                </div>
+
+                <Separator />
+
                 <div className="flex items-center justify-between">
                   <div className="space-y-0.5">
                     <Label>Quote Status Updates</Label>
@@ -662,28 +684,6 @@ Best regards,
                     </p>
                   </div>
                   <Switch />
-                </div>
-
-                <Separator />
-
-                {/* Automated Email Generation - Clickable Option */}
-                <div 
-                  className="flex items-center justify-between p-4 border rounded-lg hover:bg-accent/50 cursor-pointer transition-colors"
-                  onClick={() => setIsEmailTemplateModalOpen(true)}
-                  data-testid="button-automated-email"
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center">
-                      <FileText className="h-5 w-5 text-primary" />
-                    </div>
-                    <div className="space-y-0.5">
-                      <Label className="cursor-pointer">Automated Email Generation</Label>
-                      <p className="text-sm text-muted-foreground">
-                        Configure email template for quote summaries
-                      </p>
-                    </div>
-                  </div>
-                  <ChevronRight className="h-5 w-5 text-muted-foreground" />
                 </div>
 
                 <div className="flex justify-end pt-4">
