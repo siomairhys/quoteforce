@@ -3,7 +3,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { Plus, Calendar, Upload, FileText, Mail, Calculator, Building2, Trash2, Paperclip, Eye, Check, X, Settings } from "lucide-react";
+import { Plus, Calendar, Upload, FileText, Mail, Calculator, Building2, Trash2, Paperclip, Eye, Check, X, Settings, ArrowLeft, Save, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -267,7 +267,7 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
       quantity: "1",
       unitPrice: itemTemplate.rate,
       materialCost: "0",
-      laborHours: itemTemplate.category === "Labor" ? "1" : "0",
+      laborHours: "0",
       total: itemTemplate.rate,
       unit: itemTemplate.unit,
       sortOrder: lineItems.length
@@ -440,7 +440,73 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
     <div className="min-h-screen bg-gray-50">
       <Form {...form}>
         <div className="max-w-5xl mx-auto p-6">
-          {/* Professional Quote Document */}
+          {/* Action Buttons */}
+          <div className="bg-white border-b border-gray-200 px-6 py-4 mb-6">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center space-x-4">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => window.history.back()}
+                  className="text-gray-600 hover:text-gray-900"
+                >
+                  <ArrowLeft className="mr-2 h-4 w-4" />
+                  Back
+                </Button>
+                <div>
+                  <h1 className="text-xl font-semibold text-gray-900">
+                    {quote?.number ? `Edit Quote ${quote.number}` : "New Quote"}
+                  </h1>
+                  <p className="text-sm text-gray-500">
+                    {quote?.id ? "Modify existing quote" : "Draft - Number will be assigned when saved"}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center space-x-3">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  type="button"
+                  onClick={() => {
+                    const currentData = generatePreviewData(); // Use the local function
+                    if (onPreviewData) {
+                      onPreviewData(currentData);
+                    }
+                  }}
+                  className="border-gray-300"
+                >
+                  <Eye className="mr-2 h-4 w-4" />
+                  Preview
+                </Button>
+
+                <Button
+                  variant="outline"
+                  size="sm"
+                  type="button"
+                  onClick={() => form.handleSubmit((data) => handleSave(data))()}
+                  disabled={isLoading}
+                  className="border-gray-300"
+                >
+                  <Save className="mr-2 h-4 w-4" />
+                  Save Draft
+                </Button>
+
+                <Button
+                  size="sm"
+                  type="button"
+                  onClick={() => form.handleSubmit((data) => handleSend(data))()}
+                  disabled={isLoading}
+                  className="bg-blue-600 hover:bg-blue-700"
+                >
+                  <Send className="mr-2 h-4 w-4" />
+                  Send Quote
+                </Button>
+              </div>
+            </div>
+          </div>
+
+          {/* Document Header */}
           <div className="bg-white shadow-xl border border-gray-200 rounded-lg overflow-hidden">
 
             {/* Document Header */}
