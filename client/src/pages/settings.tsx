@@ -606,18 +606,6 @@ Best regards,
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-6">
-                <div className="flex items-center justify-between">
-                  <div className="space-y-0.5">
-                    <Label>Email Notifications</Label>
-                    <p className="text-sm text-muted-foreground">
-                      Receive email updates about your quotes
-                    </p>
-                  </div>
-                  <Switch defaultChecked />
-                </div>
-
-                <Separator />
-
                 {/* Automated Email Generation - Clickable Option */}
                 <div 
                   className="flex items-center justify-between p-4 border rounded-lg hover:bg-accent/50 cursor-pointer transition-colors"
@@ -636,6 +624,18 @@ Best regards,
                     </div>
                   </div>
                   <ChevronRight className="h-5 w-5 text-muted-foreground" />
+                </div>
+
+                <Separator />
+
+                <div className="flex items-center justify-between">
+                  <div className="space-y-0.5">
+                    <Label>Email Notifications</Label>
+                    <p className="text-sm text-muted-foreground">
+                      Receive email updates about your quotes
+                    </p>
+                  </div>
+                  <Switch defaultChecked />
                 </div>
 
                 <Separator />
