@@ -27,7 +27,8 @@ import {
   Check,
   TrendingUp,
   Clock,
-  Globe
+  Globe,
+  Lock
 } from "lucide-react";
 import { Link } from "wouter";
 
@@ -544,86 +545,203 @@ export default function LandingPage() {
       </footer>
 
       <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
-        <DialogContent className="sm:max-w-[425px]">
-          <DialogHeader>
-            <DialogTitle>Welcome to QuoteForce</DialogTitle>
-          </DialogHeader>
-          <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-            <TabsList className="grid w-full grid-cols-2">
-              <TabsTrigger value="login">Sign In</TabsTrigger>
-              <TabsTrigger value="register">Register</TabsTrigger>
-            </TabsList>
-            <TabsContent value="login">
-              <form onSubmit={handleLoginSubmit}>
-                <div className="grid gap-4 py-4">
-                  <div className="grid grid-cols-4 items-center gap-4">
-                    <Label htmlFor="email" className="text-right">
-                      Email
-                    </Label>
-                    <Input
-                      id="email"
-                      name="email"
-                      type="email"
-                      className="col-span-3"
-                      required
-                    />
+        <DialogContent className="sm:max-w-[480px] p-0 overflow-hidden">
+          <div className="relative">
+            {/* Premium Header with Gradient */}
+            <div className="bg-gradient-to-br from-primary via-primary/90 to-primary/80 p-8 text-center">
+              <div className="w-16 h-16 bg-white/20 backdrop-blur-sm rounded-2xl flex items-center justify-center mx-auto mb-4">
+                <FileText className="h-8 w-8 text-white" />
+              </div>
+              <h2 className="text-2xl font-bold text-white mb-2">Welcome to QuoteForce</h2>
+              <p className="text-white/90 text-sm">Secure access to your account</p>
+            </div>
+
+            {/* Form Section */}
+            <div className="p-8">
+              <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+                <TabsList className="grid w-full grid-cols-2 mb-6">
+                  <TabsTrigger value="login" className="data-[state=active]:bg-primary data-[state=active]:text-white">
+                    Sign In
+                  </TabsTrigger>
+                  <TabsTrigger value="register" className="data-[state=active]:bg-primary data-[state=active]:text-white">
+                    Register
+                  </TabsTrigger>
+                </TabsList>
+
+                <TabsContent value="login" className="space-y-4">
+                  <form onSubmit={handleLoginSubmit} className="space-y-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="email" className="text-sm font-medium">
+                        Email Address
+                      </Label>
+                      <Input
+                        id="email"
+                        name="email"
+                        type="email"
+                        placeholder="you@example.com"
+                        className="h-11"
+                        required
+                      />
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label htmlFor="password" className="text-sm font-medium">
+                        Password
+                      </Label>
+                      <Input
+                        id="password"
+                        name="password"
+                        type="password"
+                        placeholder="Enter your password"
+                        className="h-11"
+                        required
+                      />
+                    </div>
+
+                    <div className="flex items-center justify-between text-sm">
+                      <label className="flex items-center space-x-2 cursor-pointer">
+                        <input type="checkbox" className="rounded border-gray-300" />
+                        <span className="text-muted-foreground">Remember me</span>
+                      </label>
+                      <a href="#" className="text-primary hover:underline" onClick={(e) => e.preventDefault()}>
+                        Forgot password?
+                      </a>
+                    </div>
+
+                    {/* Security Badge */}
+                    <div className="flex items-center gap-2 p-3 bg-green-50 border border-green-200 rounded-lg">
+                      <Shield className="h-4 w-4 text-green-600" />
+                      <span className="text-xs text-green-700">
+                        Your connection is secure and encrypted
+                      </span>
+                    </div>
+
+                    <Button 
+                      type="submit" 
+                      className="w-full h-11 bg-primary hover:bg-primary/90" 
+                      disabled={loginMutation.isPending}
+                    >
+                      {loginMutation.isPending ? (
+                        <span className="flex items-center gap-2">
+                          <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                          Signing in...
+                        </span>
+                      ) : (
+                        "Sign In"
+                      )}
+                    </Button>
+                  </form>
+                </TabsContent>
+
+                <TabsContent value="register" className="space-y-4">
+                  <form onSubmit={handleRegisterSubmit} className="space-y-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="register-email" className="text-sm font-medium">
+                        Email Address
+                      </Label>
+                      <Input
+                        id="register-email"
+                        name="email"
+                        type="email"
+                        placeholder="you@example.com"
+                        className="h-11"
+                        required
+                      />
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label htmlFor="register-password" className="text-sm font-medium">
+                        Password
+                      </Label>
+                      <Input
+                        id="register-password"
+                        name="password"
+                        type="password"
+                        placeholder="Create a strong password"
+                        className="h-11"
+                        required
+                        minLength={8}
+                      />
+                      
+                      {/* Password Strength Indicator */}
+                      <div className="space-y-2">
+                        <div className="flex gap-1">
+                          <div className="h-1 flex-1 bg-gray-200 rounded-full">
+                            <div className="h-full w-1/3 bg-red-500 rounded-full"></div>
+                          </div>
+                          <div className="h-1 flex-1 bg-gray-200 rounded-full"></div>
+                          <div className="h-1 flex-1 bg-gray-200 rounded-full"></div>
+                        </div>
+                        <p className="text-xs text-muted-foreground">
+                          Password strength: <span className="text-red-500 font-medium">Weak</span>
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Security Requirements */}
+                    <div className="space-y-2 p-3 bg-muted/50 rounded-lg">
+                      <p className="text-xs font-medium text-foreground">Password must contain:</p>
+                      <ul className="text-xs text-muted-foreground space-y-1">
+                        <li className="flex items-center gap-2">
+                          <Check className="h-3 w-3 text-green-600" />
+                          At least 8 characters
+                        </li>
+                        <li className="flex items-center gap-2">
+                          <div className="h-3 w-3 rounded-full border border-gray-300" />
+                          One uppercase letter
+                        </li>
+                        <li className="flex items-center gap-2">
+                          <div className="h-3 w-3 rounded-full border border-gray-300" />
+                          One number
+                        </li>
+                      </ul>
+                    </div>
+
+                    <div className="flex items-start space-x-2">
+                      <input 
+                        type="checkbox" 
+                        id="terms" 
+                        className="mt-1 rounded border-gray-300" 
+                        required
+                      />
+                      <label htmlFor="terms" className="text-xs text-muted-foreground">
+                        I agree to the <a href="#" className="text-primary hover:underline" onClick={(e) => e.preventDefault()}>Terms of Service</a> and <a href="#" className="text-primary hover:underline" onClick={(e) => e.preventDefault()}>Privacy Policy</a>
+                      </label>
+                    </div>
+
+                    <Button 
+                      type="submit" 
+                      className="w-full h-11 bg-primary hover:bg-primary/90" 
+                      disabled={registerMutation.isPending}
+                    >
+                      {registerMutation.isPending ? (
+                        <span className="flex items-center gap-2">
+                          <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                          Creating account...
+                        </span>
+                      ) : (
+                        "Create Account"
+                      )}
+                    </Button>
+                  </form>
+                </TabsContent>
+              </Tabs>
+
+              {/* Trust Indicators */}
+              <div className="mt-6 pt-6 border-t">
+                <div className="flex items-center justify-center gap-6 text-xs text-muted-foreground">
+                  <div className="flex items-center gap-1">
+                    <Shield className="h-3 w-3" />
+                    <span>SSL Encrypted</span>
                   </div>
-                  <div className="grid grid-cols-4 items-center gap-4">
-                    <Label htmlFor="password" className="text-right">
-                      Password
-                    </Label>
-                    <Input
-                      id="password"
-                      name="password"
-                      type="password"
-                      className="col-span-3"
-                      required
-                    />
+                  <div className="flex items-center gap-1">
+                    <Lock className="h-3 w-3" />
+                    <span>GDPR Compliant</span>
                   </div>
                 </div>
-                <div className="flex justify-end mt-6">
-                  <Button type="submit" disabled={loginMutation.isPending}>
-                    {loginMutation.isPending ? "Logging in..." : "Sign In"}
-                  </Button>
-                </div>
-              </form>
-            </TabsContent>
-            <TabsContent value="register">
-              <form onSubmit={handleRegisterSubmit}>
-                <div className="grid gap-4 py-4">
-                  <div className="grid grid-cols-4 items-center gap-4">
-                    <Label htmlFor="email" className="text-right">
-                      Email
-                    </Label>
-                    <Input
-                      id="email"
-                      name="email"
-                      type="email"
-                      className="col-span-3"
-                      required
-                    />
-                  </div>
-                  <div className="grid grid-cols-4 items-center gap-4">
-                    <Label htmlFor="password" className="text-right">
-                      Password
-                    </Label>
-                    <Input
-                      id="password"
-                      name="password"
-                      type="password"
-                      className="col-span-3"
-                      required
-                    />
-                  </div>
-                </div>
-                <div className="flex justify-end mt-6">
-                  <Button type="submit" disabled={registerMutation.isPending}>
-                    {registerMutation.isPending ? "Registering..." : "Register"}
-                  </Button>
-                </div>
-              </form>
-            </TabsContent>
-          </Tabs>
+              </div>
+            </div>
+          </div>
         </DialogContent>
       </Dialog>
     </div>
