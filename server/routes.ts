@@ -5,10 +5,6 @@ import { insertUserSchema, insertCompanySchema, insertClientSchema, insertQuoteS
 import puppeteer from "puppeteer";
 import bcrypt from "bcrypt";
 import session from "express-session";
-import connectPgSimple from "connect-pg-simple";
-import { pool } from "./db";
-
-const PgSession = connectPgSimple(session);
 
 // Extend Express session interface
 declare module "express-session" {
@@ -309,11 +305,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
   }
 
   app.use(session({
-    store: new PgSession({
-      pool: pool,
-      tableName: 'session',
-      createTableIfMissing: true
-    }),
     secret: process.env.SESSION_SECRET || "your-secret-key-change-in-production",
     name: 'connect.sid',
     resave: false,
@@ -968,29 +959,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       return res.status(500).json({ message: "Error checking admin permissions" });
     });
   };
-
-  // View active sessions endpoint
-  app.get("/api/admin/sessions", requireAdmin, async (req, res) => {
-    try {
-      const result = await pool.query(`
-        SELECT sid, sess, expire 
-        FROM session 
-        WHERE expire > NOW()
-        ORDER BY expire DESC
-      `);
-      
-      res.json({ 
-        sessions: result.rows.map(row => ({
-          sessionId: row.sid,
-          data: row.sess,
-          expires: row.expire
-        }))
-      });
-    } catch (error: any) {
-      console.error("Get sessions error:", error);
-      res.status(500).json({ message: error.message || "An error occurred while fetching sessions." });
-    }
-  });
 
   // Security audit endpoint
   app.get("/api/admin/security-audit", requireAdmin, async (req, res) => {
