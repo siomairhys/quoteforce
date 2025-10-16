@@ -1,5 +1,4 @@
-
-import { useState, useEffect } from "react";
+import { useState, useEffect, forwardRef, useImperativeHandle } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -101,8 +100,6 @@ const predefinedItems = {
   ]
 };
 
-import { forwardRef, useImperativeHandle } from "react";
-
 export interface QuoteFormRef {
   getCurrentFormData: () => QuoteWithDetails;
 }
@@ -169,7 +166,7 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
     if (templateData) {
       try {
         const template = JSON.parse(templateData);
-        
+
         // Set form values from template
         form.setValue('title', template.title || '');
         form.setValue('serviceType', template.serviceType || '');
@@ -178,14 +175,14 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
         form.setValue('laborRate', template.laborRate || '50');
         form.setValue('materialMarkup', template.materialMarkup || '15');
         form.setValue('taxRate', template.taxRate || '0');
-        
+
         // Set line items from template
         if (template.lineItems && template.lineItems.length > 0) {
           const templateLineItems = template.lineItems.map((item: any, index: number) => {
             const quantity = parseFloat(item.quantity || "0");
             const unitPrice = parseFloat(item.unitPrice || "0");
             const total = (quantity * unitPrice).toFixed(2);
-            
+
             return {
               description: item.description || "",
               details: item.details || "",
@@ -201,10 +198,10 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
           });
           setLineItems(templateLineItems);
         }
-        
+
         // Clear template data after loading
         localStorage.removeItem('quoteTemplate');
-        
+
         toast({ title: "Template loaded successfully" });
       } catch (error) {
         console.error('Error loading template:', error);
@@ -256,7 +253,7 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
     const itemTotal = parseFloat(item.total || "0");
     return sum + (isNaN(itemTotal) ? 0 : itemTotal);
   }, 0);
-  
+
   const discountAmount = subtotal * discountPercent;
   const subtotalAfterDiscount = Math.max(0, subtotal - discountAmount);
   const taxAmount = subtotalAfterDiscount * taxRate;
@@ -445,7 +442,7 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
         <div className="max-w-5xl mx-auto p-6">
           {/* Professional Quote Document */}
           <div className="bg-white shadow-xl border border-gray-200 rounded-lg overflow-hidden">
-            
+
             {/* Document Header */}
             <div className="border-b-4 border-blue-600 bg-white px-8 py-6">
               <div className="flex justify-between items-start">
@@ -462,58 +459,58 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
                         render={({ field }) => (
                           <FormItem>
                             <FormControl>
-                              <Input 
-                                placeholder="Your Company Inc." 
-                                {...field} 
+                              <Input
+                                placeholder="Your Company Inc."
+                                {...field}
                                 className="text-lg font-bold border-0 border-b-2 border-gray-300 rounded-none bg-transparent focus:border-blue-600 px-0 max-w-xs"
                               />
                             </FormControl>
                           </FormItem>
                         )}
                       />
-                      
+
                       <FormField
                         control={form.control}
                         name="companyAddress"
                         render={({ field }) => (
                           <FormItem>
                             <FormControl>
-                              <Input 
-                                placeholder="1234 Business Street, City, ST 12345" 
-                                {...field} 
+                              <Input
+                                placeholder="1234 Business Street, City, ST 12345"
+                                {...field}
                                 className="text-sm border-0 border-b border-gray-300 rounded-none bg-transparent focus:border-blue-600 px-0 max-w-md"
                               />
                             </FormControl>
                           </FormItem>
                         )}
                       />
-                      
+
                       <FormField
                         control={form.control}
                         name="companyPhone"
                         render={({ field }) => (
                           <FormItem>
                             <FormControl>
-                              <Input 
-                                placeholder="Phone: (555) 123-4567" 
-                                {...field} 
+                              <Input
+                                placeholder="Phone: (555) 123-4567"
+                                {...field}
                                 className="text-sm border-0 border-b border-gray-300 rounded-none bg-transparent focus:border-blue-600 px-0 max-w-xs"
                               />
                             </FormControl>
                           </FormItem>
                         )}
                       />
-                      
+
                       <FormField
                         control={form.control}
                         name="companyEmail"
                         render={({ field }) => (
                           <FormItem>
                             <FormControl>
-                              <Input 
+                              <Input
                                 type="email"
-                                placeholder="Email: info@company.com" 
-                                {...field} 
+                                placeholder="Email: info@company.com"
+                                {...field}
                                 className="text-sm border-0 border-b border-gray-300 rounded-none bg-transparent focus:border-blue-600 px-0 max-w-xs"
                               />
                             </FormControl>
@@ -536,9 +533,9 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
                         render={({ field }) => (
                           <FormItem>
                             <FormControl>
-                              <Input 
-                                placeholder="QT-2024-001" 
-                                {...field} 
+                              <Input
+                                placeholder="QT-2024-001"
+                                {...field}
                                 className="w-40 text-right border-0 border-b-2 border-gray-300 rounded-none bg-transparent font-semibold focus:border-blue-600 text-sm"
                               />
                             </FormControl>
@@ -565,9 +562,9 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
                         render={({ field }) => (
                           <FormItem>
                             <FormControl>
-                              <Input 
-                                type="date" 
-                                {...field} 
+                              <Input
+                                type="date"
+                                {...field}
                                 className="w-40 text-right border-0 border-b-2 border-gray-300 rounded-none bg-transparent font-medium focus:border-blue-600 text-sm"
                               />
                             </FormControl>
@@ -620,9 +617,9 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
                         render={({ field }) => (
                           <FormItem>
                             <FormControl>
-                              <Input 
-                                placeholder="Client Name *" 
-                                {...field} 
+                              <Input
+                                placeholder="Client Name *"
+                                {...field}
                                 className="border-gray-300 focus:border-blue-600 font-medium"
                               />
                             </FormControl>
@@ -636,9 +633,9 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
                         render={({ field }) => (
                           <FormItem>
                             <FormControl>
-                              <Input 
-                                placeholder="Company" 
-                                {...field} 
+                              <Input
+                                placeholder="Company"
+                                {...field}
                                 className="border-gray-300 focus:border-blue-600"
                               />
                             </FormControl>
@@ -654,10 +651,10 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
                         render={({ field }) => (
                           <FormItem>
                             <FormControl>
-                              <Input 
-                                type="email" 
-                                placeholder="Email" 
-                                {...field} 
+                              <Input
+                                type="email"
+                                placeholder="Email"
+                                {...field}
                                 className="border-gray-300 focus:border-blue-600"
                               />
                             </FormControl>
@@ -670,9 +667,9 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
                         render={({ field }) => (
                           <FormItem>
                             <FormControl>
-                              <Input 
-                                placeholder="Phone" 
-                                {...field} 
+                              <Input
+                                placeholder="Phone"
+                                {...field}
                                 className="border-gray-300 focus:border-blue-600"
                               />
                             </FormControl>
@@ -687,9 +684,9 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
                       render={({ field }) => (
                         <FormItem>
                           <FormControl>
-                            <Textarea 
-                              placeholder="Address" 
-                              {...field} 
+                            <Textarea
+                              placeholder="Address"
+                              {...field}
                               rows={3}
                               className="border-gray-300 focus:border-blue-600 resize-none"
                             />
@@ -713,9 +710,9 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
                       render={({ field }) => (
                         <FormItem>
                           <FormControl>
-                            <Input 
-                              placeholder="Project Title *" 
-                              {...field} 
+                            <Input
+                              placeholder="Project Title *"
+                              {...field}
                               className="border-gray-300 focus:border-blue-600 font-semibold text-lg"
                             />
                           </FormControl>
@@ -751,9 +748,9 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
                         render={({ field }) => (
                           <FormItem>
                             <FormControl>
-                              <Input 
-                                type="date" 
-                                {...field} 
+                              <Input
+                                type="date"
+                                {...field}
                                 className="border-gray-300 focus:border-blue-600"
                               />
                             </FormControl>
@@ -768,7 +765,7 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
                       render={({ field }) => (
                         <FormItem>
                           <FormControl>
-                            <Textarea 
+                            <Textarea
                               placeholder="Project description and specifications..."
                               {...field}
                               rows={6}
@@ -791,118 +788,118 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
                   Pricing Configuration
                 </span>
               </div>
-              
-              <div className="px-6 pb-6 bg-white border-t border-blue-200">
-                  <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-                    <FormField
-                      control={form.control}
-                      name="laborRate"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel className="text-xs text-gray-600 font-medium">Labor Rate ($/hr)</FormLabel>
-                          <FormControl>
-                            <Input 
-                              type="number" 
-                              step="0.01"
-                              {...field} 
-                              className="border-gray-300 focus:border-blue-600"
-                            />
-                          </FormControl>
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name="materialMarkup"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel className="text-xs text-gray-600 font-medium">Material Markup (%)</FormLabel>
-                          <FormControl>
-                            <Input 
-                              type="number" 
-                              step="0.01"
-                              {...field} 
-                              className="border-gray-300 focus:border-blue-600"
-                            />
-                          </FormControl>
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name="taxRate"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel className="text-xs text-gray-600 font-medium">Tax Rate (%)</FormLabel>
-                          <FormControl>
-                            <Input 
-                              type="number" 
-                              step="0.01"
-                              {...field} 
-                              className="border-gray-300 focus:border-blue-600"
-                            />
-                          </FormControl>
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name="shippingCost"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel className="text-xs text-gray-600 font-medium">Shipping ($)</FormLabel>
-                          <FormControl>
-                            <Input 
-                              type="number" 
-                              step="0.01"
-                              {...field} 
-                              className="border-gray-300 focus:border-blue-600"
-                            />
-                          </FormControl>
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name="discountPercent"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel className="text-xs text-gray-600 font-medium">Discount (%)</FormLabel>
-                          <FormControl>
-                            <Input 
-                              type="number" 
-                              step="0.01"
-                              {...field} 
-                              className="border-gray-300 focus:border-blue-600"
-                            />
-                          </FormControl>
-                        </FormItem>
-                      )}
-                    />
-                  </div>
 
-                  {/* Quick Add Templates */}
-                  {form.watch("serviceType") && predefinedItems[form.watch("serviceType") as keyof typeof predefinedItems] && (
-                    <div className="mt-6 p-4 bg-gray-50 rounded-lg border border-gray-200">
-                      <Label className="text-xs text-gray-600 mb-3 block font-medium">Quick Add Common Items</Label>
-                      <div className="flex flex-wrap gap-2">
-                        {predefinedItems[form.watch("serviceType") as keyof typeof predefinedItems].map((item, index) => (
-                          <Button
-                            key={index}
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={() => addPredefinedItem(item)}
-                            className="text-xs border-gray-300 hover:border-blue-600 hover:bg-blue-50"
-                          >
-                            <Plus className="h-3 w-3 mr-1" />
-                            {item.name}
-                          </Button>
-                        ))}
-                      </div>
-                    </div>
-                  )}
+              <div className="px-6 pb-6 bg-white border-t border-blue-200">
+                <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+                  <FormField
+                    control={form.control}
+                    name="laborRate"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-xs text-gray-600 font-medium">Labor Rate ($/hr)</FormLabel>
+                        <FormControl>
+                          <Input
+                            type="number"
+                            step="0.01"
+                            {...field}
+                            className="border-gray-300 focus:border-blue-600"
+                          />
+                        </FormControl>
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="materialMarkup"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-xs text-gray-600 font-medium">Material Markup (%)</FormLabel>
+                        <FormControl>
+                          <Input
+                            type="number"
+                            step="0.01"
+                            {...field}
+                            className="border-gray-300 focus:border-blue-600"
+                          />
+                        </FormControl>
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="taxRate"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-xs text-gray-600 font-medium">Tax Rate (%)</FormLabel>
+                        <FormControl>
+                          <Input
+                            type="number"
+                            step="0.01"
+                            {...field}
+                            className="border-gray-300 focus:border-blue-600"
+                          />
+                        </FormControl>
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="shippingCost"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-xs text-gray-600 font-medium">Shipping ($)</FormLabel>
+                        <FormControl>
+                          <Input
+                            type="number"
+                            step="0.01"
+                            {...field}
+                            className="border-gray-300 focus:border-blue-600"
+                          />
+                        </FormControl>
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="discountPercent"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-xs text-gray-600 font-medium">Discount (%)</FormLabel>
+                        <FormControl>
+                          <Input
+                            type="number"
+                            step="0.01"
+                            {...field}
+                            className="border-gray-300 focus:border-blue-600"
+                          />
+                        </FormControl>
+                      </FormItem>
+                    )}
+                  />
                 </div>
+
+                {/* Quick Add Templates */}
+                {form.watch("serviceType") && predefinedItems[form.watch("serviceType") as keyof typeof predefinedItems] && (
+                  <div className="mt-6 p-4 bg-gray-50 rounded-lg border border-gray-200">
+                    <Label className="text-xs text-gray-600 mb-3 block font-medium">Quick Add Common Items</Label>
+                    <div className="flex flex-wrap gap-2">
+                      {predefinedItems[form.watch("serviceType") as keyof typeof predefinedItems].map((item, index) => (
+                        <Button
+                          key={index}
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => addPredefinedItem(item)}
+                          className="text-xs border-gray-300 hover:border-blue-600 hover:bg-blue-50"
+                        >
+                          <Plus className="h-3 w-3 mr-1" />
+                          {item.name}
+                        </Button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
 
             {/* Line Items Section */}
@@ -912,9 +909,9 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
                   <Calculator className="h-4 w-4 mr-2" />
                   Items & Services
                 </h2>
-                <Button 
-                  type="button" 
-                  onClick={addCustomItem} 
+                <Button
+                  type="button"
+                  onClick={addCustomItem}
                   variant="outline"
                   size="sm"
                   className="border-gray-300 hover:border-blue-600 hover:bg-blue-50"
@@ -1062,7 +1059,7 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
                     render={({ field }) => (
                       <FormItem>
                         <FormControl>
-                          <Textarea 
+                          <Textarea
                             placeholder="Payment terms, delivery conditions, warranty information..."
                             rows={8}
                             {...field}
@@ -1084,7 +1081,7 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, onSave, onS
                     render={({ field }) => (
                       <FormItem>
                         <FormControl>
-                          <Textarea 
+                          <Textarea
                             placeholder="Private notes (not visible to client)"
                             rows={8}
                             {...field}

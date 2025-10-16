@@ -40,7 +40,7 @@ export default function QuoteEditor() {
     onSuccess: () => {
       toast({ title: "Quote created successfully" });
       queryClient.invalidateQueries({ queryKey: ["/api/quotes"] });
-      navigate("/dashboard");
+      navigate("/quotes");
     },
     onError: (error: any) => {
       toast({ 
@@ -61,7 +61,7 @@ export default function QuoteEditor() {
       toast({ title: "Quote updated successfully" });
       queryClient.invalidateQueries({ queryKey: ["/api/quotes"] });
       queryClient.invalidateQueries({ queryKey: ["/api/quotes", id] });
-      navigate("/dashboard");
+      navigate("/quotes");
     },
     onError: (error: any) => {
       toast({ 
@@ -159,78 +159,75 @@ export default function QuoteEditor() {
   return (
     <ResponsiveLayout>
       {/* Floating Header aligned with QuoteForce */}
-      <div className="px-6 py-6">
-        <div className="max-w-7xl mx-auto">
-          <div className="bg-white rounded-xl shadow-lg border border-gray-200 px-6 py-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center space-x-4">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => navigate("/dashboard")}
-                  className="text-gray-600 hover:text-gray-900 hover:bg-gray-100"
-                >
-                  <ArrowLeft className="mr-2 h-4 w-4" />
-                  Back
-                </Button>
-                <div className="border-l border-gray-300 pl-4">
-                  <h1 className="text-xl font-semibold text-gray-900">
-                    {isEditing ? `Edit Quote ${quote?.number}` : "New Quote"}
-                  </h1>
-                  <p className="text-sm text-gray-500">
-                    {isEditing ? "Modify existing quote" : "Draft - Number will be assigned when saved"}
-                  </p>
-                </div>
+      <div className="flex-1 flex flex-col bg-gray-50">
+        {/* Header */}
+        <div className="bg-white border-b border-gray-200 px-6 py-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-4">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => navigate("/quotes")}
+                className="text-gray-600 hover:text-gray-900"
+              >
+                <ArrowLeft className="mr-2 h-4 w-4" />
+                Back
+              </Button>
+              <div>
+                <h1 className="text-xl font-semibold text-gray-900">
+                  {isEditing ? `Edit Quote ${quote?.number}` : "New Quote"}
+                </h1>
+                <p className="text-sm text-gray-500">
+                  {isEditing ? "Modify existing quote" : "Draft - Number will be assigned when saved"}
+                </p>
               </div>
+            </div>
 
-              <div className="flex items-center space-x-3">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={handlePreview}
-                  className="border-gray-300 hover:border-gray-400 hover:bg-gray-50 hover:text-gray-900"
-                >
-                  <Eye className="mr-2 h-4 w-4" />
-                  Preview
-                </Button>
+            <div className="flex items-center space-x-3">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handlePreview}
+                className="border-gray-300"
+              >
+                <Eye className="mr-2 h-4 w-4" />
+                Preview
+              </Button>
 
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={async () => {
-                    if (quoteFormRef.current) {
-                      const formData = quoteFormRef.current.getCurrentFormData();
-                      await handleSave(formData, formData.lineItems || []);
-                    }
-                  }}
-                  disabled={createQuoteMutation.isPending || updateQuoteMutation.isPending}
-                  className="border-gray-300 hover:border-gray-400 hover:bg-gray-50 hover:text-gray-900"
-                >
-                  <Save className="mr-2 h-4 w-4" />
-                  Save Draft
-                </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={async () => {
+                  if (quoteFormRef.current) {
+                    const formData = quoteFormRef.current.getCurrentFormData();
+                    await handleSave(formData, formData.lineItems || []);
+                  }
+                }}
+                disabled={createQuoteMutation.isPending || updateQuoteMutation.isPending}
+                className="border-gray-300"
+              >
+                <Save className="mr-2 h-4 w-4" />
+                Save Draft
+              </Button>
 
-                <Button
-                  size="sm"
-                  onClick={async () => {
-                    if (quoteFormRef.current) {
-                      const formData = quoteFormRef.current.getCurrentFormData();
-                      await handleSend(formData, formData.lineItems || []);
-                    }
-                  }}
-                  disabled={createQuoteMutation.isPending || updateQuoteMutation.isPending}
-                  className="bg-blue-600 hover:bg-blue-700 text-white shadow-md"
-                >
-                  <Send className="mr-2 h-4 w-4" />
-                  Send Quote
-                </Button>
-              </div>
+              <Button
+                size="sm"
+                onClick={async () => {
+                  if (quoteFormRef.current) {
+                    const formData = quoteFormRef.current.getCurrentFormData();
+                    await handleSend(formData, formData.lineItems || []);
+                  }
+                }}
+                disabled={createQuoteMutation.isPending || updateQuoteMutation.isPending}
+                className="bg-blue-600 hover:bg-blue-700"
+              >
+                <Send className="mr-2 h-4 w-4" />
+                Send Quote
+              </Button>
             </div>
           </div>
         </div>
-      </div>
 
-      <div className="flex-1 flex flex-col overflow-hidden">
         {/* Quote Form */}
         <div className="flex-1 overflow-auto">
           <QuoteForm
