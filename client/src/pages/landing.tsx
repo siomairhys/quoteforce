@@ -589,47 +589,47 @@ export default function LandingPage() {
       </footer>
 
       <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
-        <DialogContent className="sm:max-w-[480px] p-0 overflow-hidden">
+        <DialogContent className="sm:max-w-[440px] p-0 overflow-hidden border-0 shadow-2xl">
           <div className="relative">
-            {/* Premium Header with Gradient */}
-            <div className="bg-gradient-to-br from-primary via-primary/90 to-primary/80 p-8 text-center">
-              <div className="w-16 h-16 bg-white/20 backdrop-blur-sm rounded-2xl flex items-center justify-center mx-auto mb-4">
-                <FileText className="h-8 w-8 text-white" />
+            {/* Minimalist Header */}
+            <div className="px-8 pt-10 pb-6 text-center border-b border-border/50">
+              <div className="w-12 h-12 bg-foreground rounded-lg flex items-center justify-center mx-auto mb-4">
+                <FileText className="h-6 w-6 text-background" />
               </div>
-              <h2 className="text-2xl font-bold text-white mb-2">Welcome to QuoteForce</h2>
-              <p className="text-white/90 text-sm">Secure access to your account</p>
+              <h2 className="text-2xl font-semibold text-foreground mb-1.5 tracking-tight">Welcome back</h2>
+              <p className="text-sm text-muted-foreground font-light">Sign in to continue to QuoteForce</p>
             </div>
 
             {/* Form Section */}
-            <div className="p-8">
+            <div className="px-8 py-6">
               <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-                <TabsList className="grid w-full grid-cols-2 mb-6">
-                  <TabsTrigger value="login" className="data-[state=active]:bg-primary data-[state=active]:text-white">
+                <TabsList className="grid w-full grid-cols-2 mb-6 bg-muted/50 p-1 h-11">
+                  <TabsTrigger value="login" className="data-[state=active]:bg-white data-[state=active]:text-foreground data-[state=active]:shadow-sm text-sm font-medium">
                     Sign In
                   </TabsTrigger>
-                  <TabsTrigger value="register" className="data-[state=active]:bg-primary data-[state=active]:text-white">
+                  <TabsTrigger value="register" className="data-[state=active]:bg-white data-[state=active]:text-foreground data-[state=active]:shadow-sm text-sm font-medium">
                     Register
                   </TabsTrigger>
                 </TabsList>
 
-                <TabsContent value="login" className="space-y-4">
-                  <form onSubmit={handleLoginSubmit} className="space-y-4">
+                <TabsContent value="login" className="space-y-5">
+                  <form onSubmit={handleLoginSubmit} className="space-y-5">
                     <div className="space-y-2">
-                      <Label htmlFor="email" className="text-sm font-medium">
-                        Email Address
+                      <Label htmlFor="email" className="text-sm font-medium text-foreground">
+                        Email
                       </Label>
                       <Input
                         id="email"
                         name="email"
                         type="email"
                         placeholder="you@example.com"
-                        className="h-11"
+                        className="h-12 border-border/60 focus:border-foreground transition-colors"
                         required
                       />
                     </div>
 
                     <div className="space-y-2">
-                      <Label htmlFor="password" className="text-sm font-medium">
+                      <Label htmlFor="password" className="text-sm font-medium text-foreground">
                         Password
                       </Label>
                       <div className="relative">
@@ -637,51 +637,51 @@ export default function LandingPage() {
                           id="password"
                           name="password"
                           type={showPassword ? "text" : "password"}
-                          placeholder="Enter your password"
-                          className="h-11 pr-10" 
+                          placeholder="••••••••"
+                          className="h-12 pr-11 border-border/60 focus:border-foreground transition-colors" 
                           required
                         />
                         <button
                           type="button"
                           onClick={() => setShowPassword(!showPassword)}
-                          className="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600"
+                          className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-muted-foreground hover:text-foreground transition-colors"
                           aria-label="Toggle password visibility"
                         >
                           {showPassword ? (
-                            <EyeOff className="h-5 w-5" />
+                            <EyeOff className="h-4 w-4" />
                           ) : (
-                            <Eye className="h-5 w-5" />
+                            <Eye className="h-4 w-4" />
                           )}
                         </button>
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-between text-sm">
-                      <label className="flex items-center space-x-2 cursor-pointer">
-                        <input type="checkbox" className="rounded border-gray-300" />
-                        <span className="text-muted-foreground">Remember me</span>
+                    <div className="flex items-center justify-between text-sm pt-1">
+                      <label className="flex items-center space-x-2 cursor-pointer group">
+                        <input type="checkbox" className="rounded border-border/60 text-foreground focus:ring-foreground focus:ring-offset-0" />
+                        <span className="text-muted-foreground group-hover:text-foreground transition-colors">Remember me</span>
                       </label>
-                      <a href="#" className="text-primary hover:underline" onClick={(e) => e.preventDefault()}>
+                      <a href="#" className="text-foreground hover:text-foreground/80 font-medium transition-colors" onClick={(e) => e.preventDefault()}>
                         Forgot password?
                       </a>
                     </div>
 
-                    {/* Security Badge */}
-                    <div className="flex items-center gap-2 p-3 bg-green-50 border border-green-200 rounded-lg">
-                      <Shield className="h-4 w-4 text-green-600" />
-                      <span className="text-xs text-green-700">
-                        Your connection is secure and encrypted
+                    {/* Minimalist Security Indicator */}
+                    <div className="flex items-center gap-2 px-3 py-2.5 bg-muted/30 border border-border/40 rounded-lg">
+                      <Shield className="h-3.5 w-3.5 text-muted-foreground" />
+                      <span className="text-xs text-muted-foreground font-light">
+                        Secure encrypted connection
                       </span>
                     </div>
 
                     <Button
                       type="submit"
-                      className="w-full h-11 bg-primary hover:bg-primary/90"
+                      className="w-full h-12 bg-foreground hover:bg-foreground/90 text-background font-medium rounded-lg transition-all"
                       disabled={loginMutation.isPending}
                     >
                       {loginMutation.isPending ? (
                         <span className="flex items-center gap-2">
-                          <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                          <div className="w-4 h-4 border-2 border-background border-t-transparent rounded-full animate-spin" />
                           Signing in...
                         </span>
                       ) : (
@@ -691,24 +691,24 @@ export default function LandingPage() {
                   </form>
                 </TabsContent>
 
-                <TabsContent value="register" className="space-y-4">
-                  <form onSubmit={handleRegisterSubmit} className="space-y-4">
+                <TabsContent value="register" className="space-y-5">
+                  <form onSubmit={handleRegisterSubmit} className="space-y-5">
                     <div className="space-y-2">
-                      <Label htmlFor="register-email" className="text-sm font-medium">
-                        Email Address
+                      <Label htmlFor="register-email" className="text-sm font-medium text-foreground">
+                        Email
                       </Label>
                       <Input
                         id="register-email"
                         name="email"
                         type="email"
                         placeholder="you@example.com"
-                        className="h-11"
+                        className="h-12 border-border/60 focus:border-foreground transition-colors"
                         required
                       />
                     </div>
 
                     <div className="space-y-2">
-                      <Label htmlFor="register-password" className="text-sm font-medium">
+                      <Label htmlFor="register-password" className="text-sm font-medium text-foreground">
                         Password
                       </Label>
                       <div className="relative">
@@ -716,80 +716,78 @@ export default function LandingPage() {
                           id="register-password"
                           name="password"
                           type={showPassword ? "text" : "password"}
-                          placeholder="Create a strong password"
-                          className="h-11 pr-10"
+                          placeholder="••••••••"
+                          className="h-12 pr-11 border-border/60 focus:border-foreground transition-colors"
                           required
                           minLength={8}
                         />
                         <button
                           type="button"
                           onClick={() => setShowPassword(!showPassword)}
-                          className="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600"
+                          className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-muted-foreground hover:text-foreground transition-colors"
                           aria-label="Toggle password visibility"
                         >
                           {showPassword ? (
-                            <EyeOff className="h-5 w-5" />
+                            <EyeOff className="h-4 w-4" />
                           ) : (
-                            <Eye className="h-5 w-5" />
+                            <Eye className="h-4 w-4" />
                           )}
                         </button>
                       </div>
 
-
-                      {/* Password Strength Indicator */}
-                      <div className="space-y-2">
-                        <div className="flex gap-1">
-                          <div className="h-1 flex-1 bg-gray-200 rounded-full">
-                            <div className="h-full w-1/3 bg-red-500 rounded-full"></div>
+                      {/* Minimalist Password Strength */}
+                      <div className="space-y-1.5 pt-1">
+                        <div className="flex gap-1.5">
+                          <div className="h-1 flex-1 bg-border rounded-full overflow-hidden">
+                            <div className="h-full w-1/3 bg-foreground/40 rounded-full"></div>
                           </div>
-                          <div className="h-1 flex-1 bg-gray-200 rounded-full"></div>
-                          <div className="h-1 flex-1 bg-gray-200 rounded-full"></div>
+                          <div className="h-1 flex-1 bg-border rounded-full"></div>
+                          <div className="h-1 flex-1 bg-border rounded-full"></div>
                         </div>
-                        <p className="text-xs text-muted-foreground">
-                          Password strength: <span className="text-red-500 font-medium">Weak</span>
+                        <p className="text-xs text-muted-foreground font-light">
+                          Minimum 8 characters required
                         </p>
                       </div>
                     </div>
 
-                    {/* Security Requirements */}
-                    <div className="space-y-2 p-3 bg-muted/50 rounded-lg">
-                      <p className="text-xs font-medium text-foreground">Password must contain:</p>
-                      <ul className="text-xs text-muted-foreground space-y-1">
+                    {/* Minimalist Requirements */}
+                    <div className="space-y-2 px-3 py-2.5 bg-muted/30 border border-border/40 rounded-lg">
+                      <ul className="text-xs text-muted-foreground space-y-1.5 font-light">
                         <li className="flex items-center gap-2">
-                          <Check className="h-3 w-3 text-green-600" />
+                          <Check className="h-3 w-3 text-foreground/60" />
                           At least 8 characters
                         </li>
                         <li className="flex items-center gap-2">
-                          <div className="h-3 w-3 rounded-full border border-gray-300" />
+                          <div className="h-1 w-1 rounded-full bg-border" />
                           One uppercase letter
                         </li>
                         <li className="flex items-center gap-2">
-                          <div className="h-3 w-3 rounded-full border border-gray-300" />
+                          <div className="h-1 w-1 rounded-full bg-border" />
                           One number
                         </li>
                       </ul>
                     </div>
 
-                    <div className="flex items-start space-x-2">
+                    <div className="flex items-start space-x-2.5 pt-1">
                       <input
                         type="checkbox"
                         id="terms"
-                        className="mt-1 rounded border-gray-300"
+                        className="mt-0.5 rounded border-border/60 text-foreground focus:ring-foreground focus:ring-offset-0"
                         required
                       />
-                      <label htmlFor="terms" className="text-xs text-muted-foreground">
-                        I agree to the <a href="#" className="text-primary hover:underline" onClick={(e) => e.preventDefault()}>Terms of Service</a> and <a href="#" className="text-primary hover:underline" onClick={(e) => e.preventDefault()}>Privacy Policy</a>
+                      <label htmlFor="terms" className="text-xs text-muted-foreground font-light leading-relaxed">
+                        I agree to the <a href="#" className="text-foreground hover:text-foreground/80 font-medium transition-colors" onClick={(e) => e.preventDefault()}>Terms</a> and <a href="#" className="text-foreground hover:text-foreground/80 font-medium transition-colors" onClick={(e) => e.preventDefault()}>Privacy Policy</a>
                       </label>
                     </div>
 
                     <Button
                       type="submit"
-                      className="w-full h-11 bg-primary hover:bg-primary/90"
+                      className="w-full h-12 bg-foreground hover:bg-foreground/90 text-background font-medium rounded-lg transition-all"
                       disabled={registerMutation.isPending}
                     >
                       {registerMutation.isPending ? (
                         <span className="flex items-center gap-2">
-                          <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                          <div className="w-4 h-4 border-2 border-background border-t-transparent rounded-full animate-spin" />
                           Creating account...
                         </span>
                       ) : (
@@ -800,16 +798,17 @@ export default function LandingPage() {
                 </TabsContent>
               </Tabs>
 
-              {/* Trust Indicators */}
-              <div className="mt-6 pt-6 border-t">
-                <div className="flex items-center justify-center gap-6 text-xs text-muted-foreground">
-                  <div className="flex items-center gap-1">
+              {/* Minimalist Trust Footer */}
+              <div className="mt-6 pt-5 border-t border-border/30">
+                <div className="flex items-center justify-center gap-5 text-xs text-muted-foreground/70">
+                  <div className="flex items-center gap-1.5">
                     <Shield className="h-3 w-3" />
-                    <span>SSL Encrypted</span>
+                    <span className="font-light">SSL Encrypted</span>
                   </div>
-                  <div className="flex items-center gap-1">
+                  <div className="h-1 w-1 rounded-full bg-border/60" />
+                  <div className="flex items-center gap-1.5">
                     <Lock className="h-3 w-3" />
-                    <span>GDPR Compliant</span>
+                    <span className="font-light">GDPR Compliant</span>
                   </div>
                 </div>
               </div>
