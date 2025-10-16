@@ -169,6 +169,34 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, urlPrefille
     },
   });
 
+  // Load URL prefilled data (from ProspectIQ)
+  useEffect(() => {
+    if (urlPrefilledData && !quote) {
+      // Only apply URL parameters when creating a new quote (not editing)
+      if (urlPrefilledData.billTo) {
+        form.setValue('clientName', urlPrefilledData.billTo);
+      }
+      if (urlPrefilledData.projectTitle) {
+        form.setValue('title', urlPrefilledData.projectTitle);
+      }
+      if (urlPrefilledData.serviceType) {
+        form.setValue('serviceType', urlPrefilledData.serviceType);
+      }
+      if (urlPrefilledData.clientEmail) {
+        form.setValue('clientEmail', urlPrefilledData.clientEmail);
+      }
+      if (urlPrefilledData.clientPhone) {
+        form.setValue('clientPhone', urlPrefilledData.clientPhone);
+      }
+      if (urlPrefilledData.clientAddress) {
+        form.setValue('clientAddress', urlPrefilledData.clientAddress);
+      }
+      if (urlPrefilledData.clientCompany) {
+        form.setValue('clientCompany', urlPrefilledData.clientCompany);
+      }
+    }
+  }, [urlPrefilledData, quote, form]);
+
   // Load template data if available
   useEffect(() => {
     const templateData = localStorage.getItem('quoteTemplate');
