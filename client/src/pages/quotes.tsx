@@ -55,26 +55,13 @@ export default function QuotesPage() {
   // Duplicate quote mutation
   const duplicateQuoteMutation = useMutation({
     mutationFn: async (quote: QuoteWithDetails) => {
-      // Only copy the necessary fields, excluding unique fields like id, public_token, etc.
+      // Only copy the necessary fields, let backend auto-generate unique values
       const duplicatedQuote = {
-        number: `${quote.number}-COPY`,
+        // Don't send 'number' - let backend auto-generate a new unique quote number
         title: `${quote.title} (Copy)`,
         description: quote.description,
         status: "draft",
         clientId: quote.clientId,
-        clientName: quote.client?.name,
-        clientEmail: quote.client?.email,
-        clientPhone: quote.client?.phone,
-        clientCompany: quote.client?.company,
-        clientAddress: quote.client?.address,
-        companyName: quote.companyName,
-        companyEmail: quote.companyEmail,
-        companyPhone: quote.companyPhone,
-        companyAddress: quote.companyAddress,
-        serviceType: quote.serviceType,
-        projectLocation: quote.projectLocation,
-        deadline: quote.deadline,
-        specifications: quote.specifications,
         validUntil: quote.validUntil,
         terms: quote.terms,
         notes: quote.notes,
