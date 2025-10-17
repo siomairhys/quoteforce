@@ -572,7 +572,7 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, urlPrefille
                         className="w-40 text-right text-sm font-semibold text-primary"
                         data-testid="quote-number-display"
                       >
-                        {form.watch('number') || 'Auto-generated'}
+                        {quote?.number || form.watch('number') || '—'}
                       </span>
                     </div>
                     <div className="flex items-center justify-end gap-4">
