@@ -421,14 +421,48 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, urlPrefille
     getCurrentFormData: generatePreviewData
   }));
 
-  const handleSave = (formData: QuoteFormData) => {
-    const hasExistingClient = formData.clientId && formData.clientId !== "custom";
+  // Dedicated function to build custom client data
+  const buildCustomClientData = (formData: QuoteFormData) => {
+    const clientId = formData.clientId;
+    const isCustomClient = clientId === "custom" || !clientId;
     
-    if (!hasExistingClient && !formData.clientName) {
-      form.setError("clientName", { message: "Client name is required" });
+    if (!isCustomClient) {
+      // Existing client selected - no custom data needed
+      return { clientId, clientData: null };
+    }
+    
+    // Custom client - get the name from the form
+    const clientName = formData.clientName?.trim();
+    
+    if (!clientName) {
+      return { error: "Please enter a client name" };
+    }
+    
+    return {
+      clientId: undefined,
+      clientData: {
+        name: clientName,
+        email: formData.clientEmail?.trim() || "",
+        phone: formData.clientPhone?.trim() || "",
+        address: formData.clientAddress?.trim() || "",
+        company: formData.clientCompany?.trim() || "",
+      }
+    };
+  };
+
+  const handleSave = (formData: QuoteFormData) => {
+    console.log("=== FORM DATA ON SAVE ===", formData);
+    console.log("clientId:", formData.clientId);
+    console.log("clientName:", formData.clientName);
+    
+    const clientInfo = buildCustomClientData(formData);
+    console.log("=== CLIENT INFO ===", clientInfo);
+    
+    if ('error' in clientInfo) {
+      form.setError("clientName", { message: clientInfo.error });
       toast({
         title: "Client required",
-        description: "Please select a client or enter a client name",
+        description: clientInfo.error,
         variant: "destructive",
       });
       return;
@@ -436,7 +470,8 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, urlPrefille
 
     const quoteData = {
       ...formData,
-      clientId: hasExistingClient ? formData.clientId : undefined,
+      clientId: clientInfo.clientId,
+      clientData: clientInfo.clientData,
       subtotal: subtotal.toFixed(2),
       taxAmount: taxAmount.toFixed(2),
       discountAmount: discountAmount.toFixed(2),
@@ -446,25 +481,23 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, urlPrefille
       companyEmail: formData.companyEmail || "",
       companyPhone: formData.companyPhone || "",
       companyAddress: formData.companyAddress || "",
-      clientData: !hasExistingClient && formData.clientName ? {
-        name: formData.clientName,
-        email: formData.clientEmail || "",
-        phone: formData.clientPhone || "",
-        address: formData.clientAddress || "",
-        company: formData.clientCompany || "",
-      } : null,
     };
+    
+    console.log("=== QUOTE DATA TO SEND ===", quoteData);
     onSave(quoteData, lineItems);
   };
 
   const handleSend = (formData: QuoteFormData) => {
-    const hasExistingClient = formData.clientId && formData.clientId !== "custom";
+    console.log("=== FORM DATA ON SEND ===", formData);
     
-    if (!hasExistingClient && !formData.clientName) {
-      form.setError("clientName", { message: "Client name is required" });
+    const clientInfo = buildCustomClientData(formData);
+    console.log("=== CLIENT INFO (SEND) ===", clientInfo);
+    
+    if ('error' in clientInfo) {
+      form.setError("clientName", { message: clientInfo.error });
       toast({
         title: "Client required",
-        description: "Please select a client or enter a client name",
+        description: clientInfo.error,
         variant: "destructive",
       });
       return;
@@ -472,7 +505,8 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, urlPrefille
 
     const quoteData = {
       ...formData,
-      clientId: hasExistingClient ? formData.clientId : undefined,
+      clientId: clientInfo.clientId,
+      clientData: clientInfo.clientData,
       subtotal: subtotal.toFixed(2),
       taxAmount: taxAmount.toFixed(2),
       discountAmount: discountAmount.toFixed(2),
@@ -482,14 +516,9 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, urlPrefille
       companyEmail: formData.companyEmail || "",
       companyPhone: formData.companyPhone || "",
       companyAddress: formData.companyAddress || "",
-      clientData: !hasExistingClient && formData.clientName ? {
-        name: formData.clientName,
-        email: formData.clientEmail || "",
-        phone: formData.clientPhone || "",
-        address: formData.clientAddress || "",
-        company: formData.clientCompany || "",
-      } : null,
     };
+    
+    console.log("=== QUOTE DATA TO SEND (SEND) ===", quoteData);
     onSend(quoteData, lineItems);
   };
 
