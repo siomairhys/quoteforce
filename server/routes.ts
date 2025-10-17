@@ -779,7 +779,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         requestData.validUntil = new Date(requestData.validUntil);
       }
 
-      let clientId = requestData.clientId;
+      let clientId = requestData.clientId || null;
 
       // If client data is provided but no clientId, create a new client
       if (!clientId && requestData.clientData && requestData.clientData.name) {
