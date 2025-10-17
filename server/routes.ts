@@ -946,16 +946,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Update last used timestamp
       await storage.updateApiKeyLastUsed(keyData.id);
 
-      // Check if this is a master API key
-      if (keyData.isMaster) {
-        req.isMasterKey = true;
-        req.apiUserId = null; // Master keys have access to all data
-        console.log("[MASTER KEY] Master API key used:", keyData.name);
-      } else {
-        req.isMasterKey = false;
-        req.apiUserId = keyData.userId;
-      }
-      
+      // Attach user ID to request
+      req.apiUserId = keyData.userId;
       next();
     } catch (error) {
       console.error("API key validation error:", error);

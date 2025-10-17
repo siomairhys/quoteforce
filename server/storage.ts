@@ -56,8 +56,6 @@ export interface IStorage {
   getApiKeyByKey(key: string): Promise<any | undefined>;
   updateApiKeyLastUsed(keyId: string): Promise<void>;
   deleteApiKey(id: string, userId: string): Promise<boolean>;
-  getMasterApiKeys(): Promise<any[]>;
-  toggleMasterApiKey(keyId: string, isMaster: boolean): Promise<any>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -545,18 +543,6 @@ export class DatabaseStorage implements IStorage {
       and(eq(apiKeys.id, id), eq(apiKeys.userId, userId))
     );
     return true;
-  }
-
-  async getMasterApiKeys() {
-    return await db.select().from(apiKeys).where(eq(apiKeys.isMaster, true));
-  }
-
-  async toggleMasterApiKey(keyId: string, isMaster: boolean) {
-    const [updatedKey] = await db.update(apiKeys)
-      .set({ isMaster })
-      .where(eq(apiKeys.id, keyId))
-      .returning();
-    return updatedKey;
   }
 }
 
