@@ -329,7 +329,7 @@ export default function QuotesPage() {
               <th className="w-8">
                 <input type="checkbox" className="rounded border-gray-300" />
               </th>
-              <th>Author</th>
+              <th>Client</th>
               <th>No | Date</th>
               <th>Quote | Project</th>
               <th className="text-right">Sum PHP</th>
