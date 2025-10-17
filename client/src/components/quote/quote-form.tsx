@@ -630,6 +630,7 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, urlPrefille
                               </SelectTrigger>
                             </FormControl>
                             <SelectContent>
+                              <SelectItem value="custom">Custom (Enter details below)</SelectItem>
                               {clients.map((client: Client) => (
                                 <SelectItem key={client.id} value={client.id}>
                                   {client.name}
@@ -641,6 +642,9 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, urlPrefille
                       )}
                     />
 
+                    {/* Custom Client Fields - Shows when "custom" is selected */}
+                    {form.watch("clientId") === "custom" && (
+                      <>
                     <div className="grid grid-cols-2 gap-4">
                       <FormField
                         control={form.control}
@@ -725,6 +729,8 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, urlPrefille
                         </FormItem>
                       )}
                     />
+                      </>
+                    )}
                   </div>
                 </div>
 
