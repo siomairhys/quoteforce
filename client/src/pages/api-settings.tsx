@@ -1,13 +1,14 @@
 
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { Plus, Copy, Trash2, Key, CheckCircle2 } from "lucide-react";
+import { Plus, Copy, Trash2, Key, CheckCircle2, Shield } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import ResponsiveLayout from "@/components/layout/responsive-layout";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -16,6 +17,7 @@ import { ApiKey } from "@shared/schema";
 export default function ApiSettingsPage() {
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [newKeyName, setNewKeyName] = useState("");
+  const [newKeyType, setNewKeyType] = useState<"default" | "master">("default");
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const { toast } = useToast();
 
@@ -26,8 +28,8 @@ export default function ApiSettingsPage() {
   const apiKeys = (apiKeysData as any)?.apiKeys || [];
 
   const createApiKeyMutation = useMutation({
-    mutationFn: async (name: string) => {
-      const response = await apiRequest("POST", "/api/api-keys", { name });
+    mutationFn: async ({ name, type }: { name: string; type: string }) => {
+      const response = await apiRequest("POST", "/api/api-keys", { name, type });
       return response.json();
     },
     onSuccess: (data) => {
@@ -35,6 +37,7 @@ export default function ApiSettingsPage() {
       queryClient.invalidateQueries({ queryKey: ["/api/api-keys"] });
       setIsCreateOpen(false);
       setNewKeyName("");
+      setNewKeyType("default");
       // Auto-copy the new key
       copyToClipboard(data.apiKey.key);
     },
@@ -101,7 +104,7 @@ export default function ApiSettingsPage() {
       });
       return;
     }
-    createApiKeyMutation.mutate(newKeyName);
+    createApiKeyMutation.mutate({ name: newKeyName, type: newKeyType });
   };
 
   return (
@@ -132,15 +135,29 @@ export default function ApiSettingsPage() {
                     <Label htmlFor="name">API Key Name</Label>
                     <Input
                       id="name"
+                      data-testid="input-api-key-name"
                       placeholder="e.g., Production CRM, Development"
                       value={newKeyName}
                       onChange={(e) => setNewKeyName(e.target.value)}
                     />
                   </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="type">API Key Type</Label>
+                    <Select value={newKeyType} onValueChange={(value: "default" | "master") => setNewKeyType(value)}>
+                      <SelectTrigger data-testid="select-api-key-type">
+                        <SelectValue placeholder="Select type" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="default">Default - Standard API access</SelectItem>
+                        <SelectItem value="master">Master - Full API access</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
                   <Button 
                     onClick={handleCreateKey} 
                     disabled={createApiKeyMutation.isPending}
                     className="w-full"
+                    data-testid="button-create-api-key"
                   >
                     Create Key
                   </Button>
@@ -223,11 +240,24 @@ export default function ApiSettingsPage() {
               ) : (
                 <div className="space-y-3">
                   {apiKeys.map((key: ApiKey) => (
-                    <div key={key.id} className="flex items-center justify-between p-4 border rounded-lg">
+                    <div key={key.id} className="flex items-center justify-between p-4 border rounded-lg" data-testid={`api-key-${key.id}`}>
                       <div className="flex items-center space-x-4 flex-1">
-                        <Key className="h-5 w-5 text-primary" />
+                        {key.type === "master" ? (
+                          <Shield className="h-5 w-5 text-amber-600" />
+                        ) : (
+                          <Key className="h-5 w-5 text-primary" />
+                        )}
                         <div className="flex-1">
-                          <h4 className="font-medium">{key.name}</h4>
+                          <div className="flex items-center gap-2">
+                            <h4 className="font-medium">{key.name}</h4>
+                            <Badge 
+                              variant={key.type === "master" ? "default" : "secondary"}
+                              className={key.type === "master" ? "bg-amber-600 hover:bg-amber-700" : ""}
+                              data-testid={`badge-type-${key.id}`}
+                            >
+                              {key.type === "master" ? "Master" : "Default"}
+                            </Badge>
+                          </div>
                           <p className="text-sm text-gray-500 font-mono">
                             {key.key.substring(0, 20)}...
                           </p>
@@ -236,7 +266,7 @@ export default function ApiSettingsPage() {
                             {key.lastUsedAt && ` • Last used: ${new Date(key.lastUsedAt).toLocaleDateString()}`}
                           </p>
                         </div>
-                        <Badge variant={key.isActive ? "default" : "secondary"}>
+                        <Badge variant={key.isActive ? "default" : "secondary"} data-testid={`badge-status-${key.id}`}>
                           {key.isActive ? "Active" : "Inactive"}
                         </Badge>
                       </div>
@@ -245,6 +275,7 @@ export default function ApiSettingsPage() {
                           variant="outline"
                           size="sm"
                           onClick={() => copyToClipboard(key.key)}
+                          data-testid={`button-copy-${key.id}`}
                         >
                           {copiedKey === key.key ? (
                             <CheckCircle2 className="h-4 w-4 text-green-600" />
@@ -257,6 +288,7 @@ export default function ApiSettingsPage() {
                           size="sm"
                           onClick={() => deleteApiKeyMutation.mutate(key.id)}
                           disabled={deleteApiKeyMutation.isPending}
+                          data-testid={`button-delete-${key.id}`}
                         >
                           <Trash2 className="h-4 w-4 text-red-600" />
                         </Button>
