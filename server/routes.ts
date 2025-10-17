@@ -946,8 +946,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Update last used timestamp
       await storage.updateApiKeyLastUsed(keyData.id);
 
+      // Attach user ID to request
       req.apiUserId = keyData.userId;
-      
       next();
     } catch (error) {
       console.error("API key validation error:", error);
@@ -1205,7 +1205,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { billTo, quoteNumber, quoteId, status } = req.query;
       
-      const quotes = await storage.getQuotesByUserId(req.apiUserId!);
+      let quotes = await storage.getQuotesByUserId(req.apiUserId!);
       console.log(`ProspectIQ GET: Found ${quotes.length} total quotes for user ${req.apiUserId}`);
       
       // Filter by quoteId if provided (exact match)

@@ -54,11 +54,8 @@ export interface IStorage {
   createApiKey(data: any): Promise<any>;
   getApiKeysByUserId(userId: string): Promise<any[]>;
   getApiKeyByKey(key: string): Promise<any | undefined>;
-  getApiKeyById(keyId: string): Promise<any | undefined>;
   updateApiKeyLastUsed(keyId: string): Promise<void>;
   deleteApiKey(id: string, userId: string): Promise<boolean>;
-  getAllApiKeys(): Promise<any[]>;
-  toggleApiKeyStatus(keyId: string, isActive: boolean): Promise<any>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -535,11 +532,6 @@ export class DatabaseStorage implements IStorage {
     return apiKey;
   }
 
-  async getApiKeyById(keyId: string) {
-    const [apiKey] = await db.select().from(apiKeys).where(eq(apiKeys.id, keyId));
-    return apiKey;
-  }
-
   async updateApiKeyLastUsed(keyId: string) {
     await db.update(apiKeys)
       .set({ lastUsedAt: new Date() })
@@ -551,18 +543,6 @@ export class DatabaseStorage implements IStorage {
       and(eq(apiKeys.id, id), eq(apiKeys.userId, userId))
     );
     return true;
-  }
-
-  async getAllApiKeys() {
-    return await db.select().from(apiKeys).orderBy(desc(apiKeys.createdAt));
-  }
-
-  async toggleApiKeyStatus(keyId: string, isActive: boolean) {
-    const [updatedKey] = await db.update(apiKeys)
-      .set({ isActive })
-      .where(eq(apiKeys.id, keyId))
-      .returning();
-    return updatedKey;
   }
 }
 
