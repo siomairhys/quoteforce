@@ -652,16 +652,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/quotes/next-number/:clientId", requireAuth, async (req, res) => {
-    try {
-      const nextNumber = await storage.getNextQuoteNumber(req.session.userId!, req.params.clientId);
-      res.json({ nextNumber });
-    } catch (error: any) {
-      console.error("Get next quote number error:", error);
-      res.status(500).json({ message: error.message || "An error occurred while fetching next quote number." });
-    }
-  });
-
   app.get("/api/quotes/:id", requireAuth, async (req, res) => {
     try {
       const quote = await storage.getQuote(req.params.id, req.session.userId!);

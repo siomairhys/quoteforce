@@ -171,22 +171,6 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, urlPrefille
     },
   });
 
-  // Watch for client selection changes to update quote number
-  const selectedClientId = form.watch("clientId");
-  
-  // Fetch next quote number when client is selected
-  const { data: nextNumberData } = useQuery({
-    queryKey: ["/api/quotes/next-number", selectedClientId],
-    enabled: !!selectedClientId && !quote, // Only fetch for new quotes when client is selected
-  });
-
-  // Update quote number when next number is fetched
-  useEffect(() => {
-    if (nextNumberData?.nextNumber && !quote) {
-      form.setValue("number", nextNumberData.nextNumber);
-    }
-  }, [nextNumberData, quote, form]);
-
   // Load URL prefilled data (from ProspectIQ)
   useEffect(() => {
     if (urlPrefilledData && !quote) {
