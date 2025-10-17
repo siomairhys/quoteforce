@@ -674,7 +674,9 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, urlPrefille
                               <Input
                                 placeholder="Client Name *"
                                 {...field}
+                                value={field.value || ""}
                                 className="border-gray-300 focus:border-primary font-medium"
+                                data-testid="input-client-name"
                               />
                             </FormControl>
                             <FormMessage />
@@ -690,7 +692,9 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, urlPrefille
                               <Input
                                 placeholder="Company"
                                 {...field}
+                                value={field.value || ""}
                                 className="border-gray-300 focus:border-primary"
+                                data-testid="input-client-company"
                               />
                             </FormControl>
                           </FormItem>
@@ -709,7 +713,9 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, urlPrefille
                                 type="email"
                                 placeholder="Email"
                                 {...field}
+                                value={field.value || ""}
                                 className="border-gray-300 focus:border-primary"
+                                data-testid="input-client-email"
                               />
                             </FormControl>
                           </FormItem>
@@ -724,7 +730,9 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, urlPrefille
                               <Input
                                 placeholder="Phone"
                                 {...field}
+                                value={field.value || ""}
                                 className="border-gray-300 focus:border-primary"
+                                data-testid="input-client-phone"
                               />
                             </FormControl>
                           </FormItem>
@@ -741,8 +749,10 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, urlPrefille
                             <Textarea
                               placeholder="Address"
                               {...field}
+                              value={field.value || ""}
                               rows={3}
                               className="border-gray-300 focus:border-primary resize-none"
+                              data-testid="input-client-address"
                             />
                           </FormControl>
                         </FormItem>
