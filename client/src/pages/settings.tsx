@@ -33,7 +33,7 @@ import { Separator } from "@/components/ui/separator";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import Link from "next/link";
+import { Link } from "wouter";
 import { Badge } from "@/components/ui/badge";
 
 // API Key Display Component
