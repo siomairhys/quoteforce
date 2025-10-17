@@ -1173,7 +1173,13 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, urlPrefille
               <div className="flex justify-end space-x-4">
                 <Button
                   type="button"
-                  onClick={form.handleSubmit(handleSave)}
+                  onClick={() => {
+                    console.log("=== SAVE BUTTON CLICKED ===");
+                    console.log("Form values:", form.getValues());
+                    console.log("clientId:", form.getValues("clientId"));
+                    console.log("clientName:", form.getValues("clientName"));
+                    form.handleSubmit(handleSave)();
+                  }}
                   disabled={isLoading}
                   variant="outline"
                   size="lg"
@@ -1194,7 +1200,13 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, urlPrefille
 
                 <Button
                   type="button"
-                  onClick={form.handleSubmit(handleSend)}
+                  onClick={() => {
+                    console.log("=== SEND BUTTON CLICKED ===");
+                    console.log("Form values:", form.getValues());
+                    console.log("clientId:", form.getValues("clientId"));
+                    console.log("clientName:", form.getValues("clientName"));
+                    form.handleSubmit(handleSend)();
+                  }}
                   disabled={isLoading}
                   size="lg"
                   className="bg-primary hover:bg-primary/90 text-white"
