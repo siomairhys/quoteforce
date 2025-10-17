@@ -49,7 +49,7 @@ function ApiKeyDisplay() {
   const user = (userData as any)?.user;
   const apiKeys = (apiKeysData as any)?.apiKeys || [];
 
-  // Show master key for admin users, otherwise show default key
+  // For admin users, look for master key. For regular users, show default key
   const displayKey = user?.role === "admin"
     ? apiKeys.find((key: any) => key.type === "master")
     : apiKeys.find((key: any) => key.isActive) || apiKeys[0];
@@ -90,16 +90,17 @@ function ApiKeyDisplay() {
     setTimeout(() => setCopiedKey(false), 2000);
   };
 
-  if (!displayKey && user?.role === "admin") {
+  // Admin user without master key
+  if (user?.role === "admin" && !displayKey) {
     return (
       <div className="space-y-3">
         <div className="text-sm text-muted-foreground">
-          No master API key found. Generate one to access all quote-related endpoints.
+          No master API key found. Generate one to access all quote-related endpoints with full admin privileges.
         </div>
         <Button
           onClick={() => generateMasterKeyMutation.mutate()}
           disabled={generateMasterKeyMutation.isPending}
-          className="bg-primary hover:bg-primary/90"
+          className="bg-purple-600 hover:bg-purple-700"
         >
           {generateMasterKeyMutation.isPending ? "Generating..." : "Generate Master API Key"}
         </Button>
@@ -107,6 +108,7 @@ function ApiKeyDisplay() {
     );
   }
 
+  // Regular user without any keys
   if (!displayKey) {
     return (
       <div className="text-sm text-muted-foreground">
