@@ -23,20 +23,7 @@ export default function ApiSettingsPage() {
     queryKey: ["/api/api-keys"],
   });
 
-  // Check if current user is admin
-  const { data: userData } = useQuery({
-    queryKey: ["/api/auth/me"],
-  });
-
-  // Fetch master API keys for admin users
-  const { data: masterKeysData, isLoading: masterKeysLoading } = useQuery({
-    queryKey: ["/api/admin/master-api-keys"],
-    enabled: (userData as any)?.user?.role === "admin",
-  });
-
   const apiKeys = (apiKeysData as any)?.apiKeys || [];
-  const masterKeys = (masterKeysData as any)?.masterKeys || [];
-  const isAdmin = (userData as any)?.user?.role === "admin";
 
   const createApiKeyMutation = useMutation({
     mutationFn: async (name: string) => {
@@ -92,45 +79,6 @@ export default function ApiSettingsPage() {
     onError: (error: any) => {
       toast({ 
         title: "Error deleting API key", 
-        description: error.message,
-        variant: "destructive" 
-      });
-    },
-  });
-
-  // Master API key mutations
-  const createMasterKeyMutation = useMutation({
-    mutationFn: async (name: string) => {
-      const response = await apiRequest("POST", "/api/admin/master-api-keys", { name });
-      return response.json();
-    },
-    onSuccess: (data) => {
-      toast({ title: "Master API Key created successfully" });
-      queryClient.invalidateQueries({ queryKey: ["/api/admin/master-api-keys"] });
-      // Auto-copy the new key
-      copyToClipboard(data.masterKey.key);
-    },
-    onError: (error: any) => {
-      toast({ 
-        title: "Error creating master API key", 
-        description: error.message,
-        variant: "destructive" 
-      });
-    },
-  });
-
-  const toggleMasterKeyMutation = useMutation({
-    mutationFn: async (keyId: string) => {
-      const response = await apiRequest("PUT", `/api/admin/master-api-keys/${keyId}/toggle`, {});
-      return response.json();
-    },
-    onSuccess: () => {
-      toast({ title: "Master API key status updated" });
-      queryClient.invalidateQueries({ queryKey: ["/api/admin/master-api-keys"] });
-    },
-    onError: (error: any) => {
-      toast({ 
-        title: "Error updating master API key", 
         description: error.message,
         variant: "destructive" 
       });
