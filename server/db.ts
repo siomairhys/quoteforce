@@ -54,9 +54,20 @@ export async function initializeDatabase() {
         postal_code TEXT,
         country TEXT DEFAULT 'Philippines',
         logo TEXT,
+        auto_populate_from_section BOOLEAN DEFAULT TRUE,
         created_at TIMESTAMP DEFAULT NOW()
       );
     `);
+
+    // Add auto_populate_from_section column if it doesn't exist
+    try {
+      await db.execute(`
+        ALTER TABLE companies 
+        ADD COLUMN IF NOT EXISTS auto_populate_from_section BOOLEAN DEFAULT TRUE;
+      `);
+    } catch (error) {
+      console.log("auto_populate_from_section column may already exist");
+    }
 
     await db.execute(`
       CREATE TABLE IF NOT EXISTS clients (

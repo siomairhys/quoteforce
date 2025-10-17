@@ -139,6 +139,23 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, urlPrefille
   const company = (companyData as any)?.company;
   const { toast } = useToast();
 
+  // Auto-populate company info when component mounts if setting is enabled
+  useEffect(() => {
+    if (company && company.autoPopulateFromSection && !quote) {
+      form.setValue('companyName', company.name || '');
+      form.setValue('companyEmail', company.email || '');
+      form.setValue('companyPhone', company.phone || '');
+      const fullAddress = [
+        company.address,
+        company.city,
+        company.state,
+        company.postalCode,
+        company.country
+      ].filter(Boolean).join(', ');
+      form.setValue('companyAddress', fullAddress || '');
+    }
+  }, [company, quote, form]);
+
   const form = useForm<QuoteFormData>({
     resolver: zodResolver(quoteFormSchema),
     defaultValues: {

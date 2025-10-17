@@ -24,6 +24,7 @@ export const companies = pgTable("companies", {
   postalCode: text("postal_code"),
   country: text("country").default("Philippines"),
   logo: text("logo"), // URL or base64
+  autoPopulateFromSection: boolean("auto_populate_from_section").default(true),
   createdAt: timestamp("created_at").defaultNow(),
 });
 

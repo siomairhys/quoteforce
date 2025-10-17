@@ -123,6 +123,7 @@ const companyInfoSchema = z.object({
   state: z.string().optional(),
   postalCode: z.string().optional(),
   country: z.string().optional(),
+  autoPopulateFromSection: z.boolean().optional(),
 });
 
 type UserProfileFormData = z.infer<typeof userProfileSchema>;
@@ -264,6 +265,7 @@ Date: ___________________`
       state: company?.state || "",
       postalCode: company?.postalCode || "",
       country: company?.country || "Philippines",
+      autoPopulateFromSection: company?.autoPopulateFromSection ?? true,
     },
   });
 
@@ -527,15 +529,26 @@ Date: ___________________`
                 <Form {...companyForm}>
                   <form onSubmit={companyForm.handleSubmit(handleCompanyInfoSubmit)} className="space-y-6">
                     {/* Auto-populate toggle */}
-                    <div className="flex items-center justify-between p-4 border rounded-lg bg-muted/30">
-                      <div className="space-y-0.5">
-                        <Label>Auto-populate FROM section</Label>
-                        <p className="text-sm text-muted-foreground">
-                          Automatically fill company information when creating new quotes
-                        </p>
-                      </div>
-                      <Switch defaultChecked />
-                    </div>
+                    <FormField
+                      control={companyForm.control}
+                      name="autoPopulateFromSection"
+                      render={({ field }) => (
+                        <FormItem className="flex items-center justify-between p-4 border rounded-lg bg-muted/30">
+                          <div className="space-y-0.5">
+                            <Label>Auto-populate FROM section</Label>
+                            <p className="text-sm text-muted-foreground">
+                              Automatically fill company information when creating new quotes
+                            </p>
+                          </div>
+                          <FormControl>
+                            <Switch
+                              checked={field.value}
+                              onCheckedChange={field.onChange}
+                            />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
 
                     <Separator />
 
