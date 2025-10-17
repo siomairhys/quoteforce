@@ -17,7 +17,6 @@ declare global {
   namespace Express {
     interface Request {
       session: session.Session & Partial<session.SessionData>;
-      apiUserId?: string;
     }
   }
 }
@@ -457,7 +456,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { username, email, currentPassword, newPassword } = req.body;
       const userId = req.session.userId!;
 
-      const user = await storage.getUser(userId);
+      const user = await storage.getUserById(userId);
       if (!user) {
         return res.status(404).json({ message: "User not found" });
       }
@@ -763,6 +762,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/quotes", requireAuth, async (req, res) => {
     try {
+      const number = await storage.getNextQuoteNumber(req.session.userId!);
+
       // Handle date conversion for validUntil
       const requestData = { ...req.body };
       if (requestData.validUntil && typeof requestData.validUntil === 'string') {
@@ -785,9 +786,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!clientId) {
         return res.status(400).json({ message: "Client is required" });
       }
-
-      // Generate quote number for this specific client
-      const number = await storage.getNextQuoteNumber(clientId);
 
       // Clean up shipping data
       const shippingData = requestData.shippingData || {};
@@ -1087,7 +1085,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Check if client exists by email or create new one
       let client;
-      const clients = await storage.getClientsByUserId(req.apiUserId!);
+      const clients = await storage.getClientsByUserId(req.apiUserId);
 
       if (validatedData.client.email) {
         client = clients.find(c => c.email === validatedData.client.email);
@@ -1096,17 +1094,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!client) {
         client = await storage.createClient({
           ...validatedData.client,
-          userId: req.apiUserId!,
+          userId: req.apiUserId,
         });
       }
 
-      // Get next quote number for this specific client
-      const number = await storage.getNextQuoteNumber(client.id);
+      // Get next quote number
+      const number = await storage.getNextQuoteNumber(req.apiUserId);
 
       // Create quote
       const quoteData = {
         ...validatedData.quote,
-        userId: req.apiUserId!,
+        userId: req.apiUserId,
         clientId: client.id,
         number,
         status: "draft",
@@ -1155,11 +1153,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         await storage.createLineItem({
           ...itemData,
           quoteId: quote.id,
-        }, req.apiUserId!);
+        }, req.apiUserId);
       }
 
       // Fetch complete quote with details
-      const completeQuote = await storage.getQuote(quote.id, req.apiUserId!);
+      const completeQuote = await storage.getQuote(quote.id, req.apiUserId);
 
       res.status(201).json({
         success: true,
@@ -1178,7 +1176,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get quote by ID (external API)
   app.get("/api/external/quotes/:id", requireApiKey, async (req, res) => {
     try {
-      const quote = await storage.getQuote(req.params.id, req.apiUserId!);
+      const quote = await storage.getQuote(req.params.id, req.apiUserId);
       if (!quote) {
         return res.status(404).json({ message: "Quote not found" });
       }
@@ -1194,7 +1192,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { billTo, quoteNumber, quoteId } = req.query;
       
-      let quotes = await storage.getQuotesByUserId(req.apiUserId!);
+      let quotes = await storage.getQuotesByUserId(req.apiUserId);
       
       // Filter by quoteId if provided (exact match)
       if (quoteId && typeof quoteId === 'string') {

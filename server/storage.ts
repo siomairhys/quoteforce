@@ -34,7 +34,7 @@ export interface IStorage {
   createQuote(quote: InsertQuote): Promise<Quote>;
   updateQuote(id: string, quote: Partial<Quote>, userId: string): Promise<Quote | undefined>;
   deleteQuote(id: string, userId: string): Promise<boolean>;
-  getNextQuoteNumber(clientId: string): Promise<string>;
+  getNextQuoteNumber(userId: string): Promise<string>;
   getAllQuotes(): Promise<QuoteWithDetails[]>;
   updateQuoteStatus(id: string, status: string): Promise<QuoteWithDetails | null>;
 
@@ -327,29 +327,16 @@ export class DatabaseStorage implements IStorage {
     return result.rowCount !== null && result.rowCount > 0;
   }
 
-  async getNextQuoteNumber(clientId: string): Promise<string> {
+  async getNextQuoteNumber(userId: string): Promise<string> {
     const year = new Date().getFullYear();
-    const clientQuotes = await db
+    const userQuotes = await db
       .select({ number: quotes.number })
       .from(quotes)
-      .where(eq(quotes.clientId, clientId));
+      .where(eq(quotes.userId, userId));
 
-    const yearQuotes = clientQuotes.filter(quote => quote.number.includes(`-${year}-`));
-    
-    // Find the highest number in the sequence
-    let maxNumber = 0;
-    for (const quote of yearQuotes) {
-      const match = quote.number.match(/QT-\d{4}-(\d+)/);
-      if (match) {
-        const num = parseInt(match[1], 10);
-        if (num > maxNumber) {
-          maxNumber = num;
-        }
-      }
-    }
-    
-    const nextNumber = maxNumber + 1;
-    return `QT-${year}-${nextNumber.toString().padStart(3, '0')}`;
+    const yearQuotes = userQuotes.filter(quote => quote.number.includes(`-${year}-`));
+    const nextNumber = yearQuotes.length + 1;
+    return `Q-${year}-${nextNumber.toString().padStart(3, '0')}`;
   }
 
   // Admin methods
