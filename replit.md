@@ -51,6 +51,12 @@ Preferred communication style: Simple, everyday language.
 - **Quote Preview**: HTML-based preview system with print-friendly styling
 - **File Downloads**: Browser-based download mechanism for generated documents
 
+### Quote Management Features
+- **Quote Numbering**: Auto-generated quote numbers with QT-YYYY-### format, unique per client with incremental sequencing
+- **Duplicate Quotes**: Creates a copy of quote with all details except quote number, creates a new client record with same data
+- **Custom Client Option**: Allows manual client entry via "Custom" dropdown option when no existing client is selected
+- **Client Selection**: Supports both existing client selection and manual entry for new clients
+
 ## External Dependencies
 
 ### Core Framework Dependencies
