@@ -29,6 +29,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { QuoteWithDetails } from "@shared/schema";
@@ -618,8 +619,8 @@ export default function AdminPanel() {
                           id: selectedRule?.id,
                           name: formData.get('name') as string,
                           category: formData.get('category') as string,
-                          basePrice: formData.get('basePrice') as string,
-                          markup: formData.get('markup') as string,
+                          basePrice: parseFloat(formData.get('basePrice') as string),
+                          markup: parseFloat(formData.get('markup') as string),
                           isActive: formData.get('isActive') === 'on',
                         };
                         savePricingRuleMutation.mutate(ruleData);
