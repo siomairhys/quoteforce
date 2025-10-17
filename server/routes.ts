@@ -20,8 +20,6 @@ declare global {
     interface Request {
       session: session.Session & Partial<session.SessionData>;
       apiUserId?: string;
-      isMasterKey?: boolean;
-      masterKeyUserId?: string;
     }
   }
 }
@@ -948,15 +946,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Update last used timestamp
       await storage.updateApiKeyLastUsed(keyData.id);
 
-      // Check if this is a master key
-      if (keyData.isMaster) {
-        req.isMasterKey = true;
-        req.masterKeyUserId = keyData.userId; // Track which admin owns the master key
-        console.log(`[MASTER KEY] Used by admin user: ${keyData.userId}, Key: ${keyData.name}`);
-      } else {
-        req.isMasterKey = false;
-        req.apiUserId = keyData.userId;
-      }
+      req.apiUserId = keyData.userId;
       
       next();
     } catch (error) {
@@ -1215,15 +1205,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { billTo, quoteNumber, quoteId, status } = req.query;
       
-      // Master keys can access ALL quotes, regular keys only their user's quotes
-      let quotes;
-      if (req.isMasterKey) {
-        quotes = await storage.getAllQuotes();
-        console.log(`[MASTER KEY] ProspectIQ GET: Found ${quotes.length} total quotes (ALL USERS)`);
-      } else {
-        quotes = await storage.getQuotesByUserId(req.apiUserId!);
-        console.log(`ProspectIQ GET: Found ${quotes.length} total quotes for user ${req.apiUserId}`);
-      }
+      const quotes = await storage.getQuotesByUserId(req.apiUserId!);
+      console.log(`ProspectIQ GET: Found ${quotes.length} total quotes for user ${req.apiUserId}`);
       
       // Filter by quoteId if provided (exact match)
       if (quoteId && typeof quoteId === 'string') {
