@@ -6,7 +6,7 @@ import type {
 } from "@/components/ui/toast"
 
 const TOAST_LIMIT = 1
-const TOAST_REMOVE_DELAY = 3000
+const TOAST_REMOVE_DELAY = 5000
 
 type ToasterToast = ToastProps & {
   id: string
@@ -160,11 +160,6 @@ function toast({ ...props }: Toast) {
       },
     },
   })
-
-  // Auto-dismiss after 3 seconds
-  setTimeout(() => {
-    dismiss()
-  }, 3000)
 
   return {
     id: id,
