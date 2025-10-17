@@ -38,6 +38,7 @@ const quoteFormSchema = z.object({
   companyAddress: z.string().optional(),
   // Project details
   serviceType: z.string().optional(),
+  customServiceType: z.string().optional(),
   projectLocation: z.string().optional(),
   deadline: z.string().optional(),
   specifications: z.string().optional(),
@@ -154,7 +155,8 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, urlPrefille
       companyEmail: quote?.companyEmail || company?.email || "",
       companyPhone: quote?.companyPhone || company?.phone || "",
       companyAddress: quote?.companyAddress || company?.address || "",
-      serviceType: urlPrefilledData?.serviceType || "",
+      serviceType: urlPrefilledData?.serviceType ? "Custom" : "",
+      customServiceType: urlPrefilledData?.serviceType || "",
       projectLocation: "",
       deadline: "",
       specifications: "",
@@ -180,7 +182,9 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, urlPrefille
         form.setValue('title', urlPrefilledData.projectTitle);
       }
       if (urlPrefilledData.serviceType) {
-        form.setValue('serviceType', urlPrefilledData.serviceType);
+        // Set service type to "Custom" and custom value to the URL param
+        form.setValue('serviceType', 'Custom');
+        form.setValue('customServiceType', urlPrefilledData.serviceType);
       }
       if (urlPrefilledData.clientEmail) {
         form.setValue('clientEmail', urlPrefilledData.clientEmail);
@@ -766,7 +770,7 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, urlPrefille
                           <FormItem>
                             <Select onValueChange={field.onChange} value={field.value}>
                               <FormControl>
-                                <SelectTrigger className="border-gray-300 focus:border-primary">
+                                <SelectTrigger className="border-gray-300 focus:border-primary" data-testid="select-service-type">
                                   <SelectValue placeholder="Service Type" />
                                 </SelectTrigger>
                               </FormControl>
@@ -795,6 +799,27 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, urlPrefille
                         )}
                       />
                     </div>
+
+                    {/* Custom Service Type Field - Shows when "Custom" is selected */}
+                    {form.watch("serviceType") === "Custom" && (
+                      <FormField
+                        control={form.control}
+                        name="customServiceType"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormControl>
+                              <Input
+                                placeholder="Enter custom service type..."
+                                {...field}
+                                className="border-gray-300 focus:border-primary"
+                                data-testid="input-custom-service-type"
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    )}
 
                     <FormField
                       control={form.control}
