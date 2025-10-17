@@ -329,15 +329,25 @@ export class DatabaseStorage implements IStorage {
 
   async getNextQuoteNumber(userId: string, clientId: string): Promise<string> {
     const year = new Date().getFullYear();
-    // Get all quotes for this specific client
-    const clientQuotes = await db
+    // Get all quotes for this user (not just client) to ensure unique numbering
+    const userQuotes = await db
       .select({ number: quotes.number })
       .from(quotes)
-      .where(and(eq(quotes.clientId, clientId), eq(quotes.userId, userId)));
+      .where(eq(quotes.userId, userId));
 
-    // Filter quotes for current year
-    const yearQuotes = clientQuotes.filter(quote => quote.number.includes(`-${year}-`));
-    const nextNumber = yearQuotes.length + 1;
+    // Filter quotes for current year and extract sequence numbers
+    const yearQuotes = userQuotes
+      .filter(quote => quote.number.includes(`-${year}-`))
+      .map(quote => {
+        const parts = quote.number.split('-');
+        return parseInt(parts[2] || '0', 10);
+      })
+      .filter(num => !isNaN(num));
+
+    // Get the highest number and increment
+    const maxNumber = yearQuotes.length > 0 ? Math.max(...yearQuotes) : 0;
+    const nextNumber = maxNumber + 1;
+    
     return `Q-${year}-${nextNumber.toString().padStart(3, '0')}`;
   }
 
