@@ -52,12 +52,12 @@ export default function QuotesPage() {
         },
         credentials: "include",
       });
-
+      
       if (!response.ok) {
         const error = await response.json();
         throw new Error(error.message || "Failed to delete quote");
       }
-
+      
       return response.json();
     },
     onSuccess: () => {
@@ -78,12 +78,8 @@ export default function QuotesPage() {
 
   const duplicateQuoteMutation = useMutation({
     mutationFn: async (quote: QuoteWithDetails) => {
-      // Exclude system-generated fields (id, publicToken, createdAt, updatedAt)
-      // The server will generate new ones
-      const { id, publicToken, createdAt, updatedAt, ...quoteData } = quote;
-
       const duplicateData = {
-        ...quoteData,
+        ...quote,
         title: `${quote.title} (Copy)`,
         status: "draft",
         lineItems: quote.lineItems.map((item: any) => ({
@@ -95,7 +91,7 @@ export default function QuotesPage() {
           unit: item.unit,
         })),
       };
-
+      
       const response = await fetch("/api/quotes", {
         method: "POST",
         headers: {
@@ -104,12 +100,12 @@ export default function QuotesPage() {
         credentials: "include",
         body: JSON.stringify(duplicateData),
       });
-
+      
       if (!response.ok) {
         const error = await response.json();
         throw new Error(error.message || "Failed to duplicate quote");
       }
-
+      
       return response.json();
     },
     onSuccess: () => {
