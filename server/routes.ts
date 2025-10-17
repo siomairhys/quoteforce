@@ -776,14 +776,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       // Handle date conversion for validUntil
       const requestData = { ...req.body };
-      console.log("DEBUG - Quote creation request data:", {
-        clientId: requestData.clientId,
-        clientName: requestData.clientName,
-        clientData: requestData.clientData,
-        hasClientData: !!requestData.clientData,
-        clientDataName: requestData.clientData?.name
-      });
-      
       if (requestData.validUntil && typeof requestData.validUntil === 'string') {
         requestData.validUntil = new Date(requestData.validUntil);
       }
@@ -1214,34 +1206,43 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { billTo, quoteNumber, quoteId, status } = req.query;
       
       let quotes = await storage.getQuotesByUserId(req.apiUserId!);
+      console.log(`ProspectIQ GET: Found ${quotes.length} total quotes for user ${req.apiUserId}`);
       
       // Filter by quoteId if provided (exact match)
       if (quoteId && typeof quoteId === 'string') {
         quotes = quotes.filter(q => q.id === quoteId);
+        console.log(`ProspectIQ GET: After quoteId filter: ${quotes.length} quotes`);
       }
       
       // Filter by quoteNumber if provided (exact match)
       if (quoteNumber && typeof quoteNumber === 'string') {
         quotes = quotes.filter(q => q.number === quoteNumber);
+        console.log(`ProspectIQ GET: After quoteNumber filter: ${quotes.length} quotes`);
       }
       
       // Filter by billTo (client name) if provided (case-insensitive partial match)
       if (billTo && typeof billTo === 'string') {
         const billToLower = billTo.toLowerCase();
+        console.log(`ProspectIQ GET: Filtering by billTo="${billTo}" (lowercase: "${billToLower}")`);
+        console.log(`ProspectIQ GET: Available clients:`, quotes.map(q => q.client?.name || 'NO_CLIENT'));
         quotes = quotes.filter(q => 
           q.client?.name?.toLowerCase().includes(billToLower)
         );
+        console.log(`ProspectIQ GET: After billTo filter: ${quotes.length} quotes`);
       }
       
       // Filter by status if provided (draft, pending, approved)
       if (status && typeof status === 'string') {
         quotes = quotes.filter(q => q.status === status);
+        console.log(`ProspectIQ GET: After status filter: ${quotes.length} quotes`);
       }
       
-      // Get base URL for redirect links
-      const baseUrl = process.env.REPLIT_DEV_DOMAIN 
-        ? `https://${process.env.REPLIT_DEV_DOMAIN}`
-        : req.protocol + '://' + req.get('host');
+      // Get base URL for redirect links - Use production domain if deployed
+      const baseUrl = process.env.REPL_SLUG 
+        ? `https://${process.env.REPL_SLUG}.replit.app`
+        : (process.env.REPLIT_DEV_DOMAIN 
+          ? `https://${process.env.REPLIT_DEV_DOMAIN}`
+          : req.protocol + '://' + req.get('host'));
       
       // Format response with redirect URLs for ProspectIQ
       const formattedQuotes = quotes.map(quote => ({
