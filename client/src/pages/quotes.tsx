@@ -52,12 +52,12 @@ export default function QuotesPage() {
         },
         credentials: "include",
       });
-      
+
       if (!response.ok) {
         const error = await response.json();
         throw new Error(error.message || "Failed to delete quote");
       }
-      
+
       return response.json();
     },
     onSuccess: () => {
@@ -78,41 +78,14 @@ export default function QuotesPage() {
 
   const duplicateQuoteMutation = useMutation({
     mutationFn: async (quote: QuoteWithDetails) => {
-      // Exclude system-generated fields (id, number, publicToken, createdAt, updatedAt)
+      // Exclude system-generated fields (id, publicToken, createdAt, updatedAt)
       // The server will generate new ones
+      const { id, publicToken, createdAt, updatedAt, ...quoteData } = quote;
+
       const duplicateData = {
-        clientId: quote.clientId,
+        ...quoteData,
         title: `${quote.title} (Copy)`,
-        description: quote.description,
         status: "draft",
-        subtotal: quote.subtotal,
-        taxRate: quote.taxRate,
-        taxAmount: quote.taxAmount,
-        discountPercent: quote.discountPercent,
-        discountAmount: quote.discountAmount,
-        shippingCost: quote.shippingCost,
-        total: quote.total,
-        terms: quote.terms,
-        notes: quote.notes,
-        validUntil: quote.validUntil,
-        hasShipping: quote.hasShipping,
-        shippedFromName: quote.shippedFromName,
-        shippedFromCountry: quote.shippedFromCountry,
-        shippedFromAddress: quote.shippedFromAddress,
-        shippedFromCity: quote.shippedFromCity,
-        shippedFromState: quote.shippedFromState,
-        shippedFromPostalCode: quote.shippedFromPostalCode,
-        shippedToName: quote.shippedToName,
-        shippedToCountry: quote.shippedToCountry,
-        shippedToAddress: quote.shippedToAddress,
-        shippedToCity: quote.shippedToCity,
-        shippedToState: quote.shippedToState,
-        shippedToPostalCode: quote.shippedToPostalCode,
-        shippedToSameAsClient: quote.shippedToSameAsClient,
-        companyName: quote.companyName,
-        companyEmail: quote.companyEmail,
-        companyPhone: quote.companyPhone,
-        companyAddress: quote.companyAddress,
         lineItems: quote.lineItems.map((item: any) => ({
           description: item.description,
           details: item.details,
@@ -122,7 +95,7 @@ export default function QuotesPage() {
           unit: item.unit,
         })),
       };
-      
+
       const response = await fetch("/api/quotes", {
         method: "POST",
         headers: {
@@ -131,12 +104,12 @@ export default function QuotesPage() {
         credentials: "include",
         body: JSON.stringify(duplicateData),
       });
-      
+
       if (!response.ok) {
         const error = await response.json();
         throw new Error(error.message || "Failed to duplicate quote");
       }
-      
+
       return response.json();
     },
     onSuccess: () => {
