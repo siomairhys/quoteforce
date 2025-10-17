@@ -947,8 +947,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Update last used timestamp
       await storage.updateApiKeyLastUsed(keyData.id);
 
-      // Attach user ID to request
+      // Attach user ID and key type to request
       req.apiUserId = keyData.userId;
+      req.apiKeyType = keyData.type || 'default';
+      req.isMasterKey = keyData.type === 'master';
+      
       next();
     } catch (error) {
       console.error("API key validation error:", error);
@@ -1190,7 +1193,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get quote by ID (external API)
   app.get("/api/external/quotes/:id", requireApiKey, async (req, res) => {
     try {
-      const quote = await storage.getQuote(req.params.id, req.apiUserId!);
+      let quote;
+      
+      // Master keys can access any quote, regular keys only their user's quotes
+      if (req.isMasterKey) {
+        // Get all quotes and find the requested one (master key has full access)
+        const allQuotes = await storage.getAllQuotes();
+        quote = allQuotes.find(q => q.id === req.params.id);
+        console.log(`ProspectIQ GET by ID (MASTER KEY): Quote ${req.params.id} ${quote ? 'found' : 'not found'}`);
+      } else {
+        quote = await storage.getQuote(req.params.id, req.apiUserId!);
+        console.log(`ProspectIQ GET by ID: Quote ${req.params.id} for user ${req.apiUserId} ${quote ? 'found' : 'not found'}`);
+      }
+      
       if (!quote) {
         return res.status(404).json({ message: "Quote not found" });
       }
@@ -1206,8 +1221,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { billTo, quoteNumber, quoteId, status } = req.query;
 
-      let quotes = await storage.getQuotesByUserId(req.apiUserId!);
-      console.log(`ProspectIQ GET: Found ${quotes.length} total quotes for user ${req.apiUserId}`);
+      // Master keys can access all quotes, regular keys only their user's quotes
+      let quotes;
+      if (req.isMasterKey) {
+        quotes = await storage.getAllQuotes();
+        console.log(`ProspectIQ GET (MASTER KEY): Found ${quotes.length} total quotes across all users`);
+      } else {
+        quotes = await storage.getQuotesByUserId(req.apiUserId!);
+        console.log(`ProspectIQ GET: Found ${quotes.length} total quotes for user ${req.apiUserId}`);
+      }
 
       // Filter by quoteId if provided (exact match)
       if (quoteId && typeof quoteId === 'string') {
