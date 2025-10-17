@@ -327,19 +327,19 @@ export class DatabaseStorage implements IStorage {
     return result.rowCount !== null && result.rowCount > 0;
   }
 
-  async getNextQuoteNumber(userId: string): Promise<string> {
+  async getNextQuoteNumber(clientId: string): Promise<string> {
     const year = new Date().getFullYear();
-    const userQuotes = await db
+    const clientQuotes = await db
       .select({ number: quotes.number })
       .from(quotes)
-      .where(eq(quotes.userId, userId));
+      .where(eq(quotes.clientId, clientId));
 
-    const yearQuotes = userQuotes.filter(quote => quote.number.includes(`-${year}-`));
+    const yearQuotes = clientQuotes.filter(quote => quote.number.includes(`-${year}-`));
     
     // Find the highest number in the sequence
     let maxNumber = 0;
     for (const quote of yearQuotes) {
-      const match = quote.number.match(/Q-\d{4}-(\d+)/);
+      const match = quote.number.match(/QT-\d{4}-(\d+)/);
       if (match) {
         const num = parseInt(match[1], 10);
         if (num > maxNumber) {
@@ -349,7 +349,7 @@ export class DatabaseStorage implements IStorage {
     }
     
     const nextNumber = maxNumber + 1;
-    return `Q-${year}-${nextNumber.toString().padStart(3, '0')}`;
+    return `QT-${year}-${nextNumber.toString().padStart(3, '0')}`;
   }
 
   // Admin methods
