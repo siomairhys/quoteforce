@@ -691,8 +691,7 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, urlPrefille
                     />
 
                     {/* Custom Client Fields - Shows when "custom" is selected */}
-                    {form.watch("clientId") === "custom" && (
-                      <>
+                    <div className={form.watch("clientId") === "custom" ? "" : "hidden"}>
                     <div className="grid grid-cols-2 gap-4">
                       <FormField
                         control={form.control}
@@ -787,8 +786,7 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, urlPrefille
                         </FormItem>
                       )}
                     />
-                      </>
-                    )}
+                    </div>
                   </div>
                 </div>
 
