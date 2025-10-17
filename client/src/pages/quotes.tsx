@@ -45,9 +45,20 @@ export default function QuotesPage() {
 
   const deleteQuoteMutation = useMutation({
     mutationFn: async (quoteId: string) => {
-      return await apiRequest(`/api/quotes/${quoteId}`, {
+      const response = await fetch(`/api/quotes/${quoteId}`, {
         method: "DELETE",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        credentials: "include",
       });
+      
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || "Failed to delete quote");
+      }
+      
+      return response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/quotes"] });
@@ -81,11 +92,21 @@ export default function QuotesPage() {
         })),
       };
       
-      return await apiRequest("/api/quotes", {
+      const response = await fetch("/api/quotes", {
         method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        credentials: "include",
         body: JSON.stringify(duplicateData),
-        headers: { "Content-Type": "application/json" },
       });
+      
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || "Failed to duplicate quote");
+      }
+      
+      return response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/quotes"] });
