@@ -20,6 +20,8 @@ declare global {
     interface Request {
       session: session.Session & Partial<session.SessionData>;
       apiUserId?: string;
+      isMasterKey?: boolean;
+      masterKeyUserId?: string;
     }
   }
 }
@@ -946,8 +948,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Update last used timestamp
       await storage.updateApiKeyLastUsed(keyData.id);
 
-      // Attach user ID to request
-      req.apiUserId = keyData.userId;
+      // Check if this is a master key
+      if (keyData.isMaster) {
+        req.isMasterKey = true;
+        req.masterKeyUserId = keyData.userId; // Track which admin owns the master key
+        console.log(`[MASTER KEY] Used by admin user: ${keyData.userId}, Key: ${keyData.name}`);
+      } else {
+        req.isMasterKey = false;
+        req.apiUserId = keyData.userId;
+      }
+      
       next();
     } catch (error) {
       console.error("API key validation error:", error);
@@ -1205,8 +1215,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { billTo, quoteNumber, quoteId, status } = req.query;
       
-      let quotes = await storage.getQuotesByUserId(req.apiUserId!);
-      console.log(`ProspectIQ GET: Found ${quotes.length} total quotes for user ${req.apiUserId}`);
+      // Master keys can access ALL quotes, regular keys only their user's quotes
+      let quotes;
+      if (req.isMasterKey) {
+        quotes = await storage.getAllQuotes();
+        console.log(`[MASTER KEY] ProspectIQ GET: Found ${quotes.length} total quotes (ALL USERS)`);
+      } else {
+        quotes = await storage.getQuotesByUserId(req.apiUserId!);
+        console.log(`ProspectIQ GET: Found ${quotes.length} total quotes for user ${req.apiUserId}`);
+      }
       
       // Filter by quoteId if provided (exact match)
       if (quoteId && typeof quoteId === 'string') {
@@ -1344,6 +1361,82 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error: any) {
       console.error("Delete API key error:", error);
       res.status(500).json({ message: error.message || "An error occurred while deleting API key." });
+    }
+  });
+
+  // Admin-only Master API Key Management
+  app.get("/api/admin/master-api-keys", requireAuth, async (req, res) => {
+    try {
+      const currentUser = await storage.getUser(req.session.userId!);
+      if (currentUser?.role !== "admin") {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      const allKeys = await storage.getAllApiKeys();
+      // Filter to only return master API keys
+      const masterKeys = allKeys.filter((key: any) => key.isMaster === true);
+      res.json({ masterKeys });
+    } catch (error: any) {
+      console.error("Get all API keys error:", error);
+      res.status(500).json({ message: error.message || "An error occurred while fetching API keys." });
+    }
+  });
+
+  app.post("/api/admin/master-api-keys", requireAuth, async (req, res) => {
+    try {
+      const currentUser = await storage.getUser(req.session.userId!);
+      if (currentUser?.role !== "admin") {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      const { name } = req.body;
+      if (!name) {
+        return res.status(400).json({ message: "API key name is required" });
+      }
+
+      // Generate a master API key
+      const crypto = await import("crypto");
+      const key = `qf_master_${crypto.randomBytes(32).toString('hex')}`;
+
+      const masterKey = await storage.createApiKey({
+        userId: req.session.userId!,
+        name,
+        key,
+        isActive: true,
+        isMaster: true,
+      });
+
+      console.log(`[ADMIN] Created master API key: ${name} by admin: ${currentUser.username}`);
+      res.status(201).json({ masterKey });
+    } catch (error: any) {
+      console.error("Create master API key error:", error);
+      res.status(400).json({ message: error.message || "An error occurred while creating master API key." });
+    }
+  });
+
+  app.put("/api/admin/master-api-keys/:id/toggle", requireAuth, async (req, res) => {
+    try {
+      const currentUser = await storage.getUser(req.session.userId!);
+      if (currentUser?.role !== "admin") {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      // Get the current key to toggle its status
+      const currentKey = await storage.getApiKeyById(req.params.id);
+      if (!currentKey) {
+        return res.status(404).json({ message: "API key not found" });
+      }
+
+      const updatedKey = await storage.toggleApiKeyStatus(req.params.id, !currentKey.isActive);
+      if (!updatedKey) {
+        return res.status(404).json({ message: "API key not found" });
+      }
+
+      console.log(`[ADMIN] Toggled API key ${updatedKey.name} to ${updatedKey.isActive ? 'active' : 'inactive'} by admin: ${currentUser.username}`);
+      res.json({ masterKey: updatedKey });
+    } catch (error: any) {
+      console.error("Toggle API key error:", error);
+      res.status(500).json({ message: error.message || "An error occurred while toggling API key." });
     }
   });
 

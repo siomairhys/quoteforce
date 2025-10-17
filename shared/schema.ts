@@ -117,6 +117,7 @@ export const apiKeys = pgTable("api_keys", {
   name: text("name").notNull(),
   key: text("key").notNull().unique(),
   isActive: boolean("is_active").default(true),
+  isMaster: boolean("is_master").default(false),
   createdAt: timestamp("created_at").defaultNow(),
   lastUsedAt: timestamp("last_used_at"),
 });

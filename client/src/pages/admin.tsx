@@ -95,11 +95,17 @@ export default function AdminPanel() {
     queryKey: ["/api/api-keys"],
   });
 
+  // Fetch master API keys
+  const { data: masterKeysData, isLoading: masterKeysLoading } = useQuery({
+    queryKey: ["/api/admin/master-api-keys"],
+  });
+
   const allQuotes = (allQuotesData as any)?.quotes || [];
   const pricingRules = (pricingRulesData as any)?.rules || [];
   const allUsers = (usersData as any)?.users || [];
   const apiKeys = (apiKeysData as any)?.apiKeys || [];
   const primaryApiKey = apiKeys.find((key: any) => key.isActive) || apiKeys[0];
+  const masterKeys = (masterKeysData as any)?.masterKeys || [];
 
   const obscureKey = (key: string) => {
     if (!key) return "";
@@ -157,6 +163,44 @@ export default function AdminPanel() {
     },
   });
 
+  // Create master API key mutation
+  const createMasterKeyMutation = useMutation({
+    mutationFn: async (name: string) => {
+      const response = await apiRequest("POST", "/api/admin/master-api-keys", { name });
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({ title: "Master API key created successfully" });
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/master-api-keys"] });
+    },
+    onError: (error: any) => {
+      toast({ 
+        title: "Error creating master API key", 
+        description: error.message,
+        variant: "destructive" 
+      });
+    },
+  });
+
+  // Toggle master API key mutation
+  const toggleMasterKeyMutation = useMutation({
+    mutationFn: async (keyId: string) => {
+      const response = await apiRequest("PUT", `/api/admin/master-api-keys/${keyId}/toggle`, {});
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({ title: "Master API key status updated" });
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/master-api-keys"] });
+    },
+    onError: (error: any) => {
+      toast({ 
+        title: "Error updating master API key", 
+        description: error.message,
+        variant: "destructive" 
+      });
+    },
+  });
+
   const handleStatusUpdate = (quoteId: string, status: string) => {
     updateQuoteStatusMutation.mutate({ quoteId, status });
   };
@@ -200,6 +244,7 @@ export default function AdminPanel() {
     if (location === '/admin/quotes') return 'quotes';
     if (location === '/admin/users') return 'users';
     if (location === '/admin/pricing') return 'pricing';
+    if (location === '/admin/api-keys') return 'api-keys';
     if (location === '/admin/settings') return 'settings';
     return 'overview';
   };
@@ -846,6 +891,133 @@ export default function AdminPanel() {
             </Card>
           </div>
         </div>
+      )}
+
+      {currentSection === 'api-keys' && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-foreground">Master API Keys</CardTitle>
+            <CardDescription className="text-muted-foreground">
+              Manage master API keys for external integrations that bypass user-specific filtering
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-6">
+              <div className="flex justify-between items-center">
+                <p className="text-sm text-muted-foreground">
+                  Master API keys provide full access to all quotes from all users via external API endpoints.
+                </p>
+                <Dialog>
+                  <DialogTrigger asChild>
+                    <Button className="bg-primary hover:bg-primary/90" data-testid="button-create-master-key">
+                      <Key className="h-4 w-4 mr-2" />
+                      Create Master Key
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent>
+                    <DialogHeader>
+                      <DialogTitle>Create Master API Key</DialogTitle>
+                    </DialogHeader>
+                    <div className="space-y-4 py-4">
+                      <div className="space-y-2">
+                        <Label htmlFor="key-name">Key Name</Label>
+                        <Input
+                          id="key-name"
+                          placeholder="e.g., Production Master Key"
+                          data-testid="input-master-key-name"
+                        />
+                      </div>
+                      <Button
+                        onClick={() => {
+                          const nameInput = document.getElementById('key-name') as HTMLInputElement;
+                          if (nameInput?.value) {
+                            createMasterKeyMutation.mutate(nameInput.value);
+                            nameInput.value = '';
+                          }
+                        }}
+                        disabled={createMasterKeyMutation.isPending}
+                        className="w-full bg-primary hover:bg-primary/90"
+                        data-testid="button-submit-master-key"
+                      >
+                        {createMasterKeyMutation.isPending ? 'Creating...' : 'Create Key'}
+                      </Button>
+                    </div>
+                  </DialogContent>
+                </Dialog>
+              </div>
+
+              {masterKeysLoading ? (
+                <div className="text-center py-8 text-muted-foreground">Loading master keys...</div>
+              ) : masterKeys.length === 0 ? (
+                <div className="text-center py-8 text-muted-foreground">
+                  No master API keys found. Create one to get started.
+                </div>
+              ) : (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="text-muted-foreground">Name</TableHead>
+                      <TableHead className="text-muted-foreground">API Key</TableHead>
+                      <TableHead className="text-muted-foreground">Status</TableHead>
+                      <TableHead className="text-muted-foreground">Created</TableHead>
+                      <TableHead className="text-muted-foreground">Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {masterKeys.map((key: any) => (
+                      <TableRow key={key.id}>
+                        <TableCell className="font-medium text-foreground" data-testid={`text-key-name-${key.id}`}>
+                          {key.name}
+                        </TableCell>
+                        <TableCell className="font-mono text-sm" data-testid={`text-key-value-${key.id}`}>
+                          <div className="flex items-center gap-2">
+                            <span className="text-muted-foreground">{obscureKey(key.key)}</span>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => copyToClipboard(key.key)}
+                              className="h-8 w-8 p-0 hover:bg-primary/10"
+                              data-testid={`button-copy-key-${key.id}`}
+                            >
+                              {copiedKey === key.key ? (
+                                <CheckCircle2 className="h-4 w-4 text-green-600" />
+                              ) : (
+                                <Copy className="h-4 w-4 text-primary" />
+                              )}
+                            </Button>
+                          </div>
+                        </TableCell>
+                        <TableCell data-testid={`text-key-status-${key.id}`}>
+                          <Badge
+                            variant="outline"
+                            className={key.isActive ? 'bg-green-100 text-green-800 border-green-300' : 'bg-gray-100 text-gray-800 border-gray-300'}
+                          >
+                            {key.isActive ? 'Active' : 'Inactive'}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="text-muted-foreground" data-testid={`text-key-created-${key.id}`}>
+                          {new Date(key.createdAt).toLocaleDateString()}
+                        </TableCell>
+                        <TableCell>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => toggleMasterKeyMutation.mutate(key.id)}
+                            disabled={toggleMasterKeyMutation.isPending}
+                            className={key.isActive ? 'border-red-600 text-red-600 hover:bg-red-600 hover:text-white' : 'border-green-600 text-green-600 hover:bg-green-600 hover:text-white'}
+                            data-testid={`button-toggle-key-${key.id}`}
+                          >
+                            {key.isActive ? 'Deactivate' : 'Activate'}
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              )}
+            </div>
+          </CardContent>
+        </Card>
       )}
 
       {currentSection === 'settings' && (
