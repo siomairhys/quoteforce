@@ -425,13 +425,18 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, urlPrefille
     const hasExistingClient = formData.clientId && formData.clientId !== "custom";
     
     if (!hasExistingClient && !formData.clientName) {
-      form.setError("clientId", { message: "Please select a client or enter custom client details" });
+      form.setError("clientName", { message: "Client name is required" });
+      toast({
+        title: "Client required",
+        description: "Please select a client or enter a client name",
+        variant: "destructive",
+      });
       return;
     }
 
     const quoteData = {
       ...formData,
-      clientId: hasExistingClient ? formData.clientId : undefined,
+      clientId: hasExistingClient ? formData.clientId : "custom",
       subtotal: subtotal.toFixed(2),
       taxAmount: taxAmount.toFixed(2),
       discountAmount: discountAmount.toFixed(2),
@@ -441,7 +446,7 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, urlPrefille
       companyEmail: formData.companyEmail || "",
       companyPhone: formData.companyPhone || "",
       companyAddress: formData.companyAddress || "",
-      clientData: formData.clientName ? {
+      clientData: !hasExistingClient && formData.clientName ? {
         name: formData.clientName,
         email: formData.clientEmail || "",
         phone: formData.clientPhone || "",
@@ -456,13 +461,18 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, urlPrefille
     const hasExistingClient = formData.clientId && formData.clientId !== "custom";
     
     if (!hasExistingClient && !formData.clientName) {
-      form.setError("clientId", { message: "Please select a client or enter custom client details" });
+      form.setError("clientName", { message: "Client name is required" });
+      toast({
+        title: "Client required",
+        description: "Please select a client or enter a client name",
+        variant: "destructive",
+      });
       return;
     }
 
     const quoteData = {
       ...formData,
-      clientId: hasExistingClient ? formData.clientId : undefined,
+      clientId: hasExistingClient ? formData.clientId : "custom",
       subtotal: subtotal.toFixed(2),
       taxAmount: taxAmount.toFixed(2),
       discountAmount: discountAmount.toFixed(2),
@@ -472,7 +482,7 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, urlPrefille
       companyEmail: formData.companyEmail || "",
       companyPhone: formData.companyPhone || "",
       companyAddress: formData.companyAddress || "",
-      clientData: formData.clientName ? {
+      clientData: !hasExistingClient && formData.clientName ? {
         name: formData.clientName,
         email: formData.clientEmail || "",
         phone: formData.clientPhone || "",
