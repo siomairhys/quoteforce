@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useLocation } from "wouter";
@@ -24,7 +23,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -50,6 +49,8 @@ export default function AdminPanel() {
   const [isEditingRule, setIsEditingRule] = useState(false);
   const [selectedRule, setSelectedRule] = useState<PricingRule | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [deleteUserId, setDeleteUserId] = useState<string | null>(null);
+  const [editingUser, setEditingUser] = useState<any | null>(null);
 
   // Check if current user is admin
   const { data: userData } = useQuery({
@@ -57,7 +58,7 @@ export default function AdminPanel() {
   });
 
   const user = (userData as any)?.user;
-  
+
   if (!user || user.role !== "admin") {
     return (
       <div className="flex-1 flex items-center justify-center min-h-screen bg-background">
@@ -158,6 +159,50 @@ export default function AdminPanel() {
     },
   });
 
+  // Delete user mutation
+  const deleteUserMutation = useMutation({
+    mutationFn: async (userId: string) => {
+      const response = await apiRequest("DELETE", `/api/admin/users/${userId}`);
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({ title: "User deleted successfully" });
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/users"] });
+      setDeleteUserId(null);
+    },
+    onError: (error: any) => {
+      toast({ 
+        title: "Error deleting user", 
+        description: error.message,
+        variant: "destructive" 
+      });
+    },
+  });
+
+  const updateUserMutation = useMutation({
+    mutationFn: async (userData: { id: string; username: string; email: string; role: string; isActive: boolean }) => {
+      const response = await apiRequest("PUT", `/api/admin/users/${userData.id}`, {
+        username: userData.username,
+        email: userData.email,
+        role: userData.role,
+        isActive: userData.isActive
+      });
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({ title: "User updated successfully" });
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/users"] });
+      setEditingUser(null);
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error updating user",
+        description: error.message,
+        variant: "destructive"
+      });
+    },
+  });
+
   const handleStatusUpdate = (quoteId: string, status: string) => {
     updateQuoteStatusMutation.mutate({ quoteId, status });
   };
@@ -207,6 +252,22 @@ export default function AdminPanel() {
 
   const currentSection = getCurrentSection();
 
+  const handleCancelEdit = () => {
+    setEditingUser(null);
+  };
+
+  const handleSaveUserChanges = () => {
+    if (editingUser) {
+      updateUserMutation.mutate({
+        id: editingUser.id,
+        username: editingUser.username,
+        email: editingUser.email,
+        role: editingUser.role,
+        isActive: editingUser.isActive
+      });
+    }
+  };
+
   return (
     <div className="flex-1 p-6 space-y-6 bg-background min-h-screen">
       {/* Header */}
@@ -234,7 +295,7 @@ export default function AdminPanel() {
                 <div className="text-2xl font-bold text-foreground">{allQuotes.length}</div>
               </CardContent>
             </Card>
-            
+
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium text-muted-foreground">Pending Approval</CardTitle>
@@ -246,7 +307,7 @@ export default function AdminPanel() {
                 </div>
               </CardContent>
             </Card>
-            
+
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium text-muted-foreground">Approved</CardTitle>
@@ -258,7 +319,7 @@ export default function AdminPanel() {
                 </div>
               </CardContent>
             </Card>
-            
+
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium text-muted-foreground">Revenue</CardTitle>
@@ -421,7 +482,7 @@ export default function AdminPanel() {
                                       <div>{getStatusBadge(quote.status)}</div>
                                     </div>
                                   </div>
-                                  
+
                                   <div>
                                     <Label className="text-muted-foreground">Line Items</Label>
                                     <Table>
@@ -449,7 +510,7 @@ export default function AdminPanel() {
                               )}
                             </DialogContent>
                           </Dialog>
-                          
+
                           {quote.status === 'pending' && (
                             <>
                               <Button 
@@ -519,11 +580,12 @@ export default function AdminPanel() {
                       </TableCell>
                       <TableCell className="text-muted-foreground">{new Date(userItem.createdAt).toLocaleDateString()}</TableCell>
                       <TableCell>
-                        <Dialog>
+                        <Dialog open={editingUser?.id === userItem.id} onOpenChange={(isOpen) => { if (!isOpen) setEditingUser(null); }}>
                           <DialogTrigger asChild>
                             <Button 
                               variant="outline" 
                               size="sm"
+                              onClick={() => setEditingUser({...userItem})}
                               className="border-gray-300 text-gray-600 hover:bg-gray-50 hover:text-gray-900"
                             >
                               <Settings className="h-4 w-4" />
@@ -531,22 +593,31 @@ export default function AdminPanel() {
                           </DialogTrigger>
                           <DialogContent>
                             <DialogHeader>
-                              <DialogTitle>Edit User - {userItem.username}</DialogTitle>
+                              <DialogTitle>Edit User - {editingUser?.username}</DialogTitle>
                             </DialogHeader>
                             <div className="space-y-4 py-4">
                               <div className="space-y-2">
                                 <Label>Username</Label>
-                                <Input defaultValue={userItem.username} disabled />
+                                <Input 
+                                  value={editingUser?.username || ''} 
+                                  onChange={(e) => setEditingUser({...editingUser, username: e.target.value})}
+                                />
                               </div>
                               <div className="space-y-2">
                                 <Label>Email</Label>
-                                <Input defaultValue={userItem.email} disabled />
+                                <Input 
+                                  value={editingUser?.email || ''} 
+                                  onChange={(e) => setEditingUser({...editingUser, email: e.target.value})}
+                                />
                               </div>
                               <div className="space-y-2">
                                 <Label>Role</Label>
-                                <Select defaultValue={userItem.role}>
+                                <Select 
+                                  value={editingUser?.role} 
+                                  onValueChange={(value) => setEditingUser({...editingUser, role: value})}
+                                >
                                   <SelectTrigger>
-                                    <SelectValue />
+                                    <SelectValue placeholder="Select role" />
                                   </SelectTrigger>
                                   <SelectContent>
                                     <SelectItem value="user">User</SelectItem>
@@ -561,13 +632,21 @@ export default function AdminPanel() {
                                     Enable or disable user access
                                   </p>
                                 </div>
-                                <Switch defaultChecked />
+                                <Switch 
+                                  checked={editingUser?.isActive} 
+                                  onCheckedChange={(checked) => setEditingUser({...editingUser, isActive: checked})} 
+                                />
                               </div>
                             </div>
-                            <div className="flex justify-end gap-2">
-                              <Button variant="outline">Cancel</Button>
-                              <Button>Save Changes</Button>
-                            </div>
+                            <DialogFooter>
+                              <Button variant="outline" onClick={handleCancelEdit}>Cancel</Button>
+                              <Button 
+                                onClick={handleSaveUserChanges}
+                                disabled={updateUserMutation.isPending}
+                              >
+                                {updateUserMutation.isPending ? "Saving..." : "Save Changes"}
+                              </Button>
+                            </DialogFooter>
                           </DialogContent>
                         </Dialog>
                       </TableCell>
@@ -760,7 +839,7 @@ export default function AdminPanel() {
                       const basePrice = parseFloat(rule.basePrice || '0');
                       const markup = parseFloat(rule.markup || '0');
                       const finalPrice = basePrice * (1 + markup / 100);
-                      
+
                       return (
                         <TableRow key={rule.id}>
                           <TableCell className="font-medium text-foreground">{rule.name}</TableCell>
