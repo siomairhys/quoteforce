@@ -6,7 +6,7 @@ import puppeteer from "puppeteer";
 import bcrypt from "bcrypt";
 import session from "express-session";
 import connectPgSimple from "connect-pg-simple";
-import { db } from "./db";
+import { pool } from "./db";
 
 // Extend Express session interface
 declare module "express-session" {
@@ -311,8 +311,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   
   app.use(session({
     store: new PgSession({
-      // @ts-ignore - db is compatible with pg Pool
-      pool: db,
+      pool: pool, // Use the PostgreSQL pool from db.ts
       tableName: 'session', // Table name for storing sessions
       createTableIfMissing: true, // Auto-create session table
       pruneSessionInterval: 60 * 15, // Prune expired sessions every 15 minutes (in seconds)
