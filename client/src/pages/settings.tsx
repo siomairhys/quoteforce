@@ -51,7 +51,7 @@ function ApiKeyDisplay() {
 
   // Show master key for admin users, otherwise show default key
   const displayKey = user?.role === "admin"
-    ? apiKeys.find((key: any) => key.type === "master") || apiKeys.find((key: any) => key.isActive)
+    ? apiKeys.find((key: any) => key.type === "master")
     : apiKeys.find((key: any) => key.isActive) || apiKeys[0];
 
   const [isKeyVisible, setIsKeyVisible] = useState(false);
