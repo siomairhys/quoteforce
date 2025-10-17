@@ -145,7 +145,7 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, urlPrefille
       number: quote?.number || "",
       title: quote?.title || urlPrefilledData?.projectTitle || "",
       description: quote?.description || "",
-      clientId: quote?.clientId || "custom",
+      clientId: quote?.clientId || "",
       clientName: quote?.client?.name || urlPrefilledData?.billTo || "",
       clientEmail: quote?.client?.email || urlPrefilledData?.clientEmail || "",
       clientPhone: quote?.client?.phone || urlPrefilledData?.clientPhone || "",
@@ -425,7 +425,7 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, urlPrefille
     const hasExistingClient = formData.clientId && formData.clientId !== "custom";
     
     if (!hasExistingClient && !formData.clientName) {
-      form.setError("clientName", { message: "Client name is required" });
+      form.setError("clientId", { message: "Please select a client or enter custom client details" });
       return;
     }
 
@@ -456,7 +456,7 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, urlPrefille
     const hasExistingClient = formData.clientId && formData.clientId !== "custom";
     
     if (!hasExistingClient && !formData.clientName) {
-      form.setError("clientName", { message: "Client name is required" });
+      form.setError("clientId", { message: "Please select a client or enter custom client details" });
       return;
     }
 
@@ -631,8 +631,7 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, urlPrefille
                         <FormItem>
                           <Select 
                             onValueChange={field.onChange} 
-                            value={field.value || "custom"}
-                            defaultValue="custom"
+                            value={field.value}
                           >
                             <FormControl>
                               <SelectTrigger className="border-gray-300 focus:border-primary" data-testid="select-client">
@@ -652,8 +651,8 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, urlPrefille
                       )}
                     />
 
-                    {/* Custom Client Fields - Shows when "custom" is selected or no client is selected */}
-                    {(!form.watch("clientId") || form.watch("clientId") === "custom") && (
+                    {/* Custom Client Fields - Shows when "custom" is selected */}
+                    {form.watch("clientId") === "custom" && (
                       <>
                     <div className="grid grid-cols-2 gap-4">
                       <FormField
