@@ -762,8 +762,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/quotes", requireAuth, async (req, res) => {
     try {
-      const number = await storage.getNextQuoteNumber(req.session.userId!);
-
       // Handle date conversion for validUntil
       const requestData = { ...req.body };
       if (requestData.validUntil && typeof requestData.validUntil === 'string') {
@@ -786,6 +784,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!clientId) {
         return res.status(400).json({ message: "Client is required" });
       }
+
+      // Generate quote number for this specific client
+      const number = await storage.getNextQuoteNumber(clientId);
 
       // Clean up shipping data
       const shippingData = requestData.shippingData || {};
@@ -1098,8 +1099,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
 
-      // Get next quote number
-      const number = await storage.getNextQuoteNumber(req.apiUserId);
+      // Get next quote number for this specific client
+      const number = await storage.getNextQuoteNumber(client.id);
 
       // Create quote
       const quoteData = {

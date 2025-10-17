@@ -34,7 +34,7 @@ export interface IStorage {
   createQuote(quote: InsertQuote): Promise<Quote>;
   updateQuote(id: string, quote: Partial<Quote>, userId: string): Promise<Quote | undefined>;
   deleteQuote(id: string, userId: string): Promise<boolean>;
-  getNextQuoteNumber(userId: string): Promise<string>;
+  getNextQuoteNumber(clientId: string): Promise<string>;
   getAllQuotes(): Promise<QuoteWithDetails[]>;
   updateQuoteStatus(id: string, status: string): Promise<QuoteWithDetails | null>;
 
