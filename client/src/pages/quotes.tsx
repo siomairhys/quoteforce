@@ -290,7 +290,7 @@ export default function QuotesPage() {
                     quotes.length
                   ).toFixed(1)}`
                 : "0.0"}{" "}
-              <span className="text-sm text-muted-foreground">PHP</span>
+              <span className="text-sm text-muted-foreground">USD</span>
             </div>
           </div>
           <div>
@@ -311,7 +311,7 @@ export default function QuotesPage() {
               {quotes
                 .reduce((acc: number, q: QuoteWithDetails) => acc + parseFloat(calculateTotal(q)), 0)
                 .toFixed(1)}{" "}
-              <span className="text-sm text-muted-foreground">PHP</span>
+              <span className="text-sm text-muted-foreground">USD</span>
             </div>
           </div>
           <div>
@@ -332,8 +332,8 @@ export default function QuotesPage() {
               <th>Client</th>
               <th>No | Date</th>
               <th>Quote | Project</th>
-              <th className="text-right">Sum PHP</th>
-              <th className="text-right">Margin PHP</th>
+              <th className="text-right">Sum USD</th>
+              <th className="text-right">Margin USD</th>
               <th className="text-right">Margin %</th>
               <th>Status</th>
               <th>PDF</th>
@@ -431,7 +431,7 @@ export default function QuotesPage() {
                           <Copy className="h-4 w-4 mr-2" />
                           Duplicate
                         </DropdownMenuItem>
-                        <DropdownMenuItem 
+                        <DropdownMenuItem
                           className="text-destructive"
                           onClick={() => handleDelete(quote.id)}
                         >
