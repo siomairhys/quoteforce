@@ -215,10 +215,21 @@ export async function initializeDatabase() {
         name TEXT NOT NULL,
         key TEXT NOT NULL UNIQUE,
         is_active BOOLEAN DEFAULT TRUE,
+        type TEXT DEFAULT 'default',
         created_at TIMESTAMP DEFAULT NOW(),
         last_used_at TIMESTAMP
       );
     `);
+
+    // Add type column if it doesn't exist
+    try {
+      await db.execute(`
+        ALTER TABLE api_keys 
+        ADD COLUMN IF NOT EXISTS type TEXT DEFAULT 'default';
+      `);
+    } catch (error) {
+      console.log("type column may already exist");
+    }
 
     console.log("Database tables created successfully");
   } catch (error) {

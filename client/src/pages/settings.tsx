@@ -18,6 +18,8 @@ import {
   CheckCircle2,
   ChevronRight,
   FileText,
+  Eye,
+  EyeOff
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -31,18 +33,48 @@ import { Separator } from "@/components/ui/separator";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import Link from "next/link";
+import { Badge } from "@/components/ui/badge";
 
 // API Key Display Component
 function ApiKeyDisplay() {
-  const [copiedKey, setCopiedKey] = useState<string | null>(null);
-  const { toast } = useToast();
-
   const { data: apiKeysData } = useQuery({
     queryKey: ["/api/api-keys"],
   });
 
+  const { data: userData } = useQuery({
+    queryKey: ["/api/auth/me"],
+  });
+
+  const user = (userData as any)?.user;
   const apiKeys = (apiKeysData as any)?.apiKeys || [];
-  const primaryApiKey = apiKeys.find((key: any) => key.isActive) || apiKeys[0];
+
+  // Show master key for admin users, otherwise show default key
+  const displayKey = user?.role === "admin"
+    ? apiKeys.find((key: any) => key.type === "master") || apiKeys.find((key: any) => key.isActive)
+    : apiKeys.find((key: any) => key.isActive) || apiKeys[0];
+
+  const [isKeyVisible, setIsKeyVisible] = useState(false);
+  const [copiedKey, setCopiedKey] = useState(false);
+  const { toast } = useToast();
+
+  const generateMasterKeyMutation = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest("POST", "/api/api-keys/generate-master", {});
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({ title: "Master API Key generated successfully" });
+      queryClient.invalidateQueries({ queryKey: ["/api/api-keys"] });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error generating master API key",
+        description: error.message,
+        variant: "destructive"
+      });
+    },
+  });
 
   const obscureKey = (key: string) => {
     if (!key) return "";
@@ -53,47 +85,83 @@ function ApiKeyDisplay() {
 
   const copyToClipboard = (key: string) => {
     navigator.clipboard.writeText(key);
-    setCopiedKey(key);
+    setCopiedKey(true);
     toast({ title: "API Key copied to clipboard" });
-    setTimeout(() => setCopiedKey(null), 2000);
+    setTimeout(() => setCopiedKey(false), 2000);
   };
 
-  if (!primaryApiKey) {
+  if (!displayKey && user?.role === "admin") {
+    return (
+      <div className="space-y-3">
+        <div className="text-sm text-muted-foreground">
+          No master API key found. Generate one to access all quote-related endpoints.
+        </div>
+        <Button
+          onClick={() => generateMasterKeyMutation.mutate()}
+          disabled={generateMasterKeyMutation.isPending}
+          className="bg-primary hover:bg-primary/90"
+        >
+          {generateMasterKeyMutation.isPending ? "Generating..." : "Generate Master API Key"}
+        </Button>
+      </div>
+    );
+  }
+
+  if (!displayKey) {
     return (
       <div className="text-sm text-muted-foreground">
-        No API keys available. <a href="/api-settings" className="text-primary hover:underline">Create one</a>
+        No API keys available. Visit the API Settings page to create one.
       </div>
     );
   }
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center space-x-2">
-        <Key className="h-4 w-4 text-muted-foreground" />
-        <span className="text-sm font-medium">{primaryApiKey.name}</span>
-      </div>
-      <div className="flex items-center space-x-2">
-        <code className="flex-1 text-sm bg-muted px-3 py-2 rounded font-mono">
-          {obscureKey(primaryApiKey.key)}
-        </code>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => copyToClipboard(primaryApiKey.key)}
-        >
-          {copiedKey === primaryApiKey.key ? (
-            <CheckCircle2 className="h-4 w-4 text-green-600" />
-          ) : (
-            <Copy className="h-4 w-4" />
+      <div>
+        <div className="flex items-center space-x-2 mb-2">
+          <span className="text-sm font-medium">
+            {displayKey.type === "master" ? "Master API Key" : "Default API Key"}
+          </span>
+          {displayKey.type === "master" && (
+            <Badge variant="default" className="bg-purple-600">Master</Badge>
           )}
-        </Button>
+        </div>
+        <div className="flex items-center justify-between p-3 border rounded-lg bg-muted/30">
+          <div className="flex items-center space-x-3 flex-1">
+            <Key className="h-4 w-4 text-primary" />
+            <code className="text-sm font-mono">
+              {isKeyVisible ? displayKey.key : obscureKey(displayKey.key)}
+            </code>
+          </div>
+          <div className="flex items-center space-x-2">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setIsKeyVisible(!isKeyVisible)}
+            >
+              {isKeyVisible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => copyToClipboard(displayKey.key)}
+            >
+              {copiedKey ? (
+                <CheckCircle2 className="h-4 w-4 text-green-600" />
+              ) : (
+                <Copy className="h-4 w-4" />
+              )}
+            </Button>
+          </div>
+        </div>
       </div>
-      <a
-        href="/api-settings"
-        className="text-sm text-primary hover:underline inline-flex items-center"
-      >
-        Manage all API keys →
-      </a>
+      <div className="flex justify-end">
+        <Link href="/api-settings">
+          <Button variant="link" className="text-primary p-0 h-auto">
+            Manage all API keys →
+          </Button>
+        </Link>
+      </div>
     </div>
   );
 }
@@ -713,7 +781,7 @@ Date: ___________________`
               </CardHeader>
               <CardContent className="space-y-6">
                 {/* Automated Email Generation - Clickable Option */}
-                <div 
+                <div
                   className="flex items-center justify-between p-4 border rounded-lg hover:bg-accent/50 cursor-pointer transition-colors"
                   onClick={() => setIsEmailTemplateModalOpen(true)}
                   data-testid="button-automated-email"

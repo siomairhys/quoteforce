@@ -518,7 +518,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   // API Key methods
-  async createApiKey(data: any) {
+  async createApiKey(data: { userId: string; name: string; key: string; isActive: boolean; type?: string }) {
     const [apiKey] = await db.insert(apiKeys).values(data).returning();
     return apiKey;
   }

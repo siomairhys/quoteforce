@@ -380,6 +380,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         name: "Default API Key",
         key: apiKey,
         isActive: true,
+        type: "default",
       });
 
       req.session.userId = user.id;
@@ -1311,6 +1312,41 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Generate master API key for admin
+  app.post("/api/api-keys/generate-master", requireAuth, async (req, res) => {
+    try {
+      const user = await storage.getUser(req.session.userId!);
+      
+      if (user?.role !== "admin") {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      // Check if master key already exists
+      const existingKeys = await storage.getApiKeysByUserId(req.session.userId!);
+      const masterKey = existingKeys.find((k: any) => k.type === "master");
+
+      if (masterKey) {
+        return res.status(400).json({ message: "Master API key already exists" });
+      }
+
+      const crypto = await import("crypto");
+      const key = `qf_master_${crypto.randomBytes(32).toString('hex')}`;
+
+      const apiKey = await storage.createApiKey({
+        userId: req.session.userId!,
+        name: "Master API Key",
+        key,
+        isActive: true,
+        type: "master",
+      });
+
+      res.status(201).json({ apiKey });
+    } catch (error: any) {
+      console.error("Create master API key error:", error);
+      res.status(400).json({ message: error.message || "An error occurred while creating master API key." });
+    }
+  });
+
   app.post("/api/api-keys", requireAuth, async (req, res) => {
     try {
       const { name } = req.body;
@@ -1328,6 +1364,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         name,
         key,
         isActive: true,
+        type: "default",
       });
 
       res.status(201).json({ apiKey });
