@@ -34,7 +34,7 @@ export interface IStorage {
   createQuote(quote: InsertQuote): Promise<Quote>;
   updateQuote(id: string, quote: Partial<Quote>, userId: string): Promise<Quote | undefined>;
   deleteQuote(id: string, userId: string): Promise<boolean>;
-  getNextQuoteNumber(userId: string): Promise<string>;
+  getNextQuoteNumber(userId: string, clientId?: string): Promise<string>;
   getAllQuotes(): Promise<QuoteWithDetails[]>;
   updateQuoteStatus(id: string, status: string): Promise<QuoteWithDetails | null>;
 
@@ -327,14 +327,28 @@ export class DatabaseStorage implements IStorage {
     return result.rowCount !== null && result.rowCount > 0;
   }
 
-  async getNextQuoteNumber(userId: string): Promise<string> {
+  async getNextQuoteNumber(userId: string, clientId?: string): Promise<string> {
     const year = new Date().getFullYear();
-    const userQuotes = await db
+    
+    if (!clientId) {
+      // Fallback to user-based numbering if no client specified
+      const userQuotes = await db
+        .select({ number: quotes.number })
+        .from(quotes)
+        .where(eq(quotes.userId, userId));
+
+      const yearQuotes = userQuotes.filter(quote => quote.number.includes(`-${year}-`));
+      const nextNumber = yearQuotes.length + 1;
+      return `Q-${year}-${nextNumber.toString().padStart(3, '0')}`;
+    }
+    
+    // Client-based numbering
+    const clientQuotes = await db
       .select({ number: quotes.number })
       .from(quotes)
-      .where(eq(quotes.userId, userId));
+      .where(eq(quotes.clientId, clientId));
 
-    const yearQuotes = userQuotes.filter(quote => quote.number.includes(`-${year}-`));
+    const yearQuotes = clientQuotes.filter(quote => quote.number.includes(`-${year}-`));
     const nextNumber = yearQuotes.length + 1;
     return `Q-${year}-${nextNumber.toString().padStart(3, '0')}`;
   }
