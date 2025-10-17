@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { Link } from "wouter";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { Link, useLocation } from "wouter";
 import { Plus, Search, Filter, MoreHorizontal, FileText, Edit2, Copy, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,16 +18,85 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { QuoteWithDetails } from "@shared/schema";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 
 export default function QuotesPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [, setLocation] = useLocation();
+  const { toast } = useToast();
 
   const { data: quotesData, isLoading } = useQuery({
     queryKey: ["/api/quotes"],
   });
 
   const quotes = (quotesData as any)?.quotes || [];
+
+  // Delete quote mutation
+  const deleteQuoteMutation = useMutation({
+    mutationFn: async (quoteId: string) => {
+      const response = await apiRequest("DELETE", `/api/quotes/${quoteId}`);
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({ title: "Quote deleted successfully" });
+      queryClient.invalidateQueries({ queryKey: ["/api/quotes"] });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error deleting quote",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Duplicate quote mutation
+  const duplicateQuoteMutation = useMutation({
+    mutationFn: async (quote: QuoteWithDetails) => {
+      const duplicatedQuote = {
+        ...quote,
+        number: `${quote.number}-COPY`,
+        title: `${quote.title} (Copy)`,
+        status: "draft",
+        lineItems: quote.lineItems.map(item => ({
+          description: item.description,
+          details: item.details,
+          quantity: item.quantity,
+          unitPrice: item.unitPrice,
+          unit: item.unit,
+        })),
+      };
+      
+      const response = await apiRequest("POST", "/api/quotes", duplicatedQuote);
+      return response.json();
+    },
+    onSuccess: (data) => {
+      toast({ title: "Quote duplicated successfully" });
+      queryClient.invalidateQueries({ queryKey: ["/api/quotes"] });
+      setLocation(`/quotes/${data.quote.id}/edit`);
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error duplicating quote",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleDeleteQuote = (quoteId: string, e: React.MouseEvent) => {
+    e.preventDefault();
+    if (confirm("Are you sure you want to delete this quote?")) {
+      deleteQuoteMutation.mutate(quoteId);
+    }
+  };
+
+  const handleDuplicateQuote = (quote: QuoteWithDetails, e: React.MouseEvent) => {
+    e.preventDefault();
+    duplicateQuoteMutation.mutate(quote);
+  };
 
   const filteredQuotes = quotes.filter((quote: QuoteWithDetails) => {
     const matchesSearch =
@@ -295,11 +364,18 @@ export default function QuotesPage() {
                             Edit
                           </DropdownMenuItem>
                         </Link>
-                        <DropdownMenuItem>
+                        <DropdownMenuItem 
+                          onClick={(e) => handleDuplicateQuote(quote, e)}
+                          data-testid="button-duplicate-quote"
+                        >
                           <Copy className="h-4 w-4 mr-2" />
                           Duplicate
                         </DropdownMenuItem>
-                        <DropdownMenuItem className="text-destructive">
+                        <DropdownMenuItem 
+                          className="text-destructive"
+                          onClick={(e) => handleDeleteQuote(quote.id, e)}
+                          data-testid="button-delete-quote"
+                        >
                           <Trash2 className="h-4 w-4 mr-2" />
                           Delete
                         </DropdownMenuItem>
