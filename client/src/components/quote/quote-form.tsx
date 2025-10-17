@@ -439,6 +439,12 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, urlPrefille
   }));
 
   const handleSave = (formData: QuoteFormData) => {
+    console.log("DEBUG handleSave - formData:", {
+      clientId: formData.clientId,
+      clientName: formData.clientName,
+      allFormValues: form.getValues()
+    });
+    
     if (!formData.clientId && !formData.clientName) {
       form.setError("clientName", { message: "Client name is required" });
       return;
@@ -463,6 +469,7 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, urlPrefille
         company: formData.clientCompany || "",
       } : null,
     };
+    console.log("DEBUG handleSave - quoteData being sent:", quoteData);
     onSave(quoteData, lineItems);
   };
 
