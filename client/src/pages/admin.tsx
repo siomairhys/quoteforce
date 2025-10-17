@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { 
@@ -51,19 +51,6 @@ export default function AdminPanel() {
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [deleteUserId, setDeleteUserId] = useState<string | null>(null);
   const [editingUser, setEditingUser] = useState<any | null>(null);
-  const usernameInputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    if (editingUser && usernameInputRef.current) {
-      // Use setTimeout to ensure this runs after the input is focused
-      setTimeout(() => {
-        if (usernameInputRef.current) {
-          const len = usernameInputRef.current.value.length;
-          usernameInputRef.current.setSelectionRange(len, len);
-        }
-      }, 0);
-    }
-  }, [editingUser]);
 
   // Check if current user is admin
   const { data: userData } = useQuery({
@@ -624,9 +611,13 @@ export default function AdminPanel() {
                               <div className="space-y-2">
                                 <Label>Username</Label>
                                 <Input 
-                                  ref={usernameInputRef}
                                   value={editingUser?.username || ''} 
                                   onChange={(e) => setEditingUser({...editingUser, username: e.target.value})}
+                                  onFocus={(e) => {
+                                    // Prevent text selection on focus
+                                    e.target.selectionStart = e.target.value.length;
+                                    e.target.selectionEnd = e.target.value.length;
+                                  }}
                                 />
                               </div>
                               <div className="space-y-2">
