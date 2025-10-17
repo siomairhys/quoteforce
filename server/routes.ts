@@ -1238,11 +1238,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       // Get base URL for redirect links - Use production domain if deployed
-      const baseUrl = process.env.REPL_SLUG 
-        ? `https://${process.env.REPL_SLUG}.replit.app`
-        : (process.env.REPLIT_DEV_DOMAIN 
-          ? `https://${process.env.REPLIT_DEV_DOMAIN}`
-          : req.protocol + '://' + req.get('host'));
+      // Priority: Custom Domain > Production (.replit.app) > Dev Domain > Auto-detect
+      const baseUrl = process.env.CUSTOM_DOMAIN
+        ? `https://${process.env.CUSTOM_DOMAIN}`
+        : (process.env.REPL_SLUG 
+          ? `https://${process.env.REPL_SLUG}.replit.app`
+          : (process.env.REPLIT_DEV_DOMAIN 
+            ? `https://${process.env.REPLIT_DEV_DOMAIN}`
+            : req.protocol + '://' + req.get('host')));
       
       // Format response with redirect URLs for ProspectIQ
       const formattedQuotes = quotes.map(quote => ({
