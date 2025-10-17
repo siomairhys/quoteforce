@@ -189,8 +189,14 @@ export default function AdminPanel() {
       });
       
       if (!response.ok) {
-        const errorText = await response.text();
-        throw new Error(errorText || "Failed to update user");
+        let errorMessage = "Failed to update user";
+        try {
+          const errorData = await response.json();
+          errorMessage = errorData.message || errorMessage;
+        } catch {
+          errorMessage = await response.text() || errorMessage;
+        }
+        throw new Error(errorMessage);
       }
       
       return response.json();

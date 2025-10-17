@@ -1084,10 +1084,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       console.log(`[ADMIN] User ${updatedUser.username} updated by admin:`, currentUser.username);
 
-      return res.json({ user: sanitizedUser });
+      res.json({ user: sanitizedUser });
     } catch (error: any) {
       console.error("Update user (admin) error:", error);
-      return res.status(500).json({ message: error.message || "An error occurred while updating user." });
+      res.status(500).json({ message: error.message || "An error occurred while updating user." });
     }
   });
 
