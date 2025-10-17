@@ -782,18 +782,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
       let clientId = requestData.clientId;
 
       // If client data is provided but no clientId, create a new client
-      if (!clientId && requestData.clientData && requestData.clientData.name) {
-        const clientData = {
-          ...requestData.clientData,
-          userId: req.session.userId!
-        };
+      if (!clientId || clientId === "custom") {
+        if (requestData.clientData && requestData.clientData.name) {
+          const clientData = {
+            ...requestData.clientData,
+            userId: req.session.userId!
+          };
 
-        const client = await storage.createClient(clientData);
-        clientId = client.id;
-      }
-
-      if (!clientId) {
-        return res.status(400).json({ message: "Client is required" });
+          const client = await storage.createClient(clientData);
+          clientId = client.id;
+        } else {
+          return res.status(400).json({ message: "Client is required" });
+        }
       }
 
       // Generate quote number for this specific client
