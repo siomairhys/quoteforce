@@ -309,7 +309,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Initialize PostgreSQL session store
   const PgSession = connectPgSimple(session);
-  
+
   app.use(session({
     store: new PgSession({
       pool: pool, // Use the PostgreSQL pool from db.ts
@@ -409,7 +409,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         user = await storage.getUserByEmail(username);
         console.log(`User found by email: ${!!user}`);
       }
-      
+
       if (!user) {
         console.log(`No user found for: ${username}`);
         return res.status(401).json({ message: "Invalid username or password" });
@@ -418,7 +418,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log(`Comparing password for user: ${user.username}, stored hash length: ${user.password.length}`);
       const validPassword = await bcrypt.compare(password, user.password);
       console.log(`Password valid: ${validPassword}`);
-      
+
       if (!validPassword) {
         return res.status(401).json({ message: "Invalid username or password" });
       }
@@ -1205,22 +1205,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/external/quotes", requireApiKey, async (req, res) => {
     try {
       const { billTo, quoteNumber, quoteId, status } = req.query;
-      
+
       let quotes = await storage.getQuotesByUserId(req.apiUserId!);
       console.log(`ProspectIQ GET: Found ${quotes.length} total quotes for user ${req.apiUserId}`);
-      
+
       // Filter by quoteId if provided (exact match)
       if (quoteId && typeof quoteId === 'string') {
         quotes = quotes.filter(q => q.id === quoteId);
         console.log(`ProspectIQ GET: After quoteId filter: ${quotes.length} quotes`);
       }
-      
+
       // Filter by quoteNumber if provided (exact match)
       if (quoteNumber && typeof quoteNumber === 'string') {
         quotes = quotes.filter(q => q.number === quoteNumber);
         console.log(`ProspectIQ GET: After quoteNumber filter: ${quotes.length} quotes`);
       }
-      
+
       // Filter by billTo (client name) if provided (case-insensitive partial match)
       if (billTo && typeof billTo === 'string') {
         const billToLower = billTo.toLowerCase();
@@ -1231,13 +1231,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         );
         console.log(`ProspectIQ GET: After billTo filter: ${quotes.length} quotes`);
       }
-      
+
       // Filter by status if provided (draft, pending, approved)
       if (status && typeof status === 'string') {
         quotes = quotes.filter(q => q.status === status);
         console.log(`ProspectIQ GET: After status filter: ${quotes.length} quotes`);
       }
-      
+
       // Get base URL for redirect links - Use production domain if deployed
       // Priority: Custom Domain > Production (.replit.app) > Dev Domain > Auto-detect
       const baseUrl = process.env.CUSTOM_DOMAIN
@@ -1247,7 +1247,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           : (process.env.REPLIT_DEV_DOMAIN 
             ? `https://${process.env.REPLIT_DEV_DOMAIN}`
             : req.protocol + '://' + req.get('host')));
-      
+
       // Format response with redirect URLs for ProspectIQ
       const formattedQuotes = quotes.map(quote => ({
         id: quote.id,
@@ -1264,7 +1264,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         // Redirect URL for ProspectIQ to link back to this quote
         redirectUrl: `${baseUrl}/quotes/${quote.id}/edit`
       }));
-      
+
       res.json({ 
         quotes: formattedQuotes,
         count: formattedQuotes.length 
@@ -1309,41 +1309,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error: any) {
       console.error("Create default API key error:", error);
       res.status(400).json({ message: error.message || "An error occurred while creating default API key." });
-    }
-  });
-
-  // Generate master API key for admin
-  app.post("/api/api-keys/generate-master", requireAuth, async (req, res) => {
-    try {
-      const user = await storage.getUser(req.session.userId!);
-      
-      if (user?.role !== "admin") {
-        return res.status(403).json({ message: "Admin access required" });
-      }
-
-      // Check if master key already exists
-      const existingKeys = await storage.getApiKeysByUserId(req.session.userId!);
-      const masterKey = existingKeys.find((k: any) => k.type === "master");
-
-      if (masterKey) {
-        return res.status(400).json({ message: "Master API key already exists" });
-      }
-
-      const crypto = await import("crypto");
-      const key = `qf_master_${crypto.randomBytes(32).toString('hex')}`;
-
-      const apiKey = await storage.createApiKey({
-        userId: req.session.userId!,
-        name: "Master API Key",
-        key,
-        isActive: true,
-        type: "master",
-      });
-
-      res.status(201).json({ apiKey });
-    } catch (error: any) {
-      console.error("Create master API key error:", error);
-      res.status(400).json({ message: error.message || "An error occurred while creating master API key." });
     }
   });
 

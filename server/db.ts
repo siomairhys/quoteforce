@@ -158,12 +158,12 @@ export async function initializeDatabase() {
       await db.execute(`
         ALTER TABLE quotes DROP CONSTRAINT IF EXISTS quotes_user_id_number_unique;
       `);
-      
+
       // Drop simple unique constraint if it exists
       await db.execute(`
         ALTER TABLE quotes DROP CONSTRAINT IF EXISTS quotes_number_unique;
       `);
-      
+
       // Add new per-client unique constraint if it doesn't exist
       await db.execute(`
         DO $$ 

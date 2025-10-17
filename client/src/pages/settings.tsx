@@ -33,8 +33,7 @@ import { Separator } from "@/components/ui/separator";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import Link from "next/link";
-import { Badge } from "@/components/ui/badge";
+
 
 // API Key Display Component
 function ApiKeyDisplay() {
@@ -49,32 +48,11 @@ function ApiKeyDisplay() {
   const user = (userData as any)?.user;
   const apiKeys = (apiKeysData as any)?.apiKeys || [];
 
-  // Show master key for admin users, otherwise show default key
-  const displayKey = user?.role === "admin"
-    ? apiKeys.find((key: any) => key.type === "master") || apiKeys.find((key: any) => key.isActive)
-    : apiKeys.find((key: any) => key.isActive) || apiKeys[0];
+  const displayKey = apiKeys.find((key: any) => key.isActive) || apiKeys[0];
 
   const [isKeyVisible, setIsKeyVisible] = useState(false);
   const [copiedKey, setCopiedKey] = useState(false);
   const { toast } = useToast();
-
-  const generateMasterKeyMutation = useMutation({
-    mutationFn: async () => {
-      const response = await apiRequest("POST", "/api/api-keys/generate-master", {});
-      return response.json();
-    },
-    onSuccess: () => {
-      toast({ title: "Master API Key generated successfully" });
-      queryClient.invalidateQueries({ queryKey: ["/api/api-keys"] });
-    },
-    onError: (error: any) => {
-      toast({
-        title: "Error generating master API key",
-        description: error.message,
-        variant: "destructive"
-      });
-    },
-  });
 
   const obscureKey = (key: string) => {
     if (!key) return "";
@@ -90,23 +68,6 @@ function ApiKeyDisplay() {
     setTimeout(() => setCopiedKey(false), 2000);
   };
 
-  if (!displayKey && user?.role === "admin") {
-    return (
-      <div className="space-y-3">
-        <div className="text-sm text-muted-foreground">
-          No master API key found. Generate one to access all quote-related endpoints.
-        </div>
-        <Button
-          onClick={() => generateMasterKeyMutation.mutate()}
-          disabled={generateMasterKeyMutation.isPending}
-          className="bg-primary hover:bg-primary/90"
-        >
-          {generateMasterKeyMutation.isPending ? "Generating..." : "Generate Master API Key"}
-        </Button>
-      </div>
-    );
-  }
-
   if (!displayKey) {
     return (
       <div className="text-sm text-muted-foreground">
@@ -119,12 +80,7 @@ function ApiKeyDisplay() {
     <div className="space-y-3">
       <div>
         <div className="flex items-center space-x-2 mb-2">
-          <span className="text-sm font-medium">
-            {displayKey.type === "master" ? "Master API Key" : "Default API Key"}
-          </span>
-          {displayKey.type === "master" && (
-            <Badge variant="default" className="bg-purple-600">Master</Badge>
-          )}
+          <span className="text-sm font-medium">API Key</span>
         </div>
         <div className="flex items-center justify-between p-3 border rounded-lg bg-muted/30">
           <div className="flex items-center space-x-3 flex-1">
