@@ -58,10 +58,10 @@ export default function QuotesPage() {
       // Only copy the necessary fields, let backend auto-generate unique values
       const duplicatedQuote = {
         // Don't send 'number' - let backend auto-generate a new unique quote number
+        // Don't send 'clientId' - let user select a client for the duplicated quote
         title: `${quote.title} (Copy)`,
         description: quote.description,
         status: "draft",
-        clientId: quote.clientId,
         validUntil: quote.validUntil,
         terms: quote.terms,
         notes: quote.notes,

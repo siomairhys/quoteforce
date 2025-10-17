@@ -145,7 +145,7 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, urlPrefille
       number: quote?.number || "",
       title: quote?.title || urlPrefilledData?.projectTitle || "",
       description: quote?.description || "",
-      clientId: quote?.clientId || "",
+      clientId: quote?.clientId || "custom",
       clientName: quote?.client?.name || urlPrefilledData?.billTo || "",
       clientEmail: quote?.client?.email || urlPrefilledData?.clientEmail || "",
       clientPhone: quote?.client?.phone || urlPrefilledData?.clientPhone || "",
@@ -422,13 +422,16 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, urlPrefille
   }));
 
   const handleSave = (formData: QuoteFormData) => {
-    if (!formData.clientId && !formData.clientName) {
+    const hasExistingClient = formData.clientId && formData.clientId !== "custom";
+    
+    if (!hasExistingClient && !formData.clientName) {
       form.setError("clientName", { message: "Client name is required" });
       return;
     }
 
     const quoteData = {
       ...formData,
+      clientId: hasExistingClient ? formData.clientId : undefined,
       subtotal: subtotal.toFixed(2),
       taxAmount: taxAmount.toFixed(2),
       discountAmount: discountAmount.toFixed(2),
@@ -450,13 +453,16 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, urlPrefille
   };
 
   const handleSend = (formData: QuoteFormData) => {
-    if (!formData.clientId && !formData.clientName) {
+    const hasExistingClient = formData.clientId && formData.clientId !== "custom";
+    
+    if (!hasExistingClient && !formData.clientName) {
       form.setError("clientName", { message: "Client name is required" });
       return;
     }
 
     const quoteData = {
       ...formData,
+      clientId: hasExistingClient ? formData.clientId : undefined,
       subtotal: subtotal.toFixed(2),
       taxAmount: taxAmount.toFixed(2),
       discountAmount: discountAmount.toFixed(2),
