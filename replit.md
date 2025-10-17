@@ -41,7 +41,9 @@ Preferred communication style: Simple, everyday language.
 - **Line Items**: Individual quote components with descriptions and pricing
 
 ### Authentication and Authorization
-- **Session Management**: Express session middleware with secure cookie configuration
+- **Session Management**: Express session middleware with PostgreSQL session store for persistent sessions across server restarts
+- **Session Storage**: Sessions are stored in PostgreSQL database using connect-pg-simple, automatically pruned every 15 minutes
+- **Session Duration**: 7-day session persistence with automatic renewal on activity
 - **Password Security**: bcrypt hashing with salt rounds for secure password storage
 - **Route Protection**: Middleware-based authentication checks for protected endpoints
 - **User Roles**: Role-based access control with admin and user permissions
