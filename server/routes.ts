@@ -781,6 +781,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       let clientId = requestData.clientId;
 
+      console.log("DEBUG - clientId:", clientId);
+      console.log("DEBUG - clientData:", requestData.clientData);
+      console.log("DEBUG - clientName from form:", requestData.clientName);
+
       // If client data is provided but no clientId, create a new client
       if (!clientId || clientId === "custom") {
         if (requestData.clientData && requestData.clientData.name) {
