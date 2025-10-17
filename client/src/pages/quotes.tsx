@@ -52,12 +52,12 @@ export default function QuotesPage() {
         },
         credentials: "include",
       });
-      
+
       if (!response.ok) {
         const error = await response.json();
         throw new Error(error.message || "Failed to delete quote");
       }
-      
+
       return response.json();
     },
     onSuccess: () => {
@@ -91,7 +91,7 @@ export default function QuotesPage() {
           unit: item.unit,
         })),
       };
-      
+
       const response = await fetch("/api/quotes", {
         method: "POST",
         headers: {
@@ -100,12 +100,12 @@ export default function QuotesPage() {
         credentials: "include",
         body: JSON.stringify(duplicateData),
       });
-      
+
       if (!response.ok) {
         const error = await response.json();
         throw new Error(error.message || "Failed to duplicate quote");
       }
-      
+
       return response.json();
     },
     onSuccess: () => {
@@ -401,7 +401,7 @@ export default function QuotesPage() {
                           <Copy className="h-4 w-4 mr-2" />
                           Duplicate
                         </DropdownMenuItem>
-                        <DropdownMenuItem 
+                        <DropdownMenuItem
                           className="text-destructive"
                           onClick={() => handleDelete(quote.id)}
                         >
