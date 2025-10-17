@@ -526,6 +526,19 @@ Date: ___________________`
               <CardContent>
                 <Form {...companyForm}>
                   <form onSubmit={companyForm.handleSubmit(handleCompanyInfoSubmit)} className="space-y-6">
+                    {/* Auto-populate toggle */}
+                    <div className="flex items-center justify-between p-4 border rounded-lg bg-muted/30">
+                      <div className="space-y-0.5">
+                        <Label>Auto-populate FROM section</Label>
+                        <p className="text-sm text-muted-foreground">
+                          Automatically fill company information when creating new quotes
+                        </p>
+                      </div>
+                      <Switch defaultChecked />
+                    </div>
+
+                    <Separator />
+
                     {/* Company Name */}
                     <FormField
                       control={companyForm.control}
