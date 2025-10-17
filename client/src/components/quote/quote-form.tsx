@@ -568,22 +568,12 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, urlPrefille
                   <div className="space-y-3">
                     <div className="flex items-center justify-end gap-4">
                       <span className="text-sm font-medium text-gray-600 w-20 text-right">Quote #</span>
-                      <FormField
-                        control={form.control}
-                        name="number"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormControl>
-                              <Input
-                                placeholder="QT-2024-001"
-                                {...field}
-                                className="w-40 text-right border-0 border-b-2 border-gray-300 rounded-none bg-transparent font-semibold focus:border-primary text-sm"
-                              />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
+                      <span 
+                        className="w-40 text-right text-sm font-semibold text-primary"
+                        data-testid="quote-number-display"
+                      >
+                        {form.watch('number') || 'Auto-generated'}
+                      </span>
                     </div>
                     <div className="flex items-center justify-end gap-4">
                       <span className="text-sm font-medium text-gray-600 w-20 text-right">Date</span>
