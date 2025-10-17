@@ -436,7 +436,7 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, urlPrefille
 
     const quoteData = {
       ...formData,
-      clientId: hasExistingClient ? formData.clientId : "custom",
+      clientId: hasExistingClient ? formData.clientId : undefined,
       subtotal: subtotal.toFixed(2),
       taxAmount: taxAmount.toFixed(2),
       discountAmount: discountAmount.toFixed(2),
@@ -472,7 +472,7 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, urlPrefille
 
     const quoteData = {
       ...formData,
-      clientId: hasExistingClient ? formData.clientId : "custom",
+      clientId: hasExistingClient ? formData.clientId : undefined,
       subtotal: subtotal.toFixed(2),
       taxAmount: taxAmount.toFixed(2),
       discountAmount: discountAmount.toFixed(2),
