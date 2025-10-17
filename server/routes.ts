@@ -776,6 +776,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       // Handle date conversion for validUntil
       const requestData = { ...req.body };
+      console.log("DEBUG - Quote creation request data:", {
+        clientId: requestData.clientId,
+        clientName: requestData.clientName,
+        clientData: requestData.clientData,
+        hasClientData: !!requestData.clientData,
+        clientDataName: requestData.clientData?.name
+      });
+      
       if (requestData.validUntil && typeof requestData.validUntil === 'string') {
         requestData.validUntil = new Date(requestData.validUntil);
       }
