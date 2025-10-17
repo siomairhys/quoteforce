@@ -1314,14 +1314,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/api-keys", requireAuth, async (req, res) => {
     try {
-      const { name, type } = req.body;
+      const { name } = req.body;
 
       if (!name) {
         return res.status(400).json({ message: "API key name is required" });
       }
-
-      // Validate type
-      const keyType = type === "master" ? "master" : "default";
 
       // Generate a random API key
       const crypto = await import("crypto");
@@ -1332,7 +1329,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         name,
         key,
         isActive: true,
-        type: keyType,
+        type: "default",
       });
 
       res.status(201).json({ apiKey });
