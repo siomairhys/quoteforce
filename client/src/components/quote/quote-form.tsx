@@ -151,10 +151,10 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, urlPrefille
       clientPhone: quote?.client?.phone || urlPrefilledData?.clientPhone || "",
       clientCompany: urlPrefilledData?.clientCompany || "",
       clientAddress: quote?.client?.address || urlPrefilledData?.clientAddress || "",
-      companyName: quote?.companyName || "",
-      companyEmail: quote?.companyEmail || "",
-      companyPhone: quote?.companyPhone || "",
-      companyAddress: quote?.companyAddress || "",
+      companyName: quote?.companyName || company?.name || "",
+      companyEmail: quote?.companyEmail || company?.email || "",
+      companyPhone: quote?.companyPhone || company?.phone || "",
+      companyAddress: quote?.companyAddress || company?.address || "",
       serviceType: urlPrefilledData?.serviceType ? "Custom" : "",
       customServiceType: urlPrefilledData?.serviceType || "",
       projectLocation: "",
@@ -421,57 +421,14 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, urlPrefille
     getCurrentFormData: generatePreviewData
   }));
 
-  // Dedicated function to build custom client data
-  const buildCustomClientData = (formData: QuoteFormData) => {
-    const clientId = formData.clientId;
-    const isCustomClient = clientId === "custom" || !clientId;
-    
-    if (!isCustomClient) {
-      // Existing client selected - no custom data needed
-      return { clientId, clientData: null };
-    }
-    
-    // Custom client - get the name from the form
-    const clientName = formData.clientName?.trim();
-    
-    if (!clientName) {
-      return { error: "Please enter a client name" };
-    }
-    
-    return {
-      clientId: undefined,
-      clientData: {
-        name: clientName,
-        email: formData.clientEmail?.trim() || "",
-        phone: formData.clientPhone?.trim() || "",
-        address: formData.clientAddress?.trim() || "",
-        company: formData.clientCompany?.trim() || "",
-      }
-    };
-  };
-
   const handleSave = (formData: QuoteFormData) => {
-    console.log("=== FORM DATA ON SAVE ===", formData);
-    console.log("clientId:", formData.clientId);
-    console.log("clientName:", formData.clientName);
-    
-    const clientInfo = buildCustomClientData(formData);
-    console.log("=== CLIENT INFO ===", clientInfo);
-    
-    if ('error' in clientInfo) {
-      form.setError("clientName", { message: clientInfo.error });
-      toast({
-        title: "Client required",
-        description: clientInfo.error,
-        variant: "destructive",
-      });
+    if (!formData.clientId && !formData.clientName) {
+      form.setError("clientName", { message: "Client name is required" });
       return;
     }
 
     const quoteData = {
       ...formData,
-      clientId: clientInfo.clientId,
-      clientData: clientInfo.clientData,
       subtotal: subtotal.toFixed(2),
       taxAmount: taxAmount.toFixed(2),
       discountAmount: discountAmount.toFixed(2),
@@ -481,32 +438,25 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, urlPrefille
       companyEmail: formData.companyEmail || "",
       companyPhone: formData.companyPhone || "",
       companyAddress: formData.companyAddress || "",
+      clientData: formData.clientName ? {
+        name: formData.clientName,
+        email: formData.clientEmail || "",
+        phone: formData.clientPhone || "",
+        address: formData.clientAddress || "",
+        company: formData.clientCompany || "",
+      } : null,
     };
-    
-    console.log("=== QUOTE DATA TO SEND ===", quoteData);
     onSave(quoteData, lineItems);
   };
 
   const handleSend = (formData: QuoteFormData) => {
-    console.log("=== FORM DATA ON SEND ===", formData);
-    
-    const clientInfo = buildCustomClientData(formData);
-    console.log("=== CLIENT INFO (SEND) ===", clientInfo);
-    
-    if ('error' in clientInfo) {
-      form.setError("clientName", { message: clientInfo.error });
-      toast({
-        title: "Client required",
-        description: clientInfo.error,
-        variant: "destructive",
-      });
+    if (!formData.clientId && !formData.clientName) {
+      form.setError("clientName", { message: "Client name is required" });
       return;
     }
 
     const quoteData = {
       ...formData,
-      clientId: clientInfo.clientId,
-      clientData: clientInfo.clientData,
       subtotal: subtotal.toFixed(2),
       taxAmount: taxAmount.toFixed(2),
       discountAmount: discountAmount.toFixed(2),
@@ -516,9 +466,14 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, urlPrefille
       companyEmail: formData.companyEmail || "",
       companyPhone: formData.companyPhone || "",
       companyAddress: formData.companyAddress || "",
+      clientData: formData.clientName ? {
+        name: formData.clientName,
+        email: formData.clientEmail || "",
+        phone: formData.clientPhone || "",
+        address: formData.clientAddress || "",
+        company: formData.clientCompany || "",
+      } : null,
     };
-    
-    console.log("=== QUOTE DATA TO SEND (SEND) ===", quoteData);
     onSend(quoteData, lineItems);
   };
 
@@ -668,17 +623,13 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, urlPrefille
                       name="clientId"
                       render={({ field }) => (
                         <FormItem>
-                          <Select 
-                            onValueChange={field.onChange} 
-                            value={field.value}
-                          >
+                          <Select onValueChange={field.onChange} value={field.value}>
                             <FormControl>
-                              <SelectTrigger className="border-gray-300 focus:border-primary" data-testid="select-client">
+                              <SelectTrigger className="border-gray-300 focus:border-primary">
                                 <SelectValue placeholder="Select existing client..." />
                               </SelectTrigger>
                             </FormControl>
                             <SelectContent>
-                              <SelectItem value="custom">Custom (Enter details below)</SelectItem>
                               {clients.map((client: Client) => (
                                 <SelectItem key={client.id} value={client.id}>
                                   {client.name}
@@ -690,9 +641,6 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, urlPrefille
                       )}
                     />
 
-                    {/* Custom Client Fields - Shows when "custom" is selected */}
-                    {form.watch("clientId") === "custom" && (
-                      <>
                     <div className="grid grid-cols-2 gap-4">
                       <FormField
                         control={form.control}
@@ -703,9 +651,7 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, urlPrefille
                               <Input
                                 placeholder="Client Name *"
                                 {...field}
-                                value={field.value || ""}
                                 className="border-gray-300 focus:border-primary font-medium"
-                                data-testid="input-client-name"
                               />
                             </FormControl>
                             <FormMessage />
@@ -721,9 +667,7 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, urlPrefille
                               <Input
                                 placeholder="Company"
                                 {...field}
-                                value={field.value || ""}
                                 className="border-gray-300 focus:border-primary"
-                                data-testid="input-client-company"
                               />
                             </FormControl>
                           </FormItem>
@@ -742,9 +686,7 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, urlPrefille
                                 type="email"
                                 placeholder="Email"
                                 {...field}
-                                value={field.value || ""}
                                 className="border-gray-300 focus:border-primary"
-                                data-testid="input-client-email"
                               />
                             </FormControl>
                           </FormItem>
@@ -759,9 +701,7 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, urlPrefille
                               <Input
                                 placeholder="Phone"
                                 {...field}
-                                value={field.value || ""}
                                 className="border-gray-300 focus:border-primary"
-                                data-testid="input-client-phone"
                               />
                             </FormControl>
                           </FormItem>
@@ -778,17 +718,13 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, urlPrefille
                             <Textarea
                               placeholder="Address"
                               {...field}
-                              value={field.value || ""}
                               rows={3}
                               className="border-gray-300 focus:border-primary resize-none"
-                              data-testid="input-client-address"
                             />
                           </FormControl>
                         </FormItem>
                       )}
                     />
-                      </>
-                    )}
                   </div>
                 </div>
 

@@ -41,9 +41,7 @@ Preferred communication style: Simple, everyday language.
 - **Line Items**: Individual quote components with descriptions and pricing
 
 ### Authentication and Authorization
-- **Session Management**: Express session middleware with PostgreSQL session store for persistent sessions across server restarts
-- **Session Storage**: Sessions are stored in PostgreSQL database using connect-pg-simple, automatically pruned every 15 minutes
-- **Session Duration**: 7-day session persistence with automatic renewal on activity
+- **Session Management**: Express session middleware with secure cookie configuration
 - **Password Security**: bcrypt hashing with salt rounds for secure password storage
 - **Route Protection**: Middleware-based authentication checks for protected endpoints
 - **User Roles**: Role-based access control with admin and user permissions
@@ -52,12 +50,6 @@ Preferred communication style: Simple, everyday language.
 - **PDF Export**: Placeholder implementation for future PDF generation integration
 - **Quote Preview**: HTML-based preview system with print-friendly styling
 - **File Downloads**: Browser-based download mechanism for generated documents
-
-### Quote Management Features
-- **Quote Numbering**: Auto-generated quote numbers with QT-YYYY-### format, unique per client with incremental sequencing
-- **Duplicate Quotes**: Creates a copy of quote with all details except quote number, creates a new client record with same data
-- **Custom Client Option**: Allows manual client entry via "Custom" dropdown option when no existing client is selected
-- **Client Selection**: Supports both existing client selection and manual entry for new clients
 
 ## External Dependencies
 

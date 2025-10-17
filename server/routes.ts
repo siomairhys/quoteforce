@@ -5,8 +5,6 @@ import { insertUserSchema, insertCompanySchema, insertClientSchema, insertQuoteS
 import puppeteer from "puppeteer";
 import bcrypt from "bcrypt";
 import session from "express-session";
-import connectPgSimple from "connect-pg-simple";
-import { pool } from "./db";
 
 // Extend Express session interface
 declare module "express-session" {
@@ -302,28 +300,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
     return minLength && hasUpperCase && hasLowerCase && hasNumbers && hasSpecialChar;
   };
 
-  // Session middleware with PostgreSQL store
+  // Session middleware
   if (!process.env.SESSION_SECRET) {
     console.warn("WARNING: SESSION_SECRET environment variable not set. Using default secret for development only.");
   }
 
-  const PgSession = connectPgSimple(session);
-  
   app.use(session({
-    store: new PgSession({
-      pool: pool,
-      tableName: 'session',
-      createTableIfMissing: true,
-      pruneSessionInterval: 60 * 15, // Prune expired sessions every 15 minutes
-    }),
     secret: process.env.SESSION_SECRET || "your-secret-key-change-in-production",
     name: 'connect.sid',
     resave: false,
     saveUninitialized: false,
     rolling: true, // Reset expiration on activity
     cookie: {
-      secure: process.env.NODE_ENV === 'production', // Use secure cookies in production
-      maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days for persistent sessions
+      secure: false, // Always false for development, will be handled by deployment config
+      maxAge: 24 * 60 * 60 * 1000, // 24 hours
       httpOnly: true, // Prevent XSS attacks
       sameSite: 'lax' // Allow cross-site requests for development
     }
@@ -781,23 +771,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       let clientId = requestData.clientId;
 
-      console.log("DEBUG - clientId:", clientId);
-      console.log("DEBUG - clientData:", requestData.clientData);
-      console.log("DEBUG - clientName from form:", requestData.clientName);
-
       // If client data is provided but no clientId, create a new client
-      if (!clientId || clientId === "custom") {
-        if (requestData.clientData && requestData.clientData.name) {
-          const clientData = {
-            ...requestData.clientData,
-            userId: req.session.userId!
-          };
+      if (!clientId && requestData.clientData && requestData.clientData.name) {
+        const clientData = {
+          ...requestData.clientData,
+          userId: req.session.userId!
+        };
 
-          const client = await storage.createClient(clientData);
-          clientId = client.id;
-        } else {
-          return res.status(400).json({ message: "Client is required" });
-        }
+        const client = await storage.createClient(clientData);
+        clientId = client.id;
+      }
+
+      if (!clientId) {
+        return res.status(400).json({ message: "Client is required" });
       }
 
       // Generate quote number for this specific client

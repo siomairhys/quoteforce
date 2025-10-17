@@ -58,27 +58,16 @@ export default function QuotesPage() {
       // Only copy the necessary fields, let backend auto-generate unique values
       const duplicatedQuote = {
         // Don't send 'number' - let backend auto-generate a new unique quote number
-        // Don't send 'clientId' - create a new client from the original client data
         title: `${quote.title} (Copy)`,
         description: quote.description,
         status: "draft",
+        clientId: quote.clientId,
         validUntil: quote.validUntil,
         terms: quote.terms,
         notes: quote.notes,
         taxRate: quote.taxRate,
         shippingCost: quote.shippingCost,
         discountPercent: quote.discountPercent,
-        clientData: {
-          name: quote.client.name,
-          email: quote.client.email || undefined,
-          phone: quote.client.phone || undefined,
-          address: quote.client.address || undefined,
-          company: quote.client.company || undefined,
-          city: quote.client.city || undefined,
-          state: quote.client.state || undefined,
-          postalCode: quote.client.postalCode || undefined,
-          country: quote.client.country || undefined,
-        },
         lineItems: quote.lineItems.map(item => ({
           description: item.description,
           details: item.details,
