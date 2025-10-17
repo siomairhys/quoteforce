@@ -5,8 +5,6 @@ import { insertUserSchema, insertCompanySchema, insertClientSchema, insertQuoteS
 import puppeteer from "puppeteer";
 import bcrypt from "bcrypt";
 import session from "express-session";
-import connectPgSimple from "connect-pg-simple";
-import { pool } from "./db";
 
 // Extend Express session interface
 declare module "express-session" {
@@ -301,21 +299,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
     return minLength && hasUpperCase && hasLowerCase && hasNumbers && hasSpecialChar;
   };
 
-  // Session middleware with PostgreSQL storage
+  // Session middleware
   if (!process.env.SESSION_SECRET) {
     console.warn("WARNING: SESSION_SECRET environment variable not set. Using default secret for development only.");
   }
 
-  // Initialize PostgreSQL session store
-  const PgSession = connectPgSimple(session);
-  
   app.use(session({
-    store: new PgSession({
-      pool: pool, // Use the PostgreSQL pool from db.ts
-      tableName: 'session', // Table name for storing sessions
-      createTableIfMissing: true, // Auto-create session table
-      pruneSessionInterval: 60 * 15, // Prune expired sessions every 15 minutes (in seconds)
-    }),
     secret: process.env.SESSION_SECRET || "your-secret-key-change-in-production",
     name: 'connect.sid',
     resave: false,
