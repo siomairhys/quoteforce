@@ -84,7 +84,7 @@ export const quotes = pgTable("quotes", {
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 }, (table) => ({
-  uniqueNumberPerClient: unique().on(table.clientId, table.number)
+  uniqueNumberPerUser: unique().on(table.userId, table.number)
 }));
 
 export const lineItems = pgTable("line_items", {
