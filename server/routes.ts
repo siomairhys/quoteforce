@@ -1191,7 +1191,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // List all quotes (external API) with optional filtering
   app.get("/api/external/quotes", requireApiKey, async (req, res) => {
     try {
-      const { billTo, quoteNumber, quoteId } = req.query;
+      const { billTo, quoteNumber, quoteId, status } = req.query;
       
       let quotes = await storage.getQuotesByUserId(req.apiUserId);
       
@@ -1213,7 +1213,37 @@ export async function registerRoutes(app: Express): Promise<Server> {
         );
       }
       
-      res.json({ quotes });
+      // Filter by status if provided (draft, pending, approved)
+      if (status && typeof status === 'string') {
+        quotes = quotes.filter(q => q.status === status);
+      }
+      
+      // Get base URL for redirect links
+      const baseUrl = process.env.REPLIT_DEV_DOMAIN 
+        ? `https://${process.env.REPLIT_DEV_DOMAIN}`
+        : req.protocol + '://' + req.get('host');
+      
+      // Format response with redirect URLs for ProspectIQ
+      const formattedQuotes = quotes.map(quote => ({
+        id: quote.id,
+        number: quote.number,
+        title: quote.title,
+        billTo: quote.client?.name || '',
+        clientEmail: quote.client?.email || '',
+        clientPhone: quote.client?.phone || '',
+        clientCompany: quote.client?.company || '',
+        total: quote.total,
+        status: quote.status,
+        createdAt: quote.createdAt,
+        validUntil: quote.validUntil,
+        // Redirect URL for ProspectIQ to link back to this quote
+        redirectUrl: `${baseUrl}/quotes/${quote.id}/edit`
+      }));
+      
+      res.json({ 
+        quotes: formattedQuotes,
+        count: formattedQuotes.length 
+      });
     } catch (error: any) {
       console.error("Get external quotes error:", error);
       res.status(500).json({ message: error.message || "An error occurred while fetching quotes." });
