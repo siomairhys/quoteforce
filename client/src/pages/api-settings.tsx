@@ -232,7 +232,7 @@ export default function ApiSettingsPage() {
                             {key.key.substring(0, 20)}...
                           </p>
                           <p className="text-xs text-gray-400 mt-1">
-                            Created: {key.createdAt ? new Date(key.createdAt).toLocaleDateString() : 'N/A'}
+                            Created: {new Date(key.createdAt).toLocaleDateString()}
                             {key.lastUsedAt && ` • Last used: ${new Date(key.lastUsedAt).toLocaleDateString()}`}
                           </p>
                         </div>

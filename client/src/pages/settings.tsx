@@ -33,7 +33,7 @@ import { Separator } from "@/components/ui/separator";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { Link } from "wouter";
+import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 
 // API Key Display Component
@@ -49,9 +49,9 @@ function ApiKeyDisplay() {
   const user = (userData as any)?.user;
   const apiKeys = (apiKeysData as any)?.apiKeys || [];
 
-  // For admin users, look for master key. For regular users, show default key
+  // Show master key for admin users, otherwise show default key
   const displayKey = user?.role === "admin"
-    ? apiKeys.find((key: any) => key.type === "master")
+    ? apiKeys.find((key: any) => key.type === "master") || apiKeys.find((key: any) => key.isActive)
     : apiKeys.find((key: any) => key.isActive) || apiKeys[0];
 
   const [isKeyVisible, setIsKeyVisible] = useState(false);
@@ -90,17 +90,16 @@ function ApiKeyDisplay() {
     setTimeout(() => setCopiedKey(false), 2000);
   };
 
-  // Admin user without master key
-  if (user?.role === "admin" && !displayKey) {
+  if (!displayKey && user?.role === "admin") {
     return (
       <div className="space-y-3">
         <div className="text-sm text-muted-foreground">
-          No master API key found. Generate one to access all quote-related endpoints with full admin privileges.
+          No master API key found. Generate one to access all quote-related endpoints.
         </div>
         <Button
           onClick={() => generateMasterKeyMutation.mutate()}
           disabled={generateMasterKeyMutation.isPending}
-          className="bg-purple-600 hover:bg-purple-700"
+          className="bg-primary hover:bg-primary/90"
         >
           {generateMasterKeyMutation.isPending ? "Generating..." : "Generate Master API Key"}
         </Button>
@@ -108,7 +107,6 @@ function ApiKeyDisplay() {
     );
   }
 
-  // Regular user without any keys
   if (!displayKey) {
     return (
       <div className="text-sm text-muted-foreground">
@@ -310,26 +308,6 @@ Date: ___________________`
 
   const user = (userData as any)?.user;
   const company = (companyData as any)?.company;
-
-  const apiKeys = (apiKeysData as any)?.apiKeys || [];
-
-  const generateMasterKeyMutation = useMutation({
-    mutationFn: async () => {
-      const response = await apiRequest("POST", "/api/api-keys/generate-master", {});
-      return response.json();
-    },
-    onSuccess: () => {
-      toast({ title: "Master API Key generated successfully" });
-      queryClient.invalidateQueries({ queryKey: ["/api/api-keys"] });
-    },
-    onError: (error: any) => {
-      toast({
-        title: "Error generating master API key",
-        description: error.message,
-        variant: "destructive"
-      });
-    },
-  });
 
   // User Profile Form
   const userForm = useForm<UserProfileFormData>({
@@ -601,27 +579,6 @@ Date: ___________________`
                     You can view and manage your API keys from the API Settings page. API keys are used to integrate QuoteForce with your CRM or other systems.
                   </p>
                   <ApiKeyDisplay />
-
-                  {/* Admin Master Key Generation */}
-                  {user?.role === "admin" && !apiKeys.find((key: any) => key.type === "master") && (
-                    <div className="pt-4 border-t">
-                      <div className="flex items-center justify-between p-4 bg-purple-50 dark:bg-purple-950/20 rounded-lg border border-purple-200 dark:border-purple-800">
-                        <div className="flex-1">
-                          <h4 className="text-sm font-semibold text-purple-900 dark:text-purple-100">Master API Key</h4>
-                          <p className="text-xs text-purple-700 dark:text-purple-300 mt-1">
-                            Generate a master API key with admin privileges for advanced integrations
-                          </p>
-                        </div>
-                        <Button
-                          onClick={() => generateMasterKeyMutation.mutate()}
-                          disabled={generateMasterKeyMutation.isPending}
-                          className="bg-purple-600 hover:bg-purple-700 ml-4"
-                        >
-                          {generateMasterKeyMutation.isPending ? "Generating..." : "Generate Master Key"}
-                        </Button>
-                      </div>
-                    </div>
-                  )}
                 </div>
               </CardContent>
             </Card>
