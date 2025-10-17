@@ -187,6 +187,12 @@ export default function AdminPanel() {
         role: userData.role,
         isActive: userData.isActive
       });
+      
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(errorText || "Failed to update user");
+      }
+      
       return response.json();
     },
     onSuccess: () => {

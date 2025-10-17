@@ -1046,6 +1046,51 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Admin: Update user
+  app.put("/api/admin/users/:id", requireAuth, async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Not authenticated" });
+      }
+
+      const currentUser = await storage.getUser(req.session.userId);
+
+      if (currentUser?.role !== "admin") {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      const { username, email, role, isActive } = req.body;
+      const userId = req.params.id;
+
+      // Prevent admin from deactivating themselves
+      if (userId === req.session.userId && isActive === false) {
+        return res.status(400).json({ message: "You cannot deactivate your own account" });
+      }
+
+      const updates: any = {};
+      if (username !== undefined) updates.username = username;
+      if (email !== undefined) updates.email = email;
+      if (role !== undefined) updates.role = role;
+      if (isActive !== undefined) updates.isActive = isActive;
+
+      const updatedUser = await storage.updateUser(userId, updates);
+
+      if (!updatedUser) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      // Remove password from response
+      const { password, ...sanitizedUser } = updatedUser;
+
+      console.log(`[ADMIN] User ${updatedUser.username} updated by admin:`, currentUser.username);
+
+      return res.json({ user: sanitizedUser });
+    } catch (error: any) {
+      console.error("Update user (admin) error:", error);
+      return res.status(500).json({ message: error.message || "An error occurred while updating user." });
+    }
+  });
+
 
   app.put("/api/admin/quotes/:id/status", requireAdmin, async (req, res) => {
     try {
