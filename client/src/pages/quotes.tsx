@@ -79,7 +79,6 @@ export default function QuotesPage() {
   const duplicateQuoteMutation = useMutation({
     mutationFn: async (quote: any) => {
       // Exclude id, number, publicToken, createdAt, updatedAt - these will be generated automatically
-      // The server will generate a new quote number based on the client
       const duplicateData = {
         clientId: quote.clientId,
         title: `${quote.title} (Copy)`,
