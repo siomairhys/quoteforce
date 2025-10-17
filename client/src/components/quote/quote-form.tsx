@@ -23,28 +23,28 @@ import { useToast } from "@/hooks/use-toast";
 const quoteFormSchema = z.object({
   number: z.string().min(1, "Quote number is required"),
   title: z.string().min(1, "Title is required"),
-  description: z.string().optional(),
-  clientId: z.string().optional(),
+  description: z.string().optional().or(z.literal("")),
+  clientId: z.string().optional().or(z.literal("")),
   // Client details for inline creation
-  clientName: z.string().optional(),
-  clientEmail: z.string().optional(),
-  clientPhone: z.string().optional(),
-  clientCompany: z.string().optional(),
-  clientAddress: z.string().optional(),
+  clientName: z.string().optional().or(z.literal("")),
+  clientEmail: z.string().optional().or(z.literal("")),
+  clientPhone: z.string().optional().or(z.literal("")),
+  clientCompany: z.string().optional().or(z.literal("")),
+  clientAddress: z.string().optional().or(z.literal("")),
   // Company details (FROM section)
-  companyName: z.string().optional(),
-  companyEmail: z.string().optional(),
-  companyPhone: z.string().optional(),
-  companyAddress: z.string().optional(),
+  companyName: z.string().optional().or(z.literal("")),
+  companyEmail: z.string().optional().or(z.literal("")),
+  companyPhone: z.string().optional().or(z.literal("")),
+  companyAddress: z.string().optional().or(z.literal("")),
   // Project details
-  serviceType: z.string().optional(),
-  customServiceType: z.string().optional(),
-  projectLocation: z.string().optional(),
-  deadline: z.string().optional(),
-  specifications: z.string().optional(),
-  validUntil: z.string().optional(),
-  terms: z.string().optional(),
-  notes: z.string().optional(),
+  serviceType: z.string().optional().or(z.literal("")),
+  customServiceType: z.string().optional().or(z.literal("")),
+  projectLocation: z.string().optional().or(z.literal("")),
+  deadline: z.string().optional().or(z.literal("")),
+  specifications: z.string().optional().or(z.literal("")),
+  validUntil: z.string().optional().or(z.literal("")),
+  terms: z.string().optional().or(z.literal("")),
+  notes: z.string().optional().or(z.literal("")),
   // Pricing
   laborRate: z.string().default("50"),
   materialMarkup: z.string().default("15"),
@@ -1178,7 +1178,16 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, urlPrefille
                     console.log("Form values:", form.getValues());
                     console.log("clientId:", form.getValues("clientId"));
                     console.log("clientName:", form.getValues("clientName"));
-                    form.handleSubmit(handleSave)();
+                    console.log("Form errors:", form.formState.errors);
+                    form.handleSubmit(
+                      (data) => {
+                        console.log("VALIDATION PASSED - calling handleSave with:", data);
+                        handleSave(data);
+                      },
+                      (errors) => {
+                        console.error("VALIDATION FAILED:", errors);
+                      }
+                    )();
                   }}
                   disabled={isLoading}
                   variant="outline"
@@ -1205,7 +1214,16 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, urlPrefille
                     console.log("Form values:", form.getValues());
                     console.log("clientId:", form.getValues("clientId"));
                     console.log("clientName:", form.getValues("clientName"));
-                    form.handleSubmit(handleSend)();
+                    console.log("Form errors:", form.formState.errors);
+                    form.handleSubmit(
+                      (data) => {
+                        console.log("VALIDATION PASSED - calling handleSend with:", data);
+                        handleSend(data);
+                      },
+                      (errors) => {
+                        console.error("VALIDATION FAILED:", errors);
+                      }
+                    )();
                   }}
                   disabled={isLoading}
                   size="lg"
