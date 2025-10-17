@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { Link } from "wouter";
 import { Plus, Search, Filter, MoreHorizontal, FileText, Edit2, Copy, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -17,17 +17,98 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { QuoteWithDetails } from "@shared/schema";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 
 export default function QuotesPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [deleteQuoteId, setDeleteQuoteId] = useState<string | null>(null);
+  const { toast } = useToast();
 
   const { data: quotesData, isLoading } = useQuery({
     queryKey: ["/api/quotes"],
   });
 
   const quotes = (quotesData as any)?.quotes || [];
+
+  const deleteQuoteMutation = useMutation({
+    mutationFn: async (quoteId: string) => {
+      return await apiRequest(`/api/quotes/${quoteId}`, {
+        method: "DELETE",
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/quotes"] });
+      toast({
+        title: "Quote deleted successfully",
+      });
+      setDeleteQuoteId(null);
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error deleting quote",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const duplicateQuoteMutation = useMutation({
+    mutationFn: async (quote: QuoteWithDetails) => {
+      const duplicateData = {
+        ...quote,
+        title: `${quote.title} (Copy)`,
+        status: "draft",
+        lineItems: quote.lineItems.map((item: any) => ({
+          description: item.description,
+          details: item.details,
+          quantity: item.quantity,
+          unitPrice: item.unitPrice,
+          total: item.total,
+          unit: item.unit,
+        })),
+      };
+      
+      return await apiRequest("/api/quotes", {
+        method: "POST",
+        body: JSON.stringify(duplicateData),
+        headers: { "Content-Type": "application/json" },
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/quotes"] });
+      toast({
+        title: "Quote duplicated successfully",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error duplicating quote",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleDuplicate = (quote: QuoteWithDetails) => {
+    duplicateQuoteMutation.mutate(quote);
+  };
+
+  const handleDelete = (quoteId: string) => {
+    setDeleteQuoteId(quoteId);
+  };
 
   const filteredQuotes = quotes.filter((quote: QuoteWithDetails) => {
     const matchesSearch =
@@ -295,11 +376,14 @@ export default function QuotesPage() {
                             Edit
                           </DropdownMenuItem>
                         </Link>
-                        <DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => handleDuplicate(quote)}>
                           <Copy className="h-4 w-4 mr-2" />
                           Duplicate
                         </DropdownMenuItem>
-                        <DropdownMenuItem className="text-destructive">
+                        <DropdownMenuItem 
+                          className="text-destructive"
+                          onClick={() => handleDelete(quote.id)}
+                        >
                           <Trash2 className="h-4 w-4 mr-2" />
                           Delete
                         </DropdownMenuItem>
@@ -312,6 +396,27 @@ export default function QuotesPage() {
           </tbody>
         </table>
       </div>
+
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog open={!!deleteQuoteId} onOpenChange={() => setDeleteQuoteId(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Quote</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to delete this quote? This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => deleteQuoteId && deleteQuoteMutation.mutate(deleteQuoteId)}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
