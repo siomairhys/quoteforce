@@ -629,9 +629,13 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, urlPrefille
                       name="clientId"
                       render={({ field }) => (
                         <FormItem>
-                          <Select onValueChange={field.onChange} value={field.value}>
+                          <Select 
+                            onValueChange={field.onChange} 
+                            value={field.value || "custom"}
+                            defaultValue="custom"
+                          >
                             <FormControl>
-                              <SelectTrigger className="border-gray-300 focus:border-primary">
+                              <SelectTrigger className="border-gray-300 focus:border-primary" data-testid="select-client">
                                 <SelectValue placeholder="Select existing client..." />
                               </SelectTrigger>
                             </FormControl>
@@ -648,8 +652,8 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, urlPrefille
                       )}
                     />
 
-                    {/* Custom Client Fields - Shows when "custom" is selected */}
-                    {form.watch("clientId") === "custom" && (
+                    {/* Custom Client Fields - Shows when "custom" is selected or no client is selected */}
+                    {(!form.watch("clientId") || form.watch("clientId") === "custom") && (
                       <>
                     <div className="grid grid-cols-2 gap-4">
                       <FormField
