@@ -507,24 +507,68 @@ export default function AdminPanel() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {allUsers.map((user: any) => (
-                    <TableRow key={user.id}>
-                      <TableCell className="font-medium text-foreground">{user.username}</TableCell>
-                      <TableCell className="text-muted-foreground">{user.email}</TableCell>
+                  {allUsers.map((userItem: any) => (
+                    <TableRow key={userItem.id}>
+                      <TableCell className="font-medium text-foreground">{userItem.username}</TableCell>
+                      <TableCell className="text-muted-foreground">{userItem.email}</TableCell>
                       <TableCell>
-                        <Badge variant="outline" className={user.role === 'admin' ? 'bg-purple-100 text-purple-800 border-purple-300' : 'bg-primary/10 text-primary border-primary/20'}>
-                          {user.role.charAt(0).toUpperCase() + user.role.slice(1)}
+                        <Badge variant="outline" className={userItem.role === 'admin' ? 'bg-purple-100 text-purple-800 border-purple-300' : 'bg-primary/10 text-primary border-primary/20'}>
+                          {userItem.role.charAt(0).toUpperCase() + userItem.role.slice(1)}
                         </Badge>
                       </TableCell>
-                      <TableCell className="text-muted-foreground">{new Date(user.createdAt).toLocaleDateString()}</TableCell>
+                      <TableCell className="text-muted-foreground">{new Date(userItem.createdAt).toLocaleDateString()}</TableCell>
                       <TableCell>
-                        <Button 
-                          variant="outline" 
-                          size="sm"
-                          className="border-gray-300 text-gray-600 hover:bg-gray-50 hover:text-gray-900"
-                        >
-                          <Settings className="h-4 w-4" />
-                        </Button>
+                        <Dialog>
+                          <DialogTrigger asChild>
+                            <Button 
+                              variant="outline" 
+                              size="sm"
+                              className="border-gray-300 text-gray-600 hover:bg-gray-50 hover:text-gray-900"
+                            >
+                              <Settings className="h-4 w-4" />
+                            </Button>
+                          </DialogTrigger>
+                          <DialogContent>
+                            <DialogHeader>
+                              <DialogTitle>Edit User - {userItem.username}</DialogTitle>
+                            </DialogHeader>
+                            <div className="space-y-4 py-4">
+                              <div className="space-y-2">
+                                <Label>Username</Label>
+                                <Input defaultValue={userItem.username} disabled />
+                              </div>
+                              <div className="space-y-2">
+                                <Label>Email</Label>
+                                <Input defaultValue={userItem.email} disabled />
+                              </div>
+                              <div className="space-y-2">
+                                <Label>Role</Label>
+                                <Select defaultValue={userItem.role}>
+                                  <SelectTrigger>
+                                    <SelectValue />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    <SelectItem value="user">User</SelectItem>
+                                    <SelectItem value="admin">Admin</SelectItem>
+                                  </SelectContent>
+                                </Select>
+                              </div>
+                              <div className="flex items-center justify-between pt-2">
+                                <div className="space-y-0.5">
+                                  <Label>Account Status</Label>
+                                  <p className="text-sm text-muted-foreground">
+                                    Enable or disable user access
+                                  </p>
+                                </div>
+                                <Switch defaultChecked />
+                              </div>
+                            </div>
+                            <div className="flex justify-end gap-2">
+                              <Button variant="outline">Cancel</Button>
+                              <Button>Save Changes</Button>
+                            </div>
+                          </DialogContent>
+                        </Dialog>
                       </TableCell>
                     </TableRow>
                   ))}
