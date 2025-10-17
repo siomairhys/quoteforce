@@ -613,6 +613,11 @@ export default function AdminPanel() {
                                 <Input 
                                   value={editingUser?.username || ''} 
                                   onChange={(e) => setEditingUser({...editingUser, username: e.target.value})}
+                                  onFocus={(e) => {
+                                    // Prevent text selection on focus
+                                    e.target.selectionStart = e.target.value.length;
+                                    e.target.selectionEnd = e.target.value.length;
+                                  }}
                                 />
                               </div>
                               <div className="space-y-2">
