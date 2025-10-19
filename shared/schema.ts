@@ -122,6 +122,34 @@ export const apiKeys = pgTable("api_keys", {
   lastUsedAt: timestamp("last_used_at"),
 });
 
+export const oauthConfig = pgTable("oauth_config", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  provider: text("provider").notNull().unique(), // 'prospectiq', 'google', etc.
+  clientId: text("client_id").notNull(),
+  clientSecret: text("client_secret").notNull(),
+  authorizationUrl: text("authorization_url").notNull(),
+  tokenUrl: text("token_url").notNull(),
+  userInfoUrl: text("user_info_url").notNull(),
+  scope: text("scope").default("openid profile email"),
+  isEnabled: boolean("is_enabled").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const oauthAccounts = pgTable("oauth_accounts", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  provider: text("provider").notNull(), // 'prospectiq', 'google', etc.
+  providerAccountId: text("provider_account_id").notNull(), // User ID from ProspectIQ
+  accessToken: text("access_token"),
+  refreshToken: text("refresh_token"),
+  expiresAt: timestamp("expires_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => ({
+  uniqueProviderAccount: unique().on(table.provider, table.providerAccountId)
+}));
+
 // Insert schemas
 export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
@@ -160,6 +188,18 @@ export const insertApiKeySchema = createInsertSchema(apiKeys).omit({
   id: true,
   createdAt: true,
   lastUsedAt: true,
+});
+
+export const insertOauthConfigSchema = createInsertSchema(oauthConfig).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertOauthAccountSchema = createInsertSchema(oauthAccounts).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
 });
 
 // Secure update schemas - exclude ownership and system fields
@@ -215,6 +255,12 @@ export type PricingRule = typeof pricingRules.$inferSelect;
 
 export type InsertApiKey = z.infer<typeof insertApiKeySchema>;
 export type ApiKey = typeof apiKeys.$inferSelect;
+
+export type InsertOauthConfig = z.infer<typeof insertOauthConfigSchema>;
+export type OauthConfig = typeof oauthConfig.$inferSelect;
+
+export type InsertOauthAccount = z.infer<typeof insertOauthAccountSchema>;
+export type OauthAccount = typeof oauthAccounts.$inferSelect;
 
 // External API schema for creating quotes from CRM
 export const externalQuoteSchema = z.object({
