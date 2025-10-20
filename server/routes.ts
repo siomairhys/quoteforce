@@ -315,7 +315,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       pool: pool, // Use the PostgreSQL pool from db.ts
       tableName: 'session', // Table name for storing sessions
       createTableIfMissing: true, // Auto-create session table
-      pruneSessionInterval: 60 * 15, // Prune expired sessions every 15 minutes (in seconds)
+      pruneSessionInterval: 60 * 60 * 24, // Prune expired sessions every 24 hours (in seconds)
     }),
     secret: process.env.SESSION_SECRET || "your-secret-key-change-in-production",
     name: 'connect.sid',
