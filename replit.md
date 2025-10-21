@@ -51,6 +51,14 @@ Preferred communication style: Simple, everyday language.
 - **Quote Preview**: HTML-based preview system with print-friendly styling
 - **File Downloads**: Browser-based download mechanism for generated documents
 
+### Subscription and Payment System
+- **Tiers**: Free (10 quotes/month), Premium ($29/month - unlimited quotes + API access), VIP ($99/month - all features)
+- **Payment Processing**: Stripe integration with secure payment verification
+- **Security**: Server-side payment verification - validates payment intent with Stripe before updating subscription tier
+- **Frontend**: CheckoutModal component with Stripe Elements for secure card input
+- **Backend**: Payment intent creation with user/tier metadata for verification
+- **API Protection**: Tier-based feature restrictions enforced on quote creation and API access
+
 ## External Dependencies
 
 ### Core Framework Dependencies
@@ -80,3 +88,8 @@ Preferred communication style: Simple, everyday language.
 - **zod**: Schema validation library for runtime type checking
 - **react-hook-form**: Performant form library with minimal re-renders
 - **@hookform/resolvers**: Validation resolver integrations for form handling
+
+### Payment Processing
+- **stripe**: Server-side Stripe SDK for payment processing and verification
+- **@stripe/stripe-js**: Client-side Stripe JavaScript SDK for frontend integration
+- **@stripe/react-stripe-js**: React components for Stripe Elements UI
