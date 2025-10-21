@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { loadStripe } from "@stripe/stripe-js";
 import { Elements, CardNumberElement, CardExpiryElement, CardCvcElement, useStripe, useElements } from "@stripe/react-stripe-js";
-import { X, Lock, CreditCard } from "lucide-react";
+import { Lock, CreditCard } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -260,19 +260,10 @@ export function CheckoutModal({ open, onClose, tier }: CheckoutModalProps) {
         </DialogDescription>
         
         {/* Header */}
-        <div className="border-b border-border px-6 py-4 flex items-center justify-between bg-muted/30">
-          <div className="flex items-center gap-2">
-            <div className="text-lg font-semibold text-foreground">
-              Complete Your Subscription
-            </div>
+        <div className="border-b border-border px-6 py-4 bg-muted/30">
+          <div className="text-lg font-semibold text-foreground">
+            Complete Your Subscription
           </div>
-          <button
-            onClick={onClose}
-            className="text-muted-foreground hover:text-foreground transition-colors"
-            data-testid="button-close-modal"
-          >
-            <X className="h-5 w-5" />
-          </button>
         </div>
 
         {/* Form */}
