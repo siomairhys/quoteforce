@@ -603,7 +603,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Import Stripe
-      const stripe = require('stripe')(process.env.STRIPE_SECRET_KEY);
+      const Stripe = (await import('stripe')).default;
+      const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
 
       const amounts: { [key: string]: number } = {
         premium: 2900, // $29.00 in cents
