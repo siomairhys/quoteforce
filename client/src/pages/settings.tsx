@@ -142,9 +142,18 @@ function SubscriptionCard() {
       const response = await apiRequest("PUT", "/api/subscription", { tier });
       return response.json();
     },
-    onSuccess: () => {
-      toast({ title: "Subscription updated successfully" });
+    onSuccess: (data: any) => {
+      // Show custom message if provided (e.g., for cancellations)
+      if (data.message) {
+        toast({ 
+          title: "Subscription updated",
+          description: data.message,
+        });
+      } else {
+        toast({ title: "Subscription updated successfully" });
+      }
       queryClient.invalidateQueries({ queryKey: ["/api/subscription"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
       setIsUpgrading(false);
     },
     onError: (error: any) => {
@@ -310,6 +319,24 @@ function SubscriptionCard() {
               </div>
             </div>
           </div>
+
+          {/* Cancellation Notice */}
+          {subscription?.subscriptionAutoRenew === false && subscription?.subscriptionEndDate && (
+            <div className="p-4 border border-yellow-500/50 rounded-lg bg-yellow-500/10">
+              <div className="flex items-start gap-3">
+                <Bell className="h-5 w-5 text-yellow-600 mt-0.5" />
+                <div>
+                  <p className="font-medium text-sm text-yellow-900 dark:text-yellow-100">
+                    Subscription Scheduled for Cancellation
+                  </p>
+                  <p className="text-sm text-yellow-800 dark:text-yellow-200 mt-1">
+                    Your {getTierName(currentTier)} plan will remain active until {new Date(subscription.subscriptionEndDate).toLocaleDateString()}. 
+                    After this date, your account will be downgraded to the Free plan.
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* Upgrade Options */}
           <div>

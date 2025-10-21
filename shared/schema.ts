@@ -12,6 +12,7 @@ export const users = pgTable("users", {
   subscriptionTier: text("subscription_tier").notNull().default("free"), // "free", "premium", "vip"
   subscriptionStartDate: timestamp("subscription_start_date"),
   subscriptionEndDate: timestamp("subscription_end_date"),
+  subscriptionAutoRenew: boolean("subscription_auto_renew").default(true), // false = will cancel at end date
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -131,10 +132,11 @@ export const subscriptions = pgTable("subscriptions", {
   name: text("name").notNull(), // Card owner name
   email: text("email").notNull(), // Email for receipt
   stripePaymentIntentId: text("stripe_payment_intent_id").notNull(), // Stripe payment intent ID
-  status: text("status").notNull().default("processing"), // "processing", "completed", "failed"
+  status: text("status").notNull().default("processing"), // "processing", "completed", "failed", "cancelled"
   amount: decimal("amount", { precision: 10, scale: 2 }).notNull(), // Payment amount
-  tier: text("tier").notNull(), // "premium", "vip"
+  tier: text("tier").notNull(), // "premium", "vip", "free"
   isRecurring: boolean("is_recurring").default(false), // Monthly subscription
+  cancellationDate: timestamp("cancellation_date"), // When user cancelled
   createdAt: timestamp("created_at").defaultNow(),
 });
 
