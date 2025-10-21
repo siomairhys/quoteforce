@@ -347,29 +347,49 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Auth routes
   app.post("/api/auth/register", async (req, res) => {
     try {
-      const userData = insertUserSchema.parse(req.body);
+      // Accept both 'name' and 'username' for backwards compatibility
+      const requestData = {
+        username: req.body.name || req.body.username,
+        email: req.body.email,
+        password: req.body.password,
+        role: req.body.role || "user"
+      };
 
-      // Check if user already exists
-      const existingUser = await storage.getUserByUsername(userData.username) ||
-                          await storage.getUserByEmail(userData.email);
-      if (existingUser) {
-        return res.status(400).json({ message: "User already exists" });
-      }
-
-      // Validate password strength
-      const isSecurePassword = await verifyPasswordSecurity(userData.password);
-      if (!isSecurePassword) {
-        return res.status(400).json({
-          message: "Password must be at least 8 characters long and contain uppercase, lowercase, numbers, and special characters"
+      // Validate required fields
+      if (!requestData.username || !requestData.email || !requestData.password) {
+        return res.status(400).json({ 
+          message: "Name, email, and password are required" 
         });
       }
 
-      // Hash password with increased rounds for better security
-      const hashedPassword = await bcrypt.hash(userData.password, 12);
+      // Validate email format
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!emailRegex.test(requestData.email)) {
+        return res.status(400).json({ message: "Invalid email format" });
+      }
+
+      // Validate password length (minimum 6 characters)
+      if (requestData.password.length < 6) {
+        return res.status(400).json({ 
+          message: "Password must be at least 6 characters long" 
+        });
+      }
+
+      // Check if user already exists
+      const existingUser = await storage.getUserByUsername(requestData.username) ||
+                          await storage.getUserByEmail(requestData.email);
+      if (existingUser) {
+        return res.status(400).json({ message: "User with this email already exists" });
+      }
+
+      // Hash password
+      const hashedPassword = await bcrypt.hash(requestData.password, 12);
 
       const user = await storage.createUser({
-        ...userData,
-        password: hashedPassword
+        username: requestData.username,
+        email: requestData.email,
+        password: hashedPassword,
+        role: requestData.role
       });
 
       // Automatically create a default API key for the new user
@@ -383,12 +403,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
         type: "default",
       });
 
-      req.session.userId = user.id;
-      console.log(`User ${user.username} registered successfully with auto-generated API key, session: ${req.session.id}, userId: ${req.session.userId}`);
-      res.json({ user: { ...user, password: undefined } });
+      // Log registration
+      console.log(`User ${user.username} registered successfully (email: ${user.email}, role: ${user.role})`);
+
+      // Return response matching the specification
+      return res.status(201).json({
+        id: user.id,
+        name: user.username,
+        email: user.email,
+        createdAt: user.createdAt
+      });
     } catch (error: any) {
-      console.error("Registration error:", error); // Log the error for debugging
-      res.status(400).json({ message: error.message || "An error occurred during registration." });
+      console.error("Registration error:", error);
+      return res.status(400).json({ message: error.message || "An error occurred during registration." });
     }
   });
 
