@@ -317,6 +317,18 @@ function SubscriptionCard() {
                   )}
                 </div>
               </div>
+              {/* Cancel Subscription Button */}
+              {currentTier !== "free" && subscription?.subscriptionAutoRenew !== false && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => handleUpgrade("free")}
+                  disabled={updateSubscriptionMutation.isPending}
+                  data-testid="button-cancel-subscription"
+                >
+                  Cancel Subscription
+                </Button>
+              )}
             </div>
           </div>
 
