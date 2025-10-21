@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { loadStripe } from "@stripe/stripe-js";
-import { Elements, CardNumberElement, CardExpiryElement, CardCvcElement, useStripe, useElements } from "@stripe/react-stripe-js";
+import { Elements, PaymentElement, useStripe, useElements } from "@stripe/react-stripe-js";
 import { Lock, CreditCard } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,32 +17,16 @@ interface CheckoutModalProps {
   tier: "premium" | "vip";
 }
 
-const CARD_ELEMENT_OPTIONS = {
-  style: {
-    base: {
-      fontSize: '16px',
-      color: 'hsl(222, 47%, 11%)',
-      '::placeholder': {
-        color: 'hsl(215, 16%, 47%)',
-      },
-      fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", Roboto, sans-serif',
-    },
-    invalid: {
-      color: 'hsl(0, 84%, 60%)',
-    },
-  },
-};
+interface CheckoutFormData {
+  name: string;
+  email: string;
+}
 
-function CheckoutForm({ tier, onClose }: { tier: "premium" | "vip"; onClose: () => void }) {
+function CheckoutForm({ tier, onClose, formData }: { tier: "premium" | "vip"; onClose: () => void; formData: CheckoutFormData }) {
   const stripe = useStripe();
   const elements = useElements();
   const { toast } = useToast();
   const [processing, setProcessing] = useState(false);
-  const [formData, setFormData] = useState({
-    name: "",
-    email: "",
-    zipCode: "",
-  });
 
   const tierInfo = {
     premium: {
@@ -64,50 +48,22 @@ function CheckoutForm({ tier, onClose }: { tier: "premium" | "vip"; onClose: () 
       return;
     }
 
-    if (!formData.name || !formData.email || !formData.zipCode) {
-      toast({
-        title: "Missing information",
-        description: "Please fill in all required fields",
-        variant: "destructive",
-      });
-      return;
-    }
-
     setProcessing(true);
 
     try {
-      // Create payment intent on the server
-      const response = await apiRequest("POST", "/api/subscription/create-payment-intent", {
-        tier,
-        email: formData.email,
-      });
-      
-      const { clientSecret } = await response.json();
-
-      const cardElement = elements.getElement(CardNumberElement);
-      if (!cardElement) {
-        throw new Error("Card element not found");
-      }
-
-      // Confirm the payment
-      const { error, paymentIntent } = await stripe.confirmCardPayment(clientSecret, {
-        payment_method: {
-          card: cardElement,
-          billing_details: {
-            name: formData.name,
-            email: formData.email,
-            address: {
-              postal_code: formData.zipCode,
-            },
-          },
+      const { error, paymentIntent } = await stripe.confirmPayment({
+        elements,
+        confirmParams: {
+          return_url: window.location.href,
         },
+        redirect: "if_required"
       });
 
       if (error) {
         throw new Error(error.message);
       }
 
-      if (paymentIntent.status === "succeeded") {
+      if (paymentIntent && paymentIntent.status === "succeeded") {
         // Update subscription on the server with payment verification
         await apiRequest("PUT", "/api/subscription", { 
           tier,
@@ -136,7 +92,7 @@ function CheckoutForm({ tier, onClose }: { tier: "premium" | "vip"; onClose: () 
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
+    <form onSubmit={handleSubmit} className="space-y-6">
       {/* Tier Info */}
       <div className="bg-muted/50 border border-border rounded-lg p-5 text-center">
         <div className="text-2xl font-bold text-foreground">
@@ -147,89 +103,10 @@ function CheckoutForm({ tier, onClose }: { tier: "premium" | "vip"; onClose: () 
         </div>
       </div>
 
-      {/* Name on Card */}
+      {/* Payment Element */}
       <div className="space-y-2">
-        <Label htmlFor="name">Name on Card</Label>
-        <Input
-          id="name"
-          type="text"
-          value={formData.name}
-          onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-          placeholder="John Doe"
-          required
-          data-testid="input-card-name"
-        />
-      </div>
-
-      {/* Email Address */}
-      <div className="space-y-2">
-        <Label htmlFor="email">Email Address</Label>
-        <Input
-          id="email"
-          type="email"
-          value={formData.email}
-          onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-          placeholder="your.email@example.com"
-          required
-          data-testid="input-email"
-        />
-        <p className="text-xs text-muted-foreground">We'll send your receipt to this email address</p>
-      </div>
-
-      {/* Card Number */}
-      <div className="space-y-2">
-        <Label htmlFor="card-number">Credit Card Number</Label>
-        <div className="relative">
-          <div className="h-11 border border-input rounded-md px-3 bg-background focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 flex items-center">
-            <div className="flex-1">
-              <CardNumberElement
-                id="card-number"
-                options={CARD_ELEMENT_OPTIONS}
-              />
-            </div>
-          </div>
-          <CreditCard className="absolute right-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground pointer-events-none" />
-        </div>
-      </div>
-
-      {/* Expiration, CVV, Zip Code */}
-      <div className="grid grid-cols-3 gap-3">
-        <div className="space-y-2">
-          <Label htmlFor="card-expiry">Expiration Date</Label>
-          <div className="h-11 border border-input rounded-md px-3 bg-background focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 flex items-center">
-            <div className="flex-1">
-              <CardExpiryElement
-                id="card-expiry"
-                options={CARD_ELEMENT_OPTIONS}
-              />
-            </div>
-          </div>
-        </div>
-
-        <div className="space-y-2">
-          <Label htmlFor="card-cvc">CVV</Label>
-          <div className="h-11 border border-input rounded-md px-3 bg-background focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 flex items-center">
-            <div className="flex-1">
-              <CardCvcElement
-                id="card-cvc"
-                options={CARD_ELEMENT_OPTIONS}
-              />
-            </div>
-          </div>
-        </div>
-
-        <div className="space-y-2">
-          <Label htmlFor="zip-code">Zip Code</Label>
-          <Input
-            id="zip-code"
-            type="text"
-            value={formData.zipCode}
-            onChange={(e) => setFormData({ ...formData, zipCode: e.target.value })}
-            placeholder="12345"
-            required
-            data-testid="input-zip-code"
-          />
-        </div>
+        <Label className="text-sm font-medium">Payment Information</Label>
+        <PaymentElement />
       </div>
 
       {/* Submit Button */}
@@ -240,11 +117,11 @@ function CheckoutForm({ tier, onClose }: { tier: "premium" | "vip"; onClose: () 
         data-testid="button-submit-payment"
       >
         <Lock className="mr-2 h-4 w-4" />
-        {processing ? "Processing..." : `Upgrade Now - $${tierInfo[tier].price}`}
+        {processing ? "Processing..." : `Secure Payment - $${tierInfo[tier].price}`}
       </Button>
 
       {/* Security Badges */}
-      <div className="flex items-center justify-center gap-3 text-xs text-muted-foreground pt-2">
+      <div className="flex items-center justify-center gap-3 text-xs text-muted-foreground">
         <div className="flex items-center gap-1">
           <Lock className="h-3 w-3" />
           <span>256-bit SSL Encrypted</span>
@@ -260,6 +137,47 @@ function CheckoutForm({ tier, onClose }: { tier: "premium" | "vip"; onClose: () 
 }
 
 export function CheckoutModal({ open, onClose, tier }: CheckoutModalProps) {
+  const [clientSecret, setClientSecret] = useState("");
+  const [formData, setFormData] = useState<CheckoutFormData>({
+    name: "",
+    email: "",
+  });
+  const { toast } = useToast();
+
+  const tierInfo = {
+    premium: { name: "Premium", price: 29 },
+    vip: { name: "VIP", price: 99 },
+  };
+
+  const handleSetupPayment = async () => {
+    if (!formData.name || !formData.email) {
+      toast({
+        title: "Missing information",
+        description: "Please enter your name and email",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    try {
+      const response = await apiRequest("POST", "/api/subscription/create-payment-intent", {
+        tier,
+        email: formData.email,
+      });
+      
+      const data = await response.json();
+      setClientSecret(data.clientSecret);
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to setup payment. Please try again.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const canProceedToPayment = formData.name && formData.email;
+
   return (
     <Dialog open={open} onOpenChange={onClose}>
       <DialogContent className="sm:max-w-[480px] p-0" data-testid="modal-checkout">
@@ -277,9 +195,78 @@ export function CheckoutModal({ open, onClose, tier }: CheckoutModalProps) {
 
         {/* Form */}
         <div className="px-6 py-4">
-          <Elements stripe={stripePromise}>
-            <CheckoutForm tier={tier} onClose={onClose} />
-          </Elements>
+          {!clientSecret ? (
+            <div className="space-y-4">
+              {/* Tier Info */}
+              <div className="bg-muted/50 border border-border rounded-lg p-5 text-center">
+                <div className="text-2xl font-bold text-foreground">
+                  ${tierInfo[tier].price} Monthly Subscription
+                </div>
+                <div className="text-sm text-muted-foreground mt-1">
+                  Upgrade to {tierInfo[tier].name}
+                </div>
+              </div>
+
+              {/* Name */}
+              <div className="space-y-2">
+                <Label htmlFor="name">Name</Label>
+                <Input
+                  id="name"
+                  type="text"
+                  value={formData.name}
+                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                  placeholder="John Doe"
+                  required
+                  data-testid="input-name"
+                />
+              </div>
+
+              {/* Email */}
+              <div className="space-y-2">
+                <Label htmlFor="email">Email Address</Label>
+                <Input
+                  id="email"
+                  type="email"
+                  value={formData.email}
+                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                  placeholder="your.email@example.com"
+                  required
+                  data-testid="input-email"
+                />
+                <p className="text-xs text-muted-foreground">We'll send your receipt to this email</p>
+              </div>
+
+              {/* Proceed Button */}
+              <Button
+                onClick={handleSetupPayment}
+                className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold py-3 h-auto"
+                disabled={!canProceedToPayment}
+                data-testid="button-proceed-payment"
+              >
+                Proceed to Payment
+              </Button>
+            </div>
+          ) : (
+            <Elements 
+              stripe={stripePromise}
+              options={{
+                clientSecret,
+                appearance: {
+                  theme: 'stripe',
+                  variables: {
+                    colorPrimary: 'hsl(271, 76%, 53%)',
+                    colorBackground: '#ffffff',
+                    colorText: 'hsl(222, 47%, 11%)',
+                    colorDanger: 'hsl(0, 84%, 60%)',
+                    fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", Roboto, sans-serif',
+                    borderRadius: '6px',
+                  },
+                },
+              }}
+            >
+              <CheckoutForm tier={tier} onClose={onClose} formData={formData} />
+            </Elements>
+          )}
         </div>
       </DialogContent>
     </Dialog>
