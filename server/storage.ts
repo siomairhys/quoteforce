@@ -1,4 +1,4 @@
-import { type User, type InsertUser, type Company, type InsertCompany, type Client, type InsertClient, type Quote, type InsertQuote, type InsertLineItem, type QuoteWithDetails, type LineItem, type Subscription, type InsertSubscription, users, companies, clients, quotes, lineItems, pricingRules, apiKeys, subscriptions } from "@shared/schema";
+import { type User, type InsertUser, type Company, type InsertCompany, type Client, type InsertClient, type Quote, type InsertQuote, type InsertLineItem, type QuoteWithDetails, type LineItem, type Subscription, type InsertSubscription, type Notification, type InsertNotification, users, companies, clients, quotes, lineItems, pricingRules, apiKeys, subscriptions, notifications } from "@shared/schema";
 import { eq, and, desc } from "drizzle-orm";
 import { db } from "./db";
 import { randomUUID } from "crypto";
@@ -62,6 +62,13 @@ export interface IStorage {
   getSubscriptionsByUserId(userId: string): Promise<Subscription[]>;
   getSubscriptionByPaymentIntentId(paymentIntentId: string): Promise<Subscription | undefined>;
   updateUser(userId: string, updates: Partial<User>): Promise<User | undefined>;
+
+  // Notifications
+  createNotification(notification: InsertNotification): Promise<Notification>;
+  getNotificationsByUserId(userId: string): Promise<Notification[]>;
+  markNotificationAsRead(id: string, userId: string): Promise<Notification | undefined>;
+  toggleNotificationPin(id: string, userId: string): Promise<Notification | undefined>;
+  deleteNotification(id: string, userId: string): Promise<boolean>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -564,6 +571,53 @@ export class DatabaseStorage implements IStorage {
   async getSubscriptionByPaymentIntentId(paymentIntentId: string): Promise<Subscription | undefined> {
     const [subscription] = await db.select().from(subscriptions).where(eq(subscriptions.stripePaymentIntentId, paymentIntentId));
     return subscription || undefined;
+  }
+
+  // Notifications
+  async createNotification(notification: InsertNotification): Promise<Notification> {
+    const [newNotification] = await db.insert(notifications).values(notification).returning();
+    return newNotification;
+  }
+
+  async getNotificationsByUserId(userId: string): Promise<Notification[]> {
+    return await db.select()
+      .from(notifications)
+      .where(eq(notifications.userId, userId))
+      .orderBy(desc(notifications.pinned), desc(notifications.createdAt));
+  }
+
+  async markNotificationAsRead(id: string, userId: string): Promise<Notification | undefined> {
+    const [notification] = await db.update(notifications)
+      .set({ read: true })
+      .where(and(eq(notifications.id, id), eq(notifications.userId, userId)))
+      .returning();
+    return notification || undefined;
+  }
+
+  async toggleNotificationPin(id: string, userId: string): Promise<Notification | undefined> {
+    // First get the current pinned status
+    const [current] = await db.select().from(notifications)
+      .where(and(eq(notifications.id, id), eq(notifications.userId, userId)));
+    
+    if (!current) return undefined;
+
+    const [notification] = await db.update(notifications)
+      .set({ pinned: !current.pinned })
+      .where(and(eq(notifications.id, id), eq(notifications.userId, userId)))
+      .returning();
+    return notification || undefined;
+  }
+
+  async deleteNotification(id: string, userId: string): Promise<boolean> {
+    try {
+      await db.delete(notifications).where(
+        and(eq(notifications.id, id), eq(notifications.userId, userId))
+      );
+      return true;
+    } catch (error) {
+      console.error("Error deleting notification:", error);
+      return false;
+    }
   }
 }
 
