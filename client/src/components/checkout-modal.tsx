@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { loadStripe } from "@stripe/stripe-js";
-import { Elements, CardNumberElement, CardExpiryElement, CardCvcElement, useStripe, useElements } from "@stripe/react-stripe-js";
+import { Elements, PaymentElement, useStripe, useElements } from "@stripe/react-stripe-js";
 import { Lock, CreditCard } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,22 +17,6 @@ interface CheckoutModalProps {
   tier: "premium" | "vip";
 }
 
-const CARD_ELEMENT_OPTIONS = {
-  style: {
-    base: {
-      fontSize: '16px',
-      color: 'hsl(222, 47%, 11%)',
-      '::placeholder': {
-        color: 'hsl(215, 16%, 47%)',
-      },
-      fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", Roboto, sans-serif',
-    },
-    invalid: {
-      color: 'hsl(0, 84%, 60%)',
-    },
-  },
-};
-
 function CheckoutForm({ tier, onClose }: { tier: "premium" | "vip"; onClose: () => void }) {
   const stripe = useStripe();
   const elements = useElements();
@@ -41,7 +25,6 @@ function CheckoutForm({ tier, onClose }: { tier: "premium" | "vip"; onClose: () 
   const [formData, setFormData] = useState({
     name: "",
     email: "",
-    zipCode: "",
   });
 
   const tierInfo = {
@@ -64,7 +47,7 @@ function CheckoutForm({ tier, onClose }: { tier: "premium" | "vip"; onClose: () 
       return;
     }
 
-    if (!formData.name || !formData.email || !formData.zipCode) {
+    if (!formData.name || !formData.email) {
       toast({
         title: "Missing information",
         description: "Please fill in all required fields",
@@ -84,23 +67,18 @@ function CheckoutForm({ tier, onClose }: { tier: "premium" | "vip"; onClose: () 
       
       const { clientSecret } = await response.json();
 
-      const cardElement = elements.getElement(CardNumberElement);
-      if (!cardElement) {
-        throw new Error("Card element not found");
-      }
-
-      // Confirm the payment
-      const { error, paymentIntent } = await stripe.confirmCardPayment(clientSecret, {
-        payment_method: {
-          card: cardElement,
-          billing_details: {
-            name: formData.name,
-            email: formData.email,
-            address: {
-              postal_code: formData.zipCode,
+      // Confirm the payment using PaymentElement
+      const { error, paymentIntent } = await stripe.confirmPayment({
+        elements,
+        confirmParams: {
+          payment_method_data: {
+            billing_details: {
+              name: formData.name,
+              email: formData.email,
             },
           },
         },
+        redirect: "if_required",
       });
 
       if (error) {
@@ -158,59 +136,6 @@ function CheckoutForm({ tier, onClose }: { tier: "premium" | "vip"; onClose: () 
         />
       </div>
 
-      {/* Card Number */}
-      <div className="space-y-2">
-        <Label htmlFor="card-number">Credit Card Number</Label>
-        <div className="relative">
-          <div className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-base ring-offset-background focus-within:outline-none focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2">
-            <CardNumberElement
-              id="card-number"
-              options={CARD_ELEMENT_OPTIONS}
-              className="flex-1"
-            />
-          </div>
-          <CreditCard className="absolute right-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground pointer-events-none" />
-        </div>
-      </div>
-
-      {/* Expiration, CVV, Zip Code */}
-      <div className="grid grid-cols-3 gap-3">
-        <div className="space-y-2">
-          <Label htmlFor="card-expiry">Expiration Date</Label>
-          <div className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-base ring-offset-background focus-within:outline-none focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2">
-            <CardExpiryElement
-              id="card-expiry"
-              options={CARD_ELEMENT_OPTIONS}
-              className="flex-1"
-            />
-          </div>
-        </div>
-
-        <div className="space-y-2">
-          <Label htmlFor="card-cvc">CVV</Label>
-          <div className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-base ring-offset-background focus-within:outline-none focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2">
-            <CardCvcElement
-              id="card-cvc"
-              options={CARD_ELEMENT_OPTIONS}
-              className="flex-1"
-            />
-          </div>
-        </div>
-
-        <div className="space-y-2">
-          <Label htmlFor="zip-code">Zip Code</Label>
-          <Input
-            id="zip-code"
-            type="text"
-            value={formData.zipCode}
-            onChange={(e) => setFormData({ ...formData, zipCode: e.target.value })}
-            placeholder="12345"
-            required
-            data-testid="input-zip-code"
-          />
-        </div>
-      </div>
-
       {/* Email Address */}
       <div className="space-y-2">
         <Label htmlFor="email">Email Address</Label>
@@ -224,6 +149,12 @@ function CheckoutForm({ tier, onClose }: { tier: "premium" | "vip"; onClose: () 
           data-testid="input-email"
         />
         <p className="text-xs text-muted-foreground">We'll send your receipt to this email address</p>
+      </div>
+
+      {/* Payment Information */}
+      <div className="space-y-2">
+        <Label className="text-sm font-medium">Payment Information</Label>
+        <PaymentElement />
       </div>
 
       {/* Submit Button */}
@@ -253,6 +184,56 @@ function CheckoutForm({ tier, onClose }: { tier: "premium" | "vip"; onClose: () 
   );
 }
 
+function CheckoutFormWrapper({ tier, onClose }: { tier: "premium" | "vip"; onClose: () => void }) {
+  const [clientSecret, setClientSecret] = useState("");
+  const { toast } = useToast();
+
+  const tierInfo = {
+    premium: {
+      price: 29,
+    },
+    vip: {
+      price: 99,
+    },
+  };
+
+  useState(() => {
+    const initializePayment = async () => {
+      try {
+        const response = await apiRequest("POST", "/api/subscription/create-payment-intent", {
+          tier,
+          email: "", // Will be updated when form is submitted
+        });
+        
+        const { clientSecret } = await response.json();
+        setClientSecret(clientSecret);
+      } catch (error: any) {
+        toast({
+          title: "Setup failed",
+          description: error.message || "Failed to initialize payment",
+          variant: "destructive",
+        });
+      }
+    };
+
+    initializePayment();
+  });
+
+  if (!clientSecret) {
+    return (
+      <div className="flex items-center justify-center py-12">
+        <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full" />
+      </div>
+    );
+  }
+
+  return (
+    <Elements stripe={stripePromise} options={{ clientSecret }}>
+      <CheckoutForm tier={tier} onClose={onClose} />
+    </Elements>
+  );
+}
+
 export function CheckoutModal({ open, onClose, tier }: CheckoutModalProps) {
   return (
     <Dialog open={open} onOpenChange={onClose}>
@@ -271,9 +252,7 @@ export function CheckoutModal({ open, onClose, tier }: CheckoutModalProps) {
 
         {/* Form */}
         <div className="px-6 py-4">
-          <Elements stripe={stripePromise}>
-            <CheckoutForm tier={tier} onClose={onClose} />
-          </Elements>
+          <CheckoutFormWrapper tier={tier} onClose={onClose} />
         </div>
       </DialogContent>
     </Dialog>
