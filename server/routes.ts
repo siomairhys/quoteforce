@@ -733,6 +733,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
               email: user.email,
               password: randomPassword,
             };
+
+            // Create database notification for Traffic credentials
+            await storage.createNotification({
+              userId: userId,
+              type: "traffic-credentials",
+              title: "Traffic CRM Access Ready",
+              message: "Your Traffic CRM account has been created. Click to view your login credentials.",
+              metadata: JSON.stringify({
+                url: trafficBaseUrl,
+                email: user.email,
+                password: randomPassword,
+              }),
+              read: false,
+              pinned: true, // Pin Traffic credentials by default
+            });
           } else {
             const errorData = await trafficResponse.json();
             // If user already exists, that's fine - just log it
