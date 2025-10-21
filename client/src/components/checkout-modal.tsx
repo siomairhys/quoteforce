@@ -21,14 +21,14 @@ const CARD_ELEMENT_OPTIONS = {
   style: {
     base: {
       fontSize: '16px',
-      color: '#1f2937',
+      color: 'hsl(222, 47%, 11%)',
       '::placeholder': {
-        color: '#9ca3af',
+        color: 'hsl(215, 16%, 47%)',
       },
-      fontFamily: 'system-ui, -apple-system, sans-serif',
+      fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", Roboto, sans-serif',
     },
     invalid: {
-      color: '#ef4444',
+      color: 'hsl(0, 84%, 60%)',
     },
   },
 };
@@ -135,11 +135,11 @@ function CheckoutForm({ tier, onClose }: { tier: "premium" | "vip"; onClose: () 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       {/* Tier Info */}
-      <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 text-center">
-        <div className="text-2xl font-bold text-gray-900">
+      <div className="bg-muted/50 border border-border rounded-lg p-5 text-center">
+        <div className="text-2xl font-bold text-foreground">
           ${tierInfo[tier].price} Monthly Subscription
         </div>
-        <div className="text-sm text-gray-600 mt-1">
+        <div className="text-sm text-muted-foreground mt-1">
           {tierInfo[tier].description}
         </div>
       </div>
@@ -162,13 +162,13 @@ function CheckoutForm({ tier, onClose }: { tier: "premium" | "vip"; onClose: () 
       <div className="space-y-2">
         <Label htmlFor="card-number">Credit Card Number</Label>
         <div className="relative">
-          <div className="border rounded-md px-3 py-2 focus-within:ring-2 focus-within:ring-primary">
+          <div className="border border-input rounded-md px-3 py-2 bg-background focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2">
             <CardNumberElement
               id="card-number"
               options={CARD_ELEMENT_OPTIONS}
             />
           </div>
-          <CreditCard className="absolute right-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
+          <CreditCard className="absolute right-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
         </div>
       </div>
 
@@ -176,7 +176,7 @@ function CheckoutForm({ tier, onClose }: { tier: "premium" | "vip"; onClose: () 
       <div className="grid grid-cols-3 gap-3">
         <div className="space-y-2">
           <Label htmlFor="card-expiry">Expiration Date</Label>
-          <div className="border rounded-md px-3 py-2 focus-within:ring-2 focus-within:ring-primary">
+          <div className="border border-input rounded-md px-3 py-2 bg-background focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2">
             <CardExpiryElement
               id="card-expiry"
               options={CARD_ELEMENT_OPTIONS}
@@ -186,7 +186,7 @@ function CheckoutForm({ tier, onClose }: { tier: "premium" | "vip"; onClose: () 
 
         <div className="space-y-2">
           <Label htmlFor="card-cvc">CVV</Label>
-          <div className="border rounded-md px-3 py-2 focus-within:ring-2 focus-within:ring-primary">
+          <div className="border border-input rounded-md px-3 py-2 bg-background focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2">
             <CardCvcElement
               id="card-cvc"
               options={CARD_ELEMENT_OPTIONS}
@@ -220,13 +220,13 @@ function CheckoutForm({ tier, onClose }: { tier: "premium" | "vip"; onClose: () 
           required
           data-testid="input-email"
         />
-        <p className="text-xs text-gray-500">We'll send your receipt to this email address</p>
+        <p className="text-xs text-muted-foreground">We'll send your receipt to this email address</p>
       </div>
 
       {/* Submit Button */}
       <Button
         type="submit"
-        className="w-full bg-red-600 hover:bg-red-700 text-white font-semibold py-3"
+        className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold py-3 h-auto"
         disabled={!stripe || processing}
         data-testid="button-submit-payment"
       >
@@ -235,7 +235,7 @@ function CheckoutForm({ tier, onClose }: { tier: "premium" | "vip"; onClose: () 
       </Button>
 
       {/* Security Badges */}
-      <div className="flex items-center justify-center gap-3 text-xs text-gray-500 pt-2">
+      <div className="flex items-center justify-center gap-3 text-xs text-muted-foreground pt-2">
         <div className="flex items-center gap-1">
           <Lock className="h-3 w-3" />
           <span>256-bit SSL Encrypted</span>
@@ -260,15 +260,15 @@ export function CheckoutModal({ open, onClose, tier }: CheckoutModalProps) {
         </DialogDescription>
         
         {/* Header */}
-        <div className="border-b px-6 py-4 flex items-center justify-between">
+        <div className="border-b border-border px-6 py-4 flex items-center justify-between bg-muted/30">
           <div className="flex items-center gap-2">
-            <div className="text-lg font-semibold">
+            <div className="text-lg font-semibold text-foreground">
               Complete Your Subscription
             </div>
           </div>
           <button
             onClick={onClose}
-            className="text-gray-400 hover:text-gray-600 transition-colors"
+            className="text-muted-foreground hover:text-foreground transition-colors"
             data-testid="button-close-modal"
           >
             <X className="h-5 w-5" />
