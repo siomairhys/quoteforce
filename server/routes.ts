@@ -702,6 +702,41 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(500).json({ message: "Failed to update subscription" });
       }
 
+      // Auto-register user to Traffic CRM when upgrading to Premium or VIP
+      if ((tier === "premium" || tier === "vip") && user.subscriptionTier === "free") {
+        try {
+          const crypto = await import('crypto');
+          const randomPassword = crypto.randomBytes(16).toString('hex');
+          
+          const trafficResponse = await fetch('https://traffic-sage.replit.app/api/auth/register', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              name: name || user.username,
+              email: email || user.email,
+              password: randomPassword,
+            }),
+          });
+
+          if (trafficResponse.ok) {
+            console.log(`✅ User ${user.email} successfully registered to Traffic CRM`);
+          } else {
+            const errorData = await trafficResponse.json();
+            // If user already exists, that's fine - just log it
+            if (errorData.message?.includes('already exists')) {
+              console.log(`ℹ️ User ${user.email} already exists in Traffic CRM`);
+            } else {
+              console.error('Traffic CRM registration error:', errorData);
+            }
+          }
+        } catch (trafficError) {
+          // Don't fail the subscription upgrade if Traffic registration fails
+          console.error('Failed to register user to Traffic CRM:', trafficError);
+        }
+      }
+
       res.json({
         subscriptionTier: updatedUser.subscriptionTier,
         subscriptionStartDate: updatedUser.subscriptionStartDate,
