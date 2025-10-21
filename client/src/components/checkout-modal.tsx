@@ -1,6 +1,6 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { loadStripe } from "@stripe/stripe-js";
-import { Elements, PaymentElement, useStripe, useElements } from "@stripe/react-stripe-js";
+import { Elements, CardNumberElement, CardExpiryElement, CardCvcElement, useStripe, useElements } from "@stripe/react-stripe-js";
 import { Lock, CreditCard } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,7 +17,23 @@ interface CheckoutModalProps {
   tier: "premium" | "vip";
 }
 
-function CheckoutForm({ tier, onClose, clientSecret }: { tier: "premium" | "vip"; onClose: () => void; clientSecret: string }) {
+const CARD_ELEMENT_OPTIONS = {
+  style: {
+    base: {
+      fontSize: '16px',
+      color: 'hsl(222, 47%, 11%)',
+      '::placeholder': {
+        color: 'hsl(215, 16%, 47%)',
+      },
+      fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", Roboto, sans-serif',
+    },
+    invalid: {
+      color: 'hsl(0, 84%, 60%)',
+    },
+  },
+};
+
+function CheckoutForm({ tier, onClose }: { tier: "premium" | "vip"; onClose: () => void }) {
   const stripe = useStripe();
   const elements = useElements();
   const { toast } = useToast();
@@ -25,6 +41,7 @@ function CheckoutForm({ tier, onClose, clientSecret }: { tier: "premium" | "vip"
   const [formData, setFormData] = useState({
     name: "",
     email: "",
+    zipCode: "",
   });
 
   const tierInfo = {
@@ -47,7 +64,7 @@ function CheckoutForm({ tier, onClose, clientSecret }: { tier: "premium" | "vip"
       return;
     }
 
-    if (!formData.name || !formData.email) {
+    if (!formData.name || !formData.email || !formData.zipCode) {
       toast({
         title: "Missing information",
         description: "Please fill in all required fields",
@@ -59,18 +76,31 @@ function CheckoutForm({ tier, onClose, clientSecret }: { tier: "premium" | "vip"
     setProcessing(true);
 
     try {
-      // Confirm the payment using PaymentElement
-      const { error, paymentIntent } = await stripe.confirmPayment({
-        elements,
-        confirmParams: {
-          payment_method_data: {
-            billing_details: {
-              name: formData.name,
-              email: formData.email,
+      // Create payment intent on the server
+      const response = await apiRequest("POST", "/api/subscription/create-payment-intent", {
+        tier,
+        email: formData.email,
+      });
+      
+      const { clientSecret } = await response.json();
+
+      const cardElement = elements.getElement(CardNumberElement);
+      if (!cardElement) {
+        throw new Error("Card element not found");
+      }
+
+      // Confirm the payment
+      const { error, paymentIntent } = await stripe.confirmCardPayment(clientSecret, {
+        payment_method: {
+          card: cardElement,
+          billing_details: {
+            name: formData.name,
+            email: formData.email,
+            address: {
+              postal_code: formData.zipCode,
             },
           },
         },
-        redirect: "if_required",
       });
 
       if (error) {
@@ -78,8 +108,11 @@ function CheckoutForm({ tier, onClose, clientSecret }: { tier: "premium" | "vip"
       }
 
       if (paymentIntent.status === "succeeded") {
-        // Update subscription on the server
-        await apiRequest("PUT", "/api/subscription", { tier });
+        // Update subscription on the server with payment verification
+        await apiRequest("PUT", "/api/subscription", { 
+          tier,
+          paymentIntentId: paymentIntent.id
+        });
         
         queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
         queryClient.invalidateQueries({ queryKey: ["/api/subscription"] });
@@ -143,10 +176,60 @@ function CheckoutForm({ tier, onClose, clientSecret }: { tier: "premium" | "vip"
         <p className="text-xs text-muted-foreground">We'll send your receipt to this email address</p>
       </div>
 
-      {/* Payment Information */}
+      {/* Card Number */}
       <div className="space-y-2">
-        <Label className="text-sm font-medium">Payment Information</Label>
-        <PaymentElement />
+        <Label htmlFor="card-number">Credit Card Number</Label>
+        <div className="relative">
+          <div className="h-11 border border-input rounded-md px-3 bg-background focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 flex items-center">
+            <div className="flex-1">
+              <CardNumberElement
+                id="card-number"
+                options={CARD_ELEMENT_OPTIONS}
+              />
+            </div>
+          </div>
+          <CreditCard className="absolute right-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground pointer-events-none" />
+        </div>
+      </div>
+
+      {/* Expiration, CVV, Zip Code */}
+      <div className="grid grid-cols-3 gap-3">
+        <div className="space-y-2">
+          <Label htmlFor="card-expiry">Expiration Date</Label>
+          <div className="h-11 border border-input rounded-md px-3 bg-background focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 flex items-center">
+            <div className="flex-1">
+              <CardExpiryElement
+                id="card-expiry"
+                options={CARD_ELEMENT_OPTIONS}
+              />
+            </div>
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="card-cvc">CVV</Label>
+          <div className="h-11 border border-input rounded-md px-3 bg-background focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 flex items-center">
+            <div className="flex-1">
+              <CardCvcElement
+                id="card-cvc"
+                options={CARD_ELEMENT_OPTIONS}
+              />
+            </div>
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="zip-code">Zip Code</Label>
+          <Input
+            id="zip-code"
+            type="text"
+            value={formData.zipCode}
+            onChange={(e) => setFormData({ ...formData, zipCode: e.target.value })}
+            placeholder="12345"
+            required
+            data-testid="input-zip-code"
+          />
+        </div>
       </div>
 
       {/* Submit Button */}
@@ -176,55 +259,6 @@ function CheckoutForm({ tier, onClose, clientSecret }: { tier: "premium" | "vip"
   );
 }
 
-function CheckoutFormWrapper({ tier, onClose }: { tier: "premium" | "vip"; onClose: () => void }) {
-  const [clientSecret, setClientSecret] = useState("");
-  const [userEmail, setUserEmail] = useState("");
-  const { toast } = useToast();
-
-  useEffect(() => {
-    const initializePayment = async () => {
-      try {
-        // Get the user's email first
-        const userResponse = await fetch("/api/auth/me", { credentials: "include" });
-        const userData = await userResponse.json();
-        const email = userData.user?.email || "";
-        setUserEmail(email);
-
-        // Create payment intent
-        const response = await apiRequest("POST", "/api/subscription/create-payment-intent", {
-          tier,
-          email,
-        });
-        
-        const { clientSecret } = await response.json();
-        setClientSecret(clientSecret);
-      } catch (error: any) {
-        toast({
-          title: "Setup failed",
-          description: error.message || "Failed to initialize payment",
-          variant: "destructive",
-        });
-      }
-    };
-
-    initializePayment();
-  }, [tier, toast]);
-
-  if (!clientSecret) {
-    return (
-      <div className="flex items-center justify-center py-12">
-        <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full" />
-      </div>
-    );
-  }
-
-  return (
-    <Elements stripe={stripePromise} options={{ clientSecret }}>
-      <CheckoutForm tier={tier} onClose={onClose} clientSecret={clientSecret} />
-    </Elements>
-  );
-}
-
 export function CheckoutModal({ open, onClose, tier }: CheckoutModalProps) {
   return (
     <Dialog open={open} onOpenChange={onClose}>
@@ -243,7 +277,9 @@ export function CheckoutModal({ open, onClose, tier }: CheckoutModalProps) {
 
         {/* Form */}
         <div className="px-6 py-4">
-          <CheckoutFormWrapper tier={tier} onClose={onClose} />
+          <Elements stripe={stripePromise}>
+            <CheckoutForm tier={tier} onClose={onClose} />
+          </Elements>
         </div>
       </DialogContent>
     </Dialog>

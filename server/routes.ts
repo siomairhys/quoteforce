@@ -554,11 +554,39 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.put("/api/subscription", requireAuth, async (req, res) => {
     try {
-      const { tier } = req.body;
+      const { tier, paymentIntentId } = req.body;
       const userId = req.session.userId!;
 
       if (!["free", "premium", "vip"].includes(tier)) {
         return res.status(400).json({ message: "Invalid subscription tier" });
+      }
+
+      const user = await storage.getUser(userId);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      // If upgrading to paid tier, verify payment
+      if (tier !== "free" && !paymentIntentId) {
+        return res.status(400).json({ message: "Payment verification required for upgrade" });
+      }
+
+      // Verify payment intent with Stripe for paid tiers
+      if (tier !== "free") {
+        const Stripe = (await import('stripe')).default;
+        const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
+
+        const paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId);
+        
+        // Verify payment was successful
+        if (paymentIntent.status !== "succeeded") {
+          return res.status(400).json({ message: "Payment not completed" });
+        }
+
+        // Verify payment is for the correct user and tier
+        if (paymentIntent.metadata.userId !== userId || paymentIntent.metadata.tier !== tier) {
+          return res.status(400).json({ message: "Payment verification failed" });
+        }
       }
 
       const now = new Date();
