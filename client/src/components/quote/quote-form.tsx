@@ -112,6 +112,8 @@ const predefinedItems = {
 
 export interface QuoteFormRef {
   getCurrentFormData: () => QuoteWithDetails;
+  submitSave: () => void;
+  submitSend: () => void;
 }
 
 const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, urlPrefilledData, onSave, onSend, isLoading, onPreviewData }, ref) => {
@@ -435,7 +437,13 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, urlPrefille
 
   // Expose form data through ref
   useImperativeHandle(ref, () => ({
-    getCurrentFormData: generatePreviewData
+    getCurrentFormData: generatePreviewData,
+    submitSave: () => {
+      form.handleSubmit(handleSave)();
+    },
+    submitSend: () => {
+      form.handleSubmit(handleSend)();
+    }
   }));
 
   const handleSave = (formData: QuoteFormData) => {

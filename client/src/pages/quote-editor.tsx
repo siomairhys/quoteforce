@@ -227,13 +227,12 @@ export default function QuoteEditor() {
                 type="button"
                 onClick={() => {
                   if (quoteFormRef.current) {
-                    const currentData = quoteFormRef.current.getCurrentFormData();
-                    const lineItems = currentData.lineItems || [];
-                    handleSave(currentData, lineItems);
+                    quoteFormRef.current.submitSave();
                   }
                 }}
                 disabled={createQuoteMutation.isPending || updateQuoteMutation.isPending}
                 className="border-gray-300"
+                data-testid="button-save-draft"
               >
                 <Save className="mr-2 h-4 w-4" />
                 Save Draft
@@ -244,12 +243,11 @@ export default function QuoteEditor() {
                 type="button"
                 onClick={() => {
                   if (quoteFormRef.current) {
-                    const currentData = quoteFormRef.current.getCurrentFormData();
-                    const lineItems = currentData.lineItems || [];
-                    handleSend(currentData, lineItems);
+                    quoteFormRef.current.submitSend();
                   }
                 }}
                 disabled={createQuoteMutation.isPending || updateQuoteMutation.isPending}
+                data-testid="button-send-quote"
               >
                 <Send className="mr-2 h-4 w-4" />
                 Send Quote
