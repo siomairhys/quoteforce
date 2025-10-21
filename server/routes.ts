@@ -705,23 +705,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Auto-register user to Traffic CRM when upgrading to Premium or VIP
       if ((tier === "premium" || tier === "vip") && user.subscriptionTier === "free") {
         try {
-          const crypto = await import('crypto');
-          const randomPassword = crypto.randomBytes(16).toString('hex');
+          // Use the same password as QuoteForce - generate a default one
+          // Note: We cannot use the actual password as it's hashed in the database
+          const defaultPassword = `QF${user.username.substring(0, 3)}2025!`;
           
-          const trafficResponse = await fetch('https://traffic-sage.replit.app/api/auth/register', {
+          const trafficBaseUrl = process.env.TRAFFIC_BASE_URL || 'https://traffic-ai.replit.app';
+          const trafficApiKey = process.env.TRAFFIC_API_KEY;
+          
+          const trafficResponse = await fetch(`${trafficBaseUrl}/api/auth/register`, {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
+              'Authorization': `Bearer ${trafficApiKey}`,
             },
             body: JSON.stringify({
-              name: name || user.username,
-              email: email || user.email,
-              password: randomPassword,
+              name: user.username,
+              email: user.email,
+              password: defaultPassword,
             }),
           });
 
           if (trafficResponse.ok) {
-            console.log(`✅ User ${user.email} successfully registered to Traffic CRM`);
+            console.log(`✅ User ${user.email} successfully registered to Traffic CRM with password: ${defaultPassword}`);
           } else {
             const errorData = await trafficResponse.json();
             // If user already exists, that's fine - just log it
