@@ -618,9 +618,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
 
-      // Handle downgrade between paid tiers (VIP → Premium)
-      if (newTierValue < currentTierValue && newTierValue > 0) {
-        // Schedule the downgrade for the end date
+      // Handle tier changes between paid tiers (Premium ↔ VIP)
+      if (currentTierValue > 0 && newTierValue > 0 && currentTierValue !== newTierValue) {
+        // Schedule the tier change for the end date (both upgrades and downgrades)
         const updatedUser = await storage.updateUser(userId, {
           subscriptionAutoRenew: false,
           pendingSubscriptionTier: tier,
@@ -636,12 +636,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
           subscriptionEndDate: updatedUser.subscriptionEndDate,
           subscriptionAutoRenew: updatedUser.subscriptionAutoRenew,
           pendingSubscriptionTier: updatedUser.pendingSubscriptionTier,
-          message: `Your subscription will change to ${tier} on ${updatedUser.subscriptionEndDate?.toLocaleDateString()}. You'll need to complete payment for ${tier} after your current subscription ends.`,
+          message: `Your ${user.subscriptionTier.toUpperCase()} subscription will remain active until ${updatedUser.subscriptionEndDate?.toLocaleDateString()}. You'll need to complete payment for ${tier.toUpperCase()} after your current subscription ends.`,
         });
       }
 
-      // If upgrading to paid tier, verify payment
-      if (tier !== "free" && !paymentIntentId) {
+      // If upgrading from free to paid tier, verify payment
+      if (tier !== "free" && user.subscriptionTier === "free" && !paymentIntentId) {
         return res.status(400).json({ message: "Payment verification required for upgrade" });
       }
 
