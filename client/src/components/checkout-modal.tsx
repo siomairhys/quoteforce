@@ -151,6 +151,8 @@ export function CheckoutModal({ open, onClose, tier }: CheckoutModalProps) {
         await apiRequest("PUT", "/api/subscription", { 
           tier,
           paymentIntentId: paymentIntent.id,
+          name: formData.name,
+          email: formData.email,
         });
         
         queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });

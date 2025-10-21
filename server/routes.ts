@@ -554,7 +554,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.put("/api/subscription", requireAuth, async (req, res) => {
     try {
-      const { tier, paymentIntentId } = req.body;
+      const { tier, paymentIntentId, name, email } = req.body;
       const userId = req.session.userId!;
 
       if (!["free", "premium", "vip"].includes(tier)) {
@@ -570,6 +570,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (tier !== "free" && !paymentIntentId) {
         return res.status(400).json({ message: "Payment verification required for upgrade" });
       }
+
+      let paymentAmount = 0;
+      const amounts: { [key: string]: number } = {
+        premium: 29.00,
+        vip: 99.00,
+      };
 
       // Verify payment intent with Stripe for paid tiers
       if (tier !== "free") {
@@ -587,6 +593,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
         if (paymentIntent.metadata.userId !== userId || paymentIntent.metadata.tier !== tier) {
           return res.status(400).json({ message: "Payment verification failed" });
         }
+
+        paymentAmount = amounts[tier];
+
+        // Create subscription record
+        await storage.createSubscription({
+          userId,
+          name: name || user.username,
+          email: email || user.email,
+          stripePaymentIntentId: paymentIntentId,
+          status: "completed",
+          amount: paymentAmount.toString(),
+          tier,
+          isRecurring: true,
+        });
       }
 
       const now = new Date();

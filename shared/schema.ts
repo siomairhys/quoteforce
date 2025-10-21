@@ -125,6 +125,19 @@ export const apiKeys = pgTable("api_keys", {
   lastUsedAt: timestamp("last_used_at"),
 });
 
+export const subscriptions = pgTable("subscriptions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  name: text("name").notNull(), // Card owner name
+  email: text("email").notNull(), // Email for receipt
+  stripePaymentIntentId: text("stripe_payment_intent_id").notNull(), // Stripe payment intent ID
+  status: text("status").notNull().default("processing"), // "processing", "completed", "failed"
+  amount: decimal("amount", { precision: 10, scale: 2 }).notNull(), // Payment amount
+  tier: text("tier").notNull(), // "premium", "vip"
+  isRecurring: boolean("is_recurring").default(false), // Monthly subscription
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 // Insert schemas
 export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
@@ -163,6 +176,11 @@ export const insertApiKeySchema = createInsertSchema(apiKeys).omit({
   id: true,
   createdAt: true,
   lastUsedAt: true,
+});
+
+export const insertSubscriptionSchema = createInsertSchema(subscriptions).omit({
+  id: true,
+  createdAt: true,
 });
 
 // Secure update schemas - exclude ownership and system fields
@@ -218,6 +236,9 @@ export type PricingRule = typeof pricingRules.$inferSelect;
 
 export type InsertApiKey = z.infer<typeof insertApiKeySchema>;
 export type ApiKey = typeof apiKeys.$inferSelect;
+
+export type InsertSubscription = z.infer<typeof insertSubscriptionSchema>;
+export type Subscription = typeof subscriptions.$inferSelect;
 
 // External API schema for creating quotes from CRM
 export const externalQuoteSchema = z.object({

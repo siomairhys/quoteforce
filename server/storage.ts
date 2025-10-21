@@ -1,4 +1,4 @@
-import { type User, type InsertUser, type Company, type InsertCompany, type Client, type InsertClient, type Quote, type InsertQuote, type InsertLineItem, type QuoteWithDetails, type LineItem, users, companies, clients, quotes, lineItems, pricingRules, apiKeys } from "@shared/schema";
+import { type User, type InsertUser, type Company, type InsertCompany, type Client, type InsertClient, type Quote, type InsertQuote, type InsertLineItem, type QuoteWithDetails, type LineItem, type Subscription, type InsertSubscription, users, companies, clients, quotes, lineItems, pricingRules, apiKeys, subscriptions } from "@shared/schema";
 import { eq, and, desc } from "drizzle-orm";
 import { db } from "./db";
 import { randomUUID } from "crypto";
@@ -56,6 +56,12 @@ export interface IStorage {
   getApiKeyByKey(key: string): Promise<any | undefined>;
   updateApiKeyLastUsed(keyId: string): Promise<void>;
   deleteApiKey(id: string, userId: string): Promise<boolean>;
+
+  // Subscriptions
+  createSubscription(subscription: InsertSubscription): Promise<Subscription>;
+  getSubscriptionsByUserId(userId: string): Promise<Subscription[]>;
+  getSubscriptionByPaymentIntentId(paymentIntentId: string): Promise<Subscription | undefined>;
+  updateUser(userId: string, updates: Partial<User>): Promise<User | undefined>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -543,6 +549,21 @@ export class DatabaseStorage implements IStorage {
       and(eq(apiKeys.id, id), eq(apiKeys.userId, userId))
     );
     return true;
+  }
+
+  // Subscriptions
+  async createSubscription(subscription: InsertSubscription): Promise<Subscription> {
+    const [newSubscription] = await db.insert(subscriptions).values(subscription).returning();
+    return newSubscription;
+  }
+
+  async getSubscriptionsByUserId(userId: string): Promise<Subscription[]> {
+    return await db.select().from(subscriptions).where(eq(subscriptions.userId, userId)).orderBy(desc(subscriptions.createdAt));
+  }
+
+  async getSubscriptionByPaymentIntentId(paymentIntentId: string): Promise<Subscription | undefined> {
+    const [subscription] = await db.select().from(subscriptions).where(eq(subscriptions.stripePaymentIntentId, paymentIntentId));
+    return subscription || undefined;
   }
 }
 
