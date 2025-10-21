@@ -193,8 +193,6 @@ function SubscriptionCard() {
         "Email support",
         "1 user account",
       ],
-      buttonText: "Current Plan",
-      disabled: currentTier === "free",
     },
     {
       id: "premium",
@@ -209,8 +207,6 @@ function SubscriptionCard() {
         "API access",
         "Custom branding",
       ],
-      buttonText: currentTier === "premium" ? "Current Plan" : "Upgrade to Premium",
-      disabled: currentTier === "premium" || currentTier === "vip",
     },
     {
       id: "vip",
@@ -225,10 +221,35 @@ function SubscriptionCard() {
         "Advanced analytics",
         "White-label solution",
       ],
-      buttonText: currentTier === "vip" ? "Current Plan" : "Upgrade to VIP",
-      disabled: currentTier === "vip",
     },
   ];
+
+  const getButtonText = (tierId: string) => {
+    if (currentTier === tierId) {
+      return "Current Plan";
+    }
+    switch (tierId) {
+      case "premium":
+        return "Upgrade to Premium";
+      case "vip":
+        return "Upgrade to VIP";
+      default:
+        return "Downgrade to Free";
+    }
+  };
+
+  const isButtonDisabled = (tierId: string) => {
+    if (currentTier === tierId) {
+      return true;
+    }
+    if (tierId === "premium" && currentTier === "vip") {
+      return true;
+    }
+    if (tierId === "free" && currentTier === "free") {
+      return true;
+    }
+    return false;
+  };
 
   if (isLoading) {
     return (
@@ -277,7 +298,7 @@ function SubscriptionCard() {
               {tiers.map((tier) => (
                 <div
                   key={tier.id}
-                  className={`p-4 border rounded-lg ${
+                  className={`p-4 border rounded-lg flex flex-col ${
                     currentTier === tier.id ? "border-primary bg-primary/5" : ""
                   }`}
                   data-testid={`subscription-tier-${tier.id}`}
@@ -289,7 +310,7 @@ function SubscriptionCard() {
                       <span className="text-sm text-muted-foreground ml-1">/{tier.period}</span>
                     </div>
                   </div>
-                  <ul className="space-y-2 mb-4">
+                  <ul className="space-y-2 mb-4 flex-grow">
                     {tier.features.map((feature, index) => (
                       <li key={index} className="text-sm flex items-start">
                         <CheckCircle2 className="h-4 w-4 text-green-600 mr-2 mt-0.5 flex-shrink-0" />
@@ -298,13 +319,13 @@ function SubscriptionCard() {
                     ))}
                   </ul>
                   <Button
-                    className="w-full"
+                    className="w-full mt-auto"
                     variant={currentTier === tier.id ? "secondary" : "default"}
-                    disabled={tier.disabled || updateSubscriptionMutation.isPending}
+                    disabled={isButtonDisabled(tier.id) || updateSubscriptionMutation.isPending}
                     onClick={() => handleUpgrade(tier.id)}
                     data-testid={`button-upgrade-${tier.id}`}
                   >
-                    {updateSubscriptionMutation.isPending ? "Processing..." : tier.buttonText}
+                    {updateSubscriptionMutation.isPending ? "Processing..." : getButtonText(tier.id)}
                   </Button>
                 </div>
               ))}
