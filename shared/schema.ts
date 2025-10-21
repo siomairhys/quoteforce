@@ -9,6 +9,9 @@ export const users = pgTable("users", {
   password: text("password").notNull(),
   email: text("email").notNull().unique(),
   role: text("role").notNull().default("user"), // "admin" or "user"
+  subscriptionTier: text("subscription_tier").notNull().default("free"), // "free", "premium", "vip"
+  subscriptionStartDate: timestamp("subscription_start_date"),
+  subscriptionEndDate: timestamp("subscription_end_date"),
   createdAt: timestamp("created_at").defaultNow(),
 });
 

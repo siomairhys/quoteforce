@@ -533,7 +533,65 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Subscription routes
+  app.get("/api/subscription", requireAuth, async (req, res) => {
+    try {
+      const user = await storage.getUser(req.session.userId!);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+      
+      res.json({
+        subscriptionTier: user.subscriptionTier || "free",
+        subscriptionStartDate: user.subscriptionStartDate,
+        subscriptionEndDate: user.subscriptionEndDate
+      });
+    } catch (error) {
+      console.error("Error fetching subscription:", error);
+      res.status(500).json({ message: "Failed to fetch subscription" });
+    }
+  });
 
+  app.put("/api/subscription", requireAuth, async (req, res) => {
+    try {
+      const { tier } = req.body;
+      const userId = req.session.userId!;
+
+      if (!["free", "premium", "vip"].includes(tier)) {
+        return res.status(400).json({ message: "Invalid subscription tier" });
+      }
+
+      const now = new Date();
+      const endDate = new Date(now);
+      endDate.setFullYear(endDate.getFullYear() + 1); // 1 year subscription
+
+      const updates: any = {
+        subscriptionTier: tier,
+      };
+
+      if (tier !== "free") {
+        updates.subscriptionStartDate = now;
+        updates.subscriptionEndDate = endDate;
+      } else {
+        updates.subscriptionStartDate = null;
+        updates.subscriptionEndDate = null;
+      }
+
+      const updatedUser = await storage.updateUser(userId, updates);
+      if (!updatedUser) {
+        return res.status(500).json({ message: "Failed to update subscription" });
+      }
+
+      res.json({
+        subscriptionTier: updatedUser.subscriptionTier,
+        subscriptionStartDate: updatedUser.subscriptionStartDate,
+        subscriptionEndDate: updatedUser.subscriptionEndDate
+      });
+    } catch (error) {
+      console.error("Error updating subscription:", error);
+      res.status(500).json({ message: "Failed to update subscription" });
+    }
+  });
 
   // Temporary route to promote user to admin (remove in production)
   app.post("/api/auth/promote-to-admin", requireAuth, async (req, res) => {
