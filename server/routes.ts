@@ -845,6 +845,56 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Notification routes
+  app.get("/api/notifications", requireAuth, async (req, res) => {
+    try {
+      const notifications = await storage.getNotificationsByUserId(req.session.userId!);
+      res.json({ notifications });
+    } catch (error) {
+      console.error("Error fetching notifications:", error);
+      res.status(500).json({ message: "Failed to fetch notifications" });
+    }
+  });
+
+  app.patch("/api/notifications/:id/read", requireAuth, async (req, res) => {
+    try {
+      const notification = await storage.markNotificationAsRead(req.params.id, req.session.userId!);
+      if (!notification) {
+        return res.status(404).json({ message: "Notification not found" });
+      }
+      res.json({ notification });
+    } catch (error) {
+      console.error("Error marking notification as read:", error);
+      res.status(500).json({ message: "Failed to mark notification as read" });
+    }
+  });
+
+  app.patch("/api/notifications/:id/pin", requireAuth, async (req, res) => {
+    try {
+      const notification = await storage.toggleNotificationPin(req.params.id, req.session.userId!);
+      if (!notification) {
+        return res.status(404).json({ message: "Notification not found" });
+      }
+      res.json({ notification });
+    } catch (error) {
+      console.error("Error toggling notification pin:", error);
+      res.status(500).json({ message: "Failed to toggle notification pin" });
+    }
+  });
+
+  app.delete("/api/notifications/:id", requireAuth, async (req, res) => {
+    try {
+      const success = await storage.deleteNotification(req.params.id, req.session.userId!);
+      if (!success) {
+        return res.status(404).json({ message: "Notification not found" });
+      }
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error deleting notification:", error);
+      res.status(500).json({ message: "Failed to delete notification" });
+    }
+  });
+
   // Temporary route to promote user to admin (remove in production)
   app.post("/api/auth/promote-to-admin", requireAuth, async (req, res) => {
     try {
