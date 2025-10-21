@@ -228,27 +228,38 @@ function SubscriptionCard() {
     if (currentTier === tierId) {
       return "Current Plan";
     }
-    switch (tierId) {
-      case "premium":
-        return "Upgrade to Premium";
-      case "vip":
-        return "Upgrade to VIP";
-      default:
-        return "Downgrade to Free";
+    
+    // Determine if it's an upgrade or downgrade
+    const tierOrder: { [key: string]: number } = { free: 0, premium: 1, vip: 2 };
+    const currentTierLevel = tierOrder[currentTier] || 0;
+    const targetTierLevel = tierOrder[tierId] || 0;
+    
+    if (targetTierLevel > currentTierLevel) {
+      // Upgrading
+      switch (tierId) {
+        case "premium":
+          return "Upgrade to Premium";
+        case "vip":
+          return "Upgrade to VIP";
+        default:
+          return "Select Plan";
+      }
+    } else {
+      // Downgrading
+      switch (tierId) {
+        case "premium":
+          return "Downgrade to Premium";
+        case "free":
+          return "Downgrade to Free";
+        default:
+          return "Select Plan";
+      }
     }
   };
 
   const isButtonDisabled = (tierId: string) => {
-    if (currentTier === tierId) {
-      return true;
-    }
-    if (tierId === "premium" && currentTier === "vip") {
-      return true;
-    }
-    if (tierId === "free" && currentTier === "free") {
-      return true;
-    }
-    return false;
+    // Only disable the current plan
+    return currentTier === tierId;
   };
 
   if (isLoading) {
