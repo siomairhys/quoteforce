@@ -162,12 +162,13 @@ function CheckoutForm({ tier, onClose }: { tier: "premium" | "vip"; onClose: () 
       <div className="space-y-2">
         <Label htmlFor="card-number">Credit Card Number</Label>
         <div className="relative">
-          <div className="border border-input rounded-md px-3 py-2.5 bg-background focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 min-h-[42px] flex items-center">
-            <CardNumberElement
-              id="card-number"
-              options={CARD_ELEMENT_OPTIONS}
-              className="flex-1"
-            />
+          <div className="h-11 border border-input rounded-md px-3 bg-background focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 flex items-center">
+            <div className="flex-1 h-full flex items-center">
+              <CardNumberElement
+                id="card-number"
+                options={CARD_ELEMENT_OPTIONS}
+              />
+            </div>
           </div>
           <CreditCard className="absolute right-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground pointer-events-none" />
         </div>
@@ -177,23 +178,25 @@ function CheckoutForm({ tier, onClose }: { tier: "premium" | "vip"; onClose: () 
       <div className="grid grid-cols-3 gap-3">
         <div className="space-y-2">
           <Label htmlFor="card-expiry">Expiration Date</Label>
-          <div className="border border-input rounded-md px-3 py-2.5 bg-background focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 min-h-[42px] flex items-center">
-            <CardExpiryElement
-              id="card-expiry"
-              options={CARD_ELEMENT_OPTIONS}
-              className="flex-1"
-            />
+          <div className="h-11 border border-input rounded-md px-3 bg-background focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 flex items-center">
+            <div className="flex-1 h-full flex items-center">
+              <CardExpiryElement
+                id="card-expiry"
+                options={CARD_ELEMENT_OPTIONS}
+              />
+            </div>
           </div>
         </div>
 
         <div className="space-y-2">
           <Label htmlFor="card-cvc">CVV</Label>
-          <div className="border border-input rounded-md px-3 py-2.5 bg-background focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 min-h-[42px] flex items-center">
-            <CardCvcElement
-              id="card-cvc"
-              options={CARD_ELEMENT_OPTIONS}
-              className="flex-1"
-            />
+          <div className="h-11 border border-input rounded-md px-3 bg-background focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 flex items-center">
+            <div className="flex-1 h-full flex items-center">
+              <CardCvcElement
+                id="card-cvc"
+                options={CARD_ELEMENT_OPTIONS}
+              />
+            </div>
           </div>
         </div>
 
