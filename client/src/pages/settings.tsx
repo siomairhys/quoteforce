@@ -758,44 +758,27 @@ Date: ___________________`
               </CardHeader>
               <CardContent>
                 {user?.subscriptionTier === "free" ? (
-                  <div className="space-y-4">
-                    <div className="relative p-6 border rounded-lg bg-muted/30 text-center">
-                      <div className="absolute inset-0 bg-background/80 backdrop-blur-sm rounded-lg flex items-center justify-center">
-                        <div className="space-y-4">
-                          <div className="flex justify-center">
-                            <div className="p-3 bg-primary/10 rounded-full">
-                              <Lock className="h-8 w-8 text-primary" />
-                            </div>
-                          </div>
-                          <div>
-                            <h3 className="font-semibold text-lg mb-2">API Access Locked</h3>
-                            <p className="text-sm text-muted-foreground mb-4">
-                              Upgrade to Premium to access API integration features
-                            </p>
-                            <Link href="/settings">
-                              <Button
-                                className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700"
-                                data-testid="button-upgrade-api"
-                              >
-                                <Crown className="h-4 w-4 mr-2" />
-                                Upgrade to Premium
-                              </Button>
-                            </Link>
-                          </div>
+                  <div className="py-8 px-6 border rounded-lg bg-muted/30 text-center">
+                    <div className="max-w-md mx-auto space-y-4">
+                      <div className="flex justify-center">
+                        <div className="p-3 bg-primary/10 rounded-full">
+                          <Lock className="h-8 w-8 text-primary" />
                         </div>
                       </div>
-                      <div className="opacity-30 blur-sm pointer-events-none">
-                        <p className="text-sm text-muted-foreground mb-3">
-                          You can view and manage your API keys from the API Settings page.
+                      <div>
+                        <h3 className="font-semibold text-lg mb-2">API Access Locked</h3>
+                        <p className="text-sm text-muted-foreground mb-4">
+                          Upgrade to Premium to access API integration features
                         </p>
-                        <div className="p-3 border rounded-lg bg-muted/30">
-                          <div className="flex items-center space-x-3">
-                            <Key className="h-4 w-4 text-primary" />
-                            <code className="text-sm font-mono">
-                              qf_••••••••••••••••••••••••••••••••5d8a
-                            </code>
-                          </div>
-                        </div>
+                        <Link href="/settings">
+                          <Button
+                            className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700"
+                            data-testid="button-upgrade-api"
+                          >
+                            <Crown className="h-4 w-4 mr-2" />
+                            Upgrade to Premium
+                          </Button>
+                        </Link>
                       </div>
                     </div>
                   </div>
