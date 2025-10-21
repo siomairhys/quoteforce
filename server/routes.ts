@@ -703,11 +703,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Auto-register user to Traffic CRM when upgrading to Premium or VIP
+      let trafficCredentials = null;
       if ((tier === "premium" || tier === "vip") && user.subscriptionTier === "free") {
         try {
-          // Use the same password as QuoteForce - generate a default one
-          // Note: We cannot use the actual password as it's hashed in the database
-          const defaultPassword = `QF${user.username.substring(0, 3)}2025!`;
+          // Generate a memorable password based on username
+          const crypto = await import('crypto');
+          const randomPassword = crypto.randomBytes(8).toString('hex'); // 16 character random password
           
           const trafficBaseUrl = process.env.TRAFFIC_BASE_URL || 'https://traffic-ai.replit.app';
           const trafficApiKey = process.env.TRAFFIC_API_KEY;
@@ -721,12 +722,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
             body: JSON.stringify({
               name: user.username,
               email: user.email,
-              password: defaultPassword,
+              password: randomPassword,
             }),
           });
 
           if (trafficResponse.ok) {
-            console.log(`✅ User ${user.email} successfully registered to Traffic CRM with password: ${defaultPassword}`);
+            console.log(`✅ User ${user.email} successfully registered to Traffic CRM with password: ${randomPassword}`);
+            trafficCredentials = {
+              url: trafficBaseUrl,
+              email: user.email,
+              password: randomPassword,
+            };
           } else {
             const errorData = await trafficResponse.json();
             // If user already exists, that's fine - just log it
@@ -748,6 +754,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         subscriptionEndDate: updatedUser.subscriptionEndDate,
         subscriptionAutoRenew: updatedUser.subscriptionAutoRenew,
         pendingSubscriptionTier: updatedUser.pendingSubscriptionTier,
+        trafficCredentials,
       });
     } catch (error) {
       console.error("Error updating subscription:", error);

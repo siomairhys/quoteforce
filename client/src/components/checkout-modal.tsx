@@ -105,19 +105,44 @@ function CheckoutForm({ tier, onClose }: { tier: "premium" | "vip", onClose: () 
 
       if (paymentIntent && paymentIntent.status === "succeeded") {
         // Update subscription on the server with payment verification
-        await apiRequest("PUT", "/api/subscription", { 
+        const subscriptionResponse = await apiRequest("PUT", "/api/subscription", { 
           tier,
           paymentIntentId: paymentIntent.id,
           name: formData.name,
           email: formData.email,
         });
         
+        const subscriptionData = await subscriptionResponse.json();
+        
+        // Save Traffic CRM credentials notification if provided
+        if (subscriptionData.trafficCredentials) {
+          const notification = {
+            id: `traffic-${Date.now()}`,
+            type: 'traffic-credentials',
+            title: 'Traffic CRM Account Created!',
+            message: 'Click here to view your login credentials',
+            credentials: subscriptionData.trafficCredentials,
+            timestamp: new Date().toISOString(),
+            read: false,
+          };
+          
+          // Get existing notifications
+          const existingNotifications = JSON.parse(localStorage.getItem('notifications') || '[]');
+          existingNotifications.unshift(notification);
+          localStorage.setItem('notifications', JSON.stringify(existingNotifications));
+          
+          // Dispatch custom event to notify navigation component
+          window.dispatchEvent(new CustomEvent('notification-added'));
+        }
+        
         queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
         queryClient.invalidateQueries({ queryKey: ["/api/subscription"] });
         
         toast({
           title: "Subscription upgraded!",
-          description: `You are now on the ${tierInfo[tier].name} plan.`,
+          description: subscriptionData.trafficCredentials 
+            ? "You are now on the " + tierInfo[tier].name + " plan. Check your notifications for Traffic CRM access!"
+            : `You are now on the ${tierInfo[tier].name} plan.`,
         });
         
         // Clear form

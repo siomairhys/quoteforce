@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useLocation } from "wouter";
 import {
@@ -31,6 +31,7 @@ import {
 } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 import { apiRequest, queryClient } from "@/lib/queryClient";
+import { TrafficLoginModal } from "@/components/traffic-login-modal";
 
 const navigationItems = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutTemplate },
@@ -44,12 +45,66 @@ export default function ScoroNavigation() {
   const [location, setLocation] = useLocation();
   const [isSearchExpanded, setIsSearchExpanded] = useState(false);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
+  const [notifications, setNotifications] = useState<any[]>([]);
+  const [trafficModalOpen, setTrafficModalOpen] = useState(false);
+  const [selectedTrafficCredentials, setSelectedTrafficCredentials] = useState<any>(null);
 
   const { data: userData } = useQuery({
     queryKey: ["/api/auth/me"],
   });
 
   const user = (userData as any)?.user;
+
+  // Load notifications from localStorage
+  useEffect(() => {
+    const loadNotifications = () => {
+      const stored = localStorage.getItem('notifications');
+      if (stored) {
+        setNotifications(JSON.parse(stored));
+      }
+    };
+
+    loadNotifications();
+
+    // Listen for new notifications
+    const handleNotificationAdded = () => {
+      loadNotifications();
+    };
+
+    window.addEventListener('notification-added', handleNotificationAdded);
+    return () => window.removeEventListener('notification-added', handleNotificationAdded);
+  }, []);
+
+  const handleNotificationClick = (notification: any) => {
+    if (notification.type === 'traffic-credentials') {
+      setSelectedTrafficCredentials(notification.credentials);
+      setTrafficModalOpen(true);
+      setIsNotificationsOpen(false);
+      
+      // Mark as read
+      const updatedNotifications = notifications.map(n =>
+        n.id === notification.id ? { ...n, read: true } : n
+      );
+      setNotifications(updatedNotifications);
+      localStorage.setItem('notifications', JSON.stringify(updatedNotifications));
+    }
+  };
+
+  const formatTimestamp = (timestamp: string) => {
+    const date = new Date(timestamp);
+    const now = new Date();
+    const diffInMs = now.getTime() - date.getTime();
+    const diffInMins = Math.floor(diffInMs / 60000);
+    const diffInHours = Math.floor(diffInMs / 3600000);
+    const diffInDays = Math.floor(diffInMs / 86400000);
+
+    if (diffInMins < 1) return 'Just now';
+    if (diffInMins < 60) return `${diffInMins} minute${diffInMins !== 1 ? 's' : ''} ago`;
+    if (diffInHours < 24) return `${diffInHours} hour${diffInHours !== 1 ? 's' : ''} ago`;
+    return `${diffInDays} day${diffInDays !== 1 ? 's' : ''} ago`;
+  };
+
+  const unreadCount = notifications.filter(n => !n.read).length;
 
   const handleLogout = async () => {
     try {
@@ -157,38 +212,54 @@ export default function ScoroNavigation() {
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="h-9 w-9 p-0 rounded-md text-gray-600 hover:text-gray-900 hover:bg-white/80 transition-colors"
+                  className="h-9 w-9 p-0 rounded-md text-gray-600 hover:text-gray-900 hover:bg-white/80 transition-colors relative"
                   data-testid="button-notifications"
                 >
                   <Bell className="h-4 w-4" />
+                  {unreadCount > 0 && (
+                    <span className="absolute -top-0.5 -right-0.5 w-4 h-4 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center" data-testid="notification-badge">
+                      {unreadCount > 9 ? '9+' : unreadCount}
+                    </span>
+                  )}
                 </Button>
               </PopoverTrigger>
               <PopoverContent className="w-[380px] p-0" align="end">
                 <div className="p-4">
                   <h3 className="text-sm font-semibold mb-3">Notifications</h3>
                   <div className="space-y-3">
-                    <div className="flex items-start gap-3 p-3 bg-muted rounded-md hover:bg-primary/10 transition-colors cursor-pointer">
-                      <div className="w-2 h-2 rounded-full bg-muted0 flex-shrink-0 mt-1.5"></div>
-                      <div className="flex-1">
-                        <p className="text-sm font-medium text-gray-900">New quote submitted</p>
-                        <p className="text-xs text-gray-500 mt-0.5">Quote #1234 is awaiting approval</p>
-                        <p className="text-xs text-gray-400 mt-1">2 hours ago</p>
-                      </div>
-                    </div>
-                    <div className="flex items-start gap-3 p-3 rounded-md hover:bg-gray-50 transition-colors cursor-pointer">
-                      <div className="w-2 h-2 rounded-full bg-gray-300 flex-shrink-0 mt-1.5"></div>
-                      <div className="flex-1">
-                        <p className="text-sm font-medium text-gray-900">Client added</p>
-                        <p className="text-xs text-gray-500 mt-0.5">New client "Acme Corp" was added to your list</p>
-                        <p className="text-xs text-gray-400 mt-1">1 day ago</p>
-                      </div>
-                    </div>
+                    {notifications.length === 0 ? (
+                      <p className="text-sm text-gray-500 text-center py-4">No notifications</p>
+                    ) : (
+                      notifications.slice(0, 5).map((notification) => (
+                        <div
+                          key={notification.id}
+                          className={cn(
+                            "flex items-start gap-3 p-3 rounded-md hover:bg-primary/10 transition-colors cursor-pointer",
+                            !notification.read && "bg-muted"
+                          )}
+                          onClick={() => handleNotificationClick(notification)}
+                          data-testid={`notification-${notification.type}`}
+                        >
+                          <div className={cn(
+                            "w-2 h-2 rounded-full flex-shrink-0 mt-1.5",
+                            !notification.read ? "bg-primary" : "bg-gray-300"
+                          )}></div>
+                          <div className="flex-1">
+                            <p className="text-sm font-medium text-gray-900">{notification.title}</p>
+                            <p className="text-xs text-gray-500 mt-0.5">{notification.message}</p>
+                            <p className="text-xs text-gray-400 mt-1">{formatTimestamp(notification.timestamp)}</p>
+                          </div>
+                        </div>
+                      ))
+                    )}
                   </div>
-                  <div className="mt-3 pt-3 border-t">
-                    <button className="text-sm text-indigo-600 hover:text-indigo-700 font-medium w-full text-center">
-                      View all notifications
-                    </button>
-                  </div>
+                  {notifications.length > 5 && (
+                    <div className="mt-3 pt-3 border-t">
+                      <button className="text-sm text-indigo-600 hover:text-indigo-700 font-medium w-full text-center">
+                        View all notifications
+                      </button>
+                    </div>
+                  )}
                 </div>
               </PopoverContent>
             </Popover>
@@ -294,6 +365,15 @@ export default function ScoroNavigation() {
           </div>
         </div>
       </div>
+
+      {/* Traffic Login Modal */}
+      {selectedTrafficCredentials && (
+        <TrafficLoginModal
+          isOpen={trafficModalOpen}
+          onClose={() => setTrafficModalOpen(false)}
+          credentials={selectedTrafficCredentials}
+        />
+      )}
     </header>
   );
 }
