@@ -593,6 +593,43 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Create Stripe payment intent
+  app.post("/api/subscription/create-payment-intent", requireAuth, async (req, res) => {
+    try {
+      const { tier, email } = req.body;
+      
+      if (!tier || (tier !== "premium" && tier !== "vip")) {
+        return res.status(400).json({ message: "Invalid tier" });
+      }
+
+      // Import Stripe
+      const stripe = require('stripe')(process.env.STRIPE_SECRET_KEY);
+
+      const amounts: { [key: string]: number } = {
+        premium: 2900, // $29.00 in cents
+        vip: 9900, // $99.00 in cents
+      };
+
+      // Create a payment intent
+      const paymentIntent = await stripe.paymentIntents.create({
+        amount: amounts[tier],
+        currency: "usd",
+        receipt_email: email,
+        metadata: {
+          userId: req.session.userId!,
+          tier: tier,
+        },
+      });
+
+      res.json({
+        clientSecret: paymentIntent.client_secret,
+      });
+    } catch (error: any) {
+      console.error("Error creating payment intent:", error);
+      res.status(500).json({ message: error.message || "Failed to create payment intent" });
+    }
+  });
+
   // Check quote limit for current user
   app.get("/api/subscription/quote-limit", requireAuth, async (req, res) => {
     try {

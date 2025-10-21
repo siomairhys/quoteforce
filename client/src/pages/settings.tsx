@@ -23,6 +23,7 @@ import {
   EyeOff,
   Crown
 } from "lucide-react";
+import { CheckoutModal } from "@/components/checkout-modal";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -127,6 +128,7 @@ function ApiKeyDisplay() {
 // Subscription Card Component
 function SubscriptionCard() {
   const [isUpgrading, setIsUpgrading] = useState(false);
+  const [checkoutTier, setCheckoutTier] = useState<"premium" | "vip" | null>(null);
   const { toast } = useToast();
 
   const { data: subscriptionData, isLoading } = useQuery({
@@ -155,7 +157,13 @@ function SubscriptionCard() {
   });
 
   const handleUpgrade = (tier: string) => {
-    updateSubscriptionMutation.mutate(tier);
+    // If upgrading to premium or VIP, open checkout modal
+    if (tier === "premium" || tier === "vip") {
+      setCheckoutTier(tier);
+    } else {
+      // For free tier (downgrade), update directly
+      updateSubscriptionMutation.mutate(tier);
+    }
   };
 
   const getTierBadgeColor = (tier: string) => {
@@ -345,6 +353,15 @@ function SubscriptionCard() {
           </div>
         </div>
       </CardContent>
+      
+      {/* Checkout Modal */}
+      {checkoutTier && (
+        <CheckoutModal
+          open={!!checkoutTier}
+          onClose={() => setCheckoutTier(null)}
+          tier={checkoutTier}
+        />
+      )}
     </Card>
   );
 }
