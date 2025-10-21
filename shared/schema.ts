@@ -12,6 +12,8 @@ export const users = pgTable("users", {
   subscriptionTier: text("subscription_tier").notNull().default("free"), // "free", "premium", "vip"
   subscriptionStartDate: timestamp("subscription_start_date"),
   subscriptionEndDate: timestamp("subscription_end_date"),
+  stripeCustomerId: text("stripe_customer_id"),
+  stripeSubscriptionId: text("stripe_subscription_id"),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
