@@ -681,7 +681,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const now = new Date();
       const endDate = new Date(now);
-      endDate.setFullYear(endDate.getFullYear() + 1); // 1 year subscription
+      endDate.setMonth(endDate.getMonth() + 1); // 1 month subscription
 
       const updates: any = {
         subscriptionTier: tier,

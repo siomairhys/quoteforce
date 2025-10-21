@@ -114,6 +114,11 @@ function AuthenticatedRoute() {
   const company = (companyData as any)?.company;
 
   useEffect(() => {
+    if (!user && !authLoading && location !== '/') {
+      setLocation('/');
+      return;
+    }
+
     if (!user) return;
 
     // Handle admin redirect
@@ -129,7 +134,7 @@ function AuthenticatedRoute() {
         setLocation('/dashboard');
       }
     }
-  }, [user, location, setLocation]);
+  }, [user, location, setLocation, authLoading]);
 
   if (authLoading) {
     return (
@@ -143,9 +148,6 @@ function AuthenticatedRoute() {
   }
 
   if (!user || error) {
-    if (location !== '/') {
-      setLocation('/');
-    }
     return <LandingPage />;
   }
 
