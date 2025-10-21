@@ -320,19 +320,33 @@ function SubscriptionCard() {
             </div>
           </div>
 
-          {/* Cancellation Notice */}
+          {/* Cancellation or Pending Tier Change Notice */}
           {subscription?.subscriptionAutoRenew === false && subscription?.subscriptionEndDate && (
             <div className="p-4 border border-yellow-500/50 rounded-lg bg-yellow-500/10">
               <div className="flex items-start gap-3">
                 <Bell className="h-5 w-5 text-yellow-600 mt-0.5" />
                 <div>
-                  <p className="font-medium text-sm text-yellow-900 dark:text-yellow-100">
-                    Subscription Scheduled for Cancellation
-                  </p>
-                  <p className="text-sm text-yellow-800 dark:text-yellow-200 mt-1">
-                    Your {getTierName(currentTier)} plan will remain active until {new Date(subscription.subscriptionEndDate).toLocaleDateString()}. 
-                    After this date, your account will be downgraded to the Free plan.
-                  </p>
+                  {subscription?.pendingSubscriptionTier ? (
+                    <>
+                      <p className="font-medium text-sm text-yellow-900 dark:text-yellow-100">
+                        Subscription Change Scheduled
+                      </p>
+                      <p className="text-sm text-yellow-800 dark:text-yellow-200 mt-1">
+                        Your {getTierName(currentTier)} plan will remain active until {new Date(subscription.subscriptionEndDate).toLocaleDateString()}. 
+                        After this date, you'll need to complete payment to activate your {getTierName(subscription.pendingSubscriptionTier)} subscription.
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <p className="font-medium text-sm text-yellow-900 dark:text-yellow-100">
+                        Subscription Scheduled for Cancellation
+                      </p>
+                      <p className="text-sm text-yellow-800 dark:text-yellow-200 mt-1">
+                        Your {getTierName(currentTier)} plan will remain active until {new Date(subscription.subscriptionEndDate).toLocaleDateString()}. 
+                        After this date, your account will be downgraded to the Free plan.
+                      </p>
+                    </>
+                  )}
                 </div>
               </div>
             </div>

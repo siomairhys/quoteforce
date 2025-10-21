@@ -20,6 +20,7 @@ declare global {
     interface Request {
       session: session.Session & Partial<session.SessionData>;
       apiUserId?: string;
+      isMasterKey?: boolean;
     }
   }
 }
@@ -544,7 +545,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({
         subscriptionTier: user.subscriptionTier || "free",
         subscriptionStartDate: user.subscriptionStartDate,
-        subscriptionEndDate: user.subscriptionEndDate
+        subscriptionEndDate: user.subscriptionEndDate,
+        subscriptionAutoRenew: user.subscriptionAutoRenew,
+        pendingSubscriptionTier: user.pendingSubscriptionTier,
       });
     } catch (error) {
       console.error("Error fetching subscription:", error);
@@ -554,11 +557,126 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.put("/api/subscription", requireAuth, async (req, res) => {
     try {
-      const { tier } = req.body;
+      const { tier, paymentIntentId, name, email } = req.body;
       const userId = req.session.userId!;
 
       if (!["free", "premium", "vip"].includes(tier)) {
         return res.status(400).json({ message: "Invalid subscription tier" });
+      }
+
+      const user = await storage.getUser(userId);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      // Define tier hierarchy for comparison
+      const tierValue: { [key: string]: number } = {
+        free: 0,
+        premium: 1,
+        vip: 2,
+      };
+
+      const currentTierValue = tierValue[user.subscriptionTier];
+      const newTierValue = tierValue[tier];
+
+      // Handle downgrade to free (cancellation)
+      if (tier === "free" && user.subscriptionTier !== "free") {
+        // User is cancelling their subscription
+        // Don't immediately downgrade - let them keep access until end date
+        const now = new Date();
+        
+        // Create cancellation record (optional - only if end date exists)
+        if (user.subscriptionEndDate) {
+          await storage.createSubscription({
+            userId,
+            name: user.username,
+            email: user.email,
+            stripePaymentIntentId: `cancel_${userId}_${Date.now()}`, // Unique cancellation ID
+            status: "cancelled",
+            amount: "0",
+            tier: user.subscriptionTier, // Record which tier was cancelled
+            isRecurring: false,
+            cancellationDate: now,
+          });
+        }
+
+        // Set auto-renew to false but keep current tier until end date
+        const updatedUser = await storage.updateUser(userId, {
+          subscriptionAutoRenew: false,
+        });
+
+        if (!updatedUser) {
+          return res.status(500).json({ message: "Failed to cancel subscription" });
+        }
+
+        return res.json({
+          subscriptionTier: updatedUser.subscriptionTier,
+          subscriptionStartDate: updatedUser.subscriptionStartDate,
+          subscriptionEndDate: updatedUser.subscriptionEndDate,
+          subscriptionAutoRenew: updatedUser.subscriptionAutoRenew,
+          message: `Your subscription will remain active until ${updatedUser.subscriptionEndDate?.toLocaleDateString()}`,
+        });
+      }
+
+      // Handle downgrade between paid tiers (VIP → Premium)
+      if (newTierValue < currentTierValue && newTierValue > 0) {
+        // Schedule the downgrade for the end date
+        const updatedUser = await storage.updateUser(userId, {
+          subscriptionAutoRenew: false,
+          pendingSubscriptionTier: tier,
+        });
+
+        if (!updatedUser) {
+          return res.status(500).json({ message: "Failed to schedule subscription change" });
+        }
+
+        return res.json({
+          subscriptionTier: updatedUser.subscriptionTier,
+          subscriptionStartDate: updatedUser.subscriptionStartDate,
+          subscriptionEndDate: updatedUser.subscriptionEndDate,
+          subscriptionAutoRenew: updatedUser.subscriptionAutoRenew,
+          pendingSubscriptionTier: updatedUser.pendingSubscriptionTier,
+          message: `Your subscription will change to ${tier} on ${updatedUser.subscriptionEndDate?.toLocaleDateString()}. You'll need to complete payment for ${tier} after your current subscription ends.`,
+        });
+      }
+
+      // If upgrading to paid tier, verify payment
+      if (tier !== "free" && !paymentIntentId) {
+        return res.status(400).json({ message: "Payment verification required for upgrade" });
+      }
+
+      // Verify payment with Stripe
+      if (paymentIntentId) {
+        const Stripe = (await import('stripe')).default;
+        const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
+        
+        const paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId);
+        
+        if (paymentIntent.status !== "succeeded") {
+          return res.status(400).json({ message: "Payment not completed" });
+        }
+
+        // Verify payment matches the tier
+        const amounts: { [key: string]: number } = {
+          premium: 2900,
+          vip: 9900,
+        };
+
+        if (paymentIntent.amount !== amounts[tier]) {
+          return res.status(400).json({ message: "Payment amount does not match selected tier" });
+        }
+
+        // Save subscription record
+        await storage.createSubscription({
+          userId,
+          name: name || user.username,
+          email: email || user.email,
+          stripePaymentIntentId: paymentIntentId,
+          status: paymentIntent.status,
+          amount: (paymentIntent.amount / 100).toFixed(2),
+          tier,
+          isRecurring: true,
+        });
       }
 
       const now = new Date();
@@ -567,6 +685,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const updates: any = {
         subscriptionTier: tier,
+        subscriptionAutoRenew: true,
+        pendingSubscriptionTier: null, // Clear any pending tier
       };
 
       if (tier !== "free") {
@@ -585,7 +705,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({
         subscriptionTier: updatedUser.subscriptionTier,
         subscriptionStartDate: updatedUser.subscriptionStartDate,
-        subscriptionEndDate: updatedUser.subscriptionEndDate
+        subscriptionEndDate: updatedUser.subscriptionEndDate,
+        subscriptionAutoRenew: updatedUser.subscriptionAutoRenew,
+        pendingSubscriptionTier: updatedUser.pendingSubscriptionTier,
       });
     } catch (error) {
       console.error("Error updating subscription:", error);
