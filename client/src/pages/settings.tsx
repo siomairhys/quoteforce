@@ -123,6 +123,199 @@ function ApiKeyDisplay() {
   );
 }
 
+// Subscription Card Component
+function SubscriptionCard() {
+  const [isUpgrading, setIsUpgrading] = useState(false);
+  const { toast } = useToast();
+
+  const { data: subscriptionData, isLoading } = useQuery({
+    queryKey: ["/api/subscription"],
+  });
+
+  const subscription = subscriptionData as any;
+
+  const updateSubscriptionMutation = useMutation({
+    mutationFn: async (tier: string) => {
+      const response = await apiRequest("PUT", "/api/subscription", { tier });
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({ title: "Subscription updated successfully" });
+      queryClient.invalidateQueries({ queryKey: ["/api/subscription"] });
+      setIsUpgrading(false);
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error updating subscription",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleUpgrade = (tier: string) => {
+    updateSubscriptionMutation.mutate(tier);
+  };
+
+  const getTierBadgeColor = (tier: string) => {
+    switch (tier) {
+      case "vip":
+        return "bg-gradient-to-r from-yellow-500 to-amber-500 text-white";
+      case "premium":
+        return "bg-gradient-to-r from-blue-500 to-indigo-500 text-white";
+      default:
+        return "bg-gray-200 text-gray-700 dark:bg-gray-700 dark:text-gray-300";
+    }
+  };
+
+  const getTierName = (tier: string) => {
+    switch (tier) {
+      case "vip":
+        return "VIP";
+      case "premium":
+        return "Premium";
+      default:
+        return "Free";
+    }
+  };
+
+  const currentTier = subscription?.subscriptionTier || "free";
+
+  const tiers = [
+    {
+      id: "free",
+      name: "Free",
+      price: "$0",
+      period: "forever",
+      features: [
+        "Up to 10 quotes per month",
+        "Basic quote templates",
+        "Email support",
+        "1 user account",
+      ],
+      buttonText: "Current Plan",
+      disabled: currentTier === "free",
+    },
+    {
+      id: "premium",
+      name: "Premium",
+      price: "$29",
+      period: "per month",
+      features: [
+        "Unlimited quotes",
+        "Advanced templates",
+        "Priority support",
+        "Up to 5 users",
+        "API access",
+        "Custom branding",
+      ],
+      buttonText: currentTier === "premium" ? "Current Plan" : "Upgrade to Premium",
+      disabled: currentTier === "premium" || currentTier === "vip",
+    },
+    {
+      id: "vip",
+      name: "VIP",
+      price: "$99",
+      period: "per month",
+      features: [
+        "Everything in Premium",
+        "Unlimited users",
+        "Dedicated support",
+        "Custom integrations",
+        "Advanced analytics",
+        "White-label solution",
+      ],
+      buttonText: currentTier === "vip" ? "Current Plan" : "Upgrade to VIP",
+      disabled: currentTier === "vip",
+    },
+  ];
+
+  if (isLoading) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>Subscription</CardTitle>
+          <CardDescription>Loading subscription information...</CardDescription>
+        </CardHeader>
+      </Card>
+    );
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Subscription</CardTitle>
+        <CardDescription>
+          Manage your subscription plan and billing
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <div className="space-y-6">
+          {/* Current Plan */}
+          <div className="p-4 border rounded-lg bg-muted/30">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm text-muted-foreground">Current Plan</p>
+                <div className="flex items-center gap-2 mt-1">
+                  <span className={`px-3 py-1 rounded-full text-sm font-semibold ${getTierBadgeColor(currentTier)}`}>
+                    {getTierName(currentTier)}
+                  </span>
+                  {subscription?.subscriptionEndDate && (
+                    <span className="text-xs text-muted-foreground">
+                      Valid until {new Date(subscription.subscriptionEndDate).toLocaleDateString()}
+                    </span>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Upgrade Options */}
+          <div>
+            <h3 className="text-sm font-medium mb-4">Available Plans</h3>
+            <div className="grid gap-4 md:grid-cols-3">
+              {tiers.map((tier) => (
+                <div
+                  key={tier.id}
+                  className={`p-4 border rounded-lg ${
+                    currentTier === tier.id ? "border-primary bg-primary/5" : ""
+                  }`}
+                  data-testid={`subscription-tier-${tier.id}`}
+                >
+                  <div className="text-center mb-4">
+                    <h4 className="font-semibold text-lg">{tier.name}</h4>
+                    <div className="mt-2">
+                      <span className="text-3xl font-bold">{tier.price}</span>
+                      <span className="text-sm text-muted-foreground ml-1">/{tier.period}</span>
+                    </div>
+                  </div>
+                  <ul className="space-y-2 mb-4">
+                    {tier.features.map((feature, index) => (
+                      <li key={index} className="text-sm flex items-start">
+                        <CheckCircle2 className="h-4 w-4 text-green-600 mr-2 mt-0.5 flex-shrink-0" />
+                        <span>{feature}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <Button
+                    className="w-full"
+                    variant={currentTier === tier.id ? "secondary" : "default"}
+                    disabled={tier.disabled || updateSubscriptionMutation.isPending}
+                    onClick={() => handleUpgrade(tier.id)}
+                    data-testid={`button-upgrade-${tier.id}`}
+                  >
+                    {updateSubscriptionMutation.isPending ? "Processing..." : tier.buttonText}
+                  </Button>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
 const userProfileSchema = z.object({
   username: z.string().min(3, "Username must be at least 3 characters"),
   email: z.string().email("Invalid email address"),
@@ -539,6 +732,9 @@ Date: ___________________`
                 </div>
               </CardContent>
             </Card>
+
+            {/* Subscription Section */}
+            <SubscriptionCard />
           </TabsContent>
 
           {/* Company Tab */}
