@@ -1,5 +1,5 @@
-import { useState, useEffect } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { Link, useLocation } from "wouter";
 import {
   FileText,
@@ -13,6 +13,8 @@ import {
   Bell,
   HelpCircle,
   ChevronDown,
+  Pin,
+  PinOff,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -45,7 +47,6 @@ export default function ScoroNavigation() {
   const [location, setLocation] = useLocation();
   const [isSearchExpanded, setIsSearchExpanded] = useState(false);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
-  const [notifications, setNotifications] = useState<any[]>([]);
   const [trafficModalOpen, setTrafficModalOpen] = useState(false);
   const [selectedTrafficCredentials, setSelectedTrafficCredentials] = useState<any>(null);
 
@@ -55,39 +56,61 @@ export default function ScoroNavigation() {
 
   const user = (userData as any)?.user;
 
-  // Load notifications from localStorage
-  useEffect(() => {
-    const loadNotifications = () => {
-      const stored = localStorage.getItem('notifications');
-      if (stored) {
-        setNotifications(JSON.parse(stored));
-      }
-    };
+  // Fetch notifications from API
+  const { data: notificationsData, refetch: refetchNotifications } = useQuery({
+    queryKey: ["/api/notifications"],
+  });
 
-    loadNotifications();
+  const notifications = (notificationsData as any)?.notifications || [];
 
-    // Listen for new notifications
-    const handleNotificationAdded = () => {
-      loadNotifications();
-    };
+  // Sort notifications: pinned first, then by date
+  const sortedNotifications = [...notifications].sort((a, b) => {
+    if (a.pinned !== b.pinned) return b.pinned ? 1 : -1;
+    return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+  });
 
-    window.addEventListener('notification-added', handleNotificationAdded);
-    return () => window.removeEventListener('notification-added', handleNotificationAdded);
-  }, []);
+  // Mark notification as read
+  const markReadMutation = useMutation({
+    mutationFn: async (notificationId: string) => {
+      return apiRequest("PATCH", `/api/notifications/${notificationId}/read`, {});
+    },
+    onSuccess: () => {
+      refetchNotifications();
+    },
+  });
+
+  // Pin/unpin notification
+  const togglePinMutation = useMutation({
+    mutationFn: async ({ notificationId, pinned }: { notificationId: string; pinned: boolean }) => {
+      return apiRequest("PATCH", `/api/notifications/${notificationId}/pin`, { pinned });
+    },
+    onSuccess: () => {
+      refetchNotifications();
+    },
+  });
 
   const handleNotificationClick = (notification: any) => {
     if (notification.type === 'traffic-credentials') {
-      setSelectedTrafficCredentials(notification.credentials);
+      const metadata = typeof notification.metadata === 'string' 
+        ? JSON.parse(notification.metadata) 
+        : notification.metadata;
+      setSelectedTrafficCredentials(metadata);
       setTrafficModalOpen(true);
       setIsNotificationsOpen(false);
       
       // Mark as read
-      const updatedNotifications = notifications.map(n =>
-        n.id === notification.id ? { ...n, read: true } : n
-      );
-      setNotifications(updatedNotifications);
-      localStorage.setItem('notifications', JSON.stringify(updatedNotifications));
+      if (!notification.read) {
+        markReadMutation.mutate(notification.id);
+      }
     }
+  };
+
+  const handlePinToggle = (e: React.MouseEvent, notification: any) => {
+    e.stopPropagation();
+    togglePinMutation.mutate({
+      notificationId: notification.id,
+      pinned: !notification.pinned,
+    });
   };
 
   const formatTimestamp = (timestamp: string) => {
@@ -104,7 +127,7 @@ export default function ScoroNavigation() {
     return `${diffInDays} day${diffInDays !== 1 ? 's' : ''} ago`;
   };
 
-  const unreadCount = notifications.filter(n => !n.read).length;
+  const unreadCount = notifications.filter((n: any) => !n.read).length;
 
   const handleLogout = async () => {
     try {
@@ -227,10 +250,10 @@ export default function ScoroNavigation() {
                 <div className="p-4">
                   <h3 className="text-sm font-semibold mb-3">Notifications</h3>
                   <div className="space-y-3">
-                    {notifications.length === 0 ? (
+                    {sortedNotifications.length === 0 ? (
                       <p className="text-sm text-gray-500 text-center py-4">No notifications</p>
                     ) : (
-                      notifications.slice(0, 5).map((notification) => (
+                      sortedNotifications.slice(0, 5).map((notification) => (
                         <div
                           key={notification.id}
                           className={cn(
@@ -247,13 +270,24 @@ export default function ScoroNavigation() {
                           <div className="flex-1">
                             <p className="text-sm font-medium text-gray-900">{notification.title}</p>
                             <p className="text-xs text-gray-500 mt-0.5">{notification.message}</p>
-                            <p className="text-xs text-gray-400 mt-1">{formatTimestamp(notification.timestamp)}</p>
+                            <p className="text-xs text-gray-400 mt-1">{formatTimestamp(notification.createdAt)}</p>
                           </div>
+                          <button
+                            onClick={(e) => handlePinToggle(e, notification)}
+                            className="flex-shrink-0 text-gray-400 hover:text-gray-600 transition-colors"
+                            data-testid={`button-pin-${notification.id}`}
+                          >
+                            {notification.pinned ? (
+                              <Pin className="h-4 w-4 fill-current" />
+                            ) : (
+                              <PinOff className="h-4 w-4" />
+                            )}
+                          </button>
                         </div>
                       ))
                     )}
                   </div>
-                  {notifications.length > 5 && (
+                  {sortedNotifications.length > 5 && (
                     <div className="mt-3 pt-3 border-t">
                       <button className="text-sm text-indigo-600 hover:text-indigo-700 font-medium w-full text-center">
                         View all notifications
