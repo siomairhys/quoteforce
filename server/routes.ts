@@ -593,6 +593,51 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Check quote limit for current user
+  app.get("/api/subscription/quote-limit", requireAuth, async (req, res) => {
+    try {
+      const user = await storage.getUser(req.session.userId!);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      // Get all quotes for the user
+      const quotes = await storage.getQuotesByUserId(req.session.userId!);
+      
+      // Count quotes created this month
+      const now = new Date();
+      const firstDayOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+      const quotesThisMonth = quotes.filter((quote: any) => {
+        // Safely handle missing createdAt (legacy data) - treat as created today
+        if (!quote.createdAt) return true;
+        const quoteDate = new Date(quote.createdAt);
+        return quoteDate >= firstDayOfMonth;
+      });
+
+      const tier = user.subscriptionTier || "free";
+      const limits: { [key: string]: number | null } = {
+        free: 10,
+        premium: null, // unlimited
+        vip: null, // unlimited
+      };
+
+      const limit = limits[tier];
+      const count = quotesThisMonth.length;
+      const canCreateQuote = limit === null || count < limit;
+
+      res.json({
+        tier,
+        limit: limit === null ? "unlimited" : limit,
+        count,
+        canCreateQuote,
+        remaining: limit === null ? "unlimited" : Math.max(0, limit - count),
+      });
+    } catch (error) {
+      console.error("Error checking quote limit:", error);
+      res.status(500).json({ message: "Failed to check quote limit" });
+    }
+  });
+
   // Temporary route to promote user to admin (remove in production)
   app.post("/api/auth/promote-to-admin", requireAuth, async (req, res) => {
     try {
@@ -860,6 +905,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/quotes", requireAuth, async (req, res) => {
     try {
+      // Check quote limit for free tier users
+      const user = await storage.getUser(req.session.userId!);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      const tier = user.subscriptionTier || "free";
+      if (tier === "free") {
+        // Get all quotes for the user
+        const quotes = await storage.getQuotesByUserId(req.session.userId!);
+        
+        // Count quotes created this month
+        const now = new Date();
+        const firstDayOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+        const quotesThisMonth = quotes.filter((quote: any) => {
+          // Safely handle missing createdAt (legacy data) - treat as created today
+          if (!quote.createdAt) return true;
+          const quoteDate = new Date(quote.createdAt);
+          return quoteDate >= firstDayOfMonth;
+        });
+
+        // Free tier limit is 10 quotes per month
+        if (quotesThisMonth.length >= 10) {
+          return res.status(403).json({ 
+            message: "Monthly quote limit reached. Upgrade to Premium for unlimited quotes.",
+            limitReached: true
+          });
+        }
+      }
+
       // Handle date conversion for validUntil
       const requestData = { ...req.body };
       if (requestData.validUntil && typeof requestData.validUntil === 'string') {

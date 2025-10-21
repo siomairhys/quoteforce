@@ -10,6 +10,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { InsertQuote, QuoteWithDetails } from "@shared/schema";
 import { generateQuotePDF, downloadPDF } from "@/lib/pdf-generator";
+import { UpgradeModal } from "@/components/upgrade-modal";
 
 export default function QuoteEditor() {
   const { id } = useParams();
@@ -18,7 +19,13 @@ export default function QuoteEditor() {
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const [isGeneratingPDF, setIsGeneratingPDF] = useState(false);
   const [previewData, setPreviewData] = useState<QuoteWithDetails | null>(null);
+  const [showUpgradeModal, setShowUpgradeModal] = useState(false);
   const quoteFormRef = useRef<QuoteFormRef>(null);
+
+  // Fetch user data to get subscription tier
+  const { data: userData } = useQuery({
+    queryKey: ["/api/auth/me"],
+  });
 
   const isEditing = !!id;
 
@@ -51,14 +58,20 @@ export default function QuoteEditor() {
     onSuccess: () => {
       toast({ title: "Quote created successfully" });
       queryClient.invalidateQueries({ queryKey: ["/api/quotes"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/subscription/quote-limit"] });
       navigate("/quotes");
     },
     onError: (error: any) => {
-      toast({ 
-        title: "Error creating quote", 
-        description: error.message,
-        variant: "destructive" 
-      });
+      // Check if it's a limit reached error
+      if (error.message && error.message.includes("Monthly quote limit reached")) {
+        setShowUpgradeModal(true);
+      } else {
+        toast({ 
+          title: "Error creating quote", 
+          description: error.message,
+          variant: "destructive" 
+        });
+      }
     },
   });
 
@@ -269,6 +282,15 @@ export default function QuoteEditor() {
             <QuotePreview quote={previewData || quote} />
           </DialogContent>
         </Dialog>
+
+        {/* Upgrade Modal */}
+        <UpgradeModal
+          open={showUpgradeModal}
+          onClose={() => setShowUpgradeModal(false)}
+          feature="Creating more than 10 quotes per month"
+          currentTier={(userData as any)?.user?.subscriptionTier || "free"}
+          requiredTier="premium"
+        />
       </div>
   );
 }

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { Plus, Search, Filter, MoreHorizontal, FileText, Edit2, Copy, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -30,15 +30,22 @@ import {
 import { QuoteWithDetails } from "@shared/schema";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { UpgradeModal } from "@/components/upgrade-modal";
 
 export default function QuotesPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [deleteQuoteId, setDeleteQuoteId] = useState<string | null>(null);
+  const [showUpgradeModal, setShowUpgradeModal] = useState(false);
+  const [, navigate] = useLocation();
   const { toast } = useToast();
 
   const { data: quotesData, isLoading } = useQuery({
     queryKey: ["/api/quotes"],
+  });
+
+  const { data: quoteLimitData } = useQuery({
+    queryKey: ["/api/subscription/quote-limit"],
   });
 
   const quotes = (quotesData as any)?.quotes || [];
@@ -62,6 +69,7 @@ export default function QuotesPage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/quotes"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/subscription/quote-limit"] });
       toast({
         title: "Quote deleted successfully",
       });
@@ -78,6 +86,12 @@ export default function QuotesPage() {
 
   const duplicateQuoteMutation = useMutation({
     mutationFn: async (quote: any) => {
+      // Check quote limit before duplicating
+      const limitData = quoteLimitData as any;
+      if (limitData && !limitData.canCreateQuote) {
+        throw new Error("LIMIT_REACHED");
+      }
+
       // Exclude id, number, publicToken, createdAt, updatedAt - these will be generated automatically
       const duplicateData = {
         clientId: quote.clientId,
@@ -140,20 +154,33 @@ export default function QuotesPage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/quotes"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/subscription/quote-limit"] });
       toast({
         title: "Quote duplicated successfully",
       });
     },
     onError: (error: any) => {
-      toast({
-        title: "Error duplicating quote",
-        description: error.message,
-        variant: "destructive",
-      });
+      if (error.message === "LIMIT_REACHED") {
+        setShowUpgradeModal(true);
+      } else {
+        toast({
+          title: "Error duplicating quote",
+          description: error.message,
+          variant: "destructive",
+        });
+      }
     },
   });
 
   const handleDuplicate = (quote: QuoteWithDetails) => {
+    // Don't proceed if quote limit data hasn't loaded yet
+    if (!quoteLimitData) {
+      toast({
+        title: "Please wait",
+        description: "Loading subscription data...",
+      });
+      return;
+    }
     duplicateQuoteMutation.mutate(quote);
   };
 
@@ -230,12 +257,22 @@ export default function QuotesPage() {
           </h1>
         </div>
         <div className="flex items-center space-x-2">
-          <Link href="/quotes/new">
-            <Button className="bg-primary hover:bg-primary/90" data-testid="button-new-quote">
-              <Plus className="h-4 w-4 mr-2" />
-              New
-            </Button>
-          </Link>
+          <Button
+            className="bg-primary hover:bg-primary/90"
+            data-testid="button-new-quote"
+            disabled={!quoteLimitData}
+            onClick={() => {
+              const limitData = quoteLimitData as any;
+              if (!limitData.canCreateQuote) {
+                setShowUpgradeModal(true);
+              } else {
+                navigate("/quotes/new");
+              }
+            }}
+          >
+            <Plus className="h-4 w-4 mr-2" />
+            {!quoteLimitData ? "Loading..." : "New"}
+          </Button>
         </div>
       </div>
 
@@ -468,6 +505,15 @@ export default function QuotesPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* Upgrade Modal */}
+      <UpgradeModal
+        open={showUpgradeModal}
+        onClose={() => setShowUpgradeModal(false)}
+        feature="Creating more than 10 quotes per month"
+        currentTier={(quoteLimitData as any)?.tier || "free"}
+        requiredTier="premium"
+      />
     </div>
   );
 }
