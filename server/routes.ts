@@ -1301,9 +1301,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
         shippedToSameAsClient: hasShipping ? Boolean(shippingData.shippedToSameAsClient) : true,
       });
 
+      // Get old quote to check status change
+      const oldQuote = await storage.getQuote(req.params.id, req.session.userId!);
+      
       const quote = await storage.updateQuote(req.params.id, updateData, req.session.userId!);
       if (!quote) {
         return res.status(404).json({ message: "Quote not found" });
+      }
+
+      // Create notification when quote status changes to pending
+      if (oldQuote && oldQuote.status !== "pending" && quote.status === "pending") {
+        const quoteWithDetails = await storage.getQuote(quote.id, req.session.userId!);
+        if (quoteWithDetails) {
+          await storage.createNotification({
+            userId: req.session.userId!,
+            type: "quote-pending",
+            title: "Quote Sent for Approval",
+            message: `Quote #${quoteWithDetails.number} for ${quoteWithDetails.client.name} has been sent for approval`,
+            metadata: JSON.stringify({ quoteId: quote.id, quoteNumber: quoteWithDetails.number }),
+            read: false,
+            pinned: false,
+          });
+        }
       }
 
       // Handle line items updates if provided
@@ -1516,6 +1535,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!quote) {
         return res.status(404).json({ message: "Quote not found" });
       }
+
+      // Create notification for quote owner
+      if (status === "approved") {
+        await storage.createNotification({
+          userId: quote.userId,
+          type: "quote-accepted",
+          title: "Quote Accepted!",
+          message: `Quote #${quote.number} for ${quote.client.name} has been approved`,
+          metadata: JSON.stringify({ quoteId: quote.id, quoteNumber: quote.number }),
+          read: false,
+          pinned: false,
+        });
+      } else if (status === "rejected") {
+        await storage.createNotification({
+          userId: quote.userId,
+          type: "quote-rejected",
+          title: "Quote Rejected",
+          message: `Quote #${quote.number} for ${quote.client.name} was rejected`,
+          metadata: JSON.stringify({ quoteId: quote.id, quoteNumber: quote.number }),
+          read: false,
+          pinned: false,
+        });
+      }
+
       res.json({ quote });
     } catch (error: any) {
       console.error("Update quote status (admin) error:", error);
