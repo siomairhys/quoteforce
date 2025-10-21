@@ -1,0 +1,491 @@
+import { useState, useEffect } from "react";
+import { useAuth } from "@/hooks/useAuth";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Separator } from "@/components/ui/separator";
+import { Navbar } from "@/components/navbar";
+import { SubscriptionCard } from "@/components/subscription-card";
+import { SubscriptionManagement } from "@/components/subscription-management";
+import { SubscriptionModal } from "@/components/subscription-modal";
+import { SuccessModal } from "@/components/success-modal";
+import { AgeVerification } from "@/components/age-verification";
+import { useToast } from "@/hooks/use-toast";
+import { isUnauthorizedError, handleUnauthorizedError } from "@/lib/authUtils";
+import { apiRequest } from "@/lib/queryClient";
+import { Crown, Star, User, Settings, Shield, LogOut, Calendar, MessageCircle, Users } from "lucide-react";
+import { useLocation } from "wouter";
+import type { User as UserType } from "@shared/schema";
+
+export default function Profile() {
+  const { user, isLoading } = useAuth() as { user: UserType | null; isLoading: boolean; isAuthenticated: boolean };
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const [, setLocation] = useLocation();
+  const [selectedTier, setSelectedTier] = useState<string>("");
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [modalTier, setModalTier] = useState<'vip' | 'host'>('vip');
+  const [successModalOpen, setSuccessModalOpen] = useState(false);
+  const [successTier, setSuccessTier] = useState<'vip' | 'host'>('vip');
+
+  useEffect(() => {
+    if (user) {
+      setSelectedTier(user.tier);
+    }
+  }, [user]);
+
+  const updateTierMutation = useMutation({
+    mutationFn: async (tier: string) => {
+      await apiRequest("PATCH", "/api/users/tier", { tier });
+    },
+    onSuccess: () => {
+      toast({
+        title: "Subscription Updated",
+        description: "Your subscription has been updated successfully.",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
+    },
+    onError: (error: Error) => {
+      if (isUnauthorizedError(error)) {
+        handleUnauthorizedError(toast, queryClient);
+        return;
+      }
+      toast({
+        title: "Error",
+        description: "Failed to update subscription. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleLogout = async () => {
+    // Show loading state
+    setIsLoggingOut(true);
+    
+    try {
+      // Make logout API call
+      await fetch('/api/logout', {
+        method: 'GET',
+        credentials: 'include',
+      });
+    } catch (error) {
+      // Continue with logout even if API fails
+    }
+    
+    // Clear auth state
+    queryClient.removeQueries({ queryKey: ['/api/auth/user'] });
+    queryClient.setQueryData(['/api/auth/user'], null);
+    
+    // Use React Router navigation to avoid full page reload
+    setLocation('/');
+    setIsLoggingOut(false);
+  };
+
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="text-center">
+          <Crown className="h-12 w-12 text-secondary mx-auto mb-4 animate-pulse" />
+          <p className="text-lg text-foreground/70">Loading profile...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Logout Loading Overlay
+  if (isLoggingOut) {
+    return (
+      <div className="fixed inset-0 bg-background/95 backdrop-blur-sm z-[100] flex items-center justify-center">
+        <div className="text-center">
+          <Crown className="h-16 w-16 text-secondary mx-auto mb-6 animate-spin" />
+          <h2 className="text-2xl font-display font-bold bg-gradient-to-r from-secondary to-premium bg-clip-text text-transparent mb-2">
+            Signing Out
+          </h2>
+          <p className="text-foreground/70">Please wait while we securely log you out...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!user?.ageVerified) {
+    return <AgeVerification />;
+  }
+
+  const getTierInfo = (tier: string) => {
+    switch (tier) {
+      case 'vip':
+        return { name: 'VIP Member', color: 'text-accent', bg: 'bg-accent/20', icon: Star };
+      case 'host':
+        return { name: 'Elite Host', color: 'text-premium', bg: 'bg-premium/20', icon: Crown };
+      case 'admin':
+        return { name: 'Administrator', color: 'text-premium', bg: 'bg-premium/20', icon: Crown };
+      default:
+        return { name: 'Member', color: 'text-secondary', bg: 'bg-secondary/20', icon: User };
+    }
+  };
+
+  const tierInfo = getTierInfo(user.tier);
+  const TierIcon = tierInfo.icon;
+
+  const membershipOptions = [
+    {
+      id: 'member',
+      name: 'Member',
+      price: 'Free',
+      icon: User,
+      features: [
+        'Browse public events',
+        'Basic messaging',
+        'Community chat rooms',
+        'Friend connections'
+      ],
+      current: user.tier === 'member'
+    },
+    {
+      id: 'vip',
+      name: 'VIP Member',
+      price: '$19.99/mo',
+      icon: Star,
+      popular: true,
+      features: [
+        'All Member features',
+        'Exclusive VIP events',
+        'Premium content access',
+        'Live stream access',
+        'Priority messaging'
+      ],
+      current: user.tier === 'vip'
+    },
+    {
+      id: 'host',
+      name: 'Elite Host',
+      price: '$49.99/mo',
+      icon: Crown,
+      features: [
+        'All VIP features',
+        'Create private events',
+        'Event management tools',
+        'Premium analytics',
+        'Revenue sharing'
+      ],
+      current: user.tier === 'host'
+    }
+  ];
+
+  const handleTierChange = (tierId: string) => {
+    if (tierId === user.tier) return;
+    
+    // For paid tiers, open modal with Stripe payment
+    if (tierId === 'vip') {
+      setModalTier('vip');
+      setModalOpen(true);
+      return;
+    }
+    
+    if (tierId === 'host') {
+      setModalTier('host');
+      setModalOpen(true);
+      return;
+    }
+    
+    // For member tier (downgrade), update directly
+    if (tierId === 'member') {
+      handleDowngrade();
+      return;
+    }
+  };
+
+  const handlePaymentSuccess = (tier: 'vip' | 'host') => {
+    // Close the subscription modal
+    setModalOpen(false);
+    
+    // Show the success modal
+    setSuccessTier(tier);
+    setSuccessModalOpen(true);
+    
+    // Refetch user data to update tier display
+    queryClient.invalidateQueries({ queryKey: ['/api/auth/user'] });
+  };
+
+  const handleSuccessClose = () => {
+    setSuccessModalOpen(false);
+    // User data is already updated via invalidateQueries, no need to reload
+  };
+
+  const handleDowngrade = async () => {
+    try {
+      await apiRequest("POST", "/api/auth/update-tier", { tier: 'member' });
+      
+      toast({
+        title: "Downgrade Successful",
+        description: "You've been downgraded to the free Member tier.",
+      });
+      
+      // Refetch user data to update tier display
+      queryClient.invalidateQueries({ queryKey: ['/api/auth/user'] });
+    } catch (error) {
+      toast({
+        title: "Downgrade Failed", 
+        description: "There was an error downgrading your account. Please try again.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-background">
+      <Navbar />
+      
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-20 pb-12">
+        {/* Profile Header */}
+        <Card className="mb-8">
+          <CardContent className="p-8">
+            <div className="flex items-start justify-between">
+              <div className="flex items-center space-x-6">
+                <Avatar className="w-20 h-20">
+                  <AvatarImage 
+                    src={user.profileImageUrl || ""} 
+                    alt={`${user.firstName || 'Member'}'s avatar`}
+                  />
+                  <AvatarFallback className="text-2xl bg-gradient-to-br from-secondary to-premium">
+                    {user.firstName?.[0] || user.email?.[0] || 'M'}
+                  </AvatarFallback>
+                </Avatar>
+                
+                <div className="space-y-2">
+                  <div>
+                    <h1 className="text-3xl font-display font-bold">
+                      {user.firstName ? `${user.firstName} ${user.lastName || ''}` : 'Member'}
+                    </h1>
+                    <p className="text-foreground/60">{user.email}</p>
+                  </div>
+                  
+                  <div className="flex items-center gap-3">
+                    <Badge className={`${tierInfo.bg} ${tierInfo.color} border-0`} data-testid={`badge-current-tier-${user.tier}`}>
+                      <TierIcon className="w-4 h-4 mr-1" />
+                      {tierInfo.name}
+                    </Badge>
+                    
+                    <Badge variant="outline" className="border-accent text-accent">
+                      <Shield className="w-3 h-3 mr-1" />
+                      Age Verified
+                    </Badge>
+                    
+                    {user.subscriptionExpiresAt && user.tier !== 'member' && (
+                      <Badge variant="outline" className="text-xs">
+                        Renews {new Date(user.subscriptionExpiresAt).toLocaleDateString()}
+                      </Badge>
+                    )}
+                  </div>
+                </div>
+              </div>
+              
+              <Button 
+                variant="outline" 
+                onClick={handleLogout}
+                className="flex items-center gap-2"
+                data-testid="button-logout"
+              >
+                <LogOut className="w-4 h-4" />
+                Sign Out
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+
+        <div className="grid lg:grid-cols-3 gap-8">
+          {/* Main Content */}
+          <div className="lg:col-span-2 space-y-8">
+            {/* Account Overview */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center">
+                  <Settings className="w-5 h-5 mr-2 text-secondary" />
+                  Account Overview
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                {/* Account Stats */}
+                <div className="grid md:grid-cols-3 gap-4">
+                  <div className="p-4 bg-secondary/10 rounded-lg text-center">
+                    <Calendar className="w-8 h-8 mx-auto mb-2 text-secondary" />
+                    <div className="text-2xl font-bold">0</div>
+                    <div className="text-sm text-foreground/60">Events Attended</div>
+                  </div>
+                  
+                  <div className="p-4 bg-accent/10 rounded-lg text-center">
+                    <MessageCircle className="w-8 h-8 mx-auto mb-2 text-accent" />
+                    <div className="text-2xl font-bold">0</div>
+                    <div className="text-sm text-foreground/60">Messages Sent</div>
+                  </div>
+                  
+                  <div className="p-4 bg-premium/10 rounded-lg text-center">
+                    <Users className="w-8 h-8 mx-auto mb-2 text-premium" />
+                    <div className="text-2xl font-bold">0</div>
+                    <div className="text-sm text-foreground/60">Friends Made</div>
+                  </div>
+                </div>
+
+                <Separator />
+
+                {/* Account Details */}
+                <div className="space-y-4">
+                  <div>
+                    <label className="text-sm font-medium text-foreground/70">Member Since</label>
+                    <p className="text-sm">{new Date(user.createdAt!).toLocaleDateString('en-US', {
+                      year: 'numeric',
+                      month: 'long',
+                      day: 'numeric'
+                    })}</p>
+                  </div>
+                  
+                  <div>
+                    <label className="text-sm font-medium text-foreground/70">Account Status</label>
+                    <div className="flex items-center gap-2 mt-1">
+                      <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+                      <span className="text-sm">Active & Verified</span>
+                    </div>
+                  </div>
+                  
+                  <div>
+                    <label className="text-sm font-medium text-foreground/70">Privacy Level</label>
+                    <p className="text-sm">Maximum Discretion</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Active Subscription Management */}
+            <SubscriptionManagement />
+
+            {/* Subscription Management */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center">
+                  <Crown className="w-5 h-5 mr-2 text-secondary" />
+                  Subscription Options
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="grid gap-6">
+                  {membershipOptions.map((option) => (
+                    <SubscriptionCard
+                      key={option.id}
+                      tier={option}
+                      onSelect={() => handleTierChange(option.id)}
+                      isLoading={updateTierMutation.isPending}
+                      current={option.current}
+                    />
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Sidebar */}
+          <div className="space-y-6">
+            {/* Current Benefits */}
+            <Card className={`${tierInfo.bg.replace('bg-', 'border-').replace('/20', '/50')}`}>
+              <CardHeader>
+                <CardTitle className={`flex items-center ${tierInfo.color}`}>
+                  <TierIcon className="w-5 h-5 mr-2" />
+                  Your Benefits
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-3">
+                  {membershipOptions.find(o => o.id === user.tier)?.features.map((feature, index) => (
+                    <div key={index} className="flex items-start">
+                      <div className={`w-2 h-2 rounded-full mt-2 mr-3 flex-shrink-0 ${tierInfo.color.replace('text-', 'bg-')}`} />
+                      <span className="text-sm">{feature}</span>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Privacy & Security */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center text-accent">
+                  <Shield className="w-5 h-5 mr-2" />
+                  Privacy & Security
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm">Age Verification</span>
+                    <Badge variant="outline" className="text-green-600 border-green-600">
+                      ✓ Verified
+                    </Badge>
+                  </div>
+                  
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm">Profile Visibility</span>
+                    <Badge variant="outline">Private</Badge>
+                  </div>
+                  
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm">Message Encryption</span>
+                    <Badge variant="outline" className="text-green-600 border-green-600">
+                      ✓ Enabled
+                    </Badge>
+                  </div>
+                </div>
+                
+                <Separator />
+                
+                <p className="text-xs text-foreground/50">
+                  All data is encrypted and handled with the highest level of discretion. Your privacy is our priority.
+                </p>
+              </CardContent>
+            </Card>
+
+            {/* Support */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Need Help?</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <Button variant="outline" className="w-full justify-start" data-testid="button-help-center">
+                  <MessageCircle className="w-4 h-4 mr-2" />
+                  Help Center
+                </Button>
+                
+                <Button variant="outline" className="w-full justify-start" data-testid="button-safety-guidelines">
+                  <Shield className="w-4 h-4 mr-2" />
+                  Safety Guidelines
+                </Button>
+                
+                <Button variant="outline" className="w-full justify-start" data-testid="button-privacy-policy">
+                  <Settings className="w-4 h-4 mr-2" />
+                  Privacy Policy
+                </Button>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+
+        {/* Subscription Modal */}
+        <SubscriptionModal
+          isOpen={modalOpen}
+          onClose={() => setModalOpen(false)}
+          tier={modalTier}
+          onPaymentSuccess={handlePaymentSuccess}
+        />
+
+        {/* Success Modal */}
+        <SuccessModal
+          isOpen={successModalOpen}
+          onClose={handleSuccessClose}
+          tier={successTier}
+        />
+      </div>
+    </div>
+  );
+}
