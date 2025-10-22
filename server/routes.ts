@@ -2296,7 +2296,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           // Continue with email even if Traffic fails
         }
 
-        // Send email to client
+        // Send email to client with PDF attachment
         if (quote.client.email) {
           try {
             const { sendEmail } = await import("./email");
@@ -2306,15 +2306,58 @@ export async function registerRoutes(app: Express): Promise<Server> {
               <h2>Quote Approved</h2>
               <p>Your quote #${quote.number} has been approved.</p>
               <p><strong>Amount:</strong> $${totalAmount.toFixed(2)}</p>
-              <p>Please review the quote for details.</p>
+              <p>Please find the approved quote attached to this email.</p>
               <p>Thank you for your business!</p>
             `;
 
-            await sendEmail({
+            // Generate PDF attachment
+            let pdfBuffer: Buffer | null = null;
+            try {
+              const browser = await puppeteer.launch({ headless: true });
+              const page = await browser.newPage();
+
+              const isProposal = quote.status === "proposal";
+              const htmlContent = isProposal 
+                ? generateProposalHTML(quote, company) 
+                : generateQuoteHTML(quote, company);
+              
+              await page.setContent(htmlContent, { waitUntil: 'networkidle0' });
+
+              const pdfArrayBuffer = await page.pdf({
+                format: 'A4',
+                printBackground: true,
+                margin: {
+                  top: isProposal ? '0mm' : '20mm',
+                  right: isProposal ? '0mm' : '15mm',
+                  bottom: isProposal ? '0mm' : '20mm',
+                  left: isProposal ? '0mm' : '15mm'
+                }
+              });
+
+              await browser.close();
+              pdfBuffer = Buffer.from(pdfArrayBuffer);
+              console.log(`PDF generated for quote approval email (${pdfBuffer.length} bytes)`);
+            } catch (pdfError) {
+              console.error('Error generating PDF for approval email:', pdfError);
+              // Continue without PDF attachment if generation fails
+            }
+
+            const emailOptions: any = {
               to: quote.client.email,
               subject: `Quote #${quote.number || 'N/A'} Approved`,
               html: emailContent,
-            }, {
+            };
+
+            // Attach PDF if generated successfully
+            if (pdfBuffer) {
+              emailOptions.attachments = [{
+                filename: `Quote-${quote.number}.pdf`,
+                content: pdfBuffer,
+                contentType: 'application/pdf'
+              }];
+            }
+
+            await sendEmail(emailOptions, {
               host: company.smtpHost || undefined,
               port: company.smtpPort || undefined,
               secure: company.smtpSecure ?? undefined,
