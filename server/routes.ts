@@ -1988,8 +1988,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         await browser.close();
         pdfBuffer = Buffer.from(pdfArrayBuffer);
         console.log(`PDF generated successfully (${pdfBuffer.length} bytes)`);
-      } catch (pdfError) {
-        console.error('Error generating PDF for email:', pdfError);
+      } catch (pdfError: any) {
+        console.error('Error generating PDF for email:', pdfError?.message || pdfError);
+        console.error('PDF error stack:', pdfError?.stack);
         // Continue without PDF attachment if generation fails
       }
 
@@ -2337,8 +2338,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
               await browser.close();
               pdfBuffer = Buffer.from(pdfArrayBuffer);
               console.log(`PDF generated for quote approval email (${pdfBuffer.length} bytes)`);
-            } catch (pdfError) {
-              console.error('Error generating PDF for approval email:', pdfError);
+            } catch (pdfError: any) {
+              console.error('Error generating PDF for approval email:', pdfError?.message || pdfError);
+              console.error('PDF error stack:', pdfError?.stack);
               // Continue without PDF attachment if generation fails
             }
 
