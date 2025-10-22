@@ -1077,6 +1077,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Auto-register user to Traffic CRM when upgrading to Premium or VIP
       let trafficCredentials = null;
       if ((tier === "premium" || tier === "vip") && user.subscriptionTier === "free") {
+        console.log(`🚀 Starting Traffic CRM user registration for ${user.email} (${tier} tier)`);
         try {
           // Generate a memorable password based on username
           const crypto = await import('crypto');
@@ -1084,6 +1085,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
           
           const trafficBaseUrl = process.env.TRAFFIC_BASE_URL || 'https://traffic-ai.replit.app';
           const trafficApiKey = process.env.TRAFFIC_API_KEY;
+          
+          console.log(`📡 Traffic API URL: ${trafficBaseUrl}/api/auth/register`);
+          console.log(`👤 Registering user: ${user.email} (${user.username})`);
           
           const trafficResponse = await fetch(`${trafficBaseUrl}/api/auth/register`, {
             method: 'POST',
@@ -1098,8 +1102,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
             }),
           });
 
+          console.log(`📊 Traffic API response status: ${trafficResponse.status}`);
+
           if (trafficResponse.ok) {
-            console.log(`✅ User ${user.email} successfully registered to Traffic CRM with password: ${randomPassword}`);
+            const responseData = await trafficResponse.json();
+            console.log(`✅ User ${user.email} successfully registered to Traffic CRM`);
+            console.log(`🔑 Generated password: ${randomPassword}`);
+            console.log(`📝 Traffic response:`, responseData);
+            
             trafficCredentials = {
               url: trafficBaseUrl,
               email: user.email,
@@ -1120,19 +1130,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
               read: false,
               pinned: true, // Pin Traffic credentials by default
             });
+            console.log(`📬 Notification created for user ${user.email}`);
           } else {
             const errorData = await trafficResponse.json();
+            console.log(`⚠️ Traffic API error response:`, errorData);
+            
             // If user already exists, that's fine - just log it
             if (errorData.message?.includes('already exists')) {
               console.log(`ℹ️ User ${user.email} already exists in Traffic CRM`);
             } else {
-              console.error('Traffic CRM registration error:', errorData);
+              console.error('❌ Traffic CRM registration error:', errorData);
             }
           }
         } catch (trafficError) {
           // Don't fail the subscription upgrade if Traffic registration fails
-          console.error('Failed to register user to Traffic CRM:', trafficError);
+          console.error('❌ Failed to register user to Traffic CRM:', trafficError);
         }
+      } else {
+        console.log(`⏭️ Skipping Traffic registration: tier=${tier}, current=${user.subscriptionTier}`);
       }
 
       res.json({
