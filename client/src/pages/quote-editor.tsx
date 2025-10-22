@@ -1,9 +1,11 @@
 import { useState, useEffect, useRef } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useLocation, useParams } from "wouter";
-import { Save, Send, X, ArrowLeft, Download, Eye } from "lucide-react";
+import { Save, Send, X, ArrowLeft, Download, Eye, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
 import QuoteForm, { QuoteFormRef } from "@/components/quote/quote-form";
 import QuotePreview from "@/components/quote/quote-preview";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -20,6 +22,7 @@ export default function QuoteEditor() {
   const [isGeneratingPDF, setIsGeneratingPDF] = useState(false);
   const [previewData, setPreviewData] = useState<QuoteWithDetails | null>(null);
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
+  const [isProposalMode, setIsProposalMode] = useState(false);
   const quoteFormRef = useRef<QuoteFormRef>(null);
 
   // Fetch user data to get subscription tier
@@ -48,6 +51,13 @@ export default function QuoteEditor() {
   });
 
   const quote = (quoteData as any)?.quote as QuoteWithDetails | undefined;
+
+  // Set proposal mode based on quote status
+  useEffect(() => {
+    if (quote) {
+      setIsProposalMode(quote.status === "proposal");
+    }
+  }, [quote]);
 
   // Create quote mutation
   const createQuoteMutation = useMutation({
@@ -195,12 +205,26 @@ export default function QuoteEditor() {
               </Button>
               <div>
                 <h1 className="text-xl font-semibold text-gray-900">
-                  {quote?.number ? `Edit Quote ${quote.number}` : "New Quote"}
+                  {quote?.number ? `Edit ${isProposalMode ? 'Proposal' : 'Quote'} ${quote.number}` : `New ${isProposalMode ? 'Proposal' : 'Quote'}`}
                 </h1>
                 <p className="text-sm text-gray-500">
-                  {quote?.id ? "Modify existing quote" : "Draft - Number will be assigned when saved"}
+                  {quote?.id ? `Modify existing ${isProposalMode ? 'proposal' : 'quote'}` : "Draft - Number will be assigned when saved"}
                 </p>
               </div>
+              {!isEditing && (
+                <div className="flex items-center space-x-2 ml-6 pl-6 border-l border-gray-200">
+                  <FileText className="h-4 w-4 text-gray-500" />
+                  <Label htmlFor="proposal-mode" className="text-sm font-medium text-gray-700 cursor-pointer">
+                    Proposal Mode
+                  </Label>
+                  <Switch
+                    id="proposal-mode"
+                    checked={isProposalMode}
+                    onCheckedChange={setIsProposalMode}
+                    data-testid="switch-proposal-mode"
+                  />
+                </div>
+              )}
             </div>
 
             <div className="flex items-center space-x-3">
@@ -266,6 +290,7 @@ export default function QuoteEditor() {
             onSend={handleSend}
             isLoading={createQuoteMutation.isPending || updateQuoteMutation.isPending}
             onPreviewData={setPreviewData}
+            isProposalMode={isProposalMode}
           />
         </div>
 
