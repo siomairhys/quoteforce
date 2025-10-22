@@ -1888,6 +1888,60 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Company information not found" });
       }
 
+      // Step 1: Create task in Traffic FIRST
+      console.log("Creating task in Traffic for proposal:", quote.number);
+      const dueDate = new Date();
+      dueDate.setDate(dueDate.getDate() + 7); // 7 days from now
+      
+      const taskData = {
+        title: `Quote #${quote.number} - ${quote.client.name}`,
+        description: `Client: ${quote.client.name}\nEmail: ${quote.client.email}\nCompany: ${quote.client.company || 'N/A'}\nProject: ${quote.projectTitle || quote.title}\nTotal: $${quote.total}\n\nProposal Details:\n${quote.description || 'No description'}`,
+        projectId: parseInt(process.env.TRAFFIC_PROJECT_ID || "0"),
+        priority: "high",
+        status: "Quote Sent",
+        dueOn: dueDate.toISOString(),
+      };
+
+      console.log("Traffic API URL:", `${process.env.TRAFFIC_BASE_URL}/api/external/tasks/create-with-key`);
+      console.log("Task data:", JSON.stringify(taskData, null, 2));
+
+      try {
+        const trafficResponse = await fetch(
+          `${process.env.TRAFFIC_BASE_URL}/api/external/tasks/create-with-key`,
+          {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${process.env.TRAFFIC_API_KEY}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify(taskData),
+          }
+        );
+
+        console.log("Traffic API response status:", trafficResponse.status);
+
+        if (!trafficResponse.ok) {
+          const errorText = await trafficResponse.text();
+          console.error("Traffic API failed with status:", trafficResponse.status);
+          console.error("Traffic API error response:", errorText);
+          return res.status(500).json({ 
+            message: "Failed to create task in Traffic. Email was not sent to prevent tracking mismatch. Please try again or contact support if the issue persists." 
+          });
+        }
+
+        const trafficResult = await trafficResponse.json();
+        console.log("Traffic task created successfully:", trafficResult);
+
+      } catch (trafficError: any) {
+        console.error("Traffic API call failed with error:", trafficError);
+        return res.status(500).json({ 
+          message: "Failed to connect to Traffic system. Email was not sent to prevent tracking mismatch. Please check your connection and try again." 
+        });
+      }
+
+      // Step 2: Traffic task created successfully, now send email
+      console.log("Traffic task created, proceeding to send email");
+
       const emailHTML = generateProposalEmailHTML(
         quote.number || "Draft",
         quote.projectTitle || quote.title,
@@ -1916,17 +1970,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       if (!emailSent) {
         return res.status(500).json({ 
-          message: "Failed to send email. Please configure your email settings in the Settings page under Security." 
+          message: "Traffic task was created but email failed to send. Please configure your email settings in the Settings page under Security." 
         });
       }
 
+      // Step 3: Update quote status and create notification
       await storage.updateQuote(req.params.id, { status: "sent" }, req.session.userId!);
 
       await storage.createNotification({
         userId: req.session.userId!,
         type: "proposal-sent",
         title: "Proposal Sent Successfully",
-        message: `Proposal #${quote.number} was sent to ${quote.client.name} (${quote.client.email})`,
+        message: `Proposal #${quote.number} was sent to ${quote.client.name} (${quote.client.email}) and tracked in Traffic`,
         metadata: JSON.stringify({ quoteId: quote.id, quoteNumber: quote.number }),
         read: false,
         pinned: false,
@@ -1934,7 +1989,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       res.json({ 
         success: true, 
-        message: `Proposal sent to ${quote.client.email}` 
+        message: `Proposal sent to ${quote.client.email} and task created in Traffic` 
       });
     } catch (error: any) {
       console.error("Send quote error:", error);
