@@ -140,7 +140,7 @@ export default function QuotePreview({ quote }: QuotePreviewProps) {
           </div>
 
           {/* Client & Project Details */}
-          <div className="space-y-2 text-sm mb-8 border-b border-gray-300 py-4">
+          <div className="space-y-2 text-sm mb-8 border-b-2 border-gray-800 py-4">
             <div className="flex">
               <span className="font-bold w-48">CLIENT / OWNER:</span>
               <span>
