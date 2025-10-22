@@ -355,19 +355,23 @@ export default function LandingPage() {
           <div className="grid md:grid-cols-3 gap-8 max-w-5xl mx-auto">
             <Card className="bg-white border border-border/50 hover:border-border transition-all duration-300 flex flex-col h-full">
             <CardContent className="p-8 flex flex-col flex-1">
-              <h3 className="text-xl font-semibold text-foreground mb-4">Starter</h3>
+              <h3 className="text-xl font-semibold text-foreground mb-4">Free</h3>
               <div className="mb-6">
-                <span className="text-5xl font-light text-foreground">$29</span>
+                <span className="text-5xl font-light text-foreground">$0</span>
                 <span className="text-muted-foreground/70 text-sm">/month</span>
               </div>
               <ul className="space-y-3 mb-6 flex-1">
                 <li className="flex items-start text-sm text-foreground">
                   <Check className="h-4 w-4 mr-2 mt-0.5 flex-shrink-0 text-primary" />
-                  <span>Up to 50 quotes/month</span>
+                  <span>10 quotes per month</span>
                 </li>
                 <li className="flex items-start text-sm text-foreground">
                   <Check className="h-4 w-4 mr-2 mt-0.5 flex-shrink-0 text-primary" />
-                  <span>Basic analytics</span>
+                  <span>Basic quote management</span>
+                </li>
+                <li className="flex items-start text-sm text-foreground">
+                  <Check className="h-4 w-4 mr-2 mt-0.5 flex-shrink-0 text-primary" />
+                  <span>Client management</span>
                 </li>
                 <li className="flex items-start text-sm text-foreground">
                   <Check className="h-4 w-4 mr-2 mt-0.5 flex-shrink-0 text-primary" />
@@ -375,18 +379,18 @@ export default function LandingPage() {
                 </li>
               </ul>
                 <Button variant="outline" className="w-full border-border text-foreground hover:bg-muted" onClick={() => setIsModalOpen(true)}>
-                  Get Started
+                  Get Started Free
                 </Button>
             </CardContent>
           </Card>
 
-          {/* Professional - Popular */}
+          {/* Premium - Popular */}
           <Card className="bg-foreground text-background border-foreground shadow-xl scale-105 flex flex-col h-full relative overflow-hidden">
             <div className="absolute top-0 right-0 bg-background text-foreground text-xs px-3 py-1 rounded-bl-lg font-medium tracking-wide">POPULAR</div>
             <CardContent className="p-8 flex flex-col flex-1">
-              <h3 className="text-xl font-semibold mb-4">Professional</h3>
+              <h3 className="text-xl font-semibold mb-4">Premium</h3>
               <div className="mb-6">
-                <span className="text-5xl font-light">$79</span>
+                <span className="text-5xl font-light">$29</span>
                 <span className="opacity-70 text-sm">/month</span>
               </div>
               <ul className="space-y-3 mb-6 flex-1">
@@ -396,7 +400,7 @@ export default function LandingPage() {
                 </li>
                 <li className="flex items-start text-sm">
                   <Check className="h-4 w-4 mr-2 mt-0.5 flex-shrink-0" />
-                  <span className="opacity-90">Advanced analytics</span>
+                  <span className="opacity-90">API access</span>
                 </li>
                 <li className="flex items-start text-sm">
                   <Check className="h-4 w-4 mr-2 mt-0.5 flex-shrink-0" />
@@ -404,7 +408,7 @@ export default function LandingPage() {
                 </li>
                 <li className="flex items-start text-sm">
                   <Check className="h-4 w-4 mr-2 mt-0.5 flex-shrink-0" />
-                  <span className="opacity-90">API access</span>
+                  <span className="opacity-90">Advanced features</span>
                 </li>
               </ul>
                 <Button variant="secondary" className="w-full bg-primary-foreground text-primary hover:bg-primary-foreground/90" onClick={() => setIsModalOpen(true)}>
@@ -413,33 +417,34 @@ export default function LandingPage() {
             </CardContent>
           </Card>
 
-          {/* Enterprise */}
+          {/* VIP */}
           <Card className="bg-white border border-border/50 hover:border-border transition-all duration-300 flex flex-col h-full">
             <CardContent className="p-8 flex flex-col flex-1">
-              <h3 className="text-xl font-semibold text-foreground mb-4">Enterprise</h3>
+              <h3 className="text-xl font-semibold text-foreground mb-4">VIP</h3>
               <div className="mb-6">
-                <span className="text-5xl font-light text-foreground">Custom</span>
+                <span className="text-5xl font-light text-foreground">$99</span>
+                <span className="text-muted-foreground/70 text-sm">/month</span>
               </div>
               <ul className="space-y-3 mb-6 flex-1">
                 <li className="flex items-start text-sm text-foreground">
                   <Check className="h-4 w-4 mr-2 mt-0.5 flex-shrink-0 text-primary" />
-                  <span>Everything in Professional</span>
+                  <span>Everything in Premium</span>
                 </li>
                 <li className="flex items-start text-sm text-foreground">
                   <Check className="h-4 w-4 mr-2 mt-0.5 flex-shrink-0 text-primary" />
-                  <span>Custom integrations</span>
+                  <span>Custom templates</span>
                 </li>
                 <li className="flex items-start text-sm text-foreground">
                   <Check className="h-4 w-4 mr-2 mt-0.5 flex-shrink-0 text-primary" />
-                  <span>Dedicated support</span>
+                  <span>Dedicated account manager</span>
                 </li>
                 <li className="flex items-start text-sm text-foreground">
                   <Check className="h-4 w-4 mr-2 mt-0.5 flex-shrink-0 text-primary" />
-                  <span>SLA guarantee</span>
+                  <span>White-label options</span>
                 </li>
               </ul>
                 <Button variant="outline" className="w-full border-border text-foreground hover:bg-muted" onClick={() => setIsModalOpen(true)}>
-                  Contact Sales
+                  Get Started
                 </Button>
             </CardContent>
           </Card>
