@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Elements, CardElement, useStripe, useElements } from "@stripe/react-stripe-js";
+import { Elements, CardNumberElement, CardExpiryElement, CardCvcElement, useStripe, useElements } from "@stripe/react-stripe-js";
 import { loadStripe } from "@stripe/stripe-js";
 import { Lock, CreditCard } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -83,7 +83,7 @@ function CheckoutForm({ tier, onClose }: { tier: "premium" | "vip", onClose: () 
       
       const { clientSecret } = await response.json();
 
-      const cardElement = elements.getElement(CardElement);
+      const cardElement = elements.getElement(CardNumberElement);
       if (!cardElement) {
         throw new Error("Card element not found");
       }
@@ -205,16 +205,43 @@ function CheckoutForm({ tier, onClose }: { tier: "premium" | "vip", onClose: () 
         <p className="text-xs text-muted-foreground">We'll send your receipt to this email</p>
       </div>
 
-      {/* Card Details - Stripe Element */}
+      {/* Card Number - Stripe Element */}
       <div className="space-y-2">
-        <Label>Card Information</Label>
+        <Label>Credit Card Number</Label>
         <div 
-          className="w-full rounded-md border border-input bg-white px-3 py-3 text-sm"
-          data-testid="input-card-element"
+          className="h-10 w-full rounded-md border border-input bg-white px-3 py-2 text-sm"
+          data-testid="input-card-number"
         >
-          <CardElement 
+          <CardNumberElement 
             options={CARD_ELEMENT_OPTIONS}
           />
+        </div>
+      </div>
+
+      {/* Expiration, CVV - Stripe Elements */}
+      <div className="grid grid-cols-2 gap-3">
+        <div className="space-y-2">
+          <Label>Expiration Date</Label>
+          <div 
+            className="h-10 w-full rounded-md border border-input bg-white px-3 py-2 text-sm"
+            data-testid="input-expiry"
+          >
+            <CardExpiryElement 
+              options={CARD_ELEMENT_OPTIONS}
+            />
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <Label>CVV</Label>
+          <div 
+            className="h-10 w-full rounded-md border border-input bg-white px-3 py-2 text-sm"
+            data-testid="input-cvv"
+          >
+            <CardCvcElement 
+              options={CARD_ELEMENT_OPTIONS}
+            />
+          </div>
         </div>
       </div>
 
