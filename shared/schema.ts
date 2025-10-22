@@ -56,7 +56,16 @@ export const quotes = pgTable("quotes", {
   publicToken: varchar("public_token").unique().default(sql`gen_random_uuid()`),
   title: text("title").notNull(),
   description: text("description"),
-  status: text("status").notNull().default("draft"), // "draft", "pending", "approved", "rejected"
+  status: text("status").notNull().default("draft"), // "proposal", "draft", "pending", "approved", "rejected"
+  // Proposal-specific fields
+  projectTitle: text("project_title"), // Full project title for proposal header
+  proposalTitle: text("proposal_title"), // Main proposal heading (e.g., "COMMERCIAL ROOFING PARTNERSHIP PROPOSAL")
+  executiveSummary: text("executive_summary"), // Executive summary section
+  scopeOverview: text("scope_overview"), // Project scope and location details
+  valueProposition: text("value_proposition"), // Partnership and strategic value
+  projectLogistics: text("project_logistics"), // Logistics and requirements
+  projectTimeline: text("project_timeline"), // Timeline and completion details
+  warrantyInfo: text("warranty_info"), // Product and workmanship warranty
   subtotal: decimal("subtotal", { precision: 10, scale: 2 }).default("0"),
   taxRate: decimal("tax_rate", { precision: 5, scale: 2 }).default("0"),
   taxAmount: decimal("tax_amount", { precision: 10, scale: 2 }).default("0"),
@@ -153,6 +162,26 @@ export const notifications = pgTable("notifications", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+export const proposalTemplates = pgTable("proposal_templates", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  name: text("name").notNull().default("Default Template"),
+  // Header section
+  companyTagline: text("company_tagline"), // e.g., "Building a Better Way to Build"
+  // Default proposal sections (customizable by user)
+  defaultProposalTitle: text("default_proposal_title"), // e.g., "COMMERCIAL ROOFING PARTNERSHIP PROPOSAL"
+  defaultExecutiveSummary: text("default_executive_summary"),
+  defaultScopeTemplate: text("default_scope_template"),
+  defaultValueProposition: text("default_value_proposition"),
+  defaultLogistics: text("default_logistics"),
+  defaultTimeline: text("default_timeline"),
+  defaultWarranty: text("default_warranty"),
+  defaultTerms: text("default_terms"),
+  isDefault: boolean("is_default").default(true), // Mark as user's default template
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // Insert schemas
 export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
@@ -203,6 +232,12 @@ export const insertNotificationSchema = createInsertSchema(notifications).omit({
   createdAt: true,
 });
 
+export const insertProposalTemplateSchema = createInsertSchema(proposalTemplates).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 // Secure update schemas - exclude ownership and system fields
 export const updateCompanySchema = createInsertSchema(companies).omit({
   id: true,
@@ -235,6 +270,13 @@ export const updatePricingRuleSchema = createInsertSchema(pricingRules).omit({
   updatedAt: true,
 }).partial();
 
+export const updateProposalTemplateSchema = createInsertSchema(proposalTemplates).omit({
+  id: true,
+  userId: true,
+  createdAt: true,
+  updatedAt: true,
+}).partial();
+
 // Types
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
@@ -262,6 +304,9 @@ export type Subscription = typeof subscriptions.$inferSelect;
 
 export type InsertNotification = z.infer<typeof insertNotificationSchema>;
 export type Notification = typeof notifications.$inferSelect;
+
+export type InsertProposalTemplate = z.infer<typeof insertProposalTemplateSchema>;
+export type ProposalTemplate = typeof proposalTemplates.$inferSelect;
 
 // External API schema for creating quotes from CRM
 export const externalQuoteSchema = z.object({

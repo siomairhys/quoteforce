@@ -1,4 +1,4 @@
-import { type User, type InsertUser, type Company, type InsertCompany, type Client, type InsertClient, type Quote, type InsertQuote, type InsertLineItem, type QuoteWithDetails, type LineItem, type Subscription, type InsertSubscription, type Notification, type InsertNotification, users, companies, clients, quotes, lineItems, pricingRules, apiKeys, subscriptions, notifications } from "@shared/schema";
+import { type User, type InsertUser, type Company, type InsertCompany, type Client, type InsertClient, type Quote, type InsertQuote, type InsertLineItem, type QuoteWithDetails, type LineItem, type Subscription, type InsertSubscription, type Notification, type InsertNotification, type ProposalTemplate, type InsertProposalTemplate, users, companies, clients, quotes, lineItems, pricingRules, apiKeys, subscriptions, notifications, proposalTemplates } from "@shared/schema";
 import { eq, and, desc } from "drizzle-orm";
 import { db } from "./db";
 import { randomUUID } from "crypto";
@@ -69,6 +69,13 @@ export interface IStorage {
   markNotificationAsRead(id: string, userId: string): Promise<Notification | undefined>;
   toggleNotificationPin(id: string, userId: string): Promise<Notification | undefined>;
   deleteNotification(id: string, userId: string): Promise<boolean>;
+
+  // Proposal Templates
+  createProposalTemplate(template: InsertProposalTemplate): Promise<ProposalTemplate>;
+  getProposalTemplatesByUserId(userId: string): Promise<ProposalTemplate[]>;
+  getDefaultProposalTemplate(userId: string): Promise<ProposalTemplate | undefined>;
+  updateProposalTemplate(id: string, template: Partial<ProposalTemplate>, userId: string): Promise<ProposalTemplate | undefined>;
+  deleteProposalTemplate(id: string, userId: string): Promise<boolean>;
 }
 
 export class DatabaseStorage implements IStorage {
