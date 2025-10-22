@@ -1331,6 +1331,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.get("/api/proposal-templates/:id", requireAuth, async (req, res) => {
+    try {
+      const template = await storage.getProposalTemplate(req.params.id, req.session.userId!);
+      if (!template) {
+        return res.status(404).json({ message: "Proposal template not found" });
+      }
+      res.json({ template });
+    } catch (error) {
+      console.error("Error fetching proposal template:", error);
+      res.status(500).json({ message: "Failed to fetch proposal template" });
+    }
+  });
+
+  app.post("/api/proposal-templates/:id/clone", requireAuth, async (req, res) => {
+    try {
+      const clonedTemplate = await storage.cloneProposalTemplate(req.params.id, req.session.userId!);
+      if (!clonedTemplate) {
+        return res.status(404).json({ message: "Proposal template not found" });
+      }
+      res.json({ template: clonedTemplate });
+    } catch (error) {
+      console.error("Error cloning proposal template:", error);
+      res.status(500).json({ message: "Failed to clone proposal template" });
+    }
+  });
+
   app.delete("/api/proposal-templates/:id", requireAuth, async (req, res) => {
     try {
       const success = await storage.deleteProposalTemplate(req.params.id, req.session.userId!);
