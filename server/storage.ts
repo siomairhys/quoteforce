@@ -73,9 +73,11 @@ export interface IStorage {
   // Proposal Templates
   createProposalTemplate(template: InsertProposalTemplate): Promise<ProposalTemplate>;
   getProposalTemplatesByUserId(userId: string): Promise<ProposalTemplate[]>;
+  getProposalTemplate(id: string, userId: string): Promise<ProposalTemplate | undefined>;
   getDefaultProposalTemplate(userId: string): Promise<ProposalTemplate | undefined>;
   updateProposalTemplate(id: string, template: Partial<ProposalTemplate>, userId: string): Promise<ProposalTemplate | undefined>;
   deleteProposalTemplate(id: string, userId: string): Promise<boolean>;
+  cloneProposalTemplate(id: string, userId: string): Promise<ProposalTemplate | undefined>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -640,6 +642,13 @@ export class DatabaseStorage implements IStorage {
       .orderBy(desc(proposalTemplates.isDefault), desc(proposalTemplates.createdAt));
   }
 
+  async getProposalTemplate(id: string, userId: string): Promise<ProposalTemplate | undefined> {
+    const [template] = await db.select()
+      .from(proposalTemplates)
+      .where(and(eq(proposalTemplates.id, id), eq(proposalTemplates.userId, userId)));
+    return template || undefined;
+  }
+
   async getDefaultProposalTemplate(userId: string): Promise<ProposalTemplate | undefined> {
     const [template] = await db.select()
       .from(proposalTemplates)
@@ -664,6 +673,37 @@ export class DatabaseStorage implements IStorage {
     } catch (error) {
       console.error("Error deleting proposal template:", error);
       return false;
+    }
+  }
+
+  async cloneProposalTemplate(id: string, userId: string): Promise<ProposalTemplate | undefined> {
+    try {
+      // Get the original template
+      const original = await this.getProposalTemplate(id, userId);
+      if (!original) return undefined;
+
+      // Create a clone with a new name and ID
+      const clone: InsertProposalTemplate = {
+        userId: original.userId,
+        name: `${original.name} (Copy)`,
+        description: original.description,
+        isSystemTemplate: false, // Clones are never system templates
+        companyTagline: original.companyTagline,
+        defaultProposalTitle: original.defaultProposalTitle,
+        defaultExecutiveSummary: original.defaultExecutiveSummary,
+        defaultScopeTemplate: original.defaultScopeTemplate,
+        defaultValueProposition: original.defaultValueProposition,
+        defaultLogistics: original.defaultLogistics,
+        defaultTimeline: original.defaultTimeline,
+        defaultWarranty: original.defaultWarranty,
+        defaultTerms: original.defaultTerms,
+        isDefault: false, // Clones are never set as default
+      };
+
+      return await this.createProposalTemplate(clone);
+    } catch (error) {
+      console.error("Error cloning proposal template:", error);
+      return undefined;
     }
   }
 }
