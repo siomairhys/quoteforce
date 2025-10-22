@@ -1583,7 +1583,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Company setup required" });
       }
 
-      const browser = await puppeteer.launch({ headless: true });
+      const browser = await puppeteer.launch({ 
+        headless: true,
+        args: [
+          '--no-sandbox',
+          '--disable-setuid-sandbox',
+          '--disable-dev-shm-usage',
+          '--disable-accelerated-2d-canvas',
+          '--no-first-run',
+          '--no-zygote',
+          '--disable-gpu'
+        ]
+      });
       const page = await browser.newPage();
 
       const isProposal = quote.status === "proposal";
@@ -1632,7 +1643,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Company data not found" });
       }
 
-      const browser = await puppeteer.launch({ headless: true });
+      const browser = await puppeteer.launch({ 
+        headless: true,
+        args: [
+          '--no-sandbox',
+          '--disable-setuid-sandbox',
+          '--disable-dev-shm-usage',
+          '--disable-accelerated-2d-canvas',
+          '--no-first-run',
+          '--no-zygote',
+          '--disable-gpu'
+        ]
+      });
       const page = await browser.newPage();
 
       const isProposal = quote.status === "proposal";
@@ -1965,7 +1987,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Generate PDF
       let pdfBuffer: Buffer | null = null;
       try {
-        const browser = await puppeteer.launch({ headless: true });
+        const browser = await puppeteer.launch({ 
+          headless: true,
+          args: [
+            '--no-sandbox',
+            '--disable-setuid-sandbox',
+            '--disable-dev-shm-usage',
+            '--disable-accelerated-2d-canvas',
+            '--no-first-run',
+            '--no-zygote',
+            '--disable-gpu'
+          ]
+        });
         const page = await browser.newPage();
 
         const htmlContent = isProposal 
@@ -2314,7 +2347,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
             // Generate PDF attachment
             let pdfBuffer: Buffer | null = null;
             try {
-              const browser = await puppeteer.launch({ headless: true });
+              const browser = await puppeteer.launch({ 
+                headless: true,
+                args: [
+                  '--no-sandbox',
+                  '--disable-setuid-sandbox',
+                  '--disable-dev-shm-usage',
+                  '--disable-accelerated-2d-canvas',
+                  '--no-first-run',
+                  '--no-zygote',
+                  '--disable-gpu'
+                ]
+              });
               const page = await browser.newPage();
 
               const isProposal = quote.status === "proposal";
