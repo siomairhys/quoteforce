@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -446,6 +446,7 @@ const companyInfoSchema = z.object({
   postalCode: z.string().optional(),
   country: z.string().optional(),
   autoPopulateFromSection: z.boolean().optional(),
+  logo: z.string().optional(),
 });
 
 type UserProfileFormData = z.infer<typeof userProfileSchema>;
@@ -588,8 +589,27 @@ Date: ___________________`
       postalCode: company?.postalCode || "",
       country: company?.country || "Philippines",
       autoPopulateFromSection: company?.autoPopulateFromSection ?? true,
+      logo: company?.logo || "",
     },
   });
+
+  // Update form when company data loads
+  useEffect(() => {
+    if (company) {
+      companyForm.reset({
+        name: company.name || "",
+        email: company.email || "",
+        phone: company.phone || "",
+        address: company.address || "",
+        city: company.city || "",
+        state: company.state || "",
+        postalCode: company.postalCode || "",
+        country: company.country || "Philippines",
+        autoPopulateFromSection: company.autoPopulateFromSection ?? true,
+        logo: company.logo || "",
+      });
+    }
+  }, [company, companyForm]);
 
   // Update user profile mutation
   const updateUserMutation = useMutation({
