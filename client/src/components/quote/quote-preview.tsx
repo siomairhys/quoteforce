@@ -364,7 +364,7 @@ export default function QuotePreview({ quote }: QuotePreviewProps) {
                 <div className="space-y-1">
                   <div className="grid grid-cols-[100px,1fr]">
                     <span className="font-bold">Company:</span>
-                    <span>{quote.client.name}</span>
+                    <span>{quote.client.company || quote.client.name}</span>
                   </div>
                   <div className="grid grid-cols-[100px,1fr]">
                     <span className="font-bold">Address:</span>
@@ -372,7 +372,7 @@ export default function QuotePreview({ quote }: QuotePreviewProps) {
                   </div>
                   <div className="grid grid-cols-[100px,1fr] mt-3">
                     <span className="font-bold">Primary Contact:</span>
-                    <span>{quote.clientContact || quote.client.name || "________________"}</span>
+                    <span>{quote.client.name || "________________"}</span>
                   </div>
                   <div className="grid grid-cols-[100px,1fr]">
                     <span className="font-bold">Office Phone:</span>

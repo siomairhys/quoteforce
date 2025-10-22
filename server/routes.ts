@@ -1709,6 +1709,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Generate quote number unique to this client
       const number = await storage.getNextQuoteNumber(req.session.userId!, clientId);
 
+      // Get user information for provider contact
+      const currentUser = await storage.getUser(req.session.userId!);
+      const providerContactName = currentUser?.username || "";
+
       // Clean up shipping data
       const shippingData = requestData.shippingData || {};
       const hasShipping = Boolean(shippingData.hasShipping || requestData.hasShipping);
@@ -1718,6 +1722,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         userId: req.session.userId!,
         clientId,
         number,
+        // Set provider contact to user's name if not provided
+        providerContact: requestData.providerContact || providerContactName,
         // Shipping fields
         hasShipping,
         shippedFromName: hasShipping ? shippingData.shippedFromName : null,
@@ -1769,12 +1775,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
         requestData.validUntil = new Date(requestData.validUntil);
       }
 
+      // Get old quote to check status change and provider contact
+      const oldQuote = await storage.getQuote(req.params.id, req.session.userId!);
+      
+      // Get user information for provider contact if not provided
+      const currentUser = await storage.getUser(req.session.userId!);
+      const providerContactName = currentUser?.username || "";
+
       // Handle shipping data updates
       const shippingData = requestData.shippingData || {};
       const hasShipping = Boolean(shippingData.hasShipping || requestData.hasShipping);
 
       const updateData = updateQuoteSchema.parse({
         ...requestData,
+        // Set provider contact to user's name if not provided and not already set
+        providerContact: requestData.providerContact || oldQuote?.providerContact || providerContactName,
         // Shipping fields
         hasShipping,
         shippedFromName: hasShipping ? shippingData.shippedFromName : null,
@@ -1791,9 +1806,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         shippedToPostalCode: hasShipping ? shippingData.shippedToPostalCode : null,
         shippedToSameAsClient: hasShipping ? Boolean(shippingData.shippedToSameAsClient) : true,
       });
-
-      // Get old quote to check status change
-      const oldQuote = await storage.getQuote(req.params.id, req.session.userId!);
       
       const quote = await storage.updateQuote(req.params.id, updateData, req.session.userId!);
       if (!quote) {
