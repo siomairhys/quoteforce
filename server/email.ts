@@ -5,6 +5,11 @@ interface EmailOptions {
   subject: string;
   html: string;
   text?: string;
+  attachments?: Array<{
+    filename: string;
+    content: Buffer;
+    contentType: string;
+  }>;
 }
 
 interface SMTPConfig {
@@ -42,13 +47,18 @@ export async function sendEmail(options: EmailOptions, smtpConfig?: SMTPConfig):
       },
     });
 
-    const mailOptions = {
+    const mailOptions: any = {
       from: fromEmail,
       to: options.to,
       subject: options.subject,
       html: options.html,
       text: options.text,
     };
+
+    // Add attachments if provided
+    if (options.attachments && options.attachments.length > 0) {
+      mailOptions.attachments = options.attachments;
+    }
 
     await transporter.sendMail(mailOptions);
     console.log(`Email sent successfully to ${options.to}`);
