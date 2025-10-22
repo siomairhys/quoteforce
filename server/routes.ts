@@ -25,21 +25,391 @@ declare global {
   }
 }
 
-function generateQuoteHTML(quote: any, company: any): string {
-  const formatCurrency = (amount: string | number) => {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'USD'
-    }).format(parseFloat(amount.toString()));
-  };
+function formatCurrency(amount: string | number): string {
+  return new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'USD'
+  }).format(parseFloat(amount.toString()));
+}
 
-  const formatDate = (date: string | Date) => {
-    return new Date(date).toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric'
-    });
-  };
+function formatDate(date: string | Date): string {
+  return new Date(date).toLocaleDateString('en-US', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric'
+  });
+}
+
+function generateProposalHTML(quote: any, company: any): string {
+  return `
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <meta charset="utf-8">
+      <title>Proposal - ${quote.projectTitle || quote.title}</title>
+      <style>
+        * {
+          margin: 0;
+          padding: 0;
+          box-sizing: border-box;
+        }
+        body {
+          font-family: 'Georgia', 'Times New Roman', serif;
+          line-height: 1.8;
+          color: #1a1a1a;
+          background: #fff;
+        }
+        .page {
+          page-break-after: always;
+          min-height: 100vh;
+          padding: 60px;
+        }
+        .cover-page {
+          display: flex;
+          flex-direction: column;
+          justify-content: center;
+          align-items: center;
+          text-align: center;
+          min-height: 100vh;
+          background: linear-gradient(135deg, #1e40af 0%, #3b82f6 100%);
+          color: white;
+        }
+        .cover-title {
+          font-size: 56px;
+          font-weight: bold;
+          margin-bottom: 20px;
+          text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        .cover-subtitle {
+          font-size: 28px;
+          margin-bottom: 60px;
+          opacity: 0.9;
+        }
+        .cover-company {
+          font-size: 24px;
+          margin-top: 80px;
+          font-weight: 600;
+        }
+        .cover-date {
+          font-size: 18px;
+          margin-top: 20px;
+          opacity: 0.8;
+        }
+        .content-page {
+          max-width: 800px;
+          margin: 0 auto;
+        }
+        .page-header {
+          border-bottom: 3px solid #1e40af;
+          padding-bottom: 15px;
+          margin-bottom: 40px;
+        }
+        .company-name {
+          font-size: 20px;
+          font-weight: bold;
+          color: #1e40af;
+        }
+        .section {
+          margin-bottom: 50px;
+        }
+        .section-title {
+          font-size: 32px;
+          font-weight: bold;
+          color: #1e40af;
+          margin-bottom: 25px;
+          border-left: 6px solid #3b82f6;
+          padding-left: 20px;
+        }
+        .section-content {
+          font-size: 16px;
+          color: #374151;
+          white-space: pre-wrap;
+          line-height: 1.8;
+        }
+        .client-info-box {
+          background: #f8fafc;
+          border-left: 4px solid #1e40af;
+          padding: 25px;
+          margin: 30px 0;
+          border-radius: 4px;
+        }
+        .pricing-table {
+          width: 100%;
+          border-collapse: collapse;
+          margin: 30px 0;
+          box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        .pricing-table th {
+          background: #1e40af;
+          color: white;
+          padding: 15px;
+          text-align: left;
+          font-weight: bold;
+          font-size: 15px;
+        }
+        .pricing-table td {
+          padding: 12px 15px;
+          border-bottom: 1px solid #e5e7eb;
+          font-size: 14px;
+        }
+        .pricing-table tr:nth-child(even) {
+          background: #f9fafb;
+        }
+        .pricing-table .item-description {
+          font-weight: 500;
+          color: #111827;
+        }
+        .pricing-table .item-details {
+          color: #6b7280;
+          font-size: 13px;
+          padding-top: 4px;
+        }
+        .totals-section {
+          margin-top: 30px;
+          display: flex;
+          justify-content: flex-end;
+        }
+        .totals-table {
+          width: 300px;
+          border-collapse: collapse;
+        }
+        .totals-table td {
+          padding: 10px 15px;
+          border-bottom: 1px solid #e5e7eb;
+        }
+        .totals-table .label {
+          text-align: right;
+          font-weight: 500;
+          color: #6b7280;
+        }
+        .totals-table .amount {
+          text-align: right;
+          font-weight: 600;
+          color: #111827;
+        }
+        .totals-table .total-row {
+          background: #1e40af;
+          color: white;
+          font-size: 18px;
+          font-weight: bold;
+        }
+        .totals-table .total-row td {
+          padding: 15px;
+          border: none;
+        }
+        .highlight-box {
+          background: #eff6ff;
+          border: 2px solid #3b82f6;
+          padding: 25px;
+          border-radius: 8px;
+          margin: 30px 0;
+        }
+        .timeline-item {
+          margin-bottom: 20px;
+          padding-left: 20px;
+          border-left: 3px solid #3b82f6;
+        }
+        .footer {
+          margin-top: 60px;
+          text-align: center;
+          font-size: 12px;
+          color: #6b7280;
+          padding-top: 30px;
+          border-top: 1px solid #e5e7eb;
+        }
+        .text-right {
+          text-align: right;
+        }
+      </style>
+    </head>
+    <body>
+      <!-- Cover Page -->
+      <div class="page cover-page">
+        <div class="cover-title">${quote.proposalTitle || 'Project Proposal'}</div>
+        <div class="cover-subtitle">${quote.projectTitle || quote.title}</div>
+        <div style="margin-top: 40px; font-size: 20px;">
+          Prepared for:<br>
+          <strong style="font-size: 28px; margin-top: 10px; display: block;">${quote.client.name}</strong>
+        </div>
+        <div class="cover-company">${company.name}</div>
+        <div class="cover-date">${formatDate(quote.createdAt)}</div>
+      </div>
+
+      <!-- Executive Summary Page -->
+      ${quote.executiveSummary ? `
+      <div class="page content-page">
+        <div class="page-header">
+          <div class="company-name">${company.name}</div>
+        </div>
+        <div class="section">
+          <div class="section-title">Executive Summary</div>
+          <div class="section-content">${quote.executiveSummary}</div>
+        </div>
+      </div>
+      ` : ''}
+
+      <!-- Client & Project Overview -->
+      <div class="page content-page">
+        <div class="page-header">
+          <div class="company-name">${company.name}</div>
+        </div>
+        
+        <div class="section">
+          <div class="section-title">Client Information</div>
+          <div class="client-info-box">
+            <strong style="font-size: 18px; display: block; margin-bottom: 10px;">${quote.client.name}</strong>
+            ${quote.client.company ? `<div>${quote.client.company}</div>` : ''}
+            ${quote.client.email ? `<div>Email: ${quote.client.email}</div>` : ''}
+            ${quote.client.phone ? `<div>Phone: ${quote.client.phone}</div>` : ''}
+            ${quote.client.address ? `<div>Address: ${quote.client.address}</div>` : ''}
+          </div>
+        </div>
+
+        ${quote.scopeOverview ? `
+        <div class="section">
+          <div class="section-title">Scope of Work</div>
+          <div class="section-content">${quote.scopeOverview}</div>
+        </div>
+        ` : ''}
+      </div>
+
+      <!-- Value Proposition -->
+      ${quote.valueProposition ? `
+      <div class="page content-page">
+        <div class="page-header">
+          <div class="company-name">${company.name}</div>
+        </div>
+        <div class="section">
+          <div class="section-title">Value Proposition</div>
+          <div class="highlight-box">
+            <div class="section-content">${quote.valueProposition}</div>
+          </div>
+        </div>
+      </div>
+      ` : ''}
+
+      <!-- Project Logistics & Timeline -->
+      <div class="page content-page">
+        <div class="page-header">
+          <div class="company-name">${company.name}</div>
+        </div>
+
+        ${quote.projectLogistics ? `
+        <div class="section">
+          <div class="section-title">Project Logistics</div>
+          <div class="section-content">${quote.projectLogistics}</div>
+        </div>
+        ` : ''}
+
+        ${quote.projectTimeline ? `
+        <div class="section">
+          <div class="section-title">Project Timeline</div>
+          <div class="section-content">${quote.projectTimeline}</div>
+        </div>
+        ` : ''}
+      </div>
+
+      <!-- Pricing -->
+      <div class="page content-page">
+        <div class="page-header">
+          <div class="company-name">${company.name}</div>
+        </div>
+        
+        <div class="section">
+          <div class="section-title">Investment & Pricing</div>
+          ${quote.description ? `<p style="margin-bottom: 20px; color: #6b7280;">${quote.description}</p>` : ''}
+
+          <table class="pricing-table">
+            <thead>
+              <tr>
+                <th>Description</th>
+                <th style="text-align: right; width: 100px;">Qty</th>
+                <th style="text-align: right; width: 120px;">Rate</th>
+                <th style="text-align: right; width: 120px;">Amount</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${quote.lineItems.map((item: any) => `
+                <tr>
+                  <td>
+                    <div class="item-description">${item.description}</div>
+                    ${item.details ? `<div class="item-details">${item.details}</div>` : ''}
+                  </td>
+                  <td class="text-right">${item.quantity} ${item.unit || ''}</td>
+                  <td class="text-right">${formatCurrency(item.unitPrice)}</td>
+                  <td class="text-right">${formatCurrency(item.total)}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+
+          <div class="totals-section">
+            <table class="totals-table">
+              <tr>
+                <td class="label">Subtotal:</td>
+                <td class="amount">${formatCurrency(quote.subtotal)}</td>
+              </tr>
+              ${parseFloat(quote.taxRate || 0) > 0 ? `
+              <tr>
+                <td class="label">Tax (${quote.taxRate}%):</td>
+                <td class="amount">${formatCurrency(quote.taxAmount)}</td>
+              </tr>
+              ` : ''}
+              ${parseFloat(quote.discountAmount || 0) > 0 ? `
+              <tr>
+                <td class="label">Discount:</td>
+                <td class="amount">-${formatCurrency(quote.discountAmount)}</td>
+              </tr>
+              ` : ''}
+              <tr class="total-row">
+                <td>Total Investment:</td>
+                <td>${formatCurrency(quote.total)}</td>
+              </tr>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Warranty & Terms -->
+      <div class="page content-page">
+        <div class="page-header">
+          <div class="company-name">${company.name}</div>
+        </div>
+
+        ${quote.warrantyInfo ? `
+        <div class="section">
+          <div class="section-title">Warranty & Guarantees</div>
+          <div class="section-content">${quote.warrantyInfo}</div>
+        </div>
+        ` : ''}
+
+        ${quote.terms ? `
+        <div class="section">
+          <div class="section-title">Terms & Conditions</div>
+          <div class="section-content">${quote.terms}</div>
+        </div>
+        ` : ''}
+
+        ${quote.notes ? `
+        <div class="section">
+          <div class="section-title">Additional Notes</div>
+          <div class="section-content">${quote.notes}</div>
+        </div>
+        ` : ''}
+
+        <div class="footer">
+          <p><strong>${company.name}</strong></p>
+          ${company.address ? `<p>${company.address}</p>` : ''}
+          <p>${company.phone || ''} ${company.phone && company.email ? '|' : ''} ${company.email || ''}</p>
+          <p style="margin-top: 20px;">This proposal is valid until ${quote.validUntil ? formatDate(quote.validUntil) : '30 days from issue date'}</p>
+        </div>
+      </div>
+    </body>
+    </html>
+  `;
+}
+
+function generateQuoteHTML(quote: any, company: any): string {
 
   return `
     <!DOCTYPE html>
@@ -1173,24 +1543,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const browser = await puppeteer.launch({ headless: true });
       const page = await browser.newPage();
 
-      const htmlContent = generateQuoteHTML(quote, company);
+      const isProposal = quote.status === "proposal";
+      const htmlContent = isProposal 
+        ? generateProposalHTML(quote, company) 
+        : generateQuoteHTML(quote, company);
+      
       await page.setContent(htmlContent, { waitUntil: 'networkidle0' });
 
       const pdf = await page.pdf({
         format: 'A4',
         printBackground: true,
         margin: {
-          top: '20mm',
-          right: '15mm',
-          bottom: '20mm',
-          left: '15mm'
+          top: isProposal ? '0mm' : '20mm',
+          right: isProposal ? '0mm' : '15mm',
+          bottom: isProposal ? '0mm' : '20mm',
+          left: isProposal ? '0mm' : '15mm'
         }
       });
 
       await browser.close();
 
+      const filename = isProposal 
+        ? `Proposal-${quote.projectTitle || quote.title || quote.number}.pdf`
+        : `Quote-${quote.number}.pdf`;
+      
       res.setHeader('Content-Type', 'application/pdf');
-      res.setHeader('Content-Disposition', `attachment; filename="Quote-${quote.number}.pdf"`);
+      res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
       res.send(pdf);
     } catch (error: any) {
       console.error("Generate quote PDF error:", error);
@@ -1214,24 +1592,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const browser = await puppeteer.launch({ headless: true });
       const page = await browser.newPage();
 
-      const htmlContent = generateQuoteHTML(quote, company);
+      const isProposal = quote.status === "proposal";
+      const htmlContent = isProposal 
+        ? generateProposalHTML(quote, company) 
+        : generateQuoteHTML(quote, company);
+      
       await page.setContent(htmlContent, { waitUntil: 'networkidle0' });
 
       const pdf = await page.pdf({
         format: 'A4',
         printBackground: true,
         margin: {
-          top: '20mm',
-          right: '15mm',
-          bottom: '20mm',
-          left: '15mm'
+          top: isProposal ? '0mm' : '20mm',
+          right: isProposal ? '0mm' : '15mm',
+          bottom: isProposal ? '0mm' : '20mm',
+          left: isProposal ? '0mm' : '15mm'
         }
       });
 
       await browser.close();
 
+      const filename = isProposal 
+        ? `Proposal-${quote.projectTitle || quote.title || quote.number}.pdf`
+        : `Quote-${quote.number}.pdf`;
+      
       res.setHeader('Content-Type', 'application/pdf');
-      res.setHeader('Content-Disposition', `attachment; filename="Quote-${quote.number}.pdf"`);
+      res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
       res.send(pdf);
     } catch (error: any) {
       console.error("Generate public quote PDF error:", error);
