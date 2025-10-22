@@ -1906,12 +1906,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         html: emailHTML,
         text: emailText,
       }, {
-        host: company.smtpHost,
-        port: company.smtpPort,
-        secure: company.smtpSecure,
-        user: company.smtpUser,
-        password: company.smtpPassword,
-        fromEmail: company.smtpFromEmail,
+        host: company.smtpHost || undefined,
+        port: company.smtpPort || undefined,
+        secure: company.smtpSecure ?? undefined,
+        user: company.smtpUser || undefined,
+        password: company.smtpPassword || undefined,
+        fromEmail: company.smtpFromEmail || undefined,
       });
 
       if (!emailSent) {
