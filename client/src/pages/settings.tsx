@@ -425,14 +425,14 @@ const userProfileSchema = z.object({
   email: z.string().email("Invalid email address"),
   fullName: z.string().optional(),
   age: z.string().optional(),
-  currentPassword: z.string().optional(),
-  newPassword: z.string().min(6, "Password must be at least 6 characters").optional(),
-  confirmPassword: z.string().optional(),
+});
+
+const passwordChangeSchema = z.object({
+  currentPassword: z.string().min(1, "Current password is required"),
+  newPassword: z.string().min(6, "Password must be at least 6 characters"),
+  confirmPassword: z.string().min(1, "Please confirm your password"),
 }).refine((data) => {
-  if (data.newPassword && data.newPassword !== data.confirmPassword) {
-    return false;
-  }
-  return true;
+  return data.newPassword === data.confirmPassword;
 }, {
   message: "Passwords don't match",
   path: ["confirmPassword"],
@@ -452,6 +452,7 @@ const companyInfoSchema = z.object({
 });
 
 type UserProfileFormData = z.infer<typeof userProfileSchema>;
+type PasswordChangeFormData = z.infer<typeof passwordChangeSchema>;
 type CompanyInfoFormData = z.infer<typeof companyInfoSchema>;
 
 export default function SettingsPage() {
@@ -574,6 +575,13 @@ Date: ___________________`
       email: user?.email || "",
       fullName: user?.fullName || "",
       age: user?.age?.toString() || "",
+    },
+  });
+
+  // Password Change Form
+  const passwordForm = useForm<PasswordChangeFormData>({
+    resolver: zodResolver(passwordChangeSchema),
+    defaultValues: {
       currentPassword: "",
       newPassword: "",
       confirmPassword: "",
@@ -596,6 +604,18 @@ Date: ___________________`
       logo: company?.logo || "",
     },
   });
+
+  // Update form when user data loads
+  useEffect(() => {
+    if (user) {
+      userForm.reset({
+        username: user.username || "",
+        email: user.email || "",
+        fullName: user.fullName || "",
+        age: user.age?.toString() || "",
+      });
+    }
+  }, [user, userForm]);
 
   // Update form when company data loads
   useEffect(() => {
@@ -624,9 +644,25 @@ Date: ___________________`
     onSuccess: () => {
       toast({ title: "Profile updated successfully" });
       queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
-      userForm.reset({
-        username: userForm.getValues("username"),
-        email: userForm.getValues("email"),
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error updating profile",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Update password mutation
+  const updatePasswordMutation = useMutation({
+    mutationFn: async (data: PasswordChangeFormData) => {
+      const response = await apiRequest("PUT", "/api/auth/profile", data);
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({ title: "Password changed successfully" });
+      passwordForm.reset({
         currentPassword: "",
         newPassword: "",
         confirmPassword: "",
@@ -634,7 +670,7 @@ Date: ___________________`
     },
     onError: (error: any) => {
       toast({
-        title: "Error updating profile",
+        title: "Error changing password",
         description: error.message,
         variant: "destructive",
       });
@@ -662,6 +698,10 @@ Date: ___________________`
 
   const handleUserProfileSubmit = (data: UserProfileFormData) => {
     updateUserMutation.mutate(data);
+  };
+
+  const handlePasswordChangeSubmit = (data: PasswordChangeFormData) => {
+    updatePasswordMutation.mutate(data);
   };
 
   const handleCompanyInfoSubmit = (data: CompanyInfoFormData) => {
@@ -802,73 +842,86 @@ Date: ___________________`
                       )}
                     />
 
-                    <Separator />
-
-                    <div className="space-y-4">
-                      <h3 className="text-sm font-medium">Change Password</h3>
-                      <p className="text-sm text-muted-foreground">
-                        Leave blank if you don't want to change your password
-                      </p>
-
-                      {/* Current Password */}
-                      <FormField
-                        control={userForm.control}
-                        name="currentPassword"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Current Password</FormLabel>
-                            <FormControl>
-                              <div className="relative">
-                                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                                <Input {...field} type="password" className="pl-10" placeholder="Enter current password" />
-                              </div>
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-
-                      {/* New Password */}
-                      <FormField
-                        control={userForm.control}
-                        name="newPassword"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>New Password</FormLabel>
-                            <FormControl>
-                              <div className="relative">
-                                <Key className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                                <Input {...field} type="password" className="pl-10" placeholder="Enter new password" />
-                              </div>
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-
-                      {/* Confirm Password */}
-                      <FormField
-                        control={userForm.control}
-                        name="confirmPassword"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Confirm New Password</FormLabel>
-                            <FormControl>
-                              <div className="relative">
-                                <Key className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                                <Input {...field} type="password" className="pl-10" placeholder="Confirm new password" />
-                              </div>
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                    </div>
-
                     <div className="flex justify-end">
                       <Button type="submit" disabled={updateUserMutation.isPending}>
                         <Save className="h-4 w-4 mr-2" />
                         {updateUserMutation.isPending ? "Saving..." : "Save Changes"}
+                      </Button>
+                    </div>
+                  </form>
+                </Form>
+              </CardContent>
+            </Card>
+
+            {/* Change Password Section */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Change Password</CardTitle>
+                <CardDescription>
+                  Update your password to keep your account secure
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Form {...passwordForm}>
+                  <form onSubmit={passwordForm.handleSubmit(handlePasswordChangeSubmit)} className="space-y-6">
+                    {/* Current Password */}
+                    <FormField
+                      control={passwordForm.control}
+                      name="currentPassword"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Current Password</FormLabel>
+                          <FormControl>
+                            <div className="relative">
+                              <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                              <Input {...field} type="password" className="pl-10" placeholder="Enter current password" data-testid="input-current-password" />
+                            </div>
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    {/* New Password */}
+                    <FormField
+                      control={passwordForm.control}
+                      name="newPassword"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>New Password</FormLabel>
+                          <FormControl>
+                            <div className="relative">
+                              <Key className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                              <Input {...field} type="password" className="pl-10" placeholder="Enter new password" data-testid="input-new-password" />
+                            </div>
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    {/* Confirm Password */}
+                    <FormField
+                      control={passwordForm.control}
+                      name="confirmPassword"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Confirm New Password</FormLabel>
+                          <FormControl>
+                            <div className="relative">
+                              <Key className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                              <Input {...field} type="password" className="pl-10" placeholder="Confirm new password" data-testid="input-confirm-password" />
+                            </div>
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <div className="flex justify-end">
+                      <Button type="submit" disabled={updatePasswordMutation.isPending} data-testid="button-change-password">
+                        <Save className="h-4 w-4 mr-2" />
+                        {updatePasswordMutation.isPending ? "Changing Password..." : "Change Password"}
                       </Button>
                     </div>
                   </form>
