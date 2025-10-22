@@ -1958,7 +1958,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         description: `${quote.projectTitle || quote.title || 'New Project'}\nTotal: $${quote.total}\nContact: ${quote.client.email || 'No email'}`,
         projectId: parseInt(process.env.TRAFFIC_PROJECT_ID || "0"),
         priority: "high",
-        status: "pending", // Always pending when sending to client
+        status: "quote sent", // Use Traffic's specific status for quotes
         dueOn: dueDate.toISOString(),
       };
 
