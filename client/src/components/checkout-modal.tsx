@@ -207,45 +207,39 @@ function CheckoutForm({ tier, onClose }: { tier: "premium" | "vip", onClose: () 
 
       {/* Card Number - Stripe Element */}
       <div className="space-y-2">
-        <Label htmlFor="card-number">Credit Card Number</Label>
-        <div className="relative">
-          <div 
-            className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background"
-            data-testid="input-card-number"
-          >
-            <CardNumberElement 
-              options={CARD_ELEMENT_OPTIONS}
-              className="w-full my-auto"
-            />
-          </div>
-          <CreditCard className="absolute right-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground pointer-events-none" />
+        <Label>Credit Card Number</Label>
+        <div 
+          className="h-10 w-full rounded-md border border-input bg-white px-3 py-2 text-sm"
+          data-testid="input-card-number"
+        >
+          <CardNumberElement 
+            options={CARD_ELEMENT_OPTIONS}
+          />
         </div>
       </div>
 
       {/* Expiration, CVV - Stripe Elements */}
       <div className="grid grid-cols-2 gap-3">
         <div className="space-y-2">
-          <Label htmlFor="expiry">Expiration Date</Label>
+          <Label>Expiration Date</Label>
           <div 
-            className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background"
+            className="h-10 w-full rounded-md border border-input bg-white px-3 py-2 text-sm"
             data-testid="input-expiry"
           >
             <CardExpiryElement 
               options={CARD_ELEMENT_OPTIONS}
-              className="w-full my-auto"
             />
           </div>
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="cvv">CVV</Label>
+          <Label>CVV</Label>
           <div 
-            className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background"
+            className="h-10 w-full rounded-md border border-input bg-white px-3 py-2 text-sm"
             data-testid="input-cvv"
           >
             <CardCvcElement 
               options={CARD_ELEMENT_OPTIONS}
-              className="w-full my-auto"
             />
           </div>
         </div>
