@@ -130,7 +130,7 @@ export default function QuotePreview({ quote }: QuotePreviewProps) {
             </div>
 
             {/* Right: Company Contact Info */}
-            <div className="text-right text-xs space-y-0.5">
+            <div className="text-right text-sm space-y-0.5">
               <div>{quote.companyAddress || "1234 Business Street, City, ST 12345"}</div>
               <div>Phone: {quote.companyPhone || "(123) 456-7890"}</div>
               {quote.companyEmail && (
@@ -140,9 +140,9 @@ export default function QuotePreview({ quote }: QuotePreviewProps) {
           </div>
 
           {/* Client & Project Details */}
-          <div className="space-y-2 text-sm mb-8 border-b-2 border-gray-800 py-4">
+          <div className="space-y-1 text-sm mb-6 border-b-2 border-gray-800 pb-4">
             <div className="flex">
-              <span className="font-bold w-48">CLIENT / OWNER:</span>
+              <span className="font-bold w-40">CLIENT / OWNER:</span>
               <span>
                 {quote.client.company && quote.client.legalEntity 
                   ? `${quote.client.company} / ${quote.client.legalEntity}`
@@ -151,12 +151,12 @@ export default function QuotePreview({ quote }: QuotePreviewProps) {
             </div>
             {quote.client.address && (
               <div className="flex">
-                <span className="font-bold w-48">PROPERTY:</span>
+                <span className="font-bold w-40">PROPERTY:</span>
                 <span>{quote.client.address}</span>
               </div>
             )}
             <div className="flex">
-              <span className="font-bold w-48">ATTENTION:</span>
+              <span className="font-bold w-40">ATTENTION:</span>
               <span>
                 {quote.client.name && quote.client.email 
                   ? `${quote.client.name} / ${quote.client.email}`
@@ -165,12 +165,12 @@ export default function QuotePreview({ quote }: QuotePreviewProps) {
             </div>
             {quote.projectTitle && (
               <div className="flex">
-                <span className="font-bold w-48">PROJECT TITLE:</span>
+                <span className="font-bold w-40">PROJECT TITLE:</span>
                 <span>{quote.projectTitle}</span>
               </div>
             )}
             <div className="flex">
-              <span className="font-bold w-48">DATE OF ISSUE:</span>
+              <span className="font-bold w-40">DATE OF ISSUE:</span>
               <span>
                 {new Date(quote.createdAt!).toLocaleDateString('en-US', {
                   month: 'long',
@@ -183,16 +183,16 @@ export default function QuotePreview({ quote }: QuotePreviewProps) {
 
           {/* Proposal Title */}
           {quote.proposalTitle && (
-            <h2 className="text-xl font-bold mb-6 text-center" data-testid="preview-proposal-title">
+            <h2 className="text-base font-bold mb-4" data-testid="preview-proposal-title">
               {quote.proposalTitle}
             </h2>
           )}
 
           {/* Executive Summary */}
           {quote.executiveSummary && (
-            <div className="mb-8">
-              <h3 className="text-lg font-bold mb-3">Executive Summary</h3>
-              <div className="text-sm text-gray-700 whitespace-pre-line leading-relaxed">
+            <div className="mb-6">
+              <h3 className="text-sm font-bold mb-2">Executive Summary</h3>
+              <div className="text-sm leading-relaxed whitespace-pre-line">
                 {quote.executiveSummary}
               </div>
             </div>
@@ -200,9 +200,9 @@ export default function QuotePreview({ quote }: QuotePreviewProps) {
 
           {/* Project Scope and Location */}
           {quote.scopeOverview && (
-            <div className="mb-8">
-              <h3 className="text-lg font-bold mb-3">I. Project Scope and Location</h3>
-              <div className="text-sm text-gray-700 whitespace-pre-line leading-relaxed">
+            <div className="mb-6">
+              <h3 className="text-sm font-bold mb-2">I. Project Scope and Location</h3>
+              <div className="text-sm leading-relaxed whitespace-pre-line">
                 {quote.scopeOverview}
               </div>
             </div>
@@ -210,14 +210,14 @@ export default function QuotePreview({ quote }: QuotePreviewProps) {
 
           {/* Line Items (if any) */}
           {quote.lineItems && quote.lineItems.length > 0 && (
-            <div className="mb-8">
-              <h3 className="text-lg font-bold mb-3">Scope of Work</h3>
-              <div className="space-y-3">
+            <div className="mb-6">
+              <h3 className="text-sm font-bold mb-2">Scope of Work</h3>
+              <div className="space-y-2">
                 {quote.lineItems.map((item, index) => (
                   <div key={index} className="text-sm" data-testid={`preview-line-item-${index}`}>
                     <div className="font-medium">{item.description}</div>
                     {item.details && (
-                      <div className="text-gray-600 ml-4 mt-1">{item.details}</div>
+                      <div className="ml-4 mt-0.5">{item.details}</div>
                     )}
                   </div>
                 ))}
@@ -227,9 +227,9 @@ export default function QuotePreview({ quote }: QuotePreviewProps) {
 
           {/* Value Proposition */}
           {quote.valueProposition && (
-            <div className="mb-8">
-              <h3 className="text-lg font-bold mb-3">Partnership and Strategic Value Proposition</h3>
-              <div className="text-sm text-gray-700 whitespace-pre-line leading-relaxed">
+            <div className="mb-6">
+              <h3 className="text-sm font-bold mb-2">Partnership and Strategic Value Proposition</h3>
+              <div className="text-sm leading-relaxed whitespace-pre-line">
                 {quote.valueProposition}
               </div>
             </div>
@@ -237,9 +237,9 @@ export default function QuotePreview({ quote }: QuotePreviewProps) {
 
           {/* Project Logistics */}
           {quote.projectLogistics && (
-            <div className="mb-8">
-              <h3 className="text-lg font-bold mb-3">Project Logistics and Requirements</h3>
-              <div className="text-sm text-gray-700 whitespace-pre-line leading-relaxed">
+            <div className="mb-6">
+              <h3 className="text-sm font-bold mb-2">Project Logistics and Requirements</h3>
+              <div className="text-sm leading-relaxed whitespace-pre-line">
                 {quote.projectLogistics}
               </div>
             </div>
@@ -247,28 +247,28 @@ export default function QuotePreview({ quote }: QuotePreviewProps) {
 
           {/* Project Timeline */}
           {quote.projectTimeline && (
-            <div className="mb-8">
-              <h3 className="text-lg font-bold mb-3">Project Timeline and Completion</h3>
-              <div className="text-sm text-gray-700 whitespace-pre-line leading-relaxed">
+            <div className="mb-6">
+              <h3 className="text-sm font-bold mb-2">Project Timeline and Completion</h3>
+              <div className="text-sm leading-relaxed whitespace-pre-line">
                 {quote.projectTimeline}
               </div>
             </div>
           )}
 
           {/* Financial Summary */}
-          <div className="mb-8">
-            <h3 className="text-lg font-bold mb-3">Financial Summary and Payment Terms</h3>
-            <div className="text-sm space-y-4">
+          <div className="mb-6">
+            <h3 className="text-sm font-bold mb-2">Financial Summary and Payment Terms</h3>
+            <div className="text-sm space-y-3">
               <div>
                 <span className="font-bold">Total Project Quote: </span>
-                <span className="text-lg font-bold">${total.toFixed(2)}</span>
+                <span className="font-bold">${total.toFixed(2)}</span>
               </div>
 
               {/* Payment Schedule */}
               {quote.terms && (
                 <div>
-                  <div className="font-bold mb-2">Payment Schedule</div>
-                  <div className="text-gray-700 whitespace-pre-line ml-4">
+                  <div className="font-bold mb-1">Payment Schedule</div>
+                  <div className="whitespace-pre-line ml-4">
                     {quote.terms}
                   </div>
                 </div>
@@ -278,9 +278,9 @@ export default function QuotePreview({ quote }: QuotePreviewProps) {
 
           {/* Warranty Information */}
           {quote.warrantyInfo && (
-            <div className="mb-8">
-              <h3 className="text-lg font-bold mb-3">Product and Workmanship Warranty</h3>
-              <div className="text-sm text-gray-700 whitespace-pre-line leading-relaxed">
+            <div className="mb-6">
+              <h3 className="text-sm font-bold mb-2">Product and Workmanship Warranty</h3>
+              <div className="text-sm leading-relaxed whitespace-pre-line">
                 {quote.warrantyInfo}
               </div>
             </div>
@@ -288,9 +288,9 @@ export default function QuotePreview({ quote }: QuotePreviewProps) {
 
           {/* Additional Notes */}
           {quote.notes && (
-            <div className="mb-8">
-              <h3 className="text-sm font-medium mb-2">Additional Notes</h3>
-              <div className="text-sm text-gray-600 whitespace-pre-line" data-testid="preview-notes">
+            <div className="mb-6">
+              <h3 className="text-sm font-bold mb-2">Additional Notes</h3>
+              <div className="text-sm whitespace-pre-line" data-testid="preview-notes">
                 {quote.notes}
               </div>
             </div>
