@@ -149,6 +149,12 @@ export default function Dashboard() {
               New Quote
             </Button>
           </Link>
+          <Link href="/proposals/new">
+            <Button className="bg-purple-600 hover:bg-purple-700" data-testid="button-new-proposal">
+              <Plus className="mr-2 h-4 w-4" />
+              New Proposal
+            </Button>
+          </Link>
         </div>
       </div>
 
