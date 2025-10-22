@@ -21,7 +21,6 @@ import AdminLayout from "@/components/layout/admin-layout";
 import ScoroLayout from "@/components/layout/scoro-layout";
 import ApiSettingsPage from "@/pages/api-settings";
 import SettingsPage from "@/pages/settings";
-import ProposalTemplatePage from "@/pages/proposal-template";
 
 function AuthenticatedRouter() {
   const { data: userData } = useQuery({
@@ -75,9 +74,6 @@ function AuthenticatedRouter() {
       </Route>
       <Route path="/templates">
         <ScoroLayout><TemplatesPage /></ScoroLayout>
-      </Route>
-      <Route path="/proposal-template">
-        <ScoroLayout><ProposalTemplatePage /></ScoroLayout>
       </Route>
       <Route path="/reports">
         <ScoroLayout><ReportsPage /></ScoroLayout>
