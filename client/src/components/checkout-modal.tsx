@@ -17,33 +17,21 @@ interface CheckoutModalProps {
   tier: "premium" | "vip";
 }
 
-// Helper to get computed CSS color value
-function getComputedColor(cssVariable: string): string {
-  if (typeof window === 'undefined') return '#000000';
-  const root = document.documentElement;
-  const hslValue = getComputedStyle(root).getPropertyValue(cssVariable).trim();
-  if (hslValue) {
-    return `hsl(${hslValue})`;
-  }
-  return '#000000';
-}
-
-const getCardElementOptions = () => ({
+const CARD_ELEMENT_OPTIONS = {
   style: {
     base: {
       fontSize: '16px',
-      color: getComputedColor('--foreground'),
+      color: '#0a0a0a',
       '::placeholder': {
-        color: getComputedColor('--muted-foreground'),
+        color: '#737373',
       },
       fontFamily: 'system-ui, sans-serif',
-      lineHeight: '40px',
     },
     invalid: {
-      color: getComputedColor('--destructive'),
+      color: '#ef4444',
     },
   },
-});
+};
 
 function CheckoutForm({ tier, onClose }: { tier: "premium" | "vip", onClose: () => void }) {
   const stripe = useStripe();
@@ -226,7 +214,7 @@ function CheckoutForm({ tier, onClose }: { tier: "premium" | "vip", onClose: () 
             data-testid="input-card-number"
           >
             <CardNumberElement 
-              options={getCardElementOptions()}
+              options={CARD_ELEMENT_OPTIONS}
               className="w-full my-auto"
             />
           </div>
@@ -243,7 +231,7 @@ function CheckoutForm({ tier, onClose }: { tier: "premium" | "vip", onClose: () 
             data-testid="input-expiry"
           >
             <CardExpiryElement 
-              options={getCardElementOptions()}
+              options={CARD_ELEMENT_OPTIONS}
               className="w-full my-auto"
             />
           </div>
@@ -256,7 +244,7 @@ function CheckoutForm({ tier, onClose }: { tier: "premium" | "vip", onClose: () 
             data-testid="input-cvv"
           >
             <CardCvcElement 
-              options={getCardElementOptions()}
+              options={CARD_ELEMENT_OPTIONS}
               className="w-full my-auto"
             />
           </div>
