@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Link, useLocation } from "wouter";
-import { Plus, Search, Filter, MoreHorizontal, FileText, Edit2, Copy, Trash2, Send } from "lucide-react";
+import { Plus, Search, Filter, MoreHorizontal, FileText, Edit2, Copy, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -172,27 +172,6 @@ export default function QuotesPage() {
     },
   });
 
-  const sendQuoteMutation = useMutation({
-    mutationFn: async (quoteId: string) => {
-      const response = await apiRequest("POST", `/api/quotes/${quoteId}/send`, {});
-      return response.json();
-    },
-    onSuccess: (data: any) => {
-      toast({ 
-        title: "Quote sent successfully",
-        description: data.message 
-      });
-      queryClient.invalidateQueries({ queryKey: ["/api/quotes"] });
-    },
-    onError: (error: any) => {
-      toast({ 
-        title: "Error sending quote", 
-        description: error.message,
-        variant: "destructive" 
-      });
-    },
-  });
-
   const handleDuplicate = (quote: QuoteWithDetails) => {
     // Don't proceed if quote limit data hasn't loaded yet
     if (!quoteLimitData) {
@@ -203,10 +182,6 @@ export default function QuotesPage() {
       return;
     }
     duplicateQuoteMutation.mutate(quote);
-  };
-
-  const handleSend = (quoteId: string) => {
-    sendQuoteMutation.mutate(quoteId);
   };
 
   const handleDelete = (quoteId: string) => {
