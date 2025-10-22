@@ -51,15 +51,6 @@ const quoteFormSchema = z.object({
   taxRate: z.string().default("0"),
   shippingCost: z.string().default("0"),
   discountPercent: z.string().default("0"),
-  // Proposal-specific fields
-  projectTitle: z.string().optional().or(z.literal("")),
-  proposalTitle: z.string().optional().or(z.literal("")),
-  executiveSummary: z.string().optional().or(z.literal("")),
-  scopeOverview: z.string().optional().or(z.literal("")),
-  valueProposition: z.string().optional().or(z.literal("")),
-  projectLogistics: z.string().optional().or(z.literal("")),
-  projectTimeline: z.string().optional().or(z.literal("")),
-  warrantyInfo: z.string().optional().or(z.literal("")),
 });
 
 type QuoteFormData = z.infer<typeof quoteFormSchema>;
@@ -93,7 +84,6 @@ interface QuoteFormProps {
   onSend: (quoteData: any, lineItems: any[]) => void;
   isLoading?: boolean;
   onPreviewData?: (data: QuoteWithDetails) => void;
-  isProposalMode?: boolean;
 }
 
 const serviceTypes = [
@@ -126,7 +116,7 @@ export interface QuoteFormRef {
   submitSend: () => void;
 }
 
-const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, urlPrefilledData, onSave, onSend, isLoading, onPreviewData, isProposalMode = false }, ref) => {
+const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, urlPrefilledData, onSave, onSend, isLoading, onPreviewData }, ref) => {
   const [lineItems, setLineItems] = useState<LineItem[]>(quote?.lineItems?.map(item => ({
     ...item,
     details: item.details || "",
@@ -147,14 +137,8 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, urlPrefille
     queryKey: ["/api/company"],
   });
 
-  const { data: proposalTemplateData } = useQuery({
-    queryKey: ["/api/proposal-templates/default"],
-    enabled: isProposalMode && !quote, // Only fetch for new proposals
-  });
-
   const clients = (clientsData as any)?.clients || [];
   const company = (companyData as any)?.company;
-  const proposalTemplate = (proposalTemplateData as any)?.template;
   const { toast } = useToast();
 
   const form = useForm<QuoteFormData>({
@@ -186,15 +170,6 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, urlPrefille
       taxRate: quote?.taxRate?.toString() || "0",
       shippingCost: quote?.shippingCost?.toString() || "0",
       discountPercent: quote?.discountPercent?.toString() || "0",
-      // Proposal-specific fields
-      projectTitle: quote?.projectTitle || "",
-      proposalTitle: quote?.proposalTitle || "",
-      executiveSummary: quote?.executiveSummary || "",
-      scopeOverview: quote?.scopeOverview || "",
-      valueProposition: quote?.valueProposition || "",
-      projectLogistics: quote?.projectLogistics || "",
-      projectTimeline: quote?.projectTimeline || "",
-      warrantyInfo: quote?.warrantyInfo || "",
     },
   });
 
@@ -214,37 +189,6 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, urlPrefille
       form.setValue('companyAddress', fullAddress || '');
     }
   }, [company, quote, form]);
-
-  // Load proposal template when in proposal mode
-  useEffect(() => {
-    if (isProposalMode && proposalTemplate && !quote) {
-      // Apply proposal template to form
-      if (proposalTemplate.defaultProposalTitle) {
-        form.setValue('proposalTitle', proposalTemplate.defaultProposalTitle);
-      }
-      if (proposalTemplate.defaultExecutiveSummary) {
-        form.setValue('executiveSummary', proposalTemplate.defaultExecutiveSummary);
-      }
-      if (proposalTemplate.defaultScopeTemplate) {
-        form.setValue('scopeOverview', proposalTemplate.defaultScopeTemplate);
-      }
-      if (proposalTemplate.defaultValueProposition) {
-        form.setValue('valueProposition', proposalTemplate.defaultValueProposition);
-      }
-      if (proposalTemplate.defaultLogistics) {
-        form.setValue('projectLogistics', proposalTemplate.defaultLogistics);
-      }
-      if (proposalTemplate.defaultTimeline) {
-        form.setValue('projectTimeline', proposalTemplate.defaultTimeline);
-      }
-      if (proposalTemplate.defaultWarranty) {
-        form.setValue('warrantyInfo', proposalTemplate.defaultWarranty);
-      }
-      if (proposalTemplate.defaultTerms) {
-        form.setValue('terms', proposalTemplate.defaultTerms);
-      }
-    }
-  }, [isProposalMode, proposalTemplate, quote, form]);
 
   // Load URL prefilled data (from ProspectIQ)
   useEffect(() => {
@@ -516,7 +460,7 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, urlPrefille
 
     const quoteData = {
       ...formData,
-      status: isProposalMode ? "proposal" : "draft",
+      status: "draft",
       subtotal: subtotal.toFixed(2),
       taxAmount: taxAmount.toFixed(2),
       discountAmount: discountAmount.toFixed(2),
@@ -546,7 +490,7 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, urlPrefille
 
     const quoteData = {
       ...formData,
-      status: isProposalMode ? "proposal" : "pending",
+      status: "pending",
       subtotal: subtotal.toFixed(2),
       taxAmount: taxAmount.toFixed(2),
       discountAmount: discountAmount.toFixed(2),
@@ -1182,179 +1126,6 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, urlPrefille
                     </div>
                   </div>
                 </div>
-              </div>
-            )}
-
-            {/* Proposal-Specific Sections */}
-            {isProposalMode && (
-              <div className="px-8 py-6 border-b border-gray-200 bg-white">
-                <h2 className="text-lg font-bold text-gray-900 mb-6">Proposal Content</h2>
-                <Tabs defaultValue="executive" className="w-full">
-                  <TabsList className="grid w-full grid-cols-4">
-                    <TabsTrigger value="executive" data-testid="tab-executive-summary">Executive Summary</TabsTrigger>
-                    <TabsTrigger value="scope" data-testid="tab-scope">Scope & Value</TabsTrigger>
-                    <TabsTrigger value="logistics" data-testid="tab-logistics">Logistics & Timeline</TabsTrigger>
-                    <TabsTrigger value="warranty" data-testid="tab-warranty">Warranty & Terms</TabsTrigger>
-                  </TabsList>
-
-                  <TabsContent value="executive" className="mt-6 space-y-4">
-                    <FormField
-                      control={form.control}
-                      name="proposalTitle"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Proposal Title</FormLabel>
-                          <FormControl>
-                            <Input
-                              placeholder="e.g., COMMERCIAL ROOFING PARTNERSHIP PROPOSAL"
-                              {...field}
-                              className="border-gray-300 focus:border-primary text-lg font-semibold"
-                              data-testid="input-proposal-title"
-                            />
-                          </FormControl>
-                        </FormItem>
-                      )}
-                    />
-
-                    <FormField
-                      control={form.control}
-                      name="projectTitle"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Project Title</FormLabel>
-                          <FormControl>
-                            <Input
-                              placeholder="e.g., Roofing Solutions for ABC Corporation"
-                              {...field}
-                              className="border-gray-300 focus:border-primary"
-                              data-testid="input-project-title"
-                            />
-                          </FormControl>
-                        </FormItem>
-                      )}
-                    />
-
-                    <FormField
-                      control={form.control}
-                      name="executiveSummary"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Executive Summary</FormLabel>
-                          <FormControl>
-                            <Textarea
-                              placeholder="Provide a high-level overview of the proposal..."
-                              rows={8}
-                              {...field}
-                              className="border-gray-300 focus:border-primary resize-none"
-                              data-testid="textarea-executive-summary"
-                            />
-                          </FormControl>
-                        </FormItem>
-                      )}
-                    />
-                  </TabsContent>
-
-                  <TabsContent value="scope" className="mt-6 space-y-4">
-                    <FormField
-                      control={form.control}
-                      name="scopeOverview"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Scope of Work</FormLabel>
-                          <FormControl>
-                            <Textarea
-                              placeholder="Detail the project scope, location, and key deliverables..."
-                              rows={8}
-                              {...field}
-                              className="border-gray-300 focus:border-primary resize-none"
-                              data-testid="textarea-scope-overview"
-                            />
-                          </FormControl>
-                        </FormItem>
-                      )}
-                    />
-
-                    <FormField
-                      control={form.control}
-                      name="valueProposition"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Value Proposition</FormLabel>
-                          <FormControl>
-                            <Textarea
-                              placeholder="Explain the strategic value and partnership benefits..."
-                              rows={8}
-                              {...field}
-                              className="border-gray-300 focus:border-primary resize-none"
-                              data-testid="textarea-value-proposition"
-                            />
-                          </FormControl>
-                        </FormItem>
-                      )}
-                    />
-                  </TabsContent>
-
-                  <TabsContent value="logistics" className="mt-6 space-y-4">
-                    <FormField
-                      control={form.control}
-                      name="projectLogistics"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Project Logistics</FormLabel>
-                          <FormControl>
-                            <Textarea
-                              placeholder="Describe logistical requirements, resources needed, etc..."
-                              rows={8}
-                              {...field}
-                              className="border-gray-300 focus:border-primary resize-none"
-                              data-testid="textarea-project-logistics"
-                            />
-                          </FormControl>
-                        </FormItem>
-                      )}
-                    />
-
-                    <FormField
-                      control={form.control}
-                      name="projectTimeline"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Project Timeline</FormLabel>
-                          <FormControl>
-                            <Textarea
-                              placeholder="Outline the project timeline and key milestones..."
-                              rows={8}
-                              {...field}
-                              className="border-gray-300 focus:border-primary resize-none"
-                              data-testid="textarea-project-timeline"
-                            />
-                          </FormControl>
-                        </FormItem>
-                      )}
-                    />
-                  </TabsContent>
-
-                  <TabsContent value="warranty" className="mt-6 space-y-4">
-                    <FormField
-                      control={form.control}
-                      name="warrantyInfo"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Warranty Information</FormLabel>
-                          <FormControl>
-                            <Textarea
-                              placeholder="Detail warranty coverage and terms..."
-                              rows={8}
-                              {...field}
-                              className="border-gray-300 focus:border-primary resize-none"
-                              data-testid="textarea-warranty-info"
-                            />
-                          </FormControl>
-                        </FormItem>
-                      )}
-                    />
-                  </TabsContent>
-                </Tabs>
               </div>
             )}
 
