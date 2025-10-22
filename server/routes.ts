@@ -1958,9 +1958,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const dueDate = new Date();
       dueDate.setDate(dueDate.getDate() + 7); // 7 days from now
       
+      // Simplified task data - keep title and description short
+      const clientDisplay = quote.client.company || quote.client.name;
       const taskData = {
-        title: `Quote #${quote.number} - ${quote.client.name}`,
-        description: `Client: ${quote.client.name}\nEmail: ${quote.client.email}\nCompany: ${quote.client.company || 'N/A'}\nProject: ${quote.projectTitle || quote.title}\nTotal: $${quote.total}\n\n${isProposal ? 'Proposal' : 'Quote'} Details:\n${quote.description || 'No description'}`,
+        title: `${clientDisplay} - ${isProposal ? 'Proposal' : 'Quote'}`,
+        description: `${quote.projectTitle || quote.title || 'New Project'}\nTotal: $${quote.total}\nContact: ${quote.client.email}`,
         projectId: parseInt(process.env.TRAFFIC_PROJECT_ID || "0"),
         priority: "high",
         status: trafficStatus,
@@ -2321,9 +2323,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
             const dueDate = new Date();
             dueDate.setDate(dueDate.getDate() + 7);
 
+            // Simplified task data - keep title and description short
+            const clientDisplay = quote.client.company || quote.client.name;
             const taskData = {
-              title: `Quote #${quote.number} - ${quote.client.name}`,
-              description: `Client: ${quote.client.name}\nEmail: ${quote.client.email}\nTotal: $${quote.total || 0}\n\nQuote approved by admin`,
+              title: `${clientDisplay} - Approved`,
+              description: `${quote.projectTitle || quote.title || 'Quote'}\nTotal: $${quote.total || 0}\nApproved by admin`,
               projectId: parseInt(trafficProjectId),
               priority: "high",
               status: "completed", // Quote is already approved
