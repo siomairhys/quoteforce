@@ -280,11 +280,20 @@ export default function ProposalEditor() {
                     proposalFormRef.current.submitSend();
                   }
                 }}
-                disabled={createProposalMutation.isPending || updateProposalMutation.isPending}
+                disabled={createProposalMutation.isPending || updateProposalMutation.isPending || sendProposalMutation.isPending}
                 data-testid="button-send-proposal"
               >
-                <Send className="mr-2 h-4 w-4" />
-                Send Proposal
+                {sendProposalMutation.isPending ? (
+                  <>
+                    <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent mr-2" />
+                    Sending...
+                  </>
+                ) : (
+                  <>
+                    <Send className="mr-2 h-4 w-4" />
+                    Send Proposal
+                  </>
+                )}
               </Button>
             </div>
           </div>

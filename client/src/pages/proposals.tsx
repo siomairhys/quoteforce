@@ -474,9 +474,12 @@ export default function ProposalsPage() {
                             Edit
                           </DropdownMenuItem>
                         </Link>
-                        <DropdownMenuItem onClick={() => handleSend(proposal.id)}>
+                        <DropdownMenuItem 
+                          onClick={() => handleSend(proposal.id)}
+                          disabled={sendProposalMutation.isPending}
+                        >
                           <Send className="h-4 w-4 mr-2" />
-                          Send to Client
+                          {sendProposalMutation.isPending ? "Sending..." : "Send to Client"}
                         </DropdownMenuItem>
                         <DropdownMenuItem onClick={() => handleDuplicate(proposal)}>
                           <Copy className="h-4 w-4 mr-2" />
