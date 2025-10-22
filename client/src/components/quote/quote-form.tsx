@@ -36,6 +36,7 @@ const quoteFormSchema = z.object({
   companyEmail: z.string().optional().or(z.literal("")),
   companyPhone: z.string().optional().or(z.literal("")),
   companyAddress: z.string().optional().or(z.literal("")),
+  companyLogo: z.string().optional().or(z.literal("")),
   // Project details
   serviceType: z.string().optional().or(z.literal("")),
   customServiceType: z.string().optional().or(z.literal("")),
@@ -157,6 +158,7 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, urlPrefille
       companyEmail: quote?.companyEmail || "",
       companyPhone: quote?.companyPhone || "",
       companyAddress: quote?.companyAddress || "",
+      companyLogo: quote?.companyLogo || "",
       serviceType: urlPrefilledData?.serviceType ? "Custom" : "",
       customServiceType: urlPrefilledData?.serviceType || "",
       projectLocation: "",
@@ -405,6 +407,7 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, urlPrefille
       companyEmail: formData.companyEmail || "",
       companyPhone: formData.companyPhone || "",
       companyAddress: formData.companyAddress || "",
+      companyLogo: formData.companyLogo || "",
       client: {
         id: "preview-client",
         name: formData.clientName || "Preview Client",
@@ -470,6 +473,7 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, urlPrefille
       companyEmail: formData.companyEmail || "",
       companyPhone: formData.companyPhone || "",
       companyAddress: formData.companyAddress || "",
+      companyLogo: formData.companyLogo || "",
       clientData: formData.clientName ? {
         name: formData.clientName,
         email: formData.clientEmail || "",
@@ -500,6 +504,7 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, urlPrefille
       companyEmail: formData.companyEmail || "",
       companyPhone: formData.companyPhone || "",
       companyAddress: formData.companyAddress || "",
+      companyLogo: formData.companyLogo || "",
       clientData: formData.clientName ? {
         name: formData.clientName,
         email: formData.clientEmail || "",
@@ -528,6 +533,63 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, urlPrefille
                       From
                     </h1>
                     <div className="space-y-2">
+                      {/* Company Logo Upload */}
+                      <FormField
+                        control={form.control}
+                        name="companyLogo"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormControl>
+                              <div className="space-y-2">
+                                {field.value && (
+                                  <div className="relative inline-block">
+                                    <img 
+                                      src={field.value} 
+                                      alt="Company Logo" 
+                                      className="max-w-[200px] max-h-[80px] object-contain border border-gray-200 rounded"
+                                    />
+                                    <Button
+                                      type="button"
+                                      variant="ghost"
+                                      size="sm"
+                                      className="absolute -top-2 -right-2 h-6 w-6 rounded-full bg-red-500 text-white hover:bg-red-600 p-0"
+                                      onClick={() => {
+                                        form.setValue('companyLogo', '');
+                                      }}
+                                    >
+                                      <X className="h-3 w-3" />
+                                    </Button>
+                                  </div>
+                                )}
+                                {!field.value && (
+                                  <label className="cursor-pointer">
+                                    <div className="flex items-center gap-2 text-sm text-gray-600 hover:text-primary">
+                                      <Upload className="h-4 w-4" />
+                                      <span>Upload Company Logo</span>
+                                    </div>
+                                    <input
+                                      type="file"
+                                      accept="image/*"
+                                      className="hidden"
+                                      onChange={(e) => {
+                                        const file = e.target.files?.[0];
+                                        if (file) {
+                                          const reader = new FileReader();
+                                          reader.onloadend = () => {
+                                            form.setValue('companyLogo', reader.result as string);
+                                          };
+                                          reader.readAsDataURL(file);
+                                        }
+                                      }}
+                                    />
+                                  </label>
+                                )}
+                              </div>
+                            </FormControl>
+                          </FormItem>
+                        )}
+                      />
+
                       <FormField
                         control={form.control}
                         name="companyName"
