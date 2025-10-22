@@ -94,45 +94,50 @@ export default function QuotePreview({ quote }: QuotePreviewProps) {
 
         {/* Proposal Document */}
         <div className="bg-white text-black max-w-4xl mx-auto p-12 shadow-lg print:shadow-none" data-testid="quote-preview">
-          {/* Header Section */}
-          <div className="flex justify-between items-start mb-6">
-            {/* Company Info (FROM) */}
-            <div className="text-right flex-1">
-              {quote.companyName && (
-                <h1 className="text-base font-semibold mb-1" data-testid="preview-company-name">
-                  {quote.companyName}
-                </h1>
-              )}
-              <div className="text-sm text-gray-600 space-y-0.5" data-testid="preview-company-address">
-                {quote.companyAddress ? (
-                  <div>{quote.companyAddress}</div>
-                ) : (
-                  <div className="text-gray-400">1234 Business Street, City, ST 12345</div>
-                )}
-              </div>
-              {quote.companyPhone && (
-                <div className="text-sm text-gray-600">Phone: {quote.companyPhone}</div>
-              )}
-              {quote.companyEmail && (
-                <div className="text-sm text-gray-600">Email: {quote.companyEmail}</div>
+          {/* Header Section with Logo and Company Info */}
+          <div className="flex justify-between items-start mb-4 pb-4 border-b-2 border-gray-800">
+            {/* Left: Logo and Tagline */}
+            <div>
+              {quote.companyLogo ? (
+                <div className="text-center mb-2">
+                  <img 
+                    src={quote.companyLogo} 
+                    alt={quote.companyName || "Company Logo"} 
+                    className="max-w-[200px] max-h-[100px] object-contain mb-2 mx-auto"
+                  />
+                  {quote.companyTagline && (
+                    <div className="text-xs italic text-gray-700 mt-1">
+                      "{quote.companyTagline}"
+                    </div>
+                  )}
+                </div>
+              ) : quote.companyName ? (
+                <div className="text-center mb-2">
+                  <h1 className="text-3xl font-bold" style={{ fontFamily: 'Arial Black, sans-serif' }} data-testid="preview-company-name">
+                    {quote.companyName}
+                  </h1>
+                  {quote.companyTagline && (
+                    <div className="text-xs italic text-gray-700 mt-1">
+                      "{quote.companyTagline}"
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="border-2 border-dashed border-gray-300 rounded px-8 py-6 text-center">
+                  <div className="text-sm text-gray-500">Logo/Company Name</div>
+                </div>
               )}
             </div>
 
-            {/* Upload Logo Button */}
-            <div className="border-2 border-dashed border-gray-300 rounded px-6 py-3 ml-4">
-              <Button variant="ghost" size="sm" className="text-gray-500">
-                <Upload className="mr-2 h-4 w-4" />
-                Upload Logo
-              </Button>
+            {/* Right: Company Contact Info */}
+            <div className="text-right text-xs space-y-0.5">
+              <div>{quote.companyAddress || "1234 Business Street, City, ST 12345"}</div>
+              <div>Phone: {quote.companyPhone || "(123) 456-7890"}</div>
+              {quote.companyEmail && (
+                <div>Email: {quote.companyEmail}</div>
+              )}
             </div>
           </div>
-
-          {/* Company Tagline */}
-          {quote.companyTagline && (
-            <div className="text-center text-sm italic text-gray-600 mb-8">
-              "{quote.companyTagline}"
-            </div>
-          )}
 
           {/* Client & Project Details */}
           <div className="space-y-2 text-sm mb-8 border-t border-b border-gray-300 py-4">
@@ -286,56 +291,115 @@ export default function QuotePreview({ quote }: QuotePreviewProps) {
           )}
 
           {/* Authorized Agents / Signatures */}
-          <div className="mt-12 pt-6 border-t-2 border-gray-300">
-            <h3 className="text-lg font-bold mb-4 text-center">AUTHORIZED AGENTS</h3>
-            <div className="text-xs text-gray-600 mb-6 text-center">
+          <div className="mt-12 pt-6 border-t-2 border-gray-800">
+            <h3 className="text-base font-bold mb-4 text-center">AUTHORIZED AGENTS</h3>
+            <div className="text-xs text-gray-700 mb-6">
               The undersigned parties, as authorized agents of their respective companies, acknowledge that they have read,
-              understood, and agree to the terms and conditions of this Agreement.
+              understood, and agree to the terms and conditions of this Agreement, including this Proposal with attached
+              Terms and Conditions.
             </div>
 
-            <div className="grid grid-cols-2 gap-8 mt-8">
+            <div className="grid grid-cols-2 gap-12 mt-8 text-xs">
               {/* Provider Section */}
               <div>
-                <div className="text-center font-bold mb-4">PROVIDER / CONTRACTOR</div>
-                <div className="space-y-2 text-sm">
-                  <div className="flex">
-                    <span className="font-medium w-24">Company:</span>
+                <div className="text-center font-bold mb-4 underline">PROVIDER / CONTRACTOR</div>
+                <div className="space-y-1">
+                  <div className="grid grid-cols-[100px,1fr]">
+                    <span className="font-bold">Company:</span>
                     <span>{quote.companyName || "Your Company Inc."}</span>
                   </div>
-                  <div className="mt-12">
-                    <div className="border-b border-gray-400 mb-1"></div>
-                    <div className="text-xs text-gray-500">Authorized Signature</div>
+                  <div className="grid grid-cols-[100px,1fr]">
+                    <span className="font-bold">Address:</span>
+                    <span>{quote.companyAddress || "N/A"}</span>
                   </div>
-                  <div className="mt-4">
-                    <div className="border-b border-gray-400 mb-1"></div>
-                    <div className="text-xs text-gray-500">Print Name</div>
+                  <div className="grid grid-cols-[100px,1fr] mt-3">
+                    <span className="font-bold">Primary Contact:</span>
+                    <span>{quote.providerContact || "________________"}</span>
                   </div>
-                  <div className="mt-4">
-                    <div className="border-b border-gray-400 mb-1"></div>
-                    <div className="text-xs text-gray-500">Date</div>
+                  <div className="grid grid-cols-[100px,1fr]">
+                    <span className="font-bold">Office Phone:</span>
+                    <span>{quote.companyPhone || "________________"}</span>
+                  </div>
+                  <div className="grid grid-cols-[100px,1fr]">
+                    <span className="font-bold">Cell Phone:</span>
+                    <span>{quote.providerCellPhone || "________________"}</span>
+                  </div>
+                  <div className="grid grid-cols-[100px,1fr]">
+                    <span className="font-bold">Email:</span>
+                    <span>{quote.companyEmail || "________________"}</span>
+                  </div>
+                  
+                  <div className="mt-8 space-y-4">
+                    <div>
+                      <div className="font-bold mb-1">SIGNATURE:</div>
+                      <div className="border-b border-gray-800 w-full h-6"></div>
+                    </div>
+                    <div>
+                      <div className="font-bold mb-1">Printed Name:</div>
+                      <div className="border-b border-gray-800 w-full h-6"></div>
+                    </div>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <div className="font-bold mb-1">Title:</div>
+                        <div className="border-b border-gray-800 w-full h-6"></div>
+                      </div>
+                      <div>
+                        <div className="font-bold mb-1">Date:</div>
+                        <div className="border-b border-gray-800 w-full h-6"></div>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>
 
               {/* Customer Section */}
               <div>
-                <div className="text-center font-bold mb-4">CUSTOMER / CLIENT / OWNER</div>
-                <div className="space-y-2 text-sm">
-                  <div className="flex">
-                    <span className="font-medium w-24">Company:</span>
+                <div className="text-center font-bold mb-4 underline">CUSTOMER / CLIENT / OWNER</div>
+                <div className="space-y-1">
+                  <div className="grid grid-cols-[100px,1fr]">
+                    <span className="font-bold">Company:</span>
                     <span>{quote.client.name}</span>
                   </div>
-                  <div className="mt-12">
-                    <div className="border-b border-gray-400 mb-1"></div>
-                    <div className="text-xs text-gray-500">Authorized Signature</div>
+                  <div className="grid grid-cols-[100px,1fr]">
+                    <span className="font-bold">Address:</span>
+                    <span>{quote.client.address || "N/A"}</span>
                   </div>
-                  <div className="mt-4">
-                    <div className="border-b border-gray-400 mb-1"></div>
-                    <div className="text-xs text-gray-500">Print Name</div>
+                  <div className="grid grid-cols-[100px,1fr] mt-3">
+                    <span className="font-bold">Primary Contact:</span>
+                    <span>{quote.clientContact || quote.client.name || "________________"}</span>
                   </div>
-                  <div className="mt-4">
-                    <div className="border-b border-gray-400 mb-1"></div>
-                    <div className="text-xs text-gray-500">Date</div>
+                  <div className="grid grid-cols-[100px,1fr]">
+                    <span className="font-bold">Office Phone:</span>
+                    <span>{quote.client.phone || "________________"}</span>
+                  </div>
+                  <div className="grid grid-cols-[100px,1fr]">
+                    <span className="font-bold">Cell Phone:</span>
+                    <span>{quote.clientCellPhone || "________________"}</span>
+                  </div>
+                  <div className="grid grid-cols-[100px,1fr]">
+                    <span className="font-bold">Email:</span>
+                    <span>{quote.client.email || "________________"}</span>
+                  </div>
+                  
+                  <div className="mt-8 space-y-4">
+                    <div>
+                      <div className="font-bold mb-1">SIGNATURE:</div>
+                      <div className="border-b border-gray-800 w-full h-6"></div>
+                    </div>
+                    <div>
+                      <div className="font-bold mb-1">Printed Name:</div>
+                      <div className="border-b border-gray-800 w-full h-6"></div>
+                    </div>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <div className="font-bold mb-1">Title:</div>
+                        <div className="border-b border-gray-800 w-full h-6"></div>
+                      </div>
+                      <div>
+                        <div className="font-bold mb-1">Date:</div>
+                        <div className="border-b border-gray-800 w-full h-6"></div>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>

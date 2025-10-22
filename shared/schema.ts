@@ -97,6 +97,13 @@ export const quotes = pgTable("quotes", {
   companyPhone: text("company_phone"),
   companyAddress: text("company_address"),
   companyTagline: text("company_tagline"), // e.g., "Building a Better Way to Build"
+  companyLogo: text("company_logo"), // URL or base64 for uploaded logo
+  // Authorized agent details (Provider/Contractor side)
+  providerContact: text("provider_contact"), // Primary contact name
+  providerCellPhone: text("provider_cell_phone"),
+  // Client authorized agent details (Customer side)  
+  clientContact: text("client_contact"), // Primary contact name for client
+  clientCellPhone: text("client_cell_phone"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 }, (table) => ({
