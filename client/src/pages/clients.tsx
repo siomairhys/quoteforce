@@ -21,6 +21,8 @@ const clientFormSchema = insertClientSchema.extend({
   userId: z.string().optional(),
   email: z.string().optional(),
   phone: z.string().optional(),
+  company: z.string().optional(),
+  legalEntity: z.string().optional(),
   address: z.string().optional()
 });
 
@@ -56,6 +58,8 @@ export default function ClientsPage() {
       name: "",
       email: "",
       phone: "",
+      company: "",
+      legalEntity: "",
       address: "",
     },
   });
@@ -133,6 +137,8 @@ export default function ClientsPage() {
       name: client.name,
       email: client.email || "",
       phone: client.phone || "",
+      company: client.company || "",
+      legalEntity: client.legalEntity || "",
       address: client.address || "",
     });
     setIsDialogOpen(true);
@@ -334,12 +340,48 @@ export default function ClientsPage() {
                 name="name"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Client Name</FormLabel>
+                    <FormLabel>Contact Name</FormLabel>
                     <FormControl>
                       <Input 
-                        placeholder="Enter client name" 
+                        placeholder="Enter contact name" 
                         {...field} 
                         data-testid="input-client-name"
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="company"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Company Name</FormLabel>
+                    <FormControl>
+                      <Input 
+                        placeholder="e.g., Polaris Fashion Place" 
+                        {...field} 
+                        data-testid="input-client-company"
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="legalEntity"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Legal Entity (LLC/Corp)</FormLabel>
+                    <FormControl>
+                      <Input 
+                        placeholder="e.g., O'Connor Management, LLC" 
+                        {...field} 
+                        data-testid="input-client-legal-entity"
                       />
                     </FormControl>
                     <FormMessage />

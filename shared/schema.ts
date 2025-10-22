@@ -40,6 +40,7 @@ export const clients = pgTable("clients", {
   email: text("email"),
   phone: text("phone"),
   company: text("company"),
+  legalEntity: text("legal_entity"), // e.g., "O'Connor Management, LLC"
   address: text("address"),
   city: text("city"),
   state: text("state"),

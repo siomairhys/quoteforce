@@ -143,7 +143,11 @@ export default function QuotePreview({ quote }: QuotePreviewProps) {
           <div className="space-y-2 text-sm mb-8 border-t border-b border-gray-300 py-4">
             <div className="flex">
               <span className="font-bold w-48">CLIENT / OWNER:</span>
-              <span>{quote.client.name}</span>
+              <span>
+                {quote.client.company && quote.client.legalEntity 
+                  ? `${quote.client.company} / ${quote.client.legalEntity}`
+                  : quote.client.company || quote.client.legalEntity || quote.client.name}
+              </span>
             </div>
             {quote.client.address && (
               <div className="flex">
@@ -151,12 +155,14 @@ export default function QuotePreview({ quote }: QuotePreviewProps) {
                 <span>{quote.client.address}</span>
               </div>
             )}
-            {quote.client.email && (
-              <div className="flex">
-                <span className="font-bold w-48">ATTENTION:</span>
-                <span>{quote.client.email}</span>
-              </div>
-            )}
+            <div className="flex">
+              <span className="font-bold w-48">ATTENTION:</span>
+              <span>
+                {quote.client.name && quote.client.email 
+                  ? `${quote.client.name} / ${quote.client.email}`
+                  : quote.client.name || quote.client.email || "N/A"}
+              </span>
+            </div>
             {quote.projectTitle && (
               <div className="flex">
                 <span className="font-bold w-48">PROJECT TITLE:</span>
