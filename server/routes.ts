@@ -1932,40 +1932,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/quotes/:id/send", requireAuth, async (req, res) => {
     try {
-      const { sendEmail, generateProposalEmailHTML, generateProposalEmailText } = await import("./email");
-      
       const quote = await storage.getQuote(req.params.id, req.session.userId!);
       if (!quote) {
         return res.status(404).json({ message: "Quote not found" });
       }
 
-      if (!quote.client || !quote.client.email) {
-        return res.status(400).json({ message: "Client email is required to send proposal" });
+      if (!quote.client) {
+        return res.status(400).json({ message: "Client information is required" });
       }
 
-      const company = await storage.getCompanyByUserId(req.session.userId!);
-      if (!company) {
-        return res.status(400).json({ message: "Company information not found" });
-      }
-
-      // Step 1: Create task in Traffic FIRST
-      // Determine Traffic status based on quote type
+      // Determine quote/proposal type
       const isProposal = quote.status === "proposal";
-      const trafficStatus = "pending"; // Always pending when sending to client
-      const itemType = isProposal ? "proposal" : "quote";
+      const itemType = isProposal ? "Proposal" : "Quote";
       
       console.log(`Creating task in Traffic for ${itemType}:`, quote.number);
+      
+      // Create task in Traffic CRM
       const dueDate = new Date();
       dueDate.setDate(dueDate.getDate() + 7); // 7 days from now
       
       // Simplified task data - keep title and description short
       const clientDisplay = quote.client.company || quote.client.name;
       const taskData = {
-        title: `${clientDisplay} - ${isProposal ? 'Proposal' : 'Quote'}`,
-        description: `${quote.projectTitle || quote.title || 'New Project'}\nTotal: $${quote.total}\nContact: ${quote.client.email}`,
+        title: `${clientDisplay} - ${itemType}`,
+        description: `${quote.projectTitle || quote.title || 'New Project'}\nTotal: $${quote.total}\nContact: ${quote.client.email || 'No email'}`,
         projectId: parseInt(process.env.TRAFFIC_PROJECT_ID || "0"),
         priority: "high",
-        status: trafficStatus,
+        status: "pending", // Always pending when sending to client
         dueOn: dueDate.toISOString(),
       };
 
@@ -1992,7 +1985,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           console.error("Traffic API failed with status:", trafficResponse.status);
           console.error("Traffic API error response:", errorText);
           return res.status(500).json({ 
-            message: "Failed to create task in Traffic. Email was not sent to prevent tracking mismatch. Please try again or contact support if the issue persists." 
+            message: `Failed to create task in Traffic: ${errorText}` 
           });
         }
 
@@ -2002,111 +1995,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
       } catch (trafficError: any) {
         console.error("Traffic API call failed with error:", trafficError);
         return res.status(500).json({ 
-          message: "Failed to connect to Traffic system. Email was not sent to prevent tracking mismatch. Please check your connection and try again." 
+          message: `Failed to connect to Traffic system: ${trafficError.message}` 
         });
       }
 
-      // Step 2: Traffic task created successfully, now generate PDF and send email
-      console.log("Traffic task created, proceeding to generate PDF and send email");
-
-      // Generate PDF
-      let pdfBuffer: Buffer | null = null;
-      try {
-        const browser = await puppeteer.launch({ 
-          headless: true,
-          args: [
-            '--no-sandbox',
-            '--disable-setuid-sandbox',
-            '--disable-dev-shm-usage',
-            '--disable-accelerated-2d-canvas',
-            '--no-first-run',
-            '--no-zygote',
-            '--disable-gpu'
-          ]
-        });
-        const page = await browser.newPage();
-
-        const htmlContent = isProposal 
-          ? generateProposalHTML(quote, company) 
-          : generateQuoteHTML(quote, company);
-        
-        await page.setContent(htmlContent, { waitUntil: 'networkidle0' });
-
-        const pdfArrayBuffer = await page.pdf({
-          format: 'A4',
-          printBackground: true,
-          margin: {
-            top: isProposal ? '0mm' : '20mm',
-            right: isProposal ? '0mm' : '15mm',
-            bottom: isProposal ? '0mm' : '20mm',
-            left: isProposal ? '0mm' : '15mm'
-          }
-        });
-
-        await browser.close();
-        pdfBuffer = Buffer.from(pdfArrayBuffer);
-        console.log(`PDF generated successfully (${pdfBuffer.length} bytes)`);
-      } catch (pdfError: any) {
-        console.error('Error generating PDF for email:', pdfError?.message || pdfError);
-        console.error('PDF error stack:', pdfError?.stack);
-        // Continue without PDF attachment if generation fails
-      }
-
-      const emailHTML = generateProposalEmailHTML(
-        quote.number || "Draft",
-        quote.projectTitle || quote.title,
-        company.name || "Your Company"
-      );
-
-      const emailText = generateProposalEmailText(
-        quote.number || "Draft",
-        quote.projectTitle || quote.title,
-        company.name || "Your Company"
-      );
-
-      const emailOptions: any = {
-        to: quote.client.email,
-        subject: `${isProposal ? 'Proposal' : 'Quote'} ${quote.number} - ${quote.projectTitle || quote.title}`,
-        html: emailHTML,
-        text: emailText,
-      };
-
-      // Attach PDF if generated successfully
-      if (pdfBuffer) {
-        const filename = isProposal 
-          ? `Proposal-${quote.number}.pdf`
-          : `Quote-${quote.number}.pdf`;
-        
-        emailOptions.attachments = [{
-          filename,
-          content: pdfBuffer,
-          contentType: 'application/pdf'
-        }];
-      }
-
-      const emailSent = await sendEmail(emailOptions, {
-        host: company.smtpHost || undefined,
-        port: company.smtpPort || undefined,
-        secure: company.smtpSecure ?? undefined,
-        user: company.smtpUser || undefined,
-        password: company.smtpPassword || undefined,
-        fromEmail: company.smtpFromEmail || undefined,
-      });
-
-      if (!emailSent) {
-        return res.status(500).json({ 
-          message: "Traffic task was created but email failed to send. Please configure your email settings in the Settings page under Security." 
-        });
-      }
-
-      // Step 3: Update quote status and create notification
+      // Update quote status to "sent"
       await storage.updateQuote(req.params.id, { status: "sent" }, req.session.userId!);
 
+      // Create notification
       await storage.createNotification({
         userId: req.session.userId!,
         type: "proposal-sent",
-        title: "Proposal Sent Successfully",
-        message: `Proposal #${quote.number} was sent to ${quote.client.name} (${quote.client.email}) and tracked in Traffic`,
+        title: `${itemType} Submitted to Traffic`,
+        message: `${itemType} #${quote.number} for ${quote.client.name} has been submitted to Traffic CRM`,
         metadata: JSON.stringify({ quoteId: quote.id, quoteNumber: quote.number }),
         read: false,
         pinned: false,
@@ -2114,11 +2015,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       res.json({ 
         success: true, 
-        message: `Proposal sent to ${quote.client.email} and task created in Traffic` 
+        message: `${itemType} submitted successfully! Task created in Traffic CRM.` 
       });
     } catch (error: any) {
       console.error("Send quote error:", error);
-      res.status(500).json({ message: error.message || "An error occurred while sending the proposal." });
+      res.status(500).json({ message: error.message || "An error occurred while submitting the proposal." });
     }
   });
 
