@@ -449,6 +449,12 @@ const companyInfoSchema = z.object({
   country: z.string().optional(),
   autoPopulateFromSection: z.boolean().optional(),
   logo: z.string().optional(),
+  smtpHost: z.string().optional(),
+  smtpPort: z.number().optional(),
+  smtpSecure: z.boolean().optional(),
+  smtpUser: z.string().optional(),
+  smtpPassword: z.string().optional(),
+  smtpFromEmail: z.string().email("Invalid email address").optional().or(z.literal("")),
 });
 
 type UserProfileFormData = z.infer<typeof userProfileSchema>;
@@ -602,6 +608,12 @@ Date: ___________________`
       country: company?.country || "Philippines",
       autoPopulateFromSection: company?.autoPopulateFromSection ?? true,
       logo: company?.logo || "",
+      smtpHost: company?.smtpHost || "",
+      smtpPort: company?.smtpPort || 587,
+      smtpSecure: company?.smtpSecure ?? false,
+      smtpUser: company?.smtpUser || "",
+      smtpPassword: company?.smtpPassword || "",
+      smtpFromEmail: company?.smtpFromEmail || "",
     },
   });
 
@@ -631,6 +643,12 @@ Date: ___________________`
         country: company.country || "Philippines",
         autoPopulateFromSection: company.autoPopulateFromSection ?? true,
         logo: company.logo || "",
+        smtpHost: company.smtpHost || "",
+        smtpPort: company.smtpPort || 587,
+        smtpSecure: company.smtpSecure ?? false,
+        smtpUser: company.smtpUser || "",
+        smtpPassword: company.smtpPassword || "",
+        smtpFromEmail: company.smtpFromEmail || "",
       });
     }
   }, [company, companyForm]);
@@ -1359,6 +1377,151 @@ Date: ___________________`
                     </div>
                     <Switch />
                   </div>
+                </div>
+
+                <Separator />
+
+                <div className="space-y-4">
+                  <h3 className="text-sm font-medium">Email Configuration</h3>
+                  <p className="text-sm text-muted-foreground">
+                    Configure SMTP settings to send proposals directly to clients via email
+                  </p>
+                  <Form {...companyForm}>
+                    <form className="space-y-4">
+                      <FormField
+                        control={companyForm.control}
+                        name="smtpHost"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>SMTP Host</FormLabel>
+                            <FormControl>
+                              <Input {...field} placeholder="smtp.gmail.com" data-testid="input-smtp-host" />
+                            </FormControl>
+                            <FormDescription>
+                              Your email provider's SMTP server address
+                            </FormDescription>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <FormField
+                          control={companyForm.control}
+                          name="smtpPort"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>SMTP Port</FormLabel>
+                              <FormControl>
+                                <Input 
+                                  {...field} 
+                                  type="number" 
+                                  placeholder="587" 
+                                  onChange={(e) => field.onChange(parseInt(e.target.value) || 587)}
+                                  value={field.value || 587}
+                                  data-testid="input-smtp-port" 
+                                />
+                              </FormControl>
+                              <FormDescription>
+                                Usually 587 (TLS) or 465 (SSL)
+                              </FormDescription>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+
+                        <FormField
+                          control={companyForm.control}
+                          name="smtpSecure"
+                          render={({ field }) => (
+                            <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
+                              <div className="space-y-0.5">
+                                <FormLabel className="text-base">Use SSL/TLS</FormLabel>
+                                <FormDescription>
+                                  Enable for port 465
+                                </FormDescription>
+                              </div>
+                              <FormControl>
+                                <Switch
+                                  checked={field.value}
+                                  onCheckedChange={field.onChange}
+                                  data-testid="switch-smtp-secure"
+                                />
+                              </FormControl>
+                            </FormItem>
+                          )}
+                        />
+                      </div>
+
+                      <FormField
+                        control={companyForm.control}
+                        name="smtpUser"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>SMTP Username</FormLabel>
+                            <FormControl>
+                              <Input {...field} placeholder="your-email@example.com" data-testid="input-smtp-user" />
+                            </FormControl>
+                            <FormDescription>
+                              Your email address or SMTP username
+                            </FormDescription>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={companyForm.control}
+                        name="smtpPassword"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>SMTP Password</FormLabel>
+                            <FormControl>
+                              <Input 
+                                {...field} 
+                                type="password" 
+                                placeholder="••••••••" 
+                                data-testid="input-smtp-password"
+                              />
+                            </FormControl>
+                            <FormDescription>
+                              Your email password or app-specific password
+                            </FormDescription>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={companyForm.control}
+                        name="smtpFromEmail"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>From Email Address</FormLabel>
+                            <FormControl>
+                              <Input {...field} type="email" placeholder="no-reply@yourcompany.com" data-testid="input-smtp-from" />
+                            </FormControl>
+                            <FormDescription>
+                              The email address that will appear as the sender
+                            </FormDescription>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <div className="flex justify-end">
+                        <Button 
+                          type="button" 
+                          onClick={companyForm.handleSubmit(handleCompanyInfoSubmit)} 
+                          disabled={updateCompanyMutation.isPending}
+                          data-testid="button-save-email-config"
+                        >
+                          <Save className="h-4 w-4 mr-2" />
+                          {updateCompanyMutation.isPending ? "Saving..." : "Save Email Settings"}
+                        </Button>
+                      </div>
+                    </form>
+                  </Form>
                 </div>
 
                 <Separator />
