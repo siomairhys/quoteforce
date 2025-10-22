@@ -17,21 +17,33 @@ interface CheckoutModalProps {
   tier: "premium" | "vip";
 }
 
-const CARD_ELEMENT_OPTIONS = {
+// Helper to get computed CSS color value
+function getComputedColor(cssVariable: string): string {
+  if (typeof window === 'undefined') return '#000000';
+  const root = document.documentElement;
+  const hslValue = getComputedStyle(root).getPropertyValue(cssVariable).trim();
+  if (hslValue) {
+    return `hsl(${hslValue})`;
+  }
+  return '#000000';
+}
+
+const getCardElementOptions = () => ({
   style: {
     base: {
       fontSize: '16px',
-      color: 'hsl(var(--foreground))',
+      color: getComputedColor('--foreground'),
       '::placeholder': {
-        color: 'hsl(var(--muted-foreground))',
+        color: getComputedColor('--muted-foreground'),
       },
       fontFamily: 'system-ui, sans-serif',
+      lineHeight: '40px',
     },
     invalid: {
-      color: 'hsl(var(--destructive))',
+      color: getComputedColor('--destructive'),
     },
   },
-};
+});
 
 function CheckoutForm({ tier, onClose }: { tier: "premium" | "vip", onClose: () => void }) {
   const stripe = useStripe();
@@ -214,7 +226,7 @@ function CheckoutForm({ tier, onClose }: { tier: "premium" | "vip", onClose: () 
             data-testid="input-card-number"
           >
             <CardNumberElement 
-              options={CARD_ELEMENT_OPTIONS}
+              options={getCardElementOptions()}
               className="w-full my-auto"
             />
           </div>
@@ -231,7 +243,7 @@ function CheckoutForm({ tier, onClose }: { tier: "premium" | "vip", onClose: () 
             data-testid="input-expiry"
           >
             <CardExpiryElement 
-              options={CARD_ELEMENT_OPTIONS}
+              options={getCardElementOptions()}
               className="w-full my-auto"
             />
           </div>
@@ -244,7 +256,7 @@ function CheckoutForm({ tier, onClose }: { tier: "premium" | "vip", onClose: () 
             data-testid="input-cvv"
           >
             <CardCvcElement 
-              options={CARD_ELEMENT_OPTIONS}
+              options={getCardElementOptions()}
               className="w-full my-auto"
             />
           </div>
