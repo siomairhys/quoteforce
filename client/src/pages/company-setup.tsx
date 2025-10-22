@@ -8,14 +8,18 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { FileText, Building2 } from "lucide-react";
+import { FileText, Building2, Upload, X } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { insertCompanySchema } from "@shared/schema";
 import { z } from "zod";
 
 const companyFormSchema = insertCompanySchema.extend({
-  userId: z.string().optional()
+  userId: z.string().optional(),
+  email: z.string().optional().nullable(),
+  phone: z.string().optional().nullable(),
+  address: z.string().optional().nullable(),
+  logo: z.string().optional().nullable()
 });
 
 type CompanyFormData = z.infer<typeof companyFormSchema>;
@@ -37,6 +41,7 @@ export default function CompanySetupPage() {
       email: "",
       phone: "",
       address: "",
+      logo: "",
     },
   });
 
@@ -47,6 +52,7 @@ export default function CompanySetupPage() {
         email: company.email || "",
         phone: company.phone || "",
         address: company.address || "",
+        logo: company.logo || "",
       });
     }
   }, [company, form]);
@@ -157,6 +163,62 @@ export default function CompanySetupPage() {
                   )}
                 />
 
+                <FormField
+                  control={form.control}
+                  name="logo"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Company Logo</FormLabel>
+                      <FormControl>
+                        <div className="space-y-3">
+                          {field.value && (
+                            <div className="relative inline-block">
+                              <img 
+                                src={field.value} 
+                                alt="Company Logo" 
+                                className="max-w-[200px] max-h-[100px] object-contain border border-gray-200 rounded p-2"
+                              />
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                className="absolute -top-2 -right-2 h-6 w-6 rounded-full bg-red-500 text-white hover:bg-red-600 p-0"
+                                onClick={() => {
+                                  form.setValue('logo', '');
+                                }}
+                              >
+                                <X className="h-3 w-3" />
+                              </Button>
+                            </div>
+                          )}
+                          {!field.value && (
+                            <label className="cursor-pointer flex items-center gap-2 px-4 py-2 border border-input rounded-md hover:bg-accent hover:text-accent-foreground transition-colors">
+                              <Upload className="h-4 w-4" />
+                              <span>Upload Company Logo</span>
+                              <input
+                                type="file"
+                                accept="image/*"
+                                className="hidden"
+                                onChange={(e) => {
+                                  const file = e.target.files?.[0];
+                                  if (file) {
+                                    const reader = new FileReader();
+                                    reader.onloadend = () => {
+                                      form.setValue('logo', reader.result as string);
+                                    };
+                                    reader.readAsDataURL(file);
+                                  }
+                                }}
+                              />
+                            </label>
+                          )}
+                        </div>
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
                 <div className="grid grid-cols-2 gap-4">
                   <FormField
                     control={form.control}
@@ -168,7 +230,8 @@ export default function CompanySetupPage() {
                           <Input 
                             type="email"
                             placeholder="company@example.com" 
-                            {...field} 
+                            {...field}
+                            value={field.value || ""}
                             data-testid="input-company-email"
                           />
                         </FormControl>
@@ -186,7 +249,8 @@ export default function CompanySetupPage() {
                         <FormControl>
                           <Input 
                             placeholder="(555) 123-4567" 
-                            {...field} 
+                            {...field}
+                            value={field.value || ""}
                             data-testid="input-company-phone"
                           />
                         </FormControl>
@@ -205,7 +269,8 @@ export default function CompanySetupPage() {
                       <FormControl>
                         <Textarea 
                           placeholder="123 Business St&#10;City, State 12345" 
-                          {...field} 
+                          {...field}
+                          value={field.value || ""}
                           rows={3}
                           data-testid="textarea-company-address"
                         />

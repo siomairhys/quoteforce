@@ -159,6 +159,7 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
       form.setValue('companyName', company.name || '');
       form.setValue('companyEmail', company.email || '');
       form.setValue('companyPhone', company.phone || '');
+      form.setValue('companyLogo', company.logo || '');
       const fullAddress = [
         company.address,
         company.city,
