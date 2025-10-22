@@ -168,10 +168,13 @@ export default function ProposalsPage() {
 
   const sendProposalMutation = useMutation({
     mutationFn: async (proposalId: string) => {
+      console.log("Mutation: Sending proposal to server:", proposalId);
       const response = await apiRequest("POST", `/api/quotes/${proposalId}/send`, {});
+      console.log("Mutation: Server response received");
       return response.json();
     },
     onSuccess: (data) => {
+      console.log("Mutation: Success!", data);
       toast({ 
         title: "Proposal sent successfully",
         description: data.message 
@@ -179,6 +182,7 @@ export default function ProposalsPage() {
       queryClient.invalidateQueries({ queryKey: ["/api/quotes"] });
     },
     onError: (error: any) => {
+      console.error("Mutation: Error sending proposal:", error);
       toast({ 
         title: "Error sending proposal", 
         description: error.message,
@@ -199,6 +203,7 @@ export default function ProposalsPage() {
   };
 
   const handleSend = (proposalId: string) => {
+    console.log("Sending proposal:", proposalId);
     sendProposalMutation.mutate(proposalId);
   };
 
