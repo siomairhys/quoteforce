@@ -166,6 +166,8 @@ export const proposalTemplates = pgTable("proposal_templates", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").notNull().references(() => users.id),
   name: text("name").notNull().default("Default Template"),
+  description: text("description"), // Help users understand what this template is for
+  isSystemTemplate: boolean("is_system_template").default(false), // System templates cannot be deleted
   // Header section
   companyTagline: text("company_tagline"), // e.g., "Building a Better Way to Build"
   // Default proposal sections (customizable by user)
@@ -177,7 +179,7 @@ export const proposalTemplates = pgTable("proposal_templates", {
   defaultTimeline: text("default_timeline"),
   defaultWarranty: text("default_warranty"),
   defaultTerms: text("default_terms"),
-  isDefault: boolean("is_default").default(true), // Mark as user's default template
+  isDefault: boolean("is_default").default(false), // Mark as user's default template (only one per user)
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
