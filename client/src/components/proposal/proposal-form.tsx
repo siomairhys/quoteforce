@@ -47,6 +47,7 @@ const proposalFormSchema = z.object({
   validUntil: z.string().optional().or(z.literal("")),
   terms: z.string().optional().or(z.literal("")),
   notes: z.string().optional().or(z.literal("")),
+  totalQuote: z.string().optional().or(z.literal("")),
   // Pricing
   laborRate: z.string().default("50"),
   materialMarkup: z.string().default("15"),
@@ -151,6 +152,7 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
       validUntil: proposal?.validUntil ? new Date(proposal.validUntil).toISOString().split('T')[0] : "",
       terms: proposal?.terms || templateData?.defaultTerms || "",
       notes: proposal?.notes || "",
+      totalQuote: proposal?.total || "",
       laborRate: "50",
       materialMarkup: "15",
       taxRate: proposal?.taxRate?.toString() || "0",
@@ -294,7 +296,7 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
       warrantyInfo: formData.warrantyInfo || "",
       subtotal: subtotal.toFixed(2),
       taxAmount: taxAmount.toFixed(2),
-      total: total.toFixed(2),
+      total: formData.totalQuote || "0",
       discountPercent: formData.discountPercent || "0",
       discountAmount: discountAmount.toFixed(2),
       shippingCost: formData.shippingCost || "0",
@@ -366,7 +368,7 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
       subtotal: subtotal.toFixed(2),
       taxAmount: taxAmount.toFixed(2),
       discountAmount: discountAmount.toFixed(2),
-      total: total.toFixed(2),
+      total: formData.totalQuote || "0",
       validUntil: formData.validUntil ? new Date(formData.validUntil) : undefined,
       companyName: formData.companyName || "",
       companyEmail: formData.companyEmail || "",
@@ -396,7 +398,7 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
       subtotal: subtotal.toFixed(2),
       taxAmount: taxAmount.toFixed(2),
       discountAmount: discountAmount.toFixed(2),
-      total: total.toFixed(2),
+      total: formData.totalQuote || "0",
       validUntil: formData.validUntil ? new Date(formData.validUntil) : undefined,
       companyName: formData.companyName || "",
       companyEmail: formData.companyEmail || "",
@@ -942,173 +944,44 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
               </Tabs>
             </div>
 
-            {/* Line Items Section */}
+            {/* Financial Summary Section */}
             <div className="px-8 py-6 border-b border-gray-200">
-              <div className="flex items-center justify-between mb-6">
-                <h2 className="text-sm font-bold text-gray-600 uppercase tracking-wider flex items-center">
-                  <Calculator className="h-4 w-4 mr-2" />
-                  Items & Services
-                </h2>
-                <Button
-                  type="button"
-                  onClick={addCustomItem}
-                  variant="outline"
-                  size="sm"
-                  className="border-gray-300 hover:border-primary hover:bg-muted"
-                  data-testid="button-add-item"
-                >
-                  <Plus className="h-4 w-4 mr-2" />
-                  Add Item
-                </Button>
-              </div>
-
-              {lineItems.length === 0 ? (
-                <div className="text-center py-16 border-2 border-dashed border-gray-300 bg-gray-50 rounded-lg">
-                  <Calculator className="h-12 w-12 mx-auto mb-4 text-gray-400" />
-                  <h3 className="text-lg font-medium text-gray-700 mb-2">No items added yet</h3>
-                  <p className="text-gray-500 mb-6">Add line items to build your proposal</p>
-                  <Button type="button" onClick={addCustomItem} className="bg-primary hover:bg-primary/90" data-testid="button-add-first-item">
-                    <Plus className="h-4 w-4 mr-2" />
-                    Add First Item
-                  </Button>
-                </div>
-              ) : (
-                <div className="border border-gray-300 rounded-lg overflow-hidden">
-                  {/* Table Header */}
-                  <div className="bg-primary text-white grid grid-cols-12 gap-4 p-4 text-sm font-medium">
-                    <div className="col-span-5">Description</div>
-                    <div className="col-span-2 text-center">Qty</div>
-                    <div className="col-span-2 text-center">Unit Price</div>
-                    <div className="col-span-2 text-center">Amount</div>
-                    <div className="col-span-1 text-center">Actions</div>
-                  </div>
-
-                  {/* Table Rows */}
-                  {lineItems.map((item, index) => (
-                    <div key={index} className="grid grid-cols-12 gap-4 p-4 border-b border-gray-200 hover:bg-gray-50 transition-colors">
-                      <div className="col-span-5 space-y-2">
-                        <Input
-                          placeholder="Item description"
-                          value={item.description}
-                          onChange={(e) => updateLineItem(index, "description", e.target.value)}
-                          className="font-medium border-gray-300 focus:border-primary"
-                          data-testid={`input-item-description-${index}`}
-                        />
-                        <Textarea
-                          placeholder="Additional details..."
-                          value={item.details}
-                          onChange={(e) => updateLineItem(index, "details", e.target.value)}
-                          rows={2}
-                          className="text-sm resize-none border-gray-300 focus:border-primary"
-                          data-testid={`textarea-item-details-${index}`}
-                        />
-                      </div>
-
-                      <div className="col-span-2">
-                        <Input
-                          type="number"
-                          step="0.01"
-                          placeholder="1"
-                          value={item.quantity}
-                          onChange={(e) => updateLineItem(index, "quantity", e.target.value)}
-                          className="text-center border-gray-300 focus:border-primary"
-                          data-testid={`input-item-quantity-${index}`}
-                        />
-                      </div>
-
-                      <div className="col-span-2">
-                        <Input
-                          type="number"
-                          step="0.01"
-                          placeholder="0.00"
-                          value={item.unitPrice}
-                          onChange={(e) => updateLineItem(index, "unitPrice", e.target.value)}
-                          className="text-center border-gray-300 focus:border-primary"
-                          data-testid={`input-item-unit-price-${index}`}
-                        />
-                      </div>
-
-                      <div className="col-span-2">
-                        <div className="text-lg font-bold text-center py-2 text-gray-900" data-testid={`text-item-total-${index}`}>
-                          ${parseFloat(item.total || "0").toFixed(2)}
-                        </div>
-                      </div>
-
-                      <div className="col-span-1 text-center">
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => removeLineItem(index)}
-                          className="text-red-600 hover:text-red-700 hover:bg-red-50"
-                          data-testid={`button-remove-item-${index}`}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* Pricing Settings */}
-            <div className="px-8 py-6 border-b border-gray-200 bg-gray-50">
-              <h2 className="text-sm font-bold text-gray-600 uppercase tracking-wider mb-4">
-                Pricing Adjustments
+              <h2 className="text-sm font-bold text-gray-600 uppercase tracking-wider mb-6">
+                Financial Summary and Payment Terms
               </h2>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <div className="space-y-6">
                 <FormField
                   control={form.control}
-                  name="taxRate"
+                  name="totalQuote"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="text-xs text-gray-600">Tax Rate (%)</FormLabel>
-                      <FormControl>
-                        <Input
-                          type="number"
-                          step="0.1"
-                          {...field}
-                          className="border-gray-300 focus:border-primary"
-                          data-testid="input-tax-rate"
-                        />
-                      </FormControl>
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="discountPercent"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="text-xs text-gray-600">Discount (%)</FormLabel>
-                      <FormControl>
-                        <Input
-                          type="number"
-                          step="0.1"
-                          {...field}
-                          className="border-gray-300 focus:border-primary"
-                          data-testid="input-discount-percent"
-                        />
-                      </FormControl>
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="shippingCost"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="text-xs text-gray-600">Shipping Cost ($)</FormLabel>
+                      <FormLabel>Total Project Quote ($)</FormLabel>
                       <FormControl>
                         <Input
                           type="number"
                           step="0.01"
+                          placeholder="Enter total project amount (e.g., 15000.00)"
                           {...field}
-                          className="border-gray-300 focus:border-primary"
-                          data-testid="input-shipping-cost"
+                          className="max-w-md border-gray-300 focus:border-primary"
+                          data-testid="input-total-quote"
+                        />
+                      </FormControl>
+                      <p className="text-xs text-gray-500 mt-1">Enter the total project cost that will appear in the proposal</p>
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="terms"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Payment Schedule</FormLabel>
+                      <FormControl>
+                        <RichTextEditor
+                          value={field.value || ''}
+                          onChange={field.onChange}
+                          placeholder="Enter payment terms and schedule (e.g., 30% deposit, 40% at midpoint, 30% upon completion)..."
                         />
                       </FormControl>
                     </FormItem>
@@ -1116,46 +989,6 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
                 />
               </div>
             </div>
-
-            {/* Totals Section */}
-            {lineItems.length > 0 && (
-              <div className="px-8 py-6 border-b border-gray-200 bg-gray-50">
-                <div className="flex justify-end">
-                  <div className="w-80 bg-white p-6 rounded-lg border border-gray-200 shadow-sm">
-                    <div className="space-y-4">
-                      <div className="flex justify-between text-gray-700">
-                        <span className="font-medium">Subtotal:</span>
-                        <span className="font-semibold" data-testid="text-subtotal">${subtotal.toFixed(2)}</span>
-                      </div>
-                      {discountAmount > 0 && (
-                        <div className="flex justify-between text-red-600">
-                          <span className="font-medium">Discount ({(discountPercent * 100).toFixed(1)}%):</span>
-                          <span className="font-semibold" data-testid="text-discount">-${discountAmount.toFixed(2)}</span>
-                        </div>
-                      )}
-                      {taxAmount > 0 && (
-                        <div className="flex justify-between text-gray-700">
-                          <span className="font-medium">Tax ({(taxRate * 100).toFixed(1)}%):</span>
-                          <span className="font-semibold" data-testid="text-tax">${taxAmount.toFixed(2)}</span>
-                        </div>
-                      )}
-                      {shippingCost > 0 && (
-                        <div className="flex justify-between text-gray-700">
-                          <span className="font-medium">Shipping:</span>
-                          <span className="font-semibold" data-testid="text-shipping">${shippingCost.toFixed(2)}</span>
-                        </div>
-                      )}
-                      <div className="border-t-2 border-primary pt-4">
-                        <div className="flex justify-between text-xl font-bold text-primary">
-                          <span>Total:</span>
-                          <span data-testid="text-total">${total.toFixed(2)}</span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
 
             {/* Notes */}
             <div className="px-8 py-6 border-b border-gray-200">
