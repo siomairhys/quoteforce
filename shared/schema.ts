@@ -96,6 +96,7 @@ export const quotes = pgTable("quotes", {
   companyEmail: text("company_email"),
   companyPhone: text("company_phone"),
   companyAddress: text("company_address"),
+  companyTagline: text("company_tagline"), // e.g., "Building a Better Way to Build"
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 }, (table) => ({

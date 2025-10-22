@@ -98,6 +98,11 @@ export default function QuotePreview({ quote }: QuotePreviewProps) {
           <div className="flex justify-between items-start mb-6">
             {/* Company Info (FROM) */}
             <div className="text-right flex-1">
+              {quote.companyName && (
+                <h1 className="text-base font-semibold mb-1" data-testid="preview-company-name">
+                  {quote.companyName}
+                </h1>
+              )}
               <div className="text-sm text-gray-600 space-y-0.5" data-testid="preview-company-address">
                 {quote.companyAddress ? (
                   <div>{quote.companyAddress}</div>
@@ -123,9 +128,11 @@ export default function QuotePreview({ quote }: QuotePreviewProps) {
           </div>
 
           {/* Company Tagline */}
-          <div className="text-center text-sm italic text-gray-600 mb-8">
-            "Building a Better Way to Build"
-          </div>
+          {quote.companyTagline && (
+            <div className="text-center text-sm italic text-gray-600 mb-8">
+              "{quote.companyTagline}"
+            </div>
+          )}
 
           {/* Client & Project Details */}
           <div className="space-y-2 text-sm mb-8 border-t border-b border-gray-300 py-4">
