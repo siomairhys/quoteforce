@@ -189,6 +189,11 @@ export default function QuotesPage() {
   };
 
   const filteredQuotes = quotes.filter((quote: QuoteWithDetails) => {
+    // Exclude proposals from the quotes list (they belong in the proposals page)
+    if (quote.status === "proposal") {
+      return false;
+    }
+    
     const matchesSearch =
       quote.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
       quote.number.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -373,7 +378,6 @@ export default function QuotesPage() {
               <th className="text-right">Margin USD</th>
               <th className="text-right">Margin %</th>
               <th>Status</th>
-              <th>PDF</th>
               <th>Due date</th>
               <th className="w-12"></th>
             </tr>
@@ -381,13 +385,13 @@ export default function QuotesPage() {
           <tbody>
             {isLoading ? (
               <tr>
-                <td colSpan={11} className="text-center py-12 text-muted-foreground">
+                <td colSpan={10} className="text-center py-12 text-muted-foreground">
                   Loading quotes...
                 </td>
               </tr>
             ) : filteredQuotes.length === 0 ? (
               <tr>
-                <td colSpan={11} className="text-center py-12 text-muted-foreground">
+                <td colSpan={10} className="text-center py-12 text-muted-foreground">
                   {quotes.length === 0 ? "No quotes found. Create your first quote!" : "No quotes match your filters."}
                 </td>
               </tr>
@@ -438,11 +442,6 @@ export default function QuotesPage() {
                     </div>
                   </td>
                   <td>{getStatusBadge(quote.status)}</td>
-                  <td>
-                    <Button variant="ghost" size="sm" className="h-7 w-7 p-0" data-testid={`button-pdf-${quote.id}`}>
-                      <FileText className="h-4 w-4 text-muted-foreground" />
-                    </Button>
-                  </td>
                   <td>
                     <div className="text-sm" data-testid={`text-due-date-${quote.id}`}>
                       {quote.validUntil
