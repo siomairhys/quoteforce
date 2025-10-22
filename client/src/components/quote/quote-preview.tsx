@@ -192,9 +192,7 @@ export default function QuotePreview({ quote }: QuotePreviewProps) {
           {quote.executiveSummary && (
             <div className="mb-6">
               <h3 className="text-sm font-bold mb-2">Executive Summary</h3>
-              <div className="text-sm leading-relaxed whitespace-pre-line">
-                {quote.executiveSummary}
-              </div>
+              <div className="text-sm leading-relaxed prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: quote.executiveSummary }} />
             </div>
           )}
 
@@ -202,9 +200,7 @@ export default function QuotePreview({ quote }: QuotePreviewProps) {
           {quote.scopeOverview && (
             <div className="mb-6">
               <h3 className="text-sm font-bold mb-2">I. Project Scope and Location</h3>
-              <div className="text-sm leading-relaxed whitespace-pre-line">
-                {quote.scopeOverview}
-              </div>
+              <div className="text-sm leading-relaxed prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: quote.scopeOverview }} />
             </div>
           )}
 
@@ -229,9 +225,7 @@ export default function QuotePreview({ quote }: QuotePreviewProps) {
           {quote.valueProposition && (
             <div className="mb-6">
               <h3 className="text-sm font-bold mb-2">Partnership and Strategic Value Proposition</h3>
-              <div className="text-sm leading-relaxed whitespace-pre-line">
-                {quote.valueProposition}
-              </div>
+              <div className="text-sm leading-relaxed prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: quote.valueProposition }} />
             </div>
           )}
 
@@ -239,9 +233,7 @@ export default function QuotePreview({ quote }: QuotePreviewProps) {
           {quote.projectLogistics && (
             <div className="mb-6">
               <h3 className="text-sm font-bold mb-2">Project Logistics and Requirements</h3>
-              <div className="text-sm leading-relaxed whitespace-pre-line">
-                {quote.projectLogistics}
-              </div>
+              <div className="text-sm leading-relaxed prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: quote.projectLogistics }} />
             </div>
           )}
 
@@ -249,9 +241,7 @@ export default function QuotePreview({ quote }: QuotePreviewProps) {
           {quote.projectTimeline && (
             <div className="mb-6">
               <h3 className="text-sm font-bold mb-2">Project Timeline and Completion</h3>
-              <div className="text-sm leading-relaxed whitespace-pre-line">
-                {quote.projectTimeline}
-              </div>
+              <div className="text-sm leading-relaxed prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: quote.projectTimeline }} />
             </div>
           )}
 
@@ -268,9 +258,7 @@ export default function QuotePreview({ quote }: QuotePreviewProps) {
               {quote.terms && (
                 <div>
                   <div className="font-bold mb-1">Payment Schedule</div>
-                  <div className="whitespace-pre-line ml-4">
-                    {quote.terms}
-                  </div>
+                  <div className="ml-4 prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: quote.terms }} />
                 </div>
               )}
             </div>
@@ -280,9 +268,7 @@ export default function QuotePreview({ quote }: QuotePreviewProps) {
           {quote.warrantyInfo && (
             <div className="mb-6">
               <h3 className="text-sm font-bold mb-2">Product and Workmanship Warranty</h3>
-              <div className="text-sm leading-relaxed whitespace-pre-line">
-                {quote.warrantyInfo}
-              </div>
+              <div className="text-sm leading-relaxed prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: quote.warrantyInfo }} />
             </div>
           )}
 
@@ -290,9 +276,7 @@ export default function QuotePreview({ quote }: QuotePreviewProps) {
           {quote.notes && (
             <div className="mb-6">
               <h3 className="text-sm font-bold mb-2">Additional Notes</h3>
-              <div className="text-sm whitespace-pre-line" data-testid="preview-notes">
-                {quote.notes}
-              </div>
+              <div className="text-sm prose prose-sm max-w-none" data-testid="preview-notes" dangerouslySetInnerHTML={{ __html: quote.notes }} />
             </div>
           )}
 

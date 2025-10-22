@@ -13,6 +13,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { RichTextEditor } from "@/components/ui/rich-text-editor";
 import { QuoteWithDetails, Client } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
 
@@ -820,12 +821,10 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
                       <FormItem>
                         <FormLabel>Executive Summary</FormLabel>
                         <FormControl>
-                          <Textarea
+                          <RichTextEditor
+                            value={field.value || ''}
+                            onChange={field.onChange}
                             placeholder="Provide a high-level overview of the proposal, key objectives, and expected outcomes..."
-                            rows={10}
-                            {...field}
-                            className="border-gray-300 focus:border-primary resize-none"
-                            data-testid="textarea-executive-summary"
                           />
                         </FormControl>
                       </FormItem>
@@ -841,12 +840,10 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
                       <FormItem>
                         <FormLabel>Scope Overview</FormLabel>
                         <FormControl>
-                          <Textarea
+                          <RichTextEditor
+                            value={field.value || ''}
+                            onChange={field.onChange}
                             placeholder="Describe the project scope, location, size, and key details..."
-                            rows={10}
-                            {...field}
-                            className="border-gray-300 focus:border-primary resize-none"
-                            data-testid="textarea-scope-overview"
                           />
                         </FormControl>
                       </FormItem>
@@ -860,12 +857,10 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
                       <FormItem>
                         <FormLabel>Value Proposition</FormLabel>
                         <FormControl>
-                          <Textarea
+                          <RichTextEditor
+                            value={field.value || ''}
+                            onChange={field.onChange}
                             placeholder="Explain the strategic value, partnership benefits, and why your solution is the best choice..."
-                            rows={10}
-                            {...field}
-                            className="border-gray-300 focus:border-primary resize-none"
-                            data-testid="textarea-value-proposition"
                           />
                         </FormControl>
                       </FormItem>
@@ -881,12 +876,10 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
                       <FormItem>
                         <FormLabel>Project Logistics</FormLabel>
                         <FormControl>
-                          <Textarea
+                          <RichTextEditor
+                            value={field.value || ''}
+                            onChange={field.onChange}
                             placeholder="Detail the project logistics, requirements, coordination needs, and operational considerations..."
-                            rows={10}
-                            {...field}
-                            className="border-gray-300 focus:border-primary resize-none"
-                            data-testid="textarea-project-logistics"
                           />
                         </FormControl>
                       </FormItem>
@@ -900,12 +893,10 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
                       <FormItem>
                         <FormLabel>Project Timeline</FormLabel>
                         <FormControl>
-                          <Textarea
+                          <RichTextEditor
+                            value={field.value || ''}
+                            onChange={field.onChange}
                             placeholder="Outline the project timeline, key milestones, and completion schedule..."
-                            rows={10}
-                            {...field}
-                            className="border-gray-300 focus:border-primary resize-none"
-                            data-testid="textarea-project-timeline"
                           />
                         </FormControl>
                       </FormItem>
@@ -921,12 +912,10 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
                       <FormItem>
                         <FormLabel>Warranty Information</FormLabel>
                         <FormControl>
-                          <Textarea
+                          <RichTextEditor
+                            value={field.value || ''}
+                            onChange={field.onChange}
                             placeholder="Describe product warranties, workmanship guarantees, and coverage details..."
-                            rows={10}
-                            {...field}
-                            className="border-gray-300 focus:border-primary resize-none"
-                            data-testid="textarea-warranty-info"
                           />
                         </FormControl>
                       </FormItem>
@@ -940,12 +929,10 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
                       <FormItem>
                         <FormLabel>Terms & Conditions</FormLabel>
                         <FormControl>
-                          <Textarea
+                          <RichTextEditor
+                            value={field.value || ''}
+                            onChange={field.onChange}
                             placeholder="Payment terms, delivery conditions, legal terms..."
-                            rows={10}
-                            {...field}
-                            className="border-gray-300 focus:border-primary resize-none"
-                            data-testid="textarea-terms"
                           />
                         </FormControl>
                       </FormItem>

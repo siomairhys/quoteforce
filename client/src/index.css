@@ -133,6 +133,73 @@
 }
 
 @layer utilities {
+  /* Rich text editor prose styles for proposal preview */
+  .prose {
+    color: inherit;
+  }
+  
+  .prose p {
+    margin-top: 0.5em;
+    margin-bottom: 0.5em;
+  }
+  
+  .prose strong {
+    font-weight: 600;
+  }
+  
+  .prose em {
+    font-style: italic;
+  }
+  
+  .prose ul,
+  .prose ol {
+    margin-top: 0.5em;
+    margin-bottom: 0.5em;
+    padding-left: 1.5em;
+  }
+  
+  .prose ul {
+    list-style-type: disc;
+  }
+  
+  .prose ol {
+    list-style-type: decimal;
+  }
+  
+  .prose li {
+    margin-top: 0.25em;
+    margin-bottom: 0.25em;
+  }
+  
+  .prose a {
+    color: hsl(271, 76%, 53%);
+    text-decoration: underline;
+  }
+  
+  .prose code {
+    background-color: hsl(210, 40%, 96%);
+    padding: 0.2em 0.4em;
+    border-radius: 3px;
+    font-size: 0.875em;
+  }
+  
+  .prose pre {
+    background-color: hsl(210, 40%, 96%);
+    padding: 1em;
+    border-radius: 6px;
+    overflow-x: auto;
+    margin-top: 0.5em;
+    margin-bottom: 0.5em;
+  }
+  
+  .prose blockquote {
+    border-left: 3px solid hsl(214, 32%, 91%);
+    padding-left: 1em;
+    margin-left: 0;
+    font-style: italic;
+    color: hsl(215, 16%, 47%);
+  }
+  
   /* Status badges with lighter colors */
   .status-badge {
     @apply inline-flex items-center px-2.5 py-0.5 rounded text-xs font-medium;
