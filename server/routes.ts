@@ -1713,7 +1713,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Get user information for provider contact
       const currentUser = await storage.getUser(req.session.userId!);
-      const providerContactName = currentUser?.username || "";
+      const providerContactName = currentUser?.fullName || currentUser?.username || "";
 
       // Clean up shipping data
       const shippingData = requestData.shippingData || {};
@@ -1782,7 +1782,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Get user information for provider contact if not provided
       const currentUser = await storage.getUser(req.session.userId!);
-      const providerContactName = currentUser?.username || "";
+      const providerContactName = currentUser?.fullName || currentUser?.username || "";
 
       // Handle shipping data updates
       const shippingData = requestData.shippingData || {};
