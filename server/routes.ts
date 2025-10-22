@@ -910,6 +910,70 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Proposal Template routes
+  app.get("/api/proposal-templates", requireAuth, async (req, res) => {
+    try {
+      const templates = await storage.getProposalTemplatesByUserId(req.session.userId!);
+      res.json({ templates });
+    } catch (error) {
+      console.error("Error fetching proposal templates:", error);
+      res.status(500).json({ message: "Failed to fetch proposal templates" });
+    }
+  });
+
+  app.get("/api/proposal-templates/default", requireAuth, async (req, res) => {
+    try {
+      const template = await storage.getDefaultProposalTemplate(req.session.userId!);
+      res.json({ template });
+    } catch (error) {
+      console.error("Error fetching default proposal template:", error);
+      res.status(500).json({ message: "Failed to fetch default proposal template" });
+    }
+  });
+
+  app.post("/api/proposal-templates", requireAuth, async (req, res) => {
+    try {
+      const { insertProposalTemplateSchema } = await import("@shared/schema");
+      const templateData = insertProposalTemplateSchema.parse({
+        ...req.body,
+        userId: req.session.userId!
+      });
+      const template = await storage.createProposalTemplate(templateData);
+      res.json({ template });
+    } catch (error: any) {
+      console.error("Error creating proposal template:", error);
+      res.status(400).json({ message: error.message || "Failed to create proposal template" });
+    }
+  });
+
+  app.put("/api/proposal-templates/:id", requireAuth, async (req, res) => {
+    try {
+      const { updateProposalTemplateSchema } = await import("@shared/schema");
+      const templateData = updateProposalTemplateSchema.parse(req.body);
+      const template = await storage.updateProposalTemplate(req.params.id, templateData, req.session.userId!);
+      if (!template) {
+        return res.status(404).json({ message: "Proposal template not found" });
+      }
+      res.json({ template });
+    } catch (error: any) {
+      console.error("Error updating proposal template:", error);
+      res.status(400).json({ message: error.message || "Failed to update proposal template" });
+    }
+  });
+
+  app.delete("/api/proposal-templates/:id", requireAuth, async (req, res) => {
+    try {
+      const success = await storage.deleteProposalTemplate(req.params.id, req.session.userId!);
+      if (!success) {
+        return res.status(404).json({ message: "Proposal template not found" });
+      }
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error deleting proposal template:", error);
+      res.status(500).json({ message: "Failed to delete proposal template" });
+    }
+  });
+
   // Temporary route to promote user to admin (remove in production)
   app.post("/api/auth/promote-to-admin", requireAuth, async (req, res) => {
     try {

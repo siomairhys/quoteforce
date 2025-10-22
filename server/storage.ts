@@ -626,6 +626,46 @@ export class DatabaseStorage implements IStorage {
       return false;
     }
   }
+
+  // Proposal Templates
+  async createProposalTemplate(template: InsertProposalTemplate): Promise<ProposalTemplate> {
+    const [newTemplate] = await db.insert(proposalTemplates).values(template).returning();
+    return newTemplate;
+  }
+
+  async getProposalTemplatesByUserId(userId: string): Promise<ProposalTemplate[]> {
+    return await db.select()
+      .from(proposalTemplates)
+      .where(eq(proposalTemplates.userId, userId))
+      .orderBy(desc(proposalTemplates.isDefault), desc(proposalTemplates.createdAt));
+  }
+
+  async getDefaultProposalTemplate(userId: string): Promise<ProposalTemplate | undefined> {
+    const [template] = await db.select()
+      .from(proposalTemplates)
+      .where(and(eq(proposalTemplates.userId, userId), eq(proposalTemplates.isDefault, true)));
+    return template || undefined;
+  }
+
+  async updateProposalTemplate(id: string, template: Partial<ProposalTemplate>, userId: string): Promise<ProposalTemplate | undefined> {
+    const [updated] = await db.update(proposalTemplates)
+      .set({ ...template, updatedAt: new Date() })
+      .where(and(eq(proposalTemplates.id, id), eq(proposalTemplates.userId, userId)))
+      .returning();
+    return updated || undefined;
+  }
+
+  async deleteProposalTemplate(id: string, userId: string): Promise<boolean> {
+    try {
+      const result = await db.delete(proposalTemplates)
+        .where(and(eq(proposalTemplates.id, id), eq(proposalTemplates.userId, userId)))
+        .returning();
+      return result.length > 0;
+    } catch (error) {
+      console.error("Error deleting proposal template:", error);
+      return false;
+    }
+  }
 }
 
 export const storage = new DatabaseStorage();
