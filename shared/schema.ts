@@ -8,6 +8,8 @@ export const users = pgTable("users", {
   username: text("username").notNull().unique(),
   password: text("password").notNull(),
   email: text("email").notNull().unique(),
+  fullName: text("full_name"),
+  age: integer("age"),
   role: text("role").notNull().default("user"), // "admin" or "user"
   subscriptionTier: text("subscription_tier").notNull().default("free"), // "free", "premium", "vip"
   subscriptionStartDate: timestamp("subscription_start_date"),

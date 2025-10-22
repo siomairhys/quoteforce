@@ -423,6 +423,8 @@ function SubscriptionCard() {
 const userProfileSchema = z.object({
   username: z.string().min(3, "Username must be at least 3 characters"),
   email: z.string().email("Invalid email address"),
+  fullName: z.string().optional(),
+  age: z.string().optional(),
   currentPassword: z.string().optional(),
   newPassword: z.string().min(6, "Password must be at least 6 characters").optional(),
   confirmPassword: z.string().optional(),
@@ -570,6 +572,8 @@ Date: ___________________`
     defaultValues: {
       username: user?.username || "",
       email: user?.email || "",
+      fullName: user?.fullName || "",
+      age: user?.age?.toString() || "",
       currentPassword: "",
       newPassword: "",
       confirmPassword: "",
@@ -759,6 +763,39 @@ Date: ___________________`
                               <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                               <Input {...field} type="email" className="pl-10" placeholder="Enter email" />
                             </div>
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    {/* Full Name */}
+                    <FormField
+                      control={userForm.control}
+                      name="fullName"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Full Name</FormLabel>
+                          <FormControl>
+                            <div className="relative">
+                              <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                              <Input {...field} className="pl-10" placeholder="Enter your full name" />
+                            </div>
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    {/* Age */}
+                    <FormField
+                      control={userForm.control}
+                      name="age"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Age</FormLabel>
+                          <FormControl>
+                            <Input {...field} type="number" placeholder="Enter your age" />
                           </FormControl>
                           <FormMessage />
                         </FormItem>

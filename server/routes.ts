@@ -864,7 +864,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.put("/api/auth/profile", requireAuth, async (req, res) => {
     try {
-      const { username, email, currentPassword, newPassword } = req.body;
+      const { username, email, fullName, age, currentPassword, newPassword } = req.body;
       const userId = req.session.userId!;
 
       const user = await storage.getUser(userId);
@@ -887,6 +887,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const updates: any = {};
       if (username && username !== user.username) updates.username = username;
       if (email && email !== user.email) updates.email = email;
+      if (fullName !== undefined) updates.fullName = fullName;
+      if (age !== undefined) updates.age = age ? parseInt(age) : null;
       if (newPassword) {
         updates.password = await bcrypt.hash(newPassword, 10);
       }
