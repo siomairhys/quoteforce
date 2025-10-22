@@ -113,8 +113,13 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
     queryKey: ["/api/company"],
   });
 
+  const { data: userData } = useQuery({
+    queryKey: ["/api/auth/me"],
+  });
+
   const clients = (clientsData as any)?.clients || [];
   const company = (companyData as any)?.company;
+  const user = (userData as any)?.user;
   const { toast } = useToast();
 
   const form = useForm<ProposalFormData>({
@@ -306,6 +311,7 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
       companyPhone: formData.companyPhone || "",
       companyAddress: formData.companyAddress || "",
       companyLogo: formData.companyLogo || "",
+      providerContact: user?.fullName || user?.username || "",
       client: {
         id: "preview-client",
         name: formData.clientName || "Preview Client",
