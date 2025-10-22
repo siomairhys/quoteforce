@@ -387,6 +387,10 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
   };
 
   const handleSend = (formData: ProposalFormData) => {
+    console.log(">>> ProposalForm handleSend called - preparing to send to Traffic");
+    console.log(">>> Form data:", formData);
+    console.log(">>> Line items count:", lineItems.length);
+    
     if (!formData.clientId && !formData.clientName) {
       form.setError("clientName", { message: "Client name is required" });
       return;
