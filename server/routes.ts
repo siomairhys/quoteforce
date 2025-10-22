@@ -1959,8 +1959,39 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
 
-      // Step 2: Traffic task created successfully, now send email
-      console.log("Traffic task created, proceeding to send email");
+      // Step 2: Traffic task created successfully, now generate PDF and send email
+      console.log("Traffic task created, proceeding to generate PDF and send email");
+
+      // Generate PDF
+      let pdfBuffer: Buffer | null = null;
+      try {
+        const browser = await puppeteer.launch({ headless: true });
+        const page = await browser.newPage();
+
+        const htmlContent = isProposal 
+          ? generateProposalHTML(quote, company) 
+          : generateQuoteHTML(quote, company);
+        
+        await page.setContent(htmlContent, { waitUntil: 'networkidle0' });
+
+        const pdfArrayBuffer = await page.pdf({
+          format: 'A4',
+          printBackground: true,
+          margin: {
+            top: isProposal ? '0mm' : '20mm',
+            right: isProposal ? '0mm' : '15mm',
+            bottom: isProposal ? '0mm' : '20mm',
+            left: isProposal ? '0mm' : '15mm'
+          }
+        });
+
+        await browser.close();
+        pdfBuffer = Buffer.from(pdfArrayBuffer);
+        console.log(`PDF generated successfully (${pdfBuffer.length} bytes)`);
+      } catch (pdfError) {
+        console.error('Error generating PDF for email:', pdfError);
+        // Continue without PDF attachment if generation fails
+      }
 
       const emailHTML = generateProposalEmailHTML(
         quote.number || "Draft",
@@ -1974,12 +2005,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
         company.name || "Your Company"
       );
 
-      const emailSent = await sendEmail({
+      const emailOptions: any = {
         to: quote.client.email,
-        subject: `Proposal ${quote.number} - ${quote.projectTitle || quote.title}`,
+        subject: `${isProposal ? 'Proposal' : 'Quote'} ${quote.number} - ${quote.projectTitle || quote.title}`,
         html: emailHTML,
         text: emailText,
-      }, {
+      };
+
+      // Attach PDF if generated successfully
+      if (pdfBuffer) {
+        const filename = isProposal 
+          ? `Proposal-${quote.number}.pdf`
+          : `Quote-${quote.number}.pdf`;
+        
+        emailOptions.attachments = [{
+          filename,
+          content: pdfBuffer,
+          contentType: 'application/pdf'
+        }];
+      }
+
+      const emailSent = await sendEmail(emailOptions, {
         host: company.smtpHost || undefined,
         port: company.smtpPort || undefined,
         secure: company.smtpSecure ?? undefined,
