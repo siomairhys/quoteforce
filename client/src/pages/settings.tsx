@@ -21,7 +21,8 @@ import {
   FileText,
   Eye,
   EyeOff,
-  Crown
+  Crown,
+  X
 } from "lucide-react";
 import { CheckoutModal } from "@/components/checkout-modal";
 import { Button } from "@/components/ui/button";
@@ -914,6 +915,63 @@ Date: ___________________`
                             <div className="relative">
                               <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                               <Input {...field} className="pl-10" placeholder="Enter company name" />
+                            </div>
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    {/* Company Logo */}
+                    <FormField
+                      control={companyForm.control}
+                      name="logo"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Company Logo</FormLabel>
+                          <FormControl>
+                            <div className="space-y-3">
+                              {field.value && (
+                                <div className="relative inline-block">
+                                  <img 
+                                    src={field.value} 
+                                    alt="Company Logo" 
+                                    className="max-w-[200px] max-h-[100px] object-contain border border-gray-200 rounded p-2"
+                                  />
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    className="absolute -top-2 -right-2 h-6 w-6 rounded-full bg-red-500 text-white hover:bg-red-600 p-0"
+                                    onClick={() => {
+                                      companyForm.setValue('logo', '');
+                                    }}
+                                  >
+                                    <X className="h-3 w-3" />
+                                  </Button>
+                                </div>
+                              )}
+                              {!field.value && (
+                                <label className="cursor-pointer flex items-center gap-2 px-4 py-2 border border-input rounded-md hover:bg-accent hover:text-accent-foreground transition-colors w-fit">
+                                  <Upload className="h-4 w-4" />
+                                  <span>Upload Company Logo</span>
+                                  <input
+                                    type="file"
+                                    accept="image/*"
+                                    className="hidden"
+                                    onChange={(e) => {
+                                      const file = e.target.files?.[0];
+                                      if (file) {
+                                        const reader = new FileReader();
+                                        reader.onloadend = () => {
+                                          companyForm.setValue('logo', reader.result as string);
+                                        };
+                                        reader.readAsDataURL(file);
+                                      }
+                                    }}
+                                  />
+                                </label>
+                              )}
                             </div>
                           </FormControl>
                           <FormMessage />
