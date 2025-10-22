@@ -636,16 +636,20 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getProposalTemplatesByUserId(userId: string): Promise<ProposalTemplate[]> {
+    // Return user's templates AND system templates (userId is null for system templates)
+    const { or, isNull } = await import("drizzle-orm");
     return await db.select()
       .from(proposalTemplates)
-      .where(eq(proposalTemplates.userId, userId))
-      .orderBy(desc(proposalTemplates.isDefault), desc(proposalTemplates.createdAt));
+      .where(or(eq(proposalTemplates.userId, userId), isNull(proposalTemplates.userId)))
+      .orderBy(desc(proposalTemplates.isSystemTemplate), desc(proposalTemplates.isDefault), desc(proposalTemplates.createdAt));
   }
 
   async getProposalTemplate(id: string, userId: string): Promise<ProposalTemplate | undefined> {
+    // Allow access to user's templates OR system templates (userId is null for system templates)
+    const { or, isNull } = await import("drizzle-orm");
     const [template] = await db.select()
       .from(proposalTemplates)
-      .where(and(eq(proposalTemplates.id, id), eq(proposalTemplates.userId, userId)));
+      .where(and(eq(proposalTemplates.id, id), or(eq(proposalTemplates.userId, userId), isNull(proposalTemplates.userId))));
     return template || undefined;
   }
 
@@ -657,17 +661,19 @@ export class DatabaseStorage implements IStorage {
   }
 
   async updateProposalTemplate(id: string, template: Partial<ProposalTemplate>, userId: string): Promise<ProposalTemplate | undefined> {
+    // Cannot update system templates
     const [updated] = await db.update(proposalTemplates)
       .set({ ...template, updatedAt: new Date() })
-      .where(and(eq(proposalTemplates.id, id), eq(proposalTemplates.userId, userId)))
+      .where(and(eq(proposalTemplates.id, id), eq(proposalTemplates.userId, userId), eq(proposalTemplates.isSystemTemplate, false)))
       .returning();
     return updated || undefined;
   }
 
   async deleteProposalTemplate(id: string, userId: string): Promise<boolean> {
     try {
+      // Cannot delete system templates
       const result = await db.delete(proposalTemplates)
-        .where(and(eq(proposalTemplates.id, id), eq(proposalTemplates.userId, userId)))
+        .where(and(eq(proposalTemplates.id, id), eq(proposalTemplates.userId, userId), eq(proposalTemplates.isSystemTemplate, false)))
         .returning();
       return result.length > 0;
     } catch (error) {

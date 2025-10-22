@@ -164,7 +164,7 @@ export const notifications = pgTable("notifications", {
 
 export const proposalTemplates = pgTable("proposal_templates", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  userId: varchar("user_id").notNull().references(() => users.id),
+  userId: varchar("user_id").references(() => users.id), // Nullable for system templates
   name: text("name").notNull().default("Default Template"),
   description: text("description"), // Help users understand what this template is for
   isSystemTemplate: boolean("is_system_template").default(false), // System templates cannot be deleted
