@@ -31,6 +31,7 @@ import { QuoteWithDetails } from "@shared/schema";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { UpgradeModal } from "@/components/upgrade-modal";
+import { generateQuotePDF, downloadPDF } from "@/lib/pdf-generator";
 
 export default function QuotesPage() {
   const [searchTerm, setSearchTerm] = useState("");
@@ -182,6 +183,20 @@ export default function QuotesPage() {
       return;
     }
     duplicateQuoteMutation.mutate(quote);
+  };
+
+  const handleDownloadPDF = async (quote: QuoteWithDetails) => {
+    try {
+      const pdfBlob = await generateQuotePDF(quote);
+      downloadPDF(pdfBlob, `Quote-${quote.number}.pdf`);
+      toast({ title: "PDF downloaded successfully" });
+    } catch (error: any) {
+      toast({
+        title: "Error generating PDF",
+        description: error.message,
+        variant: "destructive"
+      });
+    }
   };
 
   const handleDelete = (quoteId: string) => {
@@ -378,6 +393,7 @@ export default function QuotesPage() {
               <th className="text-right">Margin USD</th>
               <th className="text-right">Margin %</th>
               <th>Status</th>
+              <th>PDF</th>
               <th>Due date</th>
               <th className="w-12"></th>
             </tr>
@@ -385,13 +401,13 @@ export default function QuotesPage() {
           <tbody>
             {isLoading ? (
               <tr>
-                <td colSpan={10} className="text-center py-12 text-muted-foreground">
+                <td colSpan={11} className="text-center py-12 text-muted-foreground">
                   Loading quotes...
                 </td>
               </tr>
             ) : filteredQuotes.length === 0 ? (
               <tr>
-                <td colSpan={10} className="text-center py-12 text-muted-foreground">
+                <td colSpan={11} className="text-center py-12 text-muted-foreground">
                   {quotes.length === 0 ? "No quotes found. Create your first quote!" : "No quotes match your filters."}
                 </td>
               </tr>
@@ -442,6 +458,17 @@ export default function QuotesPage() {
                     </div>
                   </td>
                   <td>{getStatusBadge(quote.status)}</td>
+                  <td>
+                    <Button 
+                      variant="ghost" 
+                      size="sm" 
+                      className="h-7 w-7 p-0" 
+                      onClick={() => handleDownloadPDF(quote)}
+                      data-testid={`button-pdf-${quote.id}`}
+                    >
+                      <FileText className="h-4 w-4 text-muted-foreground" />
+                    </Button>
+                  </td>
                   <td>
                     <div className="text-sm" data-testid={`text-due-date-${quote.id}`}>
                       {quote.validUntil

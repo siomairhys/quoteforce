@@ -31,6 +31,7 @@ import { QuoteWithDetails } from "@shared/schema";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { UpgradeModal } from "@/components/upgrade-modal";
+import { generateQuotePDF, downloadPDF } from "@/lib/pdf-generator";
 
 export default function ProposalsPage() {
   const [searchTerm, setSearchTerm] = useState("");
@@ -199,6 +200,20 @@ export default function ProposalsPage() {
 
   const handleSend = (proposalId: string) => {
     sendProposalMutation.mutate(proposalId);
+  };
+
+  const handleDownloadPDF = async (proposal: QuoteWithDetails) => {
+    try {
+      const pdfBlob = await generateQuotePDF(proposal);
+      downloadPDF(pdfBlob, `Proposal-${proposal.number}.pdf`);
+      toast({ title: "PDF downloaded successfully" });
+    } catch (error: any) {
+      toast({
+        title: "Error generating PDF",
+        description: error.message,
+        variant: "destructive"
+      });
+    }
   };
 
   const handleDelete = (proposalId: string) => {
@@ -449,7 +464,13 @@ export default function ProposalsPage() {
                   </td>
                   <td>{getStatusBadge(proposal.status)}</td>
                   <td>
-                    <Button variant="ghost" size="sm" className="h-7 w-7 p-0" data-testid={`button-pdf-${proposal.id}`}>
+                    <Button 
+                      variant="ghost" 
+                      size="sm" 
+                      className="h-7 w-7 p-0" 
+                      onClick={() => handleDownloadPDF(proposal)}
+                      data-testid={`button-pdf-${proposal.id}`}
+                    >
                       <FileText className="h-4 w-4 text-muted-foreground" />
                     </Button>
                   </td>
