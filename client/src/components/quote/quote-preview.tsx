@@ -57,6 +57,289 @@ export default function QuotePreview({ quote }: QuotePreviewProps) {
     }
   };
 
+  const isProposal = quote.status === "proposal";
+
+  // Render Proposal Format
+  if (isProposal) {
+    return (
+      <div className="space-y-6">
+        {/* Action Buttons */}
+        <div className="flex justify-end space-x-2 no-print">
+          <Button 
+            variant="outline" 
+            size="sm" 
+            data-testid="button-download-pdf"
+            onClick={handleDownloadPDF}
+          >
+            <Download className="mr-2 h-4 w-4" />
+            Download PDF
+          </Button>
+          <Button 
+            variant="outline" 
+            size="sm" 
+            data-testid="button-share-quote"
+            onClick={() => {
+              const url = window.location.href;
+              navigator.clipboard.writeText(url).then(() => {
+                alert('Proposal link copied to clipboard!');
+              }).catch(() => {
+                alert('Failed to copy link');
+              });
+            }}
+          >
+            <Share2 className="mr-2 h-4 w-4" />
+            Share Proposal
+          </Button>
+        </div>
+
+        {/* Proposal Document */}
+        <div className="bg-white text-black max-w-4xl mx-auto p-12 shadow-lg print:shadow-none" data-testid="quote-preview">
+          {/* Header Section */}
+          <div className="flex justify-between items-start mb-6">
+            {/* Company Info (FROM) */}
+            <div className="text-right flex-1">
+              <div className="text-sm text-gray-600 space-y-0.5" data-testid="preview-company-address">
+                {quote.companyAddress ? (
+                  <div>{quote.companyAddress}</div>
+                ) : (
+                  <div className="text-gray-400">1234 Business Street, City, ST 12345</div>
+                )}
+              </div>
+              {quote.companyPhone && (
+                <div className="text-sm text-gray-600">Phone: {quote.companyPhone}</div>
+              )}
+              {quote.companyEmail && (
+                <div className="text-sm text-gray-600">Email: {quote.companyEmail}</div>
+              )}
+            </div>
+
+            {/* Upload Logo Button */}
+            <div className="border-2 border-dashed border-gray-300 rounded px-6 py-3 ml-4">
+              <Button variant="ghost" size="sm" className="text-gray-500">
+                <Upload className="mr-2 h-4 w-4" />
+                Upload Logo
+              </Button>
+            </div>
+          </div>
+
+          {/* Company Tagline */}
+          <div className="text-center text-sm italic text-gray-600 mb-8">
+            "Building a Better Way to Build"
+          </div>
+
+          {/* Client & Project Details */}
+          <div className="space-y-2 text-sm mb-8 border-t border-b border-gray-300 py-4">
+            <div className="flex">
+              <span className="font-bold w-48">CLIENT / OWNER:</span>
+              <span>{quote.client.name}</span>
+            </div>
+            {quote.client.address && (
+              <div className="flex">
+                <span className="font-bold w-48">PROPERTY:</span>
+                <span>{quote.client.address}</span>
+              </div>
+            )}
+            {quote.client.email && (
+              <div className="flex">
+                <span className="font-bold w-48">ATTENTION:</span>
+                <span>{quote.client.email}</span>
+              </div>
+            )}
+            {quote.projectTitle && (
+              <div className="flex">
+                <span className="font-bold w-48">PROJECT TITLE:</span>
+                <span>{quote.projectTitle}</span>
+              </div>
+            )}
+            <div className="flex">
+              <span className="font-bold w-48">DATE OF ISSUE:</span>
+              <span>
+                {new Date(quote.createdAt!).toLocaleDateString('en-US', {
+                  month: 'long',
+                  day: 'numeric',
+                  year: 'numeric'
+                })}
+              </span>
+            </div>
+          </div>
+
+          {/* Proposal Title */}
+          {quote.proposalTitle && (
+            <h2 className="text-xl font-bold mb-6 text-center" data-testid="preview-proposal-title">
+              {quote.proposalTitle}
+            </h2>
+          )}
+
+          {/* Executive Summary */}
+          {quote.executiveSummary && (
+            <div className="mb-8">
+              <h3 className="text-lg font-bold mb-3">Executive Summary</h3>
+              <div className="text-sm text-gray-700 whitespace-pre-line leading-relaxed">
+                {quote.executiveSummary}
+              </div>
+            </div>
+          )}
+
+          {/* Project Scope and Location */}
+          {quote.scopeOverview && (
+            <div className="mb-8">
+              <h3 className="text-lg font-bold mb-3">I. Project Scope and Location</h3>
+              <div className="text-sm text-gray-700 whitespace-pre-line leading-relaxed">
+                {quote.scopeOverview}
+              </div>
+            </div>
+          )}
+
+          {/* Line Items (if any) */}
+          {quote.lineItems && quote.lineItems.length > 0 && (
+            <div className="mb-8">
+              <h3 className="text-lg font-bold mb-3">Scope of Work</h3>
+              <div className="space-y-3">
+                {quote.lineItems.map((item, index) => (
+                  <div key={index} className="text-sm" data-testid={`preview-line-item-${index}`}>
+                    <div className="font-medium">{item.description}</div>
+                    {item.details && (
+                      <div className="text-gray-600 ml-4 mt-1">{item.details}</div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Value Proposition */}
+          {quote.valueProposition && (
+            <div className="mb-8">
+              <h3 className="text-lg font-bold mb-3">Partnership and Strategic Value Proposition</h3>
+              <div className="text-sm text-gray-700 whitespace-pre-line leading-relaxed">
+                {quote.valueProposition}
+              </div>
+            </div>
+          )}
+
+          {/* Project Logistics */}
+          {quote.projectLogistics && (
+            <div className="mb-8">
+              <h3 className="text-lg font-bold mb-3">Project Logistics and Requirements</h3>
+              <div className="text-sm text-gray-700 whitespace-pre-line leading-relaxed">
+                {quote.projectLogistics}
+              </div>
+            </div>
+          )}
+
+          {/* Project Timeline */}
+          {quote.projectTimeline && (
+            <div className="mb-8">
+              <h3 className="text-lg font-bold mb-3">Project Timeline and Completion</h3>
+              <div className="text-sm text-gray-700 whitespace-pre-line leading-relaxed">
+                {quote.projectTimeline}
+              </div>
+            </div>
+          )}
+
+          {/* Financial Summary */}
+          <div className="mb-8">
+            <h3 className="text-lg font-bold mb-3">Financial Summary and Payment Terms</h3>
+            <div className="text-sm space-y-4">
+              <div>
+                <span className="font-bold">Total Project Quote: </span>
+                <span className="text-lg font-bold">${total.toFixed(2)}</span>
+              </div>
+
+              {/* Payment Schedule */}
+              {quote.terms && (
+                <div>
+                  <div className="font-bold mb-2">Payment Schedule</div>
+                  <div className="text-gray-700 whitespace-pre-line ml-4">
+                    {quote.terms}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Warranty Information */}
+          {quote.warrantyInfo && (
+            <div className="mb-8">
+              <h3 className="text-lg font-bold mb-3">Product and Workmanship Warranty</h3>
+              <div className="text-sm text-gray-700 whitespace-pre-line leading-relaxed">
+                {quote.warrantyInfo}
+              </div>
+            </div>
+          )}
+
+          {/* Additional Notes */}
+          {quote.notes && (
+            <div className="mb-8">
+              <h3 className="text-sm font-medium mb-2">Additional Notes</h3>
+              <div className="text-sm text-gray-600 whitespace-pre-line" data-testid="preview-notes">
+                {quote.notes}
+              </div>
+            </div>
+          )}
+
+          {/* Authorized Agents / Signatures */}
+          <div className="mt-12 pt-6 border-t-2 border-gray-300">
+            <h3 className="text-lg font-bold mb-4 text-center">AUTHORIZED AGENTS</h3>
+            <div className="text-xs text-gray-600 mb-6 text-center">
+              The undersigned parties, as authorized agents of their respective companies, acknowledge that they have read,
+              understood, and agree to the terms and conditions of this Agreement.
+            </div>
+
+            <div className="grid grid-cols-2 gap-8 mt-8">
+              {/* Provider Section */}
+              <div>
+                <div className="text-center font-bold mb-4">PROVIDER / CONTRACTOR</div>
+                <div className="space-y-2 text-sm">
+                  <div className="flex">
+                    <span className="font-medium w-24">Company:</span>
+                    <span>{quote.companyName || "Your Company Inc."}</span>
+                  </div>
+                  <div className="mt-12">
+                    <div className="border-b border-gray-400 mb-1"></div>
+                    <div className="text-xs text-gray-500">Authorized Signature</div>
+                  </div>
+                  <div className="mt-4">
+                    <div className="border-b border-gray-400 mb-1"></div>
+                    <div className="text-xs text-gray-500">Print Name</div>
+                  </div>
+                  <div className="mt-4">
+                    <div className="border-b border-gray-400 mb-1"></div>
+                    <div className="text-xs text-gray-500">Date</div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Customer Section */}
+              <div>
+                <div className="text-center font-bold mb-4">CUSTOMER / CLIENT / OWNER</div>
+                <div className="space-y-2 text-sm">
+                  <div className="flex">
+                    <span className="font-medium w-24">Company:</span>
+                    <span>{quote.client.name}</span>
+                  </div>
+                  <div className="mt-12">
+                    <div className="border-b border-gray-400 mb-1"></div>
+                    <div className="text-xs text-gray-500">Authorized Signature</div>
+                  </div>
+                  <div className="mt-4">
+                    <div className="border-b border-gray-400 mb-1"></div>
+                    <div className="text-xs text-gray-500">Print Name</div>
+                  </div>
+                  <div className="mt-4">
+                    <div className="border-b border-gray-400 mb-1"></div>
+                    <div className="text-xs text-gray-500">Date</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Render Standard Quote Format
   return (
     <div className="space-y-6">
       {/* Action Buttons */}
@@ -143,7 +426,7 @@ export default function QuotePreview({ quote }: QuotePreviewProps) {
             <div className="space-y-1">
               <div className="flex justify-between w-48">
                 <span className="font-medium">Quote #</span>
-                <span data-testid="preview-quote-number">{quote.number || "0000236"}</span>
+                <span data-testid="preview-quote-number">{quote.number || "PREVIEW"}</span>
               </div>
               <div className="flex justify-between">
                 <span className="font-medium">Quote date</span>
@@ -270,8 +553,8 @@ export default function QuotePreview({ quote }: QuotePreviewProps) {
               </div>
             ) : (
               <>
-                <div>Payment is due in 14 days</div>
-                <div>Please make checks payable to {quote.companyName || "Your Company"}</div>
+                <div>**Terms & Conditions:**</div>
+                <div>1. **Proposal Validity:** This proposal remains valid for 30 days from the issue date.</div>
               </>
             )}
           </div>
