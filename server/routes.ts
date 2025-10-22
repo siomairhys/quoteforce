@@ -1889,16 +1889,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Step 1: Create task in Traffic FIRST
-      console.log("Creating task in Traffic for proposal:", quote.number);
+      // Determine Traffic status based on quote type
+      const isProposal = quote.status === "proposal";
+      const trafficStatus = isProposal ? "Quote Sent" : "completed";
+      const itemType = isProposal ? "proposal" : "quote";
+      
+      console.log(`Creating task in Traffic for ${itemType}:`, quote.number);
       const dueDate = new Date();
       dueDate.setDate(dueDate.getDate() + 7); // 7 days from now
       
       const taskData = {
         title: `Quote #${quote.number} - ${quote.client.name}`,
-        description: `Client: ${quote.client.name}\nEmail: ${quote.client.email}\nCompany: ${quote.client.company || 'N/A'}\nProject: ${quote.projectTitle || quote.title}\nTotal: $${quote.total}\n\nProposal Details:\n${quote.description || 'No description'}`,
+        description: `Client: ${quote.client.name}\nEmail: ${quote.client.email}\nCompany: ${quote.client.company || 'N/A'}\nProject: ${quote.projectTitle || quote.title}\nTotal: $${quote.total}\n\n${isProposal ? 'Proposal' : 'Quote'} Details:\n${quote.description || 'No description'}`,
         projectId: parseInt(process.env.TRAFFIC_PROJECT_ID || "0"),
         priority: "high",
-        status: "Quote Sent",
+        status: trafficStatus,
         dueOn: dueDate.toISOString(),
       };
 

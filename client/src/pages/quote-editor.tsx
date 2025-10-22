@@ -96,6 +96,30 @@ export default function QuoteEditor() {
     },
   });
 
+  // Send quote mutation (sends email + creates Traffic task)
+  const sendQuoteMutation = useMutation({
+    mutationFn: async (quoteId: string) => {
+      const response = await apiRequest("POST", `/api/quotes/${quoteId}/send`, {});
+      return response.json();
+    },
+    onSuccess: (data: any) => {
+      toast({ 
+        title: "Quote sent successfully",
+        description: data.message 
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/quotes"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/quotes", id] });
+      navigate("/quotes");
+    },
+    onError: (error: any) => {
+      toast({ 
+        title: "Error sending quote", 
+        description: error.message,
+        variant: "destructive" 
+      });
+    },
+  });
+
   const handleDownloadPDF = async () => {
     if (!quote) {
       toast({
@@ -137,20 +161,33 @@ export default function QuoteEditor() {
   };
 
   const handleSend = async (quoteData: any, lineItems: any[]) => {
-    const dataToSend = {
-      ...quoteData,
-      status: "pending"
-    };
+    // For new quotes, we need to create them first, then send
+    if (!isEditing) {
+      toast({
+        title: "Please save the quote first",
+        description: "Save the quote as a draft, then send it to the client",
+        variant: "destructive"
+      });
+      return;
+    }
 
-    if (isEditing) {
-      updateQuoteMutation.mutate({
-        ...dataToSend,
+    // For existing quotes, first update then send
+    try {
+      // Update the quote first
+      const response = await apiRequest("PUT", `/api/quotes/${id}`, {
+        ...quoteData,
         lineItems
       });
-    } else {
-      createQuoteMutation.mutate({
-        ...dataToSend,
-        lineItems
+      
+      if (response.ok) {
+        // Then send it (creates Traffic task + sends email)
+        sendQuoteMutation.mutate(id);
+      }
+    } catch (error: any) {
+      toast({ 
+        title: "Error updating quote", 
+        description: error.message,
+        variant: "destructive" 
       });
     }
   };
@@ -246,11 +283,20 @@ export default function QuoteEditor() {
                     quoteFormRef.current.submitSend();
                   }
                 }}
-                disabled={createQuoteMutation.isPending || updateQuoteMutation.isPending}
+                disabled={createQuoteMutation.isPending || updateQuoteMutation.isPending || sendQuoteMutation.isPending}
                 data-testid="button-send-quote"
               >
-                <Send className="mr-2 h-4 w-4" />
-                Send Quote
+                {sendQuoteMutation.isPending ? (
+                  <>
+                    <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent mr-2" />
+                    Sending...
+                  </>
+                ) : (
+                  <>
+                    <Send className="mr-2 h-4 w-4" />
+                    Send Quote
+                  </>
+                )}
               </Button>
             </div>
           </div>
