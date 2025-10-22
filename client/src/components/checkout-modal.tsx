@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Elements, CardNumberElement, CardExpiryElement, CardCvcElement, useStripe, useElements } from "@stripe/react-stripe-js";
-import { loadStripe } from "@stripe/stripe-js";
+import { loadStripe, Stripe } from "@stripe/stripe-js";
 import { Lock, CreditCard } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,7 +9,20 @@ import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/compone
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 
-const stripePromise = loadStripe(import.meta.env.VITE_STRIPE_PUBLIC_KEY);
+// Initialize Stripe - this will be null until loaded
+let stripePromise: Promise<Stripe | null> | null = null;
+
+const getStripe = () => {
+  if (!stripePromise) {
+    const key = import.meta.env.VITE_STRIPE_PUBLIC_KEY;
+    if (!key) {
+      console.error("Stripe public key not found");
+      return null;
+    }
+    stripePromise = loadStripe(key);
+  }
+  return stripePromise;
+};
 
 interface CheckoutModalProps {
   open: boolean;
@@ -17,20 +30,28 @@ interface CheckoutModalProps {
   tier: "premium" | "vip";
 }
 
+// Stripe Element styling - production-ready
 const CARD_ELEMENT_OPTIONS = {
   style: {
     base: {
       fontSize: '16px',
-      color: '#0a0a0a',
+      color: '#1f2937',
+      fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
+      fontSmoothing: 'antialiased',
       '::placeholder': {
-        color: '#737373',
+        color: '#9ca3af',
       },
-      fontFamily: 'system-ui, sans-serif',
     },
     invalid: {
       color: '#ef4444',
+      iconColor: '#ef4444',
+    },
+    complete: {
+      color: '#10b981',
+      iconColor: '#10b981',
     },
   },
+  showIcon: true,
 };
 
 function CheckoutForm({ tier, onClose, clientSecret }: { tier: "premium" | "vip", onClose: () => void, clientSecret: string }) {
@@ -60,6 +81,11 @@ function CheckoutForm({ tier, onClose, clientSecret }: { tier: "premium" | "vip"
     e.preventDefault();
 
     if (!stripe || !elements) {
+      toast({
+        title: "Payment system loading",
+        description: "Please wait for the payment system to initialize",
+        variant: "destructive",
+      });
       return;
     }
 
@@ -115,37 +141,34 @@ function CheckoutForm({ tier, onClose, clientSecret }: { tier: "premium" | "vip"
             message: 'Click here to view your login credentials',
             credentials: subscriptionData.trafficCredentials,
             timestamp: new Date().toISOString(),
-            read: false,
           };
-          
-          // Get existing notifications
-          const existingNotifications = JSON.parse(localStorage.getItem('notifications') || '[]');
-          existingNotifications.unshift(notification);
-          localStorage.setItem('notifications', JSON.stringify(existingNotifications));
-          
-          // Dispatch custom event to notify navigation component
-          window.dispatchEvent(new CustomEvent('notification-added'));
+
+          // Store notification in localStorage
+          const existingNotifications = localStorage.getItem('notifications');
+          const notifications = existingNotifications ? JSON.parse(existingNotifications) : [];
+          notifications.push(notification);
+          localStorage.setItem('notifications', JSON.stringify(notifications));
+
+          // Show toast notification
+          toast({
+            title: "Traffic CRM Account Created!",
+            description: "Check your notifications for login credentials",
+          });
         }
-        
-        queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
+
+        // Invalidate subscription and user queries to refresh data
         queryClient.invalidateQueries({ queryKey: ["/api/subscription"] });
-        
+        queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
+
         toast({
-          title: "Subscription upgraded!",
-          description: subscriptionData.trafficCredentials 
-            ? "You are now on the " + tierInfo[tier].name + " plan. Check your notifications for Traffic CRM access!"
-            : `You are now on the ${tierInfo[tier].name} plan.`,
+          title: "Payment successful!",
+          description: `You've been upgraded to ${tierInfo[tier].name}`,
         });
-        
-        // Clear form
-        setFormData({
-          name: "",
-          email: "",
-        });
-        
+
         onClose();
       }
     } catch (error: any) {
+      console.error("Payment error:", error);
       toast({
         title: "Payment failed",
         description: error.message || "An error occurred during payment",
@@ -158,19 +181,9 @@ function CheckoutForm({ tier, onClose, clientSecret }: { tier: "premium" | "vip"
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      {/* Tier Info */}
-      <div className="bg-muted/50 border border-border rounded-lg p-5 text-center">
-        <div className="text-2xl font-bold text-foreground">
-          ${tierInfo[tier].price} Monthly Subscription
-        </div>
-        <div className="text-sm text-muted-foreground mt-1">
-          {tierInfo[tier].description}
-        </div>
-      </div>
-
       {/* Name */}
       <div className="space-y-2">
-        <Label htmlFor="name">Card Owner Name</Label>
+        <Label htmlFor="name">Cardholder Name</Label>
         <Input
           id="name"
           type="text"
@@ -201,7 +214,11 @@ function CheckoutForm({ tier, onClose, clientSecret }: { tier: "premium" | "vip"
       <div className="space-y-2">
         <Label>Credit Card Number</Label>
         <div 
-          className="h-10 w-full rounded-md border border-input bg-white px-3 py-2 text-sm"
+          className="h-11 w-full rounded-md border border-input bg-white px-3 py-2.5 text-sm transition-colors focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2"
+          style={{ 
+            position: 'relative',
+            zIndex: 1,
+          }}
           data-testid="input-card-number"
         >
           <CardNumberElement 
@@ -215,7 +232,11 @@ function CheckoutForm({ tier, onClose, clientSecret }: { tier: "premium" | "vip"
         <div className="space-y-2">
           <Label>Expiration Date</Label>
           <div 
-            className="h-10 w-full rounded-md border border-input bg-white px-3 py-2 text-sm"
+            className="h-11 w-full rounded-md border border-input bg-white px-3 py-2.5 text-sm transition-colors focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2"
+            style={{ 
+              position: 'relative',
+              zIndex: 1,
+            }}
             data-testid="input-expiry"
           >
             <CardExpiryElement 
@@ -227,7 +248,11 @@ function CheckoutForm({ tier, onClose, clientSecret }: { tier: "premium" | "vip"
         <div className="space-y-2">
           <Label>CVV</Label>
           <div 
-            className="h-10 w-full rounded-md border border-input bg-white px-3 py-2 text-sm"
+            className="h-11 w-full rounded-md border border-input bg-white px-3 py-2.5 text-sm transition-colors focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2"
+            style={{ 
+              position: 'relative',
+              zIndex: 1,
+            }}
             data-testid="input-cvv"
           >
             <CardCvcElement 
@@ -241,7 +266,7 @@ function CheckoutForm({ tier, onClose, clientSecret }: { tier: "premium" | "vip"
       <Button
         type="submit"
         className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold py-3 h-auto"
-        disabled={processing || !stripe}
+        disabled={processing || !stripe || !elements}
         data-testid="button-pay-now"
       >
         <Lock className="mr-2 h-4 w-4" />
@@ -267,44 +292,61 @@ function CheckoutForm({ tier, onClose, clientSecret }: { tier: "premium" | "vip"
 export function CheckoutModal({ open, onClose, tier }: CheckoutModalProps) {
   const [clientSecret, setClientSecret] = useState<string>("");
   const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string>("");
   const { toast } = useToast();
 
   // Fetch clientSecret when modal opens
   useEffect(() => {
-    if (open) {
-      setIsLoading(true);
-      setClientSecret(""); // Reset on open
-      
-      // Fetch payment intent from server
-      apiRequest("POST", "/api/subscription/create-payment-intent", {
-        tier,
-        email: "", // We'll get email from the form
-      })
-        .then(res => res.json())
-        .then(data => {
+    if (open && !clientSecret) {
+      const createPaymentIntent = async () => {
+        setIsLoading(true);
+        setError("");
+        
+        try {
+          // Fetch payment intent from server
+          const response = await apiRequest("POST", "/api/subscription/create-payment-intent", {
+            tier,
+            email: "", // We'll get email from the form
+          });
+          
+          const data = await response.json();
+          
           if (data.clientSecret) {
             setClientSecret(data.clientSecret);
           } else {
             throw new Error("No client secret returned");
           }
-        })
-        .catch(err => {
+        } catch (err: any) {
           console.error("Failed to initialize payment:", err);
+          setError("Failed to initialize payment system. Please try again.");
           toast({
             title: "Payment initialization failed",
-            description: "Please try again or contact support",
+            description: "Please close and try again, or contact support",
             variant: "destructive",
           });
-        })
-        .finally(() => {
+        } finally {
           setIsLoading(false);
-        });
+        }
+      };
+
+      createPaymentIntent();
     }
-  }, [open, tier, toast]);
+  }, [open, tier, toast, clientSecret]);
+
+  // Reset state when modal closes
+  useEffect(() => {
+    if (!open) {
+      setClientSecret("");
+      setError("");
+      setIsLoading(false);
+    }
+  }, [open]);
+
+  const stripe = getStripe();
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-[480px] p-0 max-h-[90vh] flex flex-col" data-testid="modal-checkout">
+      <DialogContent className="sm:max-w-[480px] p-0 max-h-[90vh] flex flex-col overflow-hidden" data-testid="modal-checkout">
         <DialogTitle className="sr-only">Secure Checkout</DialogTitle>
         <DialogDescription className="sr-only">
           Complete your subscription upgrade with secure payment processing
@@ -326,8 +368,25 @@ export function CheckoutModal({ open, onClose, tier }: CheckoutModalProps) {
                 <p className="text-sm text-muted-foreground">Loading secure payment...</p>
               </div>
             </div>
-          ) : clientSecret ? (
-            <Elements stripe={stripePromise} options={{ clientSecret }}>
+          ) : error ? (
+            <div className="text-center py-8">
+              <p className="text-sm text-destructive mb-4">{error}</p>
+              <Button onClick={onClose} variant="outline">Close</Button>
+            </div>
+          ) : clientSecret && stripe ? (
+            <Elements 
+              stripe={stripe} 
+              options={{ 
+                clientSecret,
+                appearance: {
+                  theme: 'stripe',
+                  variables: {
+                    colorPrimary: '#0070f3',
+                    fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
+                  },
+                },
+              }}
+            >
               <CheckoutForm tier={tier} onClose={onClose} clientSecret={clientSecret} />
             </Elements>
           ) : (
