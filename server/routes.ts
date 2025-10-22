@@ -2186,7 +2186,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
 
         // Get company info for email
-        const company = await storage.getCompany(quote.userId);
+        const company = await storage.getCompanyByUserId(quote.userId);
         if (!company) {
           console.error("Company not found for user:", quote.userId);
           return res.status(404).json({ message: "Company not found" });
@@ -2200,25 +2200,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
           const trafficProjectId = process.env.TRAFFIC_PROJECT_ID;
 
           if (trafficApiKey && trafficBaseUrl && trafficProjectId) {
+            const dueDate = new Date();
+            dueDate.setDate(dueDate.getDate() + 7);
+
             const taskData = {
               title: `Quote #${quote.number} - ${quote.client.name}`,
-              description: quote.description || `Quote for ${quote.client.name}`,
+              description: `Client: ${quote.client.name}\nEmail: ${quote.client.email}\nTotal: $${quote.total || 0}\n\nQuote approved by admin`,
+              projectId: parseInt(trafficProjectId),
+              priority: "high",
               status: "completed", // Quote is already approved
-              project_id: trafficProjectId,
-              metadata: {
-                quoteId: quote.id,
-                quoteNumber: quote.number,
-                clientName: quote.client.name,
-                amount: quote.total,
-                type: "quote"
-              }
+              dueOn: dueDate.toISOString(),
             };
 
             const trafficResponse = await fetch(`${trafficBaseUrl}/api/external/tasks/create-with-key`, {
               method: 'POST',
               headers: {
                 'Content-Type': 'application/json',
-                'X-API-Key': trafficApiKey
+                'Authorization': `Bearer ${trafficApiKey}`
               },
               body: JSON.stringify(taskData)
             });
@@ -2238,26 +2236,39 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
 
         // Send email to client
-        try {
-          const emailContent = `
-            <h2>Quote Approved</h2>
-            <p>Your quote #${quote.number} has been approved.</p>
-            <p><strong>Amount:</strong> $${quote.total.toFixed(2)}</p>
-            <p>Please review the attached quote for details.</p>
-            <p>Thank you for your business!</p>
-          `;
+        if (quote.client.email) {
+          try {
+            const { sendEmail } = await import("./email");
+            const totalAmount = typeof quote.total === 'string' ? parseFloat(quote.total) : (quote.total || 0);
+            
+            const emailContent = `
+              <h2>Quote Approved</h2>
+              <p>Your quote #${quote.number} has been approved.</p>
+              <p><strong>Amount:</strong> $${totalAmount.toFixed(2)}</p>
+              <p>Please review the quote for details.</p>
+              <p>Thank you for your business!</p>
+            `;
 
-          await sendEmail({
-            to: quote.client.email,
-            subject: `Quote #${quote.number} Approved`,
-            html: emailContent,
-            company
-          });
+            await sendEmail({
+              to: quote.client.email,
+              subject: `Quote #${quote.number || 'N/A'} Approved`,
+              html: emailContent,
+            }, {
+              host: company.smtpHost || undefined,
+              port: company.smtpPort || undefined,
+              secure: company.smtpSecure ?? undefined,
+              user: company.smtpUser || undefined,
+              password: company.smtpPassword || undefined,
+              fromEmail: company.smtpFromEmail || undefined,
+            });
 
-          console.log('Quote approval email sent to:', quote.client.email);
-        } catch (error) {
-          console.error('Error sending quote approval email:', error);
-          // Don't fail the whole request if email fails
+            console.log('Quote approval email sent to:', quote.client.email);
+          } catch (error) {
+            console.error('Error sending quote approval email:', error);
+            // Don't fail the whole request if email fails
+          }
+        } else {
+          console.log('Skipping email - no client email address');
         }
       } else if (status === "rejected") {
         await storage.createNotification({
