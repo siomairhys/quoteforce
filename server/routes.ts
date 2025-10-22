@@ -1962,12 +1962,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
         dueOn: dueDate.toISOString(),
       };
 
-      console.log("Traffic API URL:", `${process.env.TRAFFIC_BASE_URL}/api/external/tasks/create-with-key`);
+      // Remove trailing slash from base URL if present
+      const baseUrl = process.env.TRAFFIC_BASE_URL?.replace(/\/$/, '') || '';
+      const trafficUrl = `${baseUrl}/api/external/tasks/create-with-key`;
+      
+      console.log("Traffic API URL:", trafficUrl);
       console.log("Task data:", JSON.stringify(taskData, null, 2));
 
       try {
         const trafficResponse = await fetch(
-          `${process.env.TRAFFIC_BASE_URL}/api/external/tasks/create-with-key`,
+          trafficUrl,
           {
             method: "POST",
             headers: {
@@ -2235,7 +2239,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
               dueOn: dueDate.toISOString(),
             };
 
-            const trafficResponse = await fetch(`${trafficBaseUrl}/api/external/tasks/create-with-key`, {
+            // Remove trailing slash from base URL if present
+            const cleanBaseUrl = trafficBaseUrl.replace(/\/$/, '');
+            const trafficResponse = await fetch(`${cleanBaseUrl}/api/external/tasks/create-with-key`, {
               method: 'POST',
               headers: {
                 'Content-Type': 'application/json',
