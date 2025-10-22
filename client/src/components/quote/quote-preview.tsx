@@ -2,6 +2,7 @@
 import { Download, Share2, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { QuoteWithDetails } from "@shared/schema";
+import { generateQuotePDF, downloadPDF } from "@/lib/pdf-generator";
 
 interface QuotePreviewProps {
   quote?: QuoteWithDetails;
@@ -27,30 +28,14 @@ export default function QuotePreview({ quote }: QuotePreviewProps) {
 
   const handleDownloadPDF = async () => {
     try {
-      const response = await fetch(`/api/quotes/${quote.id}/pdf`, {
-        method: 'GET',
-        credentials: 'include',
-      });
-
-      if (!response.ok) {
-        throw new Error('Failed to generate PDF');
-      }
-
-      const blob = await response.blob();
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
+      const pdfBlob = await generateQuotePDF(quote);
       
       const isProposal = quote.status === "proposal";
       const filename = isProposal 
         ? `Proposal-${quote.projectTitle || quote.title || quote.number}.pdf`
         : `Quote-${quote.number}.pdf`;
       
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      window.URL.revokeObjectURL(url);
+      downloadPDF(pdfBlob, filename);
     } catch (error) {
       console.error('Error downloading PDF:', error);
       alert('Failed to download PDF. Please try again.');
