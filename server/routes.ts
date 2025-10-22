@@ -2003,8 +2003,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
 
-      // Update quote status to "sent"
-      await storage.updateQuote(req.params.id, { status: "sent" }, req.session.userId!);
+      // Don't change the status - keep it as "proposal" so it stays visible in the list
+      // We track that it was sent via the notification system
 
       // Create notification
       await storage.createNotification({
