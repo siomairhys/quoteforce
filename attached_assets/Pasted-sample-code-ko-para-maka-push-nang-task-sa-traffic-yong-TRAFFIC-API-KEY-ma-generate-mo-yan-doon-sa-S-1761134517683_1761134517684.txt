@@ -1,0 +1,47 @@
+sample code ko para maka push nang task sa traffic
+yong TRAFFIC_API_KEY ma generate mo yan doon sa System Admin (Access Keys tab)
+// Create external task after successful email
+        const dueDate = new Date();
+        dueDate.setDate(dueDate.getDate() + 7); // 7 days from now
+        const taskData = {
+          title: message,
+          description: `Name: ${name}\nPhone: ${phone}\nEmail: ${email}\nCompany: ${companyName}\nCompany Type: ${companyType}\n\nMessage:\n${message}`,
+          projectId: parseInt(process.env.TRAFFIC_PROJECT_ID || "0"),
+          priority: "high",
+          status: "pending",
+          dueOn: dueDate.toISOString(),
+        };
+        console.log(
+          "Making external API call to:",
+          `${process.env.TRAFFIC_BASE_URL}/api/external/tasks/create-with-key`,
+        );
+        console.log("Task data:", JSON.stringify(taskData, null, 2));
+        try {
+          const externalResponse = await fetch(
+            `${process.env.TRAFFIC_BASE_URL}/api/external/tasks/create-with-key`,
+            {
+              method: "POST",
+              headers: {
+                Authorization: `Bearer ${process.env.TRAFFIC_API_KEY}`,
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify(taskData),
+            },
+          );
+          console.log("External API response status:", externalResponse.status);
+          if (!externalResponse.ok) {
+            const errorText = await externalResponse.text();
+            console.error(
+              "External API failed with status:",
+              externalResponse.status,
+            );
+            console.error("External API error response:", errorText);
+            // Don't fail the entire request if external API fails
+          } else {
+            const successResponse = await externalResponse.text();
+            console.log("External API success response:", successResponse);
+          }
+        } catch (externalError) {
+          console.error("External API call failed with error:", externalError);
+          // Don't fail the entire request if external API fails
+        }
