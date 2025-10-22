@@ -9,6 +9,8 @@ import NotFound from "@/pages/not-found";
 import Dashboard from "@/pages/dashboard";
 import QuotesPage from "@/pages/quotes";
 import QuoteEditor from "@/pages/quote-editor";
+import ProposalsPage from "@/pages/proposals";
+import ProposalEditor from "@/pages/proposal-editor";
 import ClientsPage from "@/pages/clients";
 import TemplatesPage from "@/pages/templates";
 import ReportsPage from "@/pages/reports";
@@ -58,6 +60,15 @@ function AuthenticatedRouter() {
       </Route>
       <Route path="/quotes/:id/edit">
         <ScoroLayout><QuoteEditor /></ScoroLayout>
+      </Route>
+      <Route path="/proposals">
+        <ScoroLayout><ProposalsPage /></ScoroLayout>
+      </Route>
+      <Route path="/proposals/new">
+        <ScoroLayout><ProposalEditor /></ScoroLayout>
+      </Route>
+      <Route path="/proposals/:id/edit">
+        <ScoroLayout><ProposalEditor /></ScoroLayout>
       </Route>
       <Route path="/clients">
         <ScoroLayout><ClientsPage /></ScoroLayout>

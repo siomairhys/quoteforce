@@ -38,6 +38,7 @@ import { TrafficLoginModal } from "@/components/traffic-login-modal";
 const navigationItems = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutTemplate },
   { href: "/quotes", label: "Quotes", icon: FileText },
+  { href: "/proposals", label: "Proposals", icon: FileText },
   { href: "/clients", label: "Clients", icon: Users },
   { href: "/reports", label: "Reports", icon: BarChart3 },
   { href: "/templates", label: "Templates", icon: LayoutTemplate },

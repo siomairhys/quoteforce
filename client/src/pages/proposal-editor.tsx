@@ -1,0 +1,277 @@
+import { useState, useRef } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { useLocation, useParams } from "wouter";
+import { Save, Send, ArrowLeft, Eye } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import ProposalForm, { ProposalFormRef } from "@/components/proposal/proposal-form";
+import QuotePreview from "@/components/quote/quote-preview";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import { InsertQuote, QuoteWithDetails } from "@shared/schema";
+import { generateQuotePDF, downloadPDF } from "@/lib/pdf-generator";
+import { UpgradeModal } from "@/components/upgrade-modal";
+
+export default function ProposalEditor() {
+  const { id } = useParams();
+  const [, navigate] = useLocation();
+  const { toast } = useToast();
+  const [isPreviewOpen, setIsPreviewOpen] = useState(false);
+  const [isGeneratingPDF, setIsGeneratingPDF] = useState(false);
+  const [previewData, setPreviewData] = useState<QuoteWithDetails | null>(null);
+  const [showUpgradeModal, setShowUpgradeModal] = useState(false);
+  const proposalFormRef = useRef<ProposalFormRef>(null);
+
+  const { data: userData } = useQuery({
+    queryKey: ["/api/auth/me"],
+  });
+
+  const isEditing = !!id;
+
+  const urlParams = new URLSearchParams(window.location.search);
+  const urlPrefilledData = {
+    billTo: urlParams.get('billTo') || urlParams.get('clientName') || urlParams.get('name') || '',
+    projectTitle: urlParams.get('projectTitle') || urlParams.get('title') || '',
+    serviceType: urlParams.get('serviceType') || urlParams.get('customService') || urlParams.get('leadType') || '',
+    clientEmail: urlParams.get('clientEmail') || urlParams.get('email') || '',
+    clientPhone: urlParams.get('clientPhone') || urlParams.get('phone') || '',
+    clientAddress: urlParams.get('clientAddress') || urlParams.get('address') || '',
+    clientCompany: urlParams.get('clientCompany') || urlParams.get('company') || urlParams.get('name') || '',
+  };
+
+  const { data: proposalData, isLoading } = useQuery({
+    queryKey: ["/api/quotes", id],
+    enabled: isEditing,
+  });
+
+  const proposal = (proposalData as any)?.quote as QuoteWithDetails | undefined;
+
+  const createProposalMutation = useMutation({
+    mutationFn: async (data: InsertQuote) => {
+      const response = await apiRequest("POST", "/api/quotes", data);
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({ title: "Proposal created successfully" });
+      queryClient.invalidateQueries({ queryKey: ["/api/quotes"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/subscription/quote-limit"] });
+      navigate("/proposals");
+    },
+    onError: (error: any) => {
+      if (error.message && error.message.includes("Monthly quote limit reached")) {
+        setShowUpgradeModal(true);
+      } else {
+        toast({ 
+          title: "Error creating proposal", 
+          description: error.message,
+          variant: "destructive" 
+        });
+      }
+    },
+  });
+
+  const updateProposalMutation = useMutation({
+    mutationFn: async (data: Partial<QuoteWithDetails>) => {
+      const response = await apiRequest("PUT", `/api/quotes/${id}`, data);
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({ title: "Proposal updated successfully" });
+      queryClient.invalidateQueries({ queryKey: ["/api/quotes"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/quotes", id] });
+      navigate("/proposals");
+    },
+    onError: (error: any) => {
+      toast({ 
+        title: "Error updating proposal", 
+        description: error.message,
+        variant: "destructive" 
+      });
+    },
+  });
+
+  const handleDownloadPDF = async () => {
+    if (!proposal) {
+      toast({
+        title: "Unable to generate PDF",
+        description: "Please save the proposal first",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    setIsGeneratingPDF(true);
+    try {
+      const pdfBlob = await generateQuotePDF(proposal);
+      downloadPDF(pdfBlob, `Proposal-${proposal.number}.pdf`);
+      toast({ title: "PDF downloaded successfully" });
+    } catch (error: any) {
+      toast({
+        title: "Error generating PDF",
+        description: error.message,
+        variant: "destructive"
+      });
+    } finally {
+      setIsGeneratingPDF(false);
+    }
+  };
+
+  const handleSave = async (proposalData: any, lineItems: any[]) => {
+    const dataToSave = {
+      ...proposalData,
+      status: "proposal",
+      lineItems
+    };
+
+    if (isEditing) {
+      updateProposalMutation.mutate(dataToSave);
+    } else {
+      createProposalMutation.mutate(dataToSave);
+    }
+  };
+
+  const handleSend = async (proposalData: any, lineItems: any[]) => {
+    const dataToSend = {
+      ...proposalData,
+      status: "proposal",
+      lineItems
+    };
+
+    if (isEditing) {
+      updateProposalMutation.mutate(dataToSend);
+    } else {
+      createProposalMutation.mutate(dataToSend);
+    }
+  };
+
+  const handlePreview = () => {
+    if (proposalFormRef.current) {
+      const currentFormData = proposalFormRef.current.getCurrentFormData();
+      setPreviewData(currentFormData);
+    } else if (proposal) {
+      setPreviewData(proposal);
+    }
+    setIsPreviewOpen(true);
+  };
+
+  if (isEditing && isLoading) {
+    return (
+      <div className="flex-1 flex items-center justify-center">
+        <div className="text-center">
+          <div className="text-lg font-medium">Loading proposal...</div>
+          <div className="text-sm text-muted-foreground">Please wait while we fetch the proposal details.</div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex-1 flex flex-col bg-gray-50">
+        <div className="bg-white border-b border-gray-200 px-6 py-4">
+          <div className="max-w-5xl mx-auto flex items-center justify-between">
+            <div className="flex items-center space-x-4">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => window.history.back()}
+                className="text-gray-600 hover:text-gray-900"
+              >
+                <ArrowLeft className="mr-2 h-4 w-4" />
+                Back
+              </Button>
+              <div>
+                <h1 className="text-xl font-semibold text-gray-900">
+                  {proposal?.number ? `Edit Proposal ${proposal.number}` : 'New Proposal'}
+                </h1>
+                <p className="text-sm text-gray-500">
+                  {proposal?.id ? 'Modify existing proposal' : "Draft - Number will be assigned when saved"}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center space-x-3">
+              <Button
+                variant="outline"
+                size="sm"
+                type="button"
+                onClick={() => {
+                  if (proposalFormRef.current) {
+                    const currentData = proposalFormRef.current.getCurrentFormData();
+                    setPreviewData(currentData);
+                    setIsPreviewOpen(true);
+                  }
+                }}
+                className="border-gray-300"
+              >
+                <Eye className="mr-2 h-4 w-4" />
+                Preview
+              </Button>
+
+              <Button
+                variant="outline"
+                size="sm"
+                type="button"
+                onClick={() => {
+                  if (proposalFormRef.current) {
+                    proposalFormRef.current.submitSave();
+                  }
+                }}
+                disabled={createProposalMutation.isPending || updateProposalMutation.isPending}
+                className="border-gray-300"
+                data-testid="button-save-draft"
+              >
+                <Save className="mr-2 h-4 w-4" />
+                Save
+              </Button>
+
+              <Button
+                size="sm"
+                type="button"
+                onClick={() => {
+                  if (proposalFormRef.current) {
+                    proposalFormRef.current.submitSend();
+                  }
+                }}
+                disabled={createProposalMutation.isPending || updateProposalMutation.isPending}
+                data-testid="button-send-proposal"
+              >
+                <Send className="mr-2 h-4 w-4" />
+                Send Proposal
+              </Button>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex-1 overflow-auto">
+          <ProposalForm
+            ref={proposalFormRef}
+            proposal={proposal}
+            urlPrefilledData={!isEditing ? urlPrefilledData : undefined}
+            onSave={handleSave}
+            onSend={handleSend}
+            isLoading={createProposalMutation.isPending || updateProposalMutation.isPending}
+            onPreviewData={setPreviewData}
+          />
+        </div>
+
+        <Dialog open={isPreviewOpen} onOpenChange={setIsPreviewOpen}>
+          <DialogContent className="max-w-4xl max-h-[90vh] overflow-auto">
+            <DialogHeader>
+              <DialogTitle>
+                Preview Proposal
+              </DialogTitle>
+            </DialogHeader>
+            <QuotePreview quote={previewData || proposal} />
+          </DialogContent>
+        </Dialog>
+
+        <UpgradeModal
+          open={showUpgradeModal}
+          onClose={() => setShowUpgradeModal(false)}
+          feature="Creating more than 10 quotes per month"
+          currentTier={(userData as any)?.user?.subscriptionTier || "free"}
+          requiredTier="premium"
+        />
+      </div>
+  );
+}
