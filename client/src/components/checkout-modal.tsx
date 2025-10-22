@@ -23,15 +23,23 @@ const CARD_ELEMENT_OPTIONS = {
   style: {
     base: {
       fontSize: '16px',
-      color: '#000',
+      color: '#000000',
+      fontFamily: 'system-ui, -apple-system, sans-serif',
+      fontSmoothing: 'antialiased',
       '::placeholder': {
-        color: '#aaa',
+        color: '#9ca3af',
       },
-      fontFamily: 'system-ui, sans-serif',
-      lineHeight: '40px',
+      ':-webkit-autofill': {
+        color: '#000000',
+      },
     },
     invalid: {
       color: '#ef4444',
+      iconColor: '#ef4444',
+    },
+    complete: {
+      color: '#10b981',
+      iconColor: '#10b981',
     },
   },
 };
@@ -218,7 +226,7 @@ function CheckoutForm({ tier, onClose }: { tier: "premium" | "vip", onClose: () 
         <Label htmlFor="card-number">Credit Card Number</Label>
         <div className="relative">
           <div 
-            className="h-10 w-full rounded-md border border-input bg-white px-3 py-2 text-sm"
+            className="h-12 w-full rounded-lg border-2 border-input bg-white px-4 py-3"
             data-testid="input-card-number"
           >
             <CardNumberElement 
@@ -230,11 +238,11 @@ function CheckoutForm({ tier, onClose }: { tier: "premium" | "vip", onClose: () 
       </div>
 
       {/* Expiration, CVV - Stripe Elements */}
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-4">
         <div className="space-y-2">
           <Label htmlFor="expiry">Expiration Date</Label>
           <div 
-            className="h-10 w-full rounded-md border border-input bg-white px-3 py-2 text-sm"
+            className="h-12 w-full rounded-lg border-2 border-input bg-white px-4 py-3"
             data-testid="input-expiry"
           >
             <CardExpiryElement 
@@ -246,7 +254,7 @@ function CheckoutForm({ tier, onClose }: { tier: "premium" | "vip", onClose: () 
         <div className="space-y-2">
           <Label htmlFor="cvv">CVV</Label>
           <div 
-            className="h-10 w-full rounded-md border border-input bg-white px-3 py-2 text-sm"
+            className="h-12 w-full rounded-lg border-2 border-input bg-white px-4 py-3"
             data-testid="input-cvv"
           >
             <CardCvcElement 
