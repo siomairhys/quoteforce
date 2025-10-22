@@ -63,10 +63,9 @@ export default function ProposalEditor() {
       return response.json();
     },
     onSuccess: () => {
-      toast({ title: "Proposal created successfully" });
+      // Don't navigate here - let the caller decide (handleSave will navigate, handleSend won't)
       queryClient.invalidateQueries({ queryKey: ["/api/quotes"] });
       queryClient.invalidateQueries({ queryKey: ["/api/subscription/quote-limit"] });
-      navigate("/proposals");
     },
     onError: (error: any) => {
       if (error.message && error.message.includes("Monthly quote limit reached")) {
@@ -160,11 +159,19 @@ export default function ProposalEditor() {
     if (isEditing) {
       updateProposalMutation.mutate(dataToSave);
     } else {
-      createProposalMutation.mutate(dataToSave);
+      createProposalMutation.mutate(dataToSave, {
+        onSuccess: () => {
+          toast({ title: "Proposal saved successfully" });
+          navigate("/proposals");
+        }
+      });
     }
   };
 
   const handleSend = async (proposalData: any, lineItems: any[]) => {
+    console.log("=== SEND BUTTON CLICKED ===");
+    console.log("Creating proposal and sending to Traffic CRM...");
+    
     const dataToSend = {
       ...proposalData,
       status: "proposal",
@@ -174,18 +181,31 @@ export default function ProposalEditor() {
     if (isEditing) {
       updateProposalMutation.mutate(dataToSend, {
         onSuccess: (response: any) => {
+          console.log("Proposal updated, now sending to Traffic:", response);
           const quoteId = response?.quote?.id || id;
           if (quoteId) {
             sendProposalMutation.mutate(quoteId);
+          } else {
+            console.error("No quote ID found in response!");
           }
         }
       });
     } else {
       createProposalMutation.mutate(dataToSend, {
         onSuccess: (response: any) => {
+          console.log("Proposal created successfully:", response);
+          console.log("Quote ID:", response?.quote?.id);
           const quoteId = response?.quote?.id;
           if (quoteId) {
+            console.log("Now sending to Traffic CRM with ID:", quoteId);
             sendProposalMutation.mutate(quoteId);
+          } else {
+            console.error("No quote ID found in response! Response:", response);
+            toast({
+              title: "Error",
+              description: "Could not send to Traffic - proposal was created but ID is missing",
+              variant: "destructive"
+            });
           }
         }
       });
