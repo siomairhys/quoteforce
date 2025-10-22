@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Elements, CardNumberElement, CardExpiryElement, CardCvcElement, useStripe, useElements } from "@stripe/react-stripe-js";
 import { loadStripe } from "@stripe/stripe-js";
 import { Lock, CreditCard } from "lucide-react";
@@ -9,7 +9,9 @@ import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/compone
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 
-const stripePromise = loadStripe(import.meta.env.VITE_STRIPE_PUBLIC_KEY);
+const stripePublicKey = import.meta.env.VITE_STRIPE_PUBLIC_KEY;
+console.log('Stripe Public Key loaded:', stripePublicKey ? 'Yes' : 'No');
+const stripePromise = loadStripe(stripePublicKey);
 
 interface CheckoutModalProps {
   open: boolean;
@@ -21,14 +23,15 @@ const CARD_ELEMENT_OPTIONS = {
   style: {
     base: {
       fontSize: '16px',
-      color: 'hsl(var(--foreground))',
+      color: '#000',
       '::placeholder': {
-        color: 'hsl(var(--muted-foreground))',
+        color: '#aaa',
       },
       fontFamily: 'system-ui, sans-serif',
+      lineHeight: '40px',
     },
     invalid: {
-      color: 'hsl(var(--destructive))',
+      color: '#ef4444',
     },
   },
 };
@@ -42,6 +45,11 @@ function CheckoutForm({ tier, onClose }: { tier: "premium" | "vip", onClose: () 
     name: "",
     email: "",
   });
+
+  useEffect(() => {
+    console.log('Stripe loaded:', !!stripe);
+    console.log('Elements loaded:', !!elements);
+  }, [stripe, elements]);
 
   const tierInfo = {
     premium: {
@@ -210,12 +218,11 @@ function CheckoutForm({ tier, onClose }: { tier: "premium" | "vip", onClose: () 
         <Label htmlFor="card-number">Credit Card Number</Label>
         <div className="relative">
           <div 
-            className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background"
+            className="h-10 w-full rounded-md border border-input bg-white px-3 py-2 text-sm"
             data-testid="input-card-number"
           >
             <CardNumberElement 
               options={CARD_ELEMENT_OPTIONS}
-              className="w-full my-auto"
             />
           </div>
           <CreditCard className="absolute right-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground pointer-events-none" />
@@ -227,12 +234,11 @@ function CheckoutForm({ tier, onClose }: { tier: "premium" | "vip", onClose: () 
         <div className="space-y-2">
           <Label htmlFor="expiry">Expiration Date</Label>
           <div 
-            className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background"
+            className="h-10 w-full rounded-md border border-input bg-white px-3 py-2 text-sm"
             data-testid="input-expiry"
           >
             <CardExpiryElement 
               options={CARD_ELEMENT_OPTIONS}
-              className="w-full my-auto"
             />
           </div>
         </div>
@@ -240,12 +246,11 @@ function CheckoutForm({ tier, onClose }: { tier: "premium" | "vip", onClose: () 
         <div className="space-y-2">
           <Label htmlFor="cvv">CVV</Label>
           <div 
-            className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background"
+            className="h-10 w-full rounded-md border border-input bg-white px-3 py-2 text-sm"
             data-testid="input-cvv"
           >
             <CardCvcElement 
               options={CARD_ELEMENT_OPTIONS}
-              className="w-full my-auto"
             />
           </div>
         </div>
