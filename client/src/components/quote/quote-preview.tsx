@@ -25,6 +25,38 @@ export default function QuotePreview({ quote }: QuotePreviewProps) {
   const shippingCost = parseFloat(quote.shippingCost || "0");
   const taxRate = parseFloat(quote.taxRate || "0");
 
+  const handleDownloadPDF = async () => {
+    try {
+      const response = await fetch(`/api/quotes/${quote.id}/pdf`, {
+        method: 'GET',
+        credentials: 'include',
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to generate PDF');
+      }
+
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      
+      const isProposal = quote.status === "proposal";
+      const filename = isProposal 
+        ? `Proposal-${quote.projectTitle || quote.title || quote.number}.pdf`
+        : `Quote-${quote.number}.pdf`;
+      
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.URL.revokeObjectURL(url);
+    } catch (error) {
+      console.error('Error downloading PDF:', error);
+      alert('Failed to download PDF. Please try again.');
+    }
+  };
+
   return (
     <div className="space-y-6">
       {/* Action Buttons */}
@@ -33,7 +65,7 @@ export default function QuotePreview({ quote }: QuotePreviewProps) {
           variant="outline" 
           size="sm" 
           data-testid="button-download-pdf"
-          onClick={() => window.print()}
+          onClick={handleDownloadPDF}
         >
           <Download className="mr-2 h-4 w-4" />
           Download PDF
