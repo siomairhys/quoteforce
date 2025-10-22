@@ -1883,7 +1883,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Client email is required to send proposal" });
       }
 
-      const company = await storage.getCompany(req.session.userId!);
+      const company = await storage.getCompanyByUserId(req.session.userId!);
       if (!company) {
         return res.status(400).json({ message: "Company information not found" });
       }

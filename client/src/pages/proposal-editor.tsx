@@ -127,6 +127,29 @@ export default function ProposalEditor() {
     }
   };
 
+  const sendProposalMutation = useMutation({
+    mutationFn: async (quoteId: string) => {
+      const response = await apiRequest("POST", `/api/quotes/${quoteId}/send`, {});
+      return response.json();
+    },
+    onSuccess: (data) => {
+      toast({ 
+        title: "Proposal sent successfully",
+        description: data.message 
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/quotes"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/quotes", id] });
+      navigate("/proposals");
+    },
+    onError: (error: any) => {
+      toast({ 
+        title: "Error sending proposal", 
+        description: error.message,
+        variant: "destructive" 
+      });
+    },
+  });
+
   const handleSave = async (proposalData: any, lineItems: any[]) => {
     const dataToSave = {
       ...proposalData,
@@ -149,9 +172,23 @@ export default function ProposalEditor() {
     };
 
     if (isEditing) {
-      updateProposalMutation.mutate(dataToSend);
+      updateProposalMutation.mutate(dataToSend, {
+        onSuccess: (response: any) => {
+          const quoteId = response?.quote?.id || id;
+          if (quoteId) {
+            sendProposalMutation.mutate(quoteId);
+          }
+        }
+      });
     } else {
-      createProposalMutation.mutate(dataToSend);
+      createProposalMutation.mutate(dataToSend, {
+        onSuccess: (response: any) => {
+          const quoteId = response?.quote?.id;
+          if (quoteId) {
+            sendProposalMutation.mutate(quoteId);
+          }
+        }
+      });
     }
   };
 

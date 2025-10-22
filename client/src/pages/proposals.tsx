@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Link, useLocation } from "wouter";
-import { Plus, Search, Filter, MoreHorizontal, FileText, Edit2, Copy, Trash2 } from "lucide-react";
+import { Plus, Search, Filter, MoreHorizontal, FileText, Edit2, Copy, Trash2, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -165,6 +165,27 @@ export default function ProposalsPage() {
     },
   });
 
+  const sendProposalMutation = useMutation({
+    mutationFn: async (proposalId: string) => {
+      const response = await apiRequest("POST", `/api/quotes/${proposalId}/send`, {});
+      return response.json();
+    },
+    onSuccess: (data) => {
+      toast({ 
+        title: "Proposal sent successfully",
+        description: data.message 
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/quotes"] });
+    },
+    onError: (error: any) => {
+      toast({ 
+        title: "Error sending proposal", 
+        description: error.message,
+        variant: "destructive" 
+      });
+    },
+  });
+
   const handleDuplicate = (proposal: QuoteWithDetails) => {
     if (!quoteLimitData) {
       toast({
@@ -174,6 +195,10 @@ export default function ProposalsPage() {
       return;
     }
     duplicateProposalMutation.mutate(proposal);
+  };
+
+  const handleSend = (proposalId: string) => {
+    sendProposalMutation.mutate(proposalId);
   };
 
   const handleDelete = (proposalId: string) => {
@@ -449,6 +474,10 @@ export default function ProposalsPage() {
                             Edit
                           </DropdownMenuItem>
                         </Link>
+                        <DropdownMenuItem onClick={() => handleSend(proposal.id)}>
+                          <Send className="h-4 w-4 mr-2" />
+                          Send to Client
+                        </DropdownMenuItem>
                         <DropdownMenuItem onClick={() => handleDuplicate(proposal)}>
                           <Copy className="h-4 w-4 mr-2" />
                           Duplicate
