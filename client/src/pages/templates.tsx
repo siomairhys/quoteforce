@@ -493,7 +493,7 @@ export default function TemplatesPage() {
 
           {/* Quote Templates Grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filteredTemplates.slice(0, 1).map((template) => {
+            {filteredTemplates.map((template) => {
               const IconComponent = template.icon;
               return (
                 <Card key={template.id} className="hover:shadow-lg transition-shadow duration-200">
