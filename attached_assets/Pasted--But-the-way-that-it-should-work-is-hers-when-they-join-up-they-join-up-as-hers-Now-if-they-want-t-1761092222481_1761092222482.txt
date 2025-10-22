@@ -1,0 +1,25 @@
+"But the way that it should work is hers when they join up, they join up as hers. Now if they want to upgrade to quote force, they pay a fee. And when they do, that would spark an API to put their username and password into your database. Once you are using passwords into your database.
+Um, it's really simple at that point, because if they're logged into them, it can just pass it all, authorized credentials, over to you, and bring it into their sort of portal. And, of course, all this should be Written to traffic."
+ 
+"But before the quote, we have to do the Quotation Proposal (Quotation Summary)"
+ 
+ The very top has their logo. So somewhere in the profile, they have to upload their logo. So when they make a proposal, it has their logo at the top. They're dressed at the top and then they put in a client's name
+ 
+we're selling quote force to a company. In this case KO, builders paying us a fee. So KO builders have to put in their logo, they have to put in their address and in these reformatted in a nice format like this. So at the end when people put in all this information for the proposal, then they can print it out or they can save it as a PDF and then Ford it is a PDF They got to be able to put all the stuff in it. Has to look nice. We can't just make a summary email and slap our own logos on it and say, everybody happy with that.
+
+
+ 
+so KO. Builders for example, would now be a group inside of traffic. So if you go over traffic, there'll be a KO, builders inside there. This will be a task that says proposal and then that this would proposal get sent to traffic. So they can see, I may proposals are out, and then the people say Yes, we want this proposal, right? So basically the quote is going to create this proposal. People are going to accept the proposal. All that information is going to be in traffic already, so then the people are going to be able to pay for it out of traffic because it's already integrated.
+
+
+ 
+quote force is used for any company that wants to join quote force so they can start creating quotes for their customers
+
+
+ 
+every time they add a customer, should be adding them to traffic
+ 
+generates the quote, and it makes it and they accept it, then that's written into traffic as well. So now, We know that they got a lead because it came, it's in traffic. We got a lead. So let's say, I'm KO builders, I got a lead called Customer One. I built a prop, I build a quote form. So, inside traffic. I say, Look, I got a customer, cool customer want, and I sent a quote, so inside traffic. It's gonna update The status to quote Sent. So now, I know I sent them a quote now, if they approve, the quote, Whatever, whatever. Well then I can move from there inside of traffic to actually close the sale.
+
+
+ 
