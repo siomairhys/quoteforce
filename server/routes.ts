@@ -1905,11 +1905,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
         subject: `Proposal ${quote.number} - ${quote.projectTitle || quote.title}`,
         html: emailHTML,
         text: emailText,
+      }, {
+        host: company.smtpHost,
+        port: company.smtpPort,
+        secure: company.smtpSecure,
+        user: company.smtpUser,
+        password: company.smtpPassword,
+        fromEmail: company.smtpFromEmail,
       });
 
       if (!emailSent) {
         return res.status(500).json({ 
-          message: "Failed to send email. Please check your email configuration." 
+          message: "Failed to send email. Please configure your email settings in the Settings page under Security." 
         });
       }
 

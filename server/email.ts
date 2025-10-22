@@ -7,20 +7,43 @@ interface EmailOptions {
   text?: string;
 }
 
-export async function sendEmail(options: EmailOptions): Promise<boolean> {
+interface SMTPConfig {
+  host?: string;
+  port?: number;
+  secure?: boolean;
+  user?: string;
+  password?: string;
+  fromEmail?: string;
+}
+
+export async function sendEmail(options: EmailOptions, smtpConfig?: SMTPConfig): Promise<boolean> {
   try {
+    // Use provided SMTP config or fall back to environment variables
+    const host = smtpConfig?.host || process.env.SMTP_HOST || 'smtp.gmail.com';
+    const port = smtpConfig?.port || parseInt(process.env.SMTP_PORT || '587');
+    const secure = smtpConfig?.secure ?? (process.env.SMTP_SECURE === 'true');
+    const user = smtpConfig?.user || process.env.SMTP_USER;
+    const password = smtpConfig?.password || process.env.SMTP_PASS;
+    const fromEmail = smtpConfig?.fromEmail || process.env.SMTP_FROM || user;
+
+    // Check if SMTP credentials are configured
+    if (!user || !password) {
+      console.error('SMTP credentials not configured. Please configure email settings in the Settings page.');
+      return false;
+    }
+
     const transporter = nodemailer.createTransport({
-      host: process.env.SMTP_HOST || 'smtp.gmail.com',
-      port: parseInt(process.env.SMTP_PORT || '587'),
-      secure: process.env.SMTP_SECURE === 'true',
+      host,
+      port,
+      secure,
       auth: {
-        user: process.env.SMTP_USER,
-        pass: process.env.SMTP_PASS,
+        user,
+        pass: password,
       },
     });
 
     const mailOptions = {
-      from: process.env.SMTP_FROM || process.env.SMTP_USER,
+      from: fromEmail,
       to: options.to,
       subject: options.subject,
       html: options.html,
