@@ -1870,6 +1870,71 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.post("/api/quotes/:id/send", requireAuth, async (req, res) => {
+    try {
+      const { sendEmail, generateProposalEmailHTML, generateProposalEmailText } = await import("./email");
+      
+      const quote = await storage.getQuote(req.params.id, req.session.userId!);
+      if (!quote) {
+        return res.status(404).json({ message: "Quote not found" });
+      }
+
+      if (!quote.client || !quote.client.email) {
+        return res.status(400).json({ message: "Client email is required to send proposal" });
+      }
+
+      const company = await storage.getCompany(req.session.userId!);
+      if (!company) {
+        return res.status(400).json({ message: "Company information not found" });
+      }
+
+      const emailHTML = generateProposalEmailHTML(
+        quote.number || "Draft",
+        quote.projectTitle || quote.title,
+        company.name || "Your Company"
+      );
+
+      const emailText = generateProposalEmailText(
+        quote.number || "Draft",
+        quote.projectTitle || quote.title,
+        company.name || "Your Company"
+      );
+
+      const emailSent = await sendEmail({
+        to: quote.client.email,
+        subject: `Proposal ${quote.number} - ${quote.projectTitle || quote.title}`,
+        html: emailHTML,
+        text: emailText,
+      });
+
+      if (!emailSent) {
+        return res.status(500).json({ 
+          message: "Failed to send email. Please check your email configuration." 
+        });
+      }
+
+      await storage.updateQuote(req.params.id, { status: "sent" }, req.session.userId!);
+
+      await storage.createNotification({
+        userId: req.session.userId!,
+        type: "proposal-sent",
+        title: "Proposal Sent Successfully",
+        message: `Proposal #${quote.number} was sent to ${quote.client.name} (${quote.client.email})`,
+        metadata: JSON.stringify({ quoteId: quote.id, quoteNumber: quote.number }),
+        read: false,
+        pinned: false,
+      });
+
+      res.json({ 
+        success: true, 
+        message: `Proposal sent to ${quote.client.email}` 
+      });
+    } catch (error: any) {
+      console.error("Send quote error:", error);
+      res.status(500).json({ message: error.message || "An error occurred while sending the proposal." });
+    }
+  });
+
   // API Key authentication middleware
   const requireApiKey = async (req: any, res: any, next: any) => {
     const apiKey = req.headers['x-api-key'];
