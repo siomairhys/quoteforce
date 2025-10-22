@@ -11,15 +11,39 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 
 // Initialize Stripe - this will be null until loaded
 let stripePromise: Promise<Stripe | null> | null = null;
+let stripePublicKey: string | null = null;
 
-const getStripe = () => {
+// Fetch Stripe public key from server (works in both dev and production)
+const fetchStripeKey = async (): Promise<string> => {
+  if (stripePublicKey) {
+    return stripePublicKey;
+  }
+
+  try {
+    const response = await fetch('/api/stripe/public-key');
+    const data = await response.json();
+    
+    if (!data.publicKey) {
+      throw new Error('No public key returned from server');
+    }
+    
+    stripePublicKey = data.publicKey;
+    return data.publicKey;
+  } catch (error) {
+    console.error("Error fetching Stripe public key:", error);
+    throw error;
+  }
+};
+
+const getStripe = async (): Promise<Stripe | null> => {
   if (!stripePromise) {
-    const key = import.meta.env.VITE_STRIPE_PUBLIC_KEY;
-    if (!key) {
-      console.error("Stripe public key not found");
+    try {
+      const key = await fetchStripeKey();
+      stripePromise = loadStripe(key);
+    } catch (error) {
+      console.error("Failed to initialize Stripe:", error);
       return null;
     }
-    stripePromise = loadStripe(key);
   }
   return stripePromise;
 };
@@ -291,13 +315,31 @@ function CheckoutForm({ tier, onClose, clientSecret }: { tier: "premium" | "vip"
 
 export function CheckoutModal({ open, onClose, tier }: CheckoutModalProps) {
   const [clientSecret, setClientSecret] = useState<string>("");
+  const [stripe, setStripe] = useState<Promise<Stripe | null> | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string>("");
   const { toast } = useToast();
 
+  // Initialize Stripe when modal opens
+  useEffect(() => {
+    if (open && !stripe) {
+      const initStripe = async () => {
+        try {
+          const stripeInstance = await getStripe();
+          setStripe(Promise.resolve(stripeInstance));
+        } catch (err) {
+          console.error("Failed to initialize Stripe:", err);
+          setError("Failed to initialize payment system.");
+        }
+      };
+
+      initStripe();
+    }
+  }, [open, stripe]);
+
   // Fetch clientSecret when modal opens
   useEffect(() => {
-    if (open && !clientSecret) {
+    if (open && !clientSecret && stripe) {
       const createPaymentIntent = async () => {
         setIsLoading(true);
         setError("");
@@ -331,7 +373,7 @@ export function CheckoutModal({ open, onClose, tier }: CheckoutModalProps) {
 
       createPaymentIntent();
     }
-  }, [open, tier, toast, clientSecret]);
+  }, [open, tier, toast, clientSecret, stripe]);
 
   // Reset state when modal closes
   useEffect(() => {
@@ -339,10 +381,9 @@ export function CheckoutModal({ open, onClose, tier }: CheckoutModalProps) {
       setClientSecret("");
       setError("");
       setIsLoading(false);
+      setStripe(null);
     }
   }, [open]);
-
-  const stripe = getStripe();
 
   return (
     <Dialog open={open} onOpenChange={onClose}>

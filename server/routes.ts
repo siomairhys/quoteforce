@@ -1164,6 +1164,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get Stripe public key - PUBLIC endpoint (no auth required)
+  app.get("/api/stripe/public-key", async (req, res) => {
+    try {
+      // The Stripe public key is safe to expose - it's meant to be public
+      const publicKey = process.env.VITE_STRIPE_PUBLIC_KEY || process.env.STRIPE_PUBLIC_KEY;
+      
+      if (!publicKey) {
+        return res.status(500).json({ message: "Stripe public key not configured" });
+      }
+
+      res.json({ publicKey });
+    } catch (error: any) {
+      console.error("Error fetching Stripe public key:", error);
+      res.status(500).json({ message: "Failed to fetch Stripe public key" });
+    }
+  });
+
   // Create Stripe payment intent
   app.post("/api/subscription/create-payment-intent", requireAuth, async (req, res) => {
     try {

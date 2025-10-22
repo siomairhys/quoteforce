@@ -61,6 +61,7 @@ Preferred communication style: Simple, everyday language.
 - **Frontend**: CheckoutModal component with Stripe Elements for secure card input
 - **Backend**: Payment intent creation with user/tier metadata for verification
 - **API Protection**: Tier-based feature restrictions enforced on quote creation and API access
+- **Production Deployment**: Runtime Stripe key fetching via `/api/stripe/public-key` endpoint to avoid VITE_ build-time dependency issues in published deployments
 
 ## External Dependencies
 
