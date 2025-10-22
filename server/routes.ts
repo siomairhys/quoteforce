@@ -1783,12 +1783,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Get user information for provider contact if not provided
       const currentUser = await storage.getUser(req.session.userId!);
       const providerContactName = currentUser?.fullName || currentUser?.username || "";
-      
-      // Update provider contact to full name if user has set it and old value was username
-      let finalProviderContact = requestData.providerContact || oldQuote?.providerContact || providerContactName;
-      if (currentUser?.fullName && oldQuote?.providerContact === currentUser.username) {
-        finalProviderContact = currentUser.fullName;
-      }
 
       // Handle shipping data updates
       const shippingData = requestData.shippingData || {};
@@ -1796,8 +1790,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const updateData = updateQuoteSchema.parse({
         ...requestData,
-        // Set provider contact to user's name
-        providerContact: finalProviderContact,
+        // Set provider contact to user's name if not provided and not already set
+        providerContact: requestData.providerContact || oldQuote?.providerContact || providerContactName,
         // Shipping fields
         hasShipping,
         shippedFromName: hasShipping ? shippingData.shippedFromName : null,
