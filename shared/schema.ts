@@ -32,6 +32,13 @@ export const companies = pgTable("companies", {
   country: text("country").default("Philippines"),
   logo: text("logo"), // URL or base64
   autoPopulateFromSection: boolean("auto_populate_from_section").default(true),
+  // Email configuration for sending proposals
+  smtpHost: text("smtp_host"),
+  smtpPort: integer("smtp_port"),
+  smtpSecure: boolean("smtp_secure").default(false),
+  smtpUser: text("smtp_user"),
+  smtpPassword: text("smtp_password"),
+  smtpFromEmail: text("smtp_from_email"),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
