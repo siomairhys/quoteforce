@@ -80,6 +80,7 @@ interface ProposalFormProps {
     clientAddress?: string;
     clientCompany?: string;
   };
+  templateData?: any; // Proposal template data to pre-fill sections
   onSave: (proposalData: any, lineItems: any[]) => void;
   onSend: (proposalData: any, lineItems: any[]) => void;
   isLoading?: boolean;
@@ -92,7 +93,7 @@ export interface ProposalFormRef {
   submitSend: () => void;
 }
 
-const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal, urlPrefilledData, onSave, onSend, isLoading, onPreviewData }, ref) => {
+const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal, urlPrefilledData, templateData, onSave, onSend, isLoading, onPreviewData }, ref) => {
   const [lineItems, setLineItems] = useState<LineItem[]>(proposal?.lineItems?.map(item => ({
     ...item,
     details: item.details || "",
@@ -131,16 +132,16 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
       companyEmail: proposal?.companyEmail || "",
       companyPhone: proposal?.companyPhone || "",
       companyAddress: proposal?.companyAddress || "",
-      proposalTitle: proposal?.proposalTitle || "",
+      proposalTitle: proposal?.proposalTitle || templateData?.defaultProposalTitle || "",
       projectTitle: proposal?.projectTitle || "",
-      executiveSummary: proposal?.executiveSummary || "",
-      scopeOverview: proposal?.scopeOverview || "",
-      valueProposition: proposal?.valueProposition || "",
-      projectLogistics: proposal?.projectLogistics || "",
-      projectTimeline: proposal?.projectTimeline || "",
-      warrantyInfo: proposal?.warrantyInfo || "",
+      executiveSummary: proposal?.executiveSummary || templateData?.defaultExecutiveSummary || "",
+      scopeOverview: proposal?.scopeOverview || templateData?.defaultScopeTemplate || "",
+      valueProposition: proposal?.valueProposition || templateData?.defaultValueProposition || "",
+      projectLogistics: proposal?.projectLogistics || templateData?.defaultLogistics || "",
+      projectTimeline: proposal?.projectTimeline || templateData?.defaultTimeline || "",
+      warrantyInfo: proposal?.warrantyInfo || templateData?.defaultWarranty || "",
       validUntil: proposal?.validUntil ? new Date(proposal.validUntil).toISOString().split('T')[0] : "",
-      terms: proposal?.terms || "",
+      terms: proposal?.terms || templateData?.defaultTerms || "",
       notes: proposal?.notes || "",
       laborRate: "50",
       materialMarkup: "15",
@@ -166,6 +167,33 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
       form.setValue('companyAddress', fullAddress || '');
     }
   }, [company, proposal, form]);
+
+  // Apply template data when template is selected or clear when deselected
+  useEffect(() => {
+    if (!proposal) {
+      if (templateData) {
+        // Apply template data
+        form.setValue('proposalTitle', templateData.defaultProposalTitle || '');
+        form.setValue('executiveSummary', templateData.defaultExecutiveSummary || '');
+        form.setValue('scopeOverview', templateData.defaultScopeTemplate || '');
+        form.setValue('valueProposition', templateData.defaultValueProposition || '');
+        form.setValue('projectLogistics', templateData.defaultLogistics || '');
+        form.setValue('projectTimeline', templateData.defaultTimeline || '');
+        form.setValue('warrantyInfo', templateData.defaultWarranty || '');
+        form.setValue('terms', templateData.defaultTerms || '');
+      } else {
+        // Clear template fields when no template is selected (user chose "None")
+        form.setValue('proposalTitle', '');
+        form.setValue('executiveSummary', '');
+        form.setValue('scopeOverview', '');
+        form.setValue('valueProposition', '');
+        form.setValue('projectLogistics', '');
+        form.setValue('projectTimeline', '');
+        form.setValue('warrantyInfo', '');
+        form.setValue('terms', '');
+      }
+    }
+  }, [templateData, proposal, form]);
 
   // Watch form values for real-time calculations
   const watchedValues = form.watch();

@@ -4,6 +4,8 @@ import { useLocation, useParams } from "wouter";
 import { Save, Send, ArrowLeft, Eye } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Label } from "@/components/ui/label";
 import ProposalForm, { ProposalFormRef } from "@/components/proposal/proposal-form";
 import QuotePreview from "@/components/quote/quote-preview";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -20,13 +22,22 @@ export default function ProposalEditor() {
   const [isGeneratingPDF, setIsGeneratingPDF] = useState(false);
   const [previewData, setPreviewData] = useState<QuoteWithDetails | null>(null);
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
+  const [selectedTemplateId, setSelectedTemplateId] = useState<string>("");
   const proposalFormRef = useRef<ProposalFormRef>(null);
+
+  const isEditing = !!id;
 
   const { data: userData } = useQuery({
     queryKey: ["/api/auth/me"],
   });
 
-  const isEditing = !!id;
+  const { data: templatesData } = useQuery({
+    queryKey: ["/api/proposal-templates"],
+    enabled: !isEditing, // Only load templates when creating new proposal
+  });
+
+  const templates = (templatesData as any)?.templates || [];
+  const selectedTemplate = templates.find((t: any) => t.id === selectedTemplateId);
 
   const urlParams = new URLSearchParams(window.location.search);
   const urlPrefilledData = {
@@ -243,10 +254,40 @@ export default function ProposalEditor() {
         </div>
 
         <div className="flex-1 overflow-auto">
+          {!isEditing && templates.length > 0 && (
+            <div className="bg-white border-b border-gray-200 px-6 py-4">
+              <div className="max-w-5xl mx-auto">
+                <Label htmlFor="template-selector" className="text-sm font-medium text-gray-700 mb-2 block">
+                  Start from Template (Optional)
+                </Label>
+                <Select value={selectedTemplateId} onValueChange={(value) => setSelectedTemplateId(value === "none" ? "" : value)}>
+                  <SelectTrigger id="template-selector" className="w-full max-w-md" data-testid="select-template">
+                    <SelectValue placeholder="Select a template to get started..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">None - Start from scratch</SelectItem>
+                    {templates.map((template: any) => (
+                      <SelectItem key={template.id} value={template.id} data-testid={`template-option-${template.id}`}>
+                        {template.name}
+                        {template.isSystemTemplate && " (System)"}
+                        {template.description && ` - ${template.description}`}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {selectedTemplate && (
+                  <p className="text-sm text-muted-foreground mt-2">
+                    {selectedTemplate.description || "Using this template will pre-fill proposal sections"}
+                  </p>
+                )}
+              </div>
+            </div>
+          )}
           <ProposalForm
             ref={proposalFormRef}
             proposal={proposal}
             urlPrefilledData={!isEditing ? urlPrefilledData : undefined}
+            templateData={!isEditing && selectedTemplate ? selectedTemplate : undefined}
             onSave={handleSave}
             onSend={handleSend}
             isLoading={createProposalMutation.isPending || updateProposalMutation.isPending}
