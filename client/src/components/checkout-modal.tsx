@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Elements, CardNumberElement, CardExpiryElement, CardCvcElement, useStripe, useElements } from "@stripe/react-stripe-js";
 import { loadStripe } from "@stripe/stripe-js";
 import { Lock, CreditCard } from "lucide-react";
@@ -33,7 +33,7 @@ const CARD_ELEMENT_OPTIONS = {
   },
 };
 
-function CheckoutForm({ tier, onClose }: { tier: "premium" | "vip", onClose: () => void }) {
+function CheckoutForm({ tier, onClose, clientSecret }: { tier: "premium" | "vip", onClose: () => void, clientSecret: string }) {
   const stripe = useStripe();
   const elements = useElements();
   const { toast } = useToast();
@@ -75,20 +75,12 @@ function CheckoutForm({ tier, onClose }: { tier: "premium" | "vip", onClose: () 
     setProcessing(true);
 
     try {
-      // Create payment intent on your server
-      const response = await apiRequest("POST", "/api/subscription/create-payment-intent", {
-        tier,
-        email: formData.email,
-      });
-      
-      const { clientSecret } = await response.json();
-
       const cardElement = elements.getElement(CardNumberElement);
       if (!cardElement) {
         throw new Error("Card element not found");
       }
 
-      // Confirm the payment with Stripe Elements
+      // Confirm the payment with Stripe Elements using the clientSecret
       const { error: confirmError, paymentIntent } = await stripe.confirmCardPayment(clientSecret, {
         payment_method: {
           card: cardElement,
@@ -273,6 +265,43 @@ function CheckoutForm({ tier, onClose }: { tier: "premium" | "vip", onClose: () 
 }
 
 export function CheckoutModal({ open, onClose, tier }: CheckoutModalProps) {
+  const [clientSecret, setClientSecret] = useState<string>("");
+  const [isLoading, setIsLoading] = useState(false);
+  const { toast } = useToast();
+
+  // Fetch clientSecret when modal opens
+  useEffect(() => {
+    if (open) {
+      setIsLoading(true);
+      setClientSecret(""); // Reset on open
+      
+      // Fetch payment intent from server
+      apiRequest("POST", "/api/subscription/create-payment-intent", {
+        tier,
+        email: "", // We'll get email from the form
+      })
+        .then(res => res.json())
+        .then(data => {
+          if (data.clientSecret) {
+            setClientSecret(data.clientSecret);
+          } else {
+            throw new Error("No client secret returned");
+          }
+        })
+        .catch(err => {
+          console.error("Failed to initialize payment:", err);
+          toast({
+            title: "Payment initialization failed",
+            description: "Please try again or contact support",
+            variant: "destructive",
+          });
+        })
+        .finally(() => {
+          setIsLoading(false);
+        });
+    }
+  }, [open, tier, toast]);
+
   return (
     <Dialog open={open} onOpenChange={onClose}>
       <DialogContent className="sm:max-w-[480px] p-0 max-h-[90vh] flex flex-col" data-testid="modal-checkout">
@@ -290,9 +319,22 @@ export function CheckoutModal({ open, onClose, tier }: CheckoutModalProps) {
 
         {/* Form */}
         <div className="px-6 py-4 overflow-y-auto">
-          <Elements stripe={stripePromise}>
-            <CheckoutForm tier={tier} onClose={onClose} />
-          </Elements>
+          {isLoading ? (
+            <div className="flex items-center justify-center py-8">
+              <div className="text-center">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-2"></div>
+                <p className="text-sm text-muted-foreground">Loading secure payment...</p>
+              </div>
+            </div>
+          ) : clientSecret ? (
+            <Elements stripe={stripePromise} options={{ clientSecret }}>
+              <CheckoutForm tier={tier} onClose={onClose} clientSecret={clientSecret} />
+            </Elements>
+          ) : (
+            <div className="text-center py-8">
+              <p className="text-sm text-destructive">Failed to initialize payment. Please try again.</p>
+            </div>
+          )}
         </div>
       </DialogContent>
     </Dialog>

@@ -1183,15 +1183,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
       };
 
       // Create a payment intent
-      const paymentIntent = await stripe.paymentIntents.create({
+      const paymentIntentData: any = {
         amount: amounts[tier],
         currency: "usd",
-        receipt_email: email,
         metadata: {
           userId: req.session.userId!,
           tier: tier,
         },
-      });
+      };
+
+      // Only include receipt_email if it's provided and valid
+      if (email && email.trim()) {
+        paymentIntentData.receipt_email = email;
+      }
+
+      const paymentIntent = await stripe.paymentIntents.create(paymentIntentData);
 
       res.json({
         clientSecret: paymentIntent.client_secret,

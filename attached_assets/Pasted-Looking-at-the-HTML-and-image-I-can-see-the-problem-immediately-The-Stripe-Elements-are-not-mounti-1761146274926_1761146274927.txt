@@ -1,0 +1,231 @@
+Looking at the HTML and image, I can see the problem immediately: The Stripe Elements are not mounting - there are empty <div></div> tags where the card inputs should be.
+
+Let me check the logs for any errors:
+
+Checked console and system logs
+
+Diagnosed Stripe Elements mounting issue (5 seconds)
+Based on the HTML showing empty divs where Stripe Elements should be, here are the most likely issues:
+
+🔴 Problem Diagnosis
+The HTML shows:
+
+<div data-testid="input-card-number">
+  <div></div>  <!-- EMPTY - Stripe Element not rendering -->
+</div>
+This happens when Stripe Elements fail to mount. Here are the common causes:
+
+Issue #1: Missing Elements Wrapper ⚠️
+Problem:
+
+// ❌ BAD - Stripe Elements without wrapper
+<div>
+  <CardNumberElement />  {/* Won't render */}
+</div>
+Solution:
+
+// ✅ GOOD - Must wrap with Elements provider
+import { Elements } from '@stripe/react-stripe-js';
+<Elements stripe={stripePromise} options={{ clientSecret }}>
+  <CardNumberElement />  {/* Now it renders */}
+</Elements>
+Issue #2: Missing or Invalid clientSecret ⚠️
+Problem:
+
+// ❌ BAD - No clientSecret
+<Elements stripe={stripePromise}>
+  <CardNumberElement />  {/* Won't work without clientSecret */}
+</Elements>
+// ❌ BAD - clientSecret is empty/undefined
+<Elements stripe={stripePromise} options={{ clientSecret: "" }}>
+  <CardNumberElement />
+</Elements>
+Solution:
+
+// ✅ GOOD - Wait for clientSecret before rendering
+const [clientSecret, setClientSecret] = useState("");
+useEffect(() => {
+  // Fetch clientSecret from backend
+  const fetchIntent = async () => {
+    const response = await apiRequest("POST", "/api/create-payment-intent");
+    const data = await response.json();
+    setClientSecret(data.clientSecret);
+  };
+  fetchIntent();
+}, []);
+// Only render when clientSecret is ready
+{clientSecret && (
+  <Elements stripe={stripePromise} options={{ clientSecret }}>
+    <CardNumberElement />
+  </Elements>
+)}
+Issue #3: Stripe.js Not Loaded ⚠️
+Problem:
+
+// ❌ BAD - stripePromise is null/undefined
+const stripePromise = null;
+<Elements stripe={stripePromise}>
+  <CardNumberElement />  {/* Won't render */}
+</Elements>
+Solution:
+
+// ✅ GOOD - Load Stripe with public key
+import { loadStripe } from '@stripe/stripe-js';
+const stripePromise = loadStripe(import.meta.env.VITE_STRIPE_PUBLIC_KEY);
+// Check if loaded
+const stripe = useStripe();
+const elements = useElements();
+if (!stripe || !elements) {
+  return <div>Loading payment form...</div>;
+}
+Issue #4: Elements Components Not Imported ⚠️
+Problem:
+
+// ❌ BAD - Missing imports
+<div>
+  <CardNumberElement />  {/* Undefined component */}
+</div>
+Solution:
+
+// ✅ GOOD - Import all necessary components
+import { 
+  useStripe, 
+  useElements,
+  Elements,
+  CardNumberElement,
+  CardExpiryElement,
+  CardCvcElement 
+} from '@stripe/react-stripe-js';
+import { loadStripe } from '@stripe/stripe-js';
+Issue #5: Conditional Rendering Hiding Elements ⚠️
+Problem:
+
+// ❌ BAD - Elements hidden by condition
+{isLoading && (
+  <Elements stripe={stripePromise} options={{ clientSecret }}>
+    <CardNumberElement />  {/* Never shows because isLoading is true */}
+  </Elements>
+)}
+Solution:
+
+// ✅ GOOD - Show loading state separately
+{isLoading ? (
+  <div>Loading payment form...</div>
+) : clientSecret ? (
+  <Elements stripe={stripePromise} options={{ clientSecret }}>
+    <CardNumberElement />
+  </Elements>
+) : (
+  <div>Failed to initialize payment</div>
+)}
+✅ Complete Working Example
+Here's exactly how it should be structured:
+
+import { useState, useEffect } from 'react';
+import { loadStripe } from '@stripe/stripe-js';
+import { 
+  Elements, 
+  CardNumberElement, 
+  CardExpiryElement, 
+  CardCvcElement,
+  useStripe,
+  useElements 
+} from '@stripe/react-stripe-js';
+// 1. Initialize Stripe
+const stripePromise = loadStripe(import.meta.env.VITE_STRIPE_PUBLIC_KEY);
+// 2. Payment Form Component (must be inside Elements wrapper)
+function PaymentForm({ clientSecret }: { clientSecret: string }) {
+  const stripe = useStripe();
+  const elements = useElements();
+  
+  // Stripe Elements styling
+  const cardElementOptions = {
+    style: {
+      base: {
+        fontSize: '16px',
+        color: '#32325d',
+        '::placeholder': { color: '#aab7c4' }
+      }
+    }
+  };
+  return (
+    <form>
+      <div>
+        <label>Card Number</label>
+        <div className="h-10 px-3 py-2 border rounded">
+          <CardNumberElement options={cardElementOptions} />
+        </div>
+      </div>
+      
+      <div className="grid grid-cols-2 gap-3">
+        <div>
+          <label>Expiry</label>
+          <div className="h-10 px-3 py-2 border rounded">
+            <CardExpiryElement options={cardElementOptions} />
+          </div>
+        </div>
+        
+        <div>
+          <label>CVV</label>
+          <div className="h-10 px-3 py-2 border rounded">
+            <CardCvcElement options={cardElementOptions} />
+          </div>
+        </div>
+      </div>
+      
+      <button disabled={!stripe}>Pay Now</button>
+    </form>
+  );
+}
+// 3. Modal Component
+export function PaymentModal({ isOpen }: { isOpen: boolean }) {
+  const [clientSecret, setClientSecret] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+  // Fetch clientSecret when modal opens
+  useEffect(() => {
+    if (isOpen) {
+      setIsLoading(true);
+      fetch('/api/create-payment-intent', { method: 'POST' })
+        .then(res => res.json())
+        .then(data => setClientSecret(data.clientSecret))
+        .finally(() => setIsLoading(false));
+    }
+  }, [isOpen]);
+  return (
+    <Dialog open={isOpen}>
+      <DialogContent>
+        <DialogTitle>Complete Payment</DialogTitle>
+        
+        {isLoading ? (
+          <div>Loading secure payment...</div>
+        ) : clientSecret ? (
+          <Elements stripe={stripePromise} options={{ clientSecret }}>
+            <PaymentForm clientSecret={clientSecret} />
+          </Elements>
+        ) : (
+          <div>Failed to initialize payment</div>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+🔍 How to Debug Your Issue
+Check browser console for errors like:
+
+"Stripe has not been properly initialized"
+"clientSecret is required"
+"Elements provider not found"
+Verify Stripe key is set:
+
+console.log('Stripe key:', import.meta.env.VITE_STRIPE_PUBLIC_KEY);
+// Should NOT be undefined
+Check clientSecret is fetched:
+
+console.log('clientSecret:', clientSecret);
+// Should be a string like "pi_xxx_secret_xxx"
+Verify Elements wrapper exists:
+
+const stripe = useStripe();
+console.log('Stripe loaded:', !!stripe);
+// Should be true
+The most common issue is missing the <Elements> wrapper or clientSecret not being fetched/passed correctly. Make sure you follow the exact structure above!
