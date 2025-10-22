@@ -2184,6 +2184,81 @@ export async function registerRoutes(app: Express): Promise<Server> {
           read: false,
           pinned: false,
         });
+
+        // Get company info for email
+        const company = await storage.getCompany(quote.userId);
+        if (!company) {
+          console.error("Company not found for user:", quote.userId);
+          return res.status(404).json({ message: "Company not found" });
+        }
+
+        // Create Traffic task FIRST (fail-safe approach)
+        let trafficTaskId = null;
+        try {
+          const trafficApiKey = process.env.TRAFFIC_API_KEY;
+          const trafficBaseUrl = process.env.TRAFFIC_BASE_URL;
+          const trafficProjectId = process.env.TRAFFIC_PROJECT_ID;
+
+          if (trafficApiKey && trafficBaseUrl && trafficProjectId) {
+            const taskData = {
+              title: `Quote #${quote.number} - ${quote.client.name}`,
+              description: quote.description || `Quote for ${quote.client.name}`,
+              status: "completed", // Quote is already approved
+              project_id: trafficProjectId,
+              metadata: {
+                quoteId: quote.id,
+                quoteNumber: quote.number,
+                clientName: quote.client.name,
+                amount: quote.total,
+                type: "quote"
+              }
+            };
+
+            const trafficResponse = await fetch(`${trafficBaseUrl}/api/external/tasks/create-with-key`, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'X-API-Key': trafficApiKey
+              },
+              body: JSON.stringify(taskData)
+            });
+
+            if (trafficResponse.ok) {
+              const trafficResult = await trafficResponse.json();
+              trafficTaskId = trafficResult.task?.id;
+              console.log('Traffic task created for quote approval:', trafficTaskId);
+            } else {
+              const errorText = await trafficResponse.text();
+              console.error('Failed to create Traffic task for quote approval:', errorText);
+            }
+          }
+        } catch (error) {
+          console.error('Error creating Traffic task for quote approval:', error);
+          // Continue with email even if Traffic fails
+        }
+
+        // Send email to client
+        try {
+          const emailContent = `
+            <h2>Quote Approved</h2>
+            <p>Your quote #${quote.number} has been approved.</p>
+            <p><strong>Amount:</strong> $${quote.total.toFixed(2)}</p>
+            <p>Please review the attached quote for details.</p>
+            <p>Thank you for your business!</p>
+          `;
+
+          await sendEmail({
+            to: quote.client.email,
+            subject: `Quote #${quote.number} Approved`,
+            html: emailContent,
+            company
+          });
+
+          console.log('Quote approval email sent to:', quote.client.email);
+        } catch (error) {
+          console.error('Error sending quote approval email:', error);
+          // Don't fail the whole request if email fails
+        }
       } else if (status === "rejected") {
         await storage.createNotification({
           userId: quote.userId,
