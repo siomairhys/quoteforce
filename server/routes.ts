@@ -1951,7 +1951,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Step 1: Create task in Traffic FIRST
       // Determine Traffic status based on quote type
       const isProposal = quote.status === "proposal";
-      const trafficStatus = isProposal ? "Quote Sent" : "completed";
+      const trafficStatus = "pending"; // Always pending when sending to client
       const itemType = isProposal ? "proposal" : "quote";
       
       console.log(`Creating task in Traffic for ${itemType}:`, quote.number);
