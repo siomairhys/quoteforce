@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Elements, CardNumberElement, CardExpiryElement, CardCvcElement, useStripe, useElements } from "@stripe/react-stripe-js";
 import { loadStripe } from "@stripe/stripe-js";
 import { Lock, CreditCard } from "lucide-react";
@@ -9,9 +9,7 @@ import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/compone
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 
-const stripePublicKey = import.meta.env.VITE_STRIPE_PUBLIC_KEY;
-console.log('Stripe Public Key loaded:', stripePublicKey ? 'Yes' : 'No');
-const stripePromise = loadStripe(stripePublicKey);
+const stripePromise = loadStripe(import.meta.env.VITE_STRIPE_PUBLIC_KEY);
 
 interface CheckoutModalProps {
   open: boolean;
@@ -23,23 +21,14 @@ const CARD_ELEMENT_OPTIONS = {
   style: {
     base: {
       fontSize: '16px',
-      color: '#000000',
-      fontFamily: 'system-ui, -apple-system, sans-serif',
-      fontSmoothing: 'antialiased',
+      color: 'hsl(var(--foreground))',
       '::placeholder': {
-        color: '#9ca3af',
+        color: 'hsl(var(--muted-foreground))',
       },
-      ':-webkit-autofill': {
-        color: '#000000',
-      },
+      fontFamily: 'system-ui, sans-serif',
     },
     invalid: {
-      color: '#ef4444',
-      iconColor: '#ef4444',
-    },
-    complete: {
-      color: '#10b981',
-      iconColor: '#10b981',
+      color: 'hsl(var(--destructive))',
     },
   },
 };
@@ -53,11 +42,6 @@ function CheckoutForm({ tier, onClose }: { tier: "premium" | "vip", onClose: () 
     name: "",
     email: "",
   });
-
-  useEffect(() => {
-    console.log('Stripe loaded:', !!stripe);
-    console.log('Elements loaded:', !!elements);
-  }, [stripe, elements]);
 
   const tierInfo = {
     premium: {
@@ -226,11 +210,12 @@ function CheckoutForm({ tier, onClose }: { tier: "premium" | "vip", onClose: () 
         <Label htmlFor="card-number">Credit Card Number</Label>
         <div className="relative">
           <div 
-            className="h-12 w-full rounded-lg border-2 border-input bg-white px-4 py-3"
+            className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background"
             data-testid="input-card-number"
           >
             <CardNumberElement 
               options={CARD_ELEMENT_OPTIONS}
+              className="w-full my-auto"
             />
           </div>
           <CreditCard className="absolute right-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground pointer-events-none" />
@@ -238,15 +223,16 @@ function CheckoutForm({ tier, onClose }: { tier: "premium" | "vip", onClose: () 
       </div>
 
       {/* Expiration, CVV - Stripe Elements */}
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-2 gap-3">
         <div className="space-y-2">
           <Label htmlFor="expiry">Expiration Date</Label>
           <div 
-            className="h-12 w-full rounded-lg border-2 border-input bg-white px-4 py-3"
+            className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background"
             data-testid="input-expiry"
           >
             <CardExpiryElement 
               options={CARD_ELEMENT_OPTIONS}
+              className="w-full my-auto"
             />
           </div>
         </div>
@@ -254,11 +240,12 @@ function CheckoutForm({ tier, onClose }: { tier: "premium" | "vip", onClose: () 
         <div className="space-y-2">
           <Label htmlFor="cvv">CVV</Label>
           <div 
-            className="h-12 w-full rounded-lg border-2 border-input bg-white px-4 py-3"
+            className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background"
             data-testid="input-cvv"
           >
             <CardCvcElement 
               options={CARD_ELEMENT_OPTIONS}
+              className="w-full my-auto"
             />
           </div>
         </div>
