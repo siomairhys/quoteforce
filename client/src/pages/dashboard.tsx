@@ -374,7 +374,7 @@ export default function Dashboard() {
                               {quote.status}
                             </Badge>
                           </div>
-                          <Link href={`/quotes/${quote.id}/edit`}>
+                          <Link href={quote.status === "proposal" ? `/proposals/${quote.id}/edit` : `/quotes/${quote.id}/edit`}>
                             <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
                               <ArrowUpRight className="h-3 w-3" />
                             </Button>
