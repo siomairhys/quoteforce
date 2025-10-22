@@ -47,9 +47,12 @@ Preferred communication style: Simple, everyday language.
 - **User Roles**: Role-based access control with admin and user permissions
 
 ### PDF Generation and Sharing
-- **PDF Export**: Placeholder implementation for future PDF generation integration
+- **PDF Engine**: Puppeteer-based PDF generation with Chrome browser for high-quality output
+- **PDF Export**: Direct PDF download from quotes and proposals list pages and editor pages
+- **Email Attachments**: Automatic PDF attachment when sending quotes/proposals to clients via email
 - **Quote Preview**: HTML-based preview system with print-friendly styling
 - **File Downloads**: Browser-based download mechanism for generated documents
+- **Email Integration**: PDFs automatically attached to emails sent to clients (both manual sends and admin approvals)
 
 ### Subscription and Payment System
 - **Tiers**: Free (10 quotes/month), Premium ($29/month - unlimited quotes + API access), VIP ($99/month - all features)
@@ -93,3 +96,7 @@ Preferred communication style: Simple, everyday language.
 - **stripe**: Server-side Stripe SDK for payment processing and verification
 - **@stripe/stripe-js**: Client-side Stripe JavaScript SDK for frontend integration
 - **@stripe/react-stripe-js**: React components for Stripe Elements UI
+
+### PDF and Document Generation
+- **puppeteer**: Headless Chrome browser for server-side PDF generation from HTML
+- **nodemailer**: Email sending with SMTP support and attachment handling
