@@ -124,6 +124,13 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
   const user = (userData as any)?.user;
   const { toast } = useToast();
 
+  // AI project context for all rich text editors
+  const [aiProjectContext, setAiProjectContext] = useState<{
+    clientName?: string;
+    projectTitle?: string;
+    total?: string;
+  }>({});
+
   const form = useForm<ProposalFormData>({
     resolver: zodResolver(proposalFormSchema),
     defaultValues: {
@@ -206,8 +213,17 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
     }
   }, [templateData, proposal, form]);
 
-  // Watch form values for real-time calculations
+  // Watch form values for real-time calculations and AI context
   const watchedValues = form.watch();
+  
+  // Update AI context when form values change
+  useEffect(() => {
+    setAiProjectContext({
+      clientName: watchedValues.clientName || watchedValues.clientCompany || 'Client',
+      projectTitle: watchedValues.projectTitle || watchedValues.title || 'Project',
+      total: watchedValues.totalQuote || '0',
+    });
+  }, [watchedValues.clientName, watchedValues.clientCompany, watchedValues.projectTitle, watchedValues.title, watchedValues.totalQuote]);
   const laborRate = parseFloat(watchedValues.laborRate || "0");
   const materialMarkup = parseFloat(watchedValues.materialMarkup || "0") / 100;
   const taxRate = parseFloat(watchedValues.taxRate || "0") / 100;
@@ -831,6 +847,9 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
                             value={field.value || ''}
                             onChange={field.onChange}
                             placeholder="Provide a high-level overview of the proposal, key objectives, and expected outcomes..."
+                            fieldType="executiveSummary"
+                            fieldLabel="Executive Summary"
+                            projectContext={aiProjectContext}
                           />
                         </FormControl>
                       </FormItem>
@@ -850,6 +869,9 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
                             value={field.value || ''}
                             onChange={field.onChange}
                             placeholder="Describe the project scope, location, size, and key details..."
+                            fieldType="scopeOverview"
+                            fieldLabel="Scope Overview"
+                            projectContext={aiProjectContext}
                           />
                         </FormControl>
                       </FormItem>
@@ -867,6 +889,9 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
                             value={field.value || ''}
                             onChange={field.onChange}
                             placeholder="Explain the strategic value, partnership benefits, and why your solution is the best choice..."
+                            fieldType="valueProposition"
+                            fieldLabel="Value Proposition"
+                            projectContext={aiProjectContext}
                           />
                         </FormControl>
                       </FormItem>
@@ -886,6 +911,9 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
                             value={field.value || ''}
                             onChange={field.onChange}
                             placeholder="Detail the project logistics, requirements, coordination needs, and operational considerations..."
+                            fieldType="projectLogistics"
+                            fieldLabel="Project Logistics"
+                            projectContext={aiProjectContext}
                           />
                         </FormControl>
                       </FormItem>
@@ -903,6 +931,9 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
                             value={field.value || ''}
                             onChange={field.onChange}
                             placeholder="Outline the project timeline, key milestones, and completion schedule..."
+                            fieldType="projectTimeline"
+                            fieldLabel="Project Timeline"
+                            projectContext={aiProjectContext}
                           />
                         </FormControl>
                       </FormItem>
@@ -922,6 +953,9 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
                             value={field.value || ''}
                             onChange={field.onChange}
                             placeholder="Describe product warranties, workmanship guarantees, and coverage details..."
+                            fieldType="warrantyInfo"
+                            fieldLabel="Warranty Information"
+                            projectContext={aiProjectContext}
                           />
                         </FormControl>
                       </FormItem>
@@ -939,6 +973,9 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
                             value={field.value || ''}
                             onChange={field.onChange}
                             placeholder="Payment terms, delivery conditions, legal terms..."
+                            fieldType="terms"
+                            fieldLabel="Terms & Conditions"
+                            projectContext={aiProjectContext}
                           />
                         </FormControl>
                       </FormItem>
@@ -986,6 +1023,9 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
                           value={field.value || ''}
                           onChange={field.onChange}
                           placeholder="Enter payment terms and schedule (e.g., 30% deposit, 40% at midpoint, 30% upon completion)..."
+                          fieldType="terms"
+                          fieldLabel="Payment Schedule"
+                          projectContext={aiProjectContext}
                         />
                       </FormControl>
                     </FormItem>
