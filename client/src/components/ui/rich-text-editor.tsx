@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Link from '@tiptap/extension-link';
@@ -12,18 +12,29 @@ import {
   ListOrdered, 
   Link as LinkIcon,
   Code,
-  Quote
+  Quote,
+  Sparkles
 } from 'lucide-react';
 import { Button } from './button';
+import { AIContentDialog } from './ai-content-dialog';
 
 interface RichTextEditorProps {
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
   className?: string;
+  fieldType?: string;
+  fieldLabel?: string;
+  projectContext?: {
+    clientName?: string;
+    projectTitle?: string;
+    total?: string;
+  };
 }
 
-export function RichTextEditor({ value, onChange, placeholder, className }: RichTextEditorProps) {
+export function RichTextEditor({ value, onChange, placeholder, className, fieldType, fieldLabel, projectContext }: RichTextEditorProps) {
+  const [showAIDialog, setShowAIDialog] = useState(false);
+
   const editor = useEditor({
     extensions: [
       StarterKit.configure({
@@ -63,6 +74,13 @@ export function RichTextEditor({ value, onChange, placeholder, className }: Rich
     const url = window.prompt('Enter URL:');
     if (url) {
       editor.chain().focus().setLink({ href: url }).run();
+    }
+  };
+
+  const handleAIGenerated = (content: string) => {
+    if (editor) {
+      editor.commands.setContent(content);
+      onChange(content);
     }
   };
 
@@ -161,8 +179,39 @@ export function RichTextEditor({ value, onChange, placeholder, className }: Rich
         >
           <Quote className="h-4 w-4" />
         </Button>
+        
+        {/* AI Generate Button */}
+        {fieldType && (
+          <>
+            <div className="w-px h-6 bg-gray-300 mx-1" />
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => setShowAIDialog(true)}
+              className="text-purple-600 hover:text-purple-700 hover:bg-purple-50"
+              data-testid="button-ai-generate"
+            >
+              <Sparkles className="h-4 w-4 mr-1" />
+              AI
+            </Button>
+          </>
+        )}
       </div>
       <EditorContent editor={editor} placeholder={placeholder} />
+
+      {/* AI Content Dialog */}
+      {fieldType && (
+        <AIContentDialog
+          open={showAIDialog}
+          onOpenChange={setShowAIDialog}
+          fieldType={fieldType}
+          fieldLabel={fieldLabel || 'Content'}
+          currentContent={value}
+          onContentGenerated={handleAIGenerated}
+          projectContext={projectContext}
+        />
+      )}
     </div>
   );
 }
