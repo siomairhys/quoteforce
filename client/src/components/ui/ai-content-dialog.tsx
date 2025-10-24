@@ -134,7 +134,7 @@ export function AIContentDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[600px]">
+      <DialogContent className="sm:max-w-[650px] max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Sparkles className="h-5 w-5 text-purple-600" />
@@ -156,7 +156,7 @@ export function AIContentDialog({
                   type="button"
                   variant="outline"
                   size="sm"
-                  className="justify-start text-left h-auto py-2 px-3"
+                  className="justify-start text-left h-auto py-2 px-3 whitespace-normal break-words"
                   onClick={() => handleQuickPrompt(suggestion)}
                   disabled={isGenerating}
                 >
