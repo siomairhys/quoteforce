@@ -2726,6 +2726,106 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // AI Content Generation
+  app.post("/api/ai/generate-content", requireAuth, async (req, res) => {
+    try {
+      const { fieldType, userPrompt, projectContext, currentContent } = req.body;
+
+      if (!userPrompt || !fieldType) {
+        return res.status(400).json({ message: "Field type and prompt are required" });
+      }
+
+      const openaiApiKey = process.env.OPENAI_API_KEY;
+      if (!openaiApiKey) {
+        return res.status(500).json({ message: "AI service not configured" });
+      }
+
+      // Import OpenAI
+      const OpenAI = (await import('openai')).default;
+      const openai = new OpenAI({ apiKey: openaiApiKey });
+
+      // Build context-aware system prompt based on field type
+      const systemPrompts: { [key: string]: string } = {
+        executiveSummary: `You are a professional proposal writer specializing in construction and contracting services. Generate a compelling executive summary that highlights the company's expertise, value proposition, and commitment to quality. Keep it professional, concise (2-3 paragraphs), and customer-focused.`,
+        
+        scopeOverview: `You are a construction project manager writing detailed scope of work descriptions. Create a clear, comprehensive scope overview that outlines project phases, key deliverables, and responsibilities. Use professional language and be specific about what will be delivered.`,
+        
+        valueProposition: `You are a sales professional highlighting competitive advantages. Write a persuasive value proposition that emphasizes quality, experience, customer service, and unique strengths. Make it compelling but factual. Keep it to 2-3 paragraphs.`,
+        
+        projectLogistics: `You are a project coordinator describing logistics and operations. Write about project coordination, communication protocols, site management, safety procedures, and quality control. Be detailed and professional.`,
+        
+        projectTimeline: `You are a project scheduler outlining timelines and milestones. Create a realistic timeline with clear phases, durations, and dependencies. Format it clearly with bullet points or numbered lists when appropriate.`,
+        
+        warrantyInfo: `You are a legal writer specializing in warranty terms. Write comprehensive warranty information covering workmanship, materials, duration, and coverage details. Be clear about what is and isn't covered. Use professional legal language but keep it understandable.`,
+        
+        terms: `You are a contract specialist writing terms and conditions. Generate professional terms covering payment schedules, change orders, delays, liability, and standard clauses. Keep it legally sound but readable.`,
+        
+        specifications: `You are a technical writer creating detailed specifications. Write clear, specific technical requirements including materials, methods, standards, and quality criteria. Use industry-standard terminology and be precise.`,
+        
+        notes: `You are a professional note-taker adding helpful clarifications. Write clear, concise notes that provide additional context, important details, or special considerations. Keep it organized and easy to read.`,
+        
+        default: `You are a professional business writer. Create high-quality content that is clear, professional, and appropriate for a business proposal or quote. Keep it concise and well-structured.`
+      };
+
+      const systemPrompt = systemPrompts[fieldType] || systemPrompts.default;
+
+      // Build user message with context
+      let userMessage = userPrompt;
+      
+      if (projectContext) {
+        const contextParts = [];
+        if (projectContext.clientName) contextParts.push(`Client: ${projectContext.clientName}`);
+        if (projectContext.projectTitle) contextParts.push(`Project: ${projectContext.projectTitle}`);
+        if (projectContext.total) contextParts.push(`Total Value: $${projectContext.total}`);
+        
+        if (contextParts.length > 0) {
+          userMessage = `${contextParts.join('\n')}\n\n${userPrompt}`;
+        }
+      }
+
+      if (currentContent && currentContent.trim()) {
+        userMessage += `\n\nCurrent content (for reference or improvement):\n${currentContent}`;
+      }
+
+      console.log(`AI Generation Request: fieldType=${fieldType}, user=${req.session.userId}`);
+
+      // Call OpenAI API
+      const completion = await openai.chat.completions.create({
+        model: "gpt-4o-mini", // Faster and cheaper than gpt-4
+        messages: [
+          { role: "system", content: systemPrompt },
+          { role: "user", content: userMessage }
+        ],
+        temperature: 0.7,
+        max_tokens: 1000,
+      });
+
+      const generatedContent = completion.choices[0]?.message?.content;
+
+      if (!generatedContent) {
+        return res.status(500).json({ message: "Failed to generate content" });
+      }
+
+      console.log(`AI Generation Success: Generated ${generatedContent.length} characters`);
+
+      res.json({ 
+        content: generatedContent,
+        tokensUsed: completion.usage?.total_tokens || 0
+      });
+
+    } catch (error: any) {
+      console.error("AI generation error:", error);
+      
+      if (error.message?.includes('API key')) {
+        return res.status(500).json({ message: "AI service configuration error" });
+      }
+      
+      res.status(500).json({ 
+        message: error.message || "Failed to generate content. Please try again." 
+      });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
