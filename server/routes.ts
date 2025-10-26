@@ -1164,6 +1164,59 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Create payment intent for quote payment - PUBLIC endpoint (no auth required)
+  app.post("/api/quotes/create-payment-intent", async (req, res) => {
+    try {
+      const { quoteId } = req.body;
+
+      if (!quoteId) {
+        return res.status(400).json({ message: "Quote ID is required" });
+      }
+
+      // Get quote details by ID (allow access without auth for public checkout)
+      const allQuotes = await storage.getAllQuotes();
+      const quote = allQuotes.find((q: any) => q.id === quoteId);
+      
+      if (!quote) {
+        return res.status(404).json({ message: "Quote not found" });
+      }
+
+      // Get processing fee percentage from system settings
+      const processingSetting = await storage.getSystemSetting("processing_fee_percentage");
+      const processingFeePercentage = processingSetting ? parseFloat(processingSetting.value) : 5.0;
+
+      // Calculate total with processing fee
+      const quoteTotal = parseFloat(quote.total || "0");
+      const processingFee = quoteTotal * (processingFeePercentage / 100);
+      const totalWithFee = quoteTotal + processingFee;
+
+      // Convert to cents for Stripe
+      const amountInCents = Math.round(totalWithFee * 100);
+
+      const Stripe = (await import('stripe')).default;
+      const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
+
+      const paymentIntent = await stripe.paymentIntents.create({
+        amount: amountInCents,
+        currency: "usd",
+        metadata: {
+          quoteId: quote.id,
+          quoteNumber: quote.number,
+          clientName: quote.client.name,
+          quoteTotal: quoteTotal.toString(),
+          processingFee: processingFee.toFixed(2),
+        },
+      });
+
+      res.json({
+        clientSecret: paymentIntent.client_secret,
+      });
+    } catch (error: any) {
+      console.error("Error creating quote payment intent:", error);
+      res.status(500).json({ message: error.message || "Failed to create payment intent" });
+    }
+  });
+
   // Get Stripe public key - PUBLIC endpoint (no auth required)
   app.get("/api/stripe/public-key", async (req, res) => {
     try {

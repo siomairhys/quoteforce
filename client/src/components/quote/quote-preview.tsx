@@ -642,8 +642,8 @@ export default function QuotePreview({ quote }: QuotePreviewProps) {
         <div className="flex justify-center mt-8">
           <Button
             onClick={() => {
-              // TODO: Implement payment flow
-              alert('Payment integration coming soon!');
+              // Redirect to checkout page with quote token
+              window.location.href = `/checkout/${quote.publicToken}`;
             }}
             className="bg-primary hover:bg-primary/90 text-white px-8 py-6 text-lg font-semibold"
             data-testid="button-pay-now"
