@@ -25,9 +25,6 @@ export default function QuotePreview({ quote }: QuotePreviewProps) {
   const discountAmount = parseFloat(quote.discountAmount || "0");
   const shippingCost = parseFloat(quote.shippingCost || "0");
   const taxRate = parseFloat(quote.taxRate || "0");
-  const processingFeePercentage = parseFloat(quote.processingFeePercentage || "0");
-  const processingFeeAmount = parseFloat(quote.processingFeeAmount || "0");
-  const totalWithFees = parseFloat(quote.totalWithFees || "0");
 
   const handleDownloadPDF = async () => {
     try {
@@ -596,21 +593,6 @@ export default function QuotePreview({ quote }: QuotePreviewProps) {
                   <span data-testid="preview-total">${total.toFixed(2)}</span>
                 </div>
               </div>
-              
-              {processingFeePercentage > 0 && (
-                <>
-                  <div className="flex justify-between text-blue-600 mt-2">
-                    <span>Processing Fee ({processingFeePercentage.toFixed(1)}%)</span>
-                    <span data-testid="preview-processing-fee">${processingFeeAmount.toFixed(2)}</span>
-                  </div>
-                  <div className="border-t border-green-500 pt-2 mt-2">
-                    <div className="flex justify-between font-bold text-green-600 text-lg">
-                      <span>Total Amount Due</span>
-                      <span data-testid="preview-total-with-fees">${totalWithFees.toFixed(2)}</span>
-                    </div>
-                  </div>
-                </>
-              )}
             </div>
           </div>
         </div>
@@ -648,52 +630,13 @@ export default function QuotePreview({ quote }: QuotePreviewProps) {
           </div>
         )}
 
-        {/* Signature Section - Only show for pending quotes */}
-        {quote.status === 'pending' && (
-          <div className="mb-12">
-            <h3 className="text-sm font-medium mb-4">Customer Signature</h3>
-            <div className="space-y-6">
-              <div>
-                <div className="border-b-2 border-gray-800 w-96 mb-2"></div>
-                <div className="text-sm text-gray-600">Signature</div>
-              </div>
-              <div>
-                <div className="border-b-2 border-gray-800 w-64 mb-2"></div>
-                <div className="text-sm text-gray-600">Date</div>
-              </div>
-            </div>
+        {/* Signature Line */}
+        <div className="flex justify-end mt-16">
+          <div className="w-64">
+            <div className="border-b border-gray-400 mb-2"></div>
+            <div className="text-center text-sm text-gray-600">Customer Signature</div>
           </div>
-        )}
-
-        {/* Pay Now Button - Only show for pending quotes with processing fee */}
-        {quote.status === 'pending' && processingFeePercentage > 0 && quote.publicToken && (
-          <div className="mt-8 p-8 bg-blue-50 rounded-lg border-2 border-blue-500 text-center">
-            <h3 className="text-xl font-bold text-blue-900 mb-3">Ready to Proceed?</h3>
-            <p className="text-gray-700 mb-4 text-lg">
-              Total with processing fee: <span className="font-bold text-green-600 text-2xl">${totalWithFees.toFixed(2)}</span>
-            </p>
-            <a 
-              href={`/pay/${quote.publicToken}`}
-              className="inline-block bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 px-8 rounded-lg text-lg transition-colors no-print"
-              data-testid="button-pay-now"
-            >
-              Pay Now - ${totalWithFees.toFixed(2)}
-            </a>
-            <p className="mt-3 text-sm text-gray-600">
-              Secure payment via Stripe
-            </p>
-          </div>
-        )}
-
-        {/* Signature Line for non-pending quotes */}
-        {quote.status !== 'pending' && (
-          <div className="flex justify-end mt-16">
-            <div className="w-64">
-              <div className="border-b border-gray-400 mb-2"></div>
-              <div className="text-center text-sm text-gray-600">Customer Signature</div>
-            </div>
-          </div>
-        )}
+        </div>
       </div>
     </div>
   );
