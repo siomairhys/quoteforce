@@ -2180,43 +2180,40 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "Quote not found after update" });
       }
 
-      // Update Traffic CRM task status to "accepted"
+      // Update existing Traffic CRM task status to "accepted"
       try {
         const trafficApiKey = process.env.TRAFFIC_API_KEY;
         const trafficBaseUrl = process.env.TRAFFIC_BASE_URL;
 
-        if (trafficApiKey && trafficBaseUrl) {
-          // First, we need to find the task in Traffic (this would require storing task ID or searching)
-          // For now, we'll create a new task with "accepted" status to track the approval
-          const dueDate = new Date();
-          dueDate.setDate(dueDate.getDate() + 7);
-
-          const clientDisplay = updatedQuote.client.company || updatedQuote.client.name;
-          const taskData = {
-            title: `${clientDisplay} - Quote Accepted`,
-            description: `${updatedQuote.projectTitle || updatedQuote.title || 'Quote'}\nTotal: $${updatedQuote.total || 0}\nClient approved via e-signature`,
-            projectId: parseInt(process.env.TRAFFIC_PROJECT_ID || "0"),
-            priority: "high",
-            status: "accepted", // Client has accepted the quote
-            dueOn: dueDate.toISOString(),
-          };
-
+        // Check if we have a Traffic task ID saved
+        if (trafficApiKey && trafficBaseUrl && updatedQuote.trafficTaskId) {
           const cleanBaseUrl = trafficBaseUrl.replace(/\/$/, '');
-          const trafficResponse = await fetch(`${cleanBaseUrl}/api/external/tasks/create-with-key`, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': `Bearer ${trafficApiKey}`
-            },
-            body: JSON.stringify(taskData)
-          });
+          
+          // Create form data for the status update
+          const formData = new URLSearchParams();
+          formData.append('status', 'accepted');
+          formData.append('content', `Quote approved by client via e-signature. Total: $${updatedQuote.total || 0}`);
+
+          const trafficResponse = await fetch(
+            `${cleanBaseUrl}/api/external/tasks/${updatedQuote.trafficTaskId}/status`, 
+            {
+              method: 'PUT',
+              headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'Authorization': `Bearer ${trafficApiKey}`
+              },
+              body: formData.toString()
+            }
+          );
 
           if (trafficResponse.ok) {
-            console.log('Traffic task created for client approval');
+            console.log('Traffic task status updated to "accepted"');
           } else {
             const errorText = await trafficResponse.text();
-            console.error('Failed to create Traffic task for client approval:', errorText);
+            console.error('Failed to update Traffic task status:', errorText);
           }
+        } else {
+          console.log('No Traffic task ID found, skipping task update');
         }
       } catch (error) {
         console.error('Error updating Traffic task for client approval:', error);
