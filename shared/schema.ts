@@ -83,6 +83,7 @@ export const quotes = pgTable("quotes", {
   discountAmount: decimal("discount_amount", { precision: 10, scale: 2 }).default("0"),
   shippingCost: decimal("shipping_cost", { precision: 10, scale: 2 }).default("0"),
   total: decimal("total", { precision: 10, scale: 2 }).default("0"),
+  paymentSchedule: text("payment_schedule"), // Dedicated payment structure/schedule
   terms: text("terms"),
   notes: text("notes"),
   validUntil: timestamp("valid_until"),
