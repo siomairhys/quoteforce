@@ -1954,11 +1954,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Simplified task data - keep title and description short
       const clientDisplay = quote.client.company || quote.client.name;
       const taskData = {
-        title: `${clientDisplay} - ${itemType}`,
+        title: `${clientDisplay} - ${itemType} Sent`,
         description: `${quote.projectTitle || quote.title || 'New Project'}\nTotal: $${quote.total}\nContact: ${quote.client.email || 'No email'}`,
         projectId: parseInt(process.env.TRAFFIC_PROJECT_ID || "0"),
         priority: "high",
-        status: "quote sent", // Use Traffic's specific status for quotes
+        status: "pending", // Valid status: quote sent to client, awaiting response
         dueOn: dueDate.toISOString(),
       };
 
@@ -2180,7 +2180,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "Quote not found after update" });
       }
 
-      // Update existing Traffic CRM task status to "accepted"
+      // Update existing Traffic CRM task status to "completed"
       try {
         const trafficApiKey = process.env.TRAFFIC_API_KEY;
         const trafficBaseUrl = process.env.TRAFFIC_BASE_URL;
@@ -2189,29 +2189,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
         if (trafficApiKey && trafficBaseUrl && updatedQuote.trafficTaskId) {
           const cleanBaseUrl = trafficBaseUrl.replace(/\/$/, '');
           
-          // Use the update-with-key endpoint (similar to create-with-key)
-          const updateData = {
-            taskId: updatedQuote.trafficTaskId,
-            status: 'accepted',
-            content: `Quote approved by client via e-signature. Total: $${updatedQuote.total || 0}`
-          };
+          console.log('Updating Traffic task status...');
+          console.log('Task ID:', updatedQuote.trafficTaskId);
+          console.log('Traffic URL:', `${cleanBaseUrl}/api/external/tasks/${updatedQuote.trafficTaskId}/status`);
+          console.log('API Key present:', !!trafficApiKey);
+          console.log('API Key length:', trafficApiKey?.length);
+          
+          // Use multipart/form-data as per API documentation
+          const formData = new URLSearchParams();
+          formData.append('status', 'completed');
+          formData.append('content', `Quote approved by client via e-signature. Total: $${updatedQuote.total || 0}`);
 
           const trafficResponse = await fetch(
-            `${cleanBaseUrl}/api/external/tasks/update-with-key`, 
+            `${cleanBaseUrl}/api/external/tasks/${updatedQuote.trafficTaskId}/status`, 
             {
               method: 'PUT',
               headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${trafficApiKey}`
+                'Authorization': `Bearer ${trafficApiKey}`,
+                'Content-Type': 'application/x-www-form-urlencoded'
               },
-              body: JSON.stringify(updateData)
+              body: formData.toString()
             }
           );
 
+          console.log('Traffic API response status:', trafficResponse.status);
+
           if (trafficResponse.ok) {
-            console.log('Traffic task status updated to "accepted"');
             const result = await trafficResponse.json();
-            console.log('Traffic update result:', result);
+            console.log('Traffic task status updated to "completed":', result);
           } else {
             const errorText = await trafficResponse.text();
             console.error('Failed to update Traffic task status:', errorText);
