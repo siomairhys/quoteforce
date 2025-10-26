@@ -2407,6 +2407,68 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Admin: Get system setting (processing fee percentage)
+  app.get("/api/admin/settings/:key", requireAuth, async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Not authenticated" });
+      }
+
+      const currentUser = await storage.getUser(req.session.userId);
+
+      if (currentUser?.role !== "admin") {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      const setting = await storage.getSystemSetting(req.params.key);
+
+      if (!setting) {
+        return res.status(404).json({ message: "Setting not found" });
+      }
+
+      console.log(`[ADMIN] Fetched setting ${req.params.key} for admin:`, currentUser.username);
+
+      return res.json({ setting });
+    } catch (error: any) {
+      console.error("Get system setting error:", error);
+      return res.status(500).json({ message: error.message || "An error occurred while fetching setting." });
+    }
+  });
+
+  // Admin: Update system setting (processing fee percentage)
+  app.put("/api/admin/settings/:key", requireAuth, async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Not authenticated" });
+      }
+
+      const currentUser = await storage.getUser(req.session.userId);
+
+      if (currentUser?.role !== "admin") {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      const { value } = req.body;
+
+      if (value === undefined || value === null) {
+        return res.status(400).json({ message: "Value is required" });
+      }
+
+      const updatedSetting = await storage.updateSystemSetting(req.params.key, value.toString(), req.session.userId);
+
+      if (!updatedSetting) {
+        return res.status(404).json({ message: "Setting not found" });
+      }
+
+      console.log(`[ADMIN] Updated setting ${req.params.key} to ${value} by admin:`, currentUser.username);
+
+      return res.json({ setting: updatedSetting });
+    } catch (error: any) {
+      console.error("Update system setting error:", error);
+      return res.status(500).json({ message: error.message || "An error occurred while updating setting." });
+    }
+  });
+
   // Admin: Update user
   app.put("/api/admin/users/:id", requireAuth, async (req, res) => {
     try {

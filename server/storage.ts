@@ -1,4 +1,4 @@
-import { type User, type InsertUser, type Company, type InsertCompany, type Client, type InsertClient, type Quote, type InsertQuote, type InsertLineItem, type QuoteWithDetails, type LineItem, type Subscription, type InsertSubscription, type Notification, type InsertNotification, type ProposalTemplate, type InsertProposalTemplate, users, companies, clients, quotes, lineItems, pricingRules, apiKeys, subscriptions, notifications, proposalTemplates } from "@shared/schema";
+import { type User, type InsertUser, type Company, type InsertCompany, type Client, type InsertClient, type Quote, type InsertQuote, type InsertLineItem, type QuoteWithDetails, type LineItem, type Subscription, type InsertSubscription, type Notification, type InsertNotification, type ProposalTemplate, type InsertProposalTemplate, type SystemSettings, users, companies, clients, quotes, lineItems, pricingRules, apiKeys, subscriptions, notifications, proposalTemplates, systemSettings } from "@shared/schema";
 import { eq, and, desc } from "drizzle-orm";
 import { db } from "./db";
 import { randomUUID } from "crypto";
@@ -78,6 +78,10 @@ export interface IStorage {
   updateProposalTemplate(id: string, template: Partial<ProposalTemplate>, userId: string): Promise<ProposalTemplate | undefined>;
   deleteProposalTemplate(id: string, userId: string): Promise<boolean>;
   cloneProposalTemplate(id: string, userId: string): Promise<ProposalTemplate | undefined>;
+
+  // System Settings
+  getSystemSetting(key: string): Promise<SystemSettings | undefined>;
+  updateSystemSetting(key: string, value: string, updatedBy: string): Promise<SystemSettings | undefined>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -713,6 +717,25 @@ export class DatabaseStorage implements IStorage {
       return await this.createProposalTemplate(clone);
     } catch (error) {
       console.error("Error cloning proposal template:", error);
+      return undefined;
+    }
+  }
+
+  // System Settings
+  async getSystemSetting(key: string): Promise<SystemSettings | undefined> {
+    const [setting] = await db.select().from(systemSettings).where(eq(systemSettings.key, key));
+    return setting || undefined;
+  }
+
+  async updateSystemSetting(key: string, value: string, updatedBy: string): Promise<SystemSettings | undefined> {
+    try {
+      const [updated] = await db.update(systemSettings)
+        .set({ value, updatedBy, updatedAt: new Date() })
+        .where(eq(systemSettings.key, key))
+        .returning();
+      return updated || undefined;
+    } catch (error) {
+      console.error("Error updating system setting:", error);
       return undefined;
     }
   }

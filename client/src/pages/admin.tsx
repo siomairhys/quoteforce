@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { 
@@ -51,6 +51,7 @@ export default function AdminPanel() {
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [deleteUserId, setDeleteUserId] = useState<string | null>(null);
   const [editingUser, setEditingUser] = useState<any | null>(null);
+  const [processingFeePercentage, setProcessingFeePercentage] = useState<string>('5.0');
 
   // Check if current user is admin
   const { data: userData } = useQuery({
@@ -101,6 +102,18 @@ export default function AdminPanel() {
   const { data: subscriptionsData, isLoading: subscriptionsLoading } = useQuery({
     queryKey: ["/api/admin/subscriptions"],
   });
+
+  // Fetch processing fee setting
+  const { data: processingFeeData } = useQuery({
+    queryKey: ["/api/admin/settings/processing_fee_percentage"],
+  });
+
+  // Update local state when processing fee data changes
+  useEffect(() => {
+    if ((processingFeeData as any)?.setting?.value) {
+      setProcessingFeePercentage((processingFeeData as any).setting.value);
+    }
+  }, [processingFeeData]);
 
   const allQuotes = (allQuotesData as any)?.quotes || [];
   const pricingRules = (pricingRulesData as any)?.rules || [];
@@ -215,6 +228,25 @@ export default function AdminPanel() {
     onError: (error: any) => {
       toast({
         title: "Error updating user",
+        description: error.message,
+        variant: "destructive"
+      });
+    },
+  });
+
+  // Update processing fee mutation
+  const updateProcessingFeeMutation = useMutation({
+    mutationFn: async (percentage: string) => {
+      const response = await apiRequest("PUT", "/api/admin/settings/processing_fee_percentage", { value: percentage });
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({ title: "Processing fee updated successfully" });
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/settings/processing_fee_percentage"] });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error updating processing fee",
         description: error.message,
         variant: "destructive"
       });
@@ -749,6 +781,84 @@ export default function AdminPanel() {
 
       {currentSection === 'pricing' && (
         <div className="space-y-6">
+          {/* Processing Fee Configuration */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-foreground">Processing Fee Configuration</CardTitle>
+              <CardDescription className="text-muted-foreground">
+                Set the processing fee percentage that will be added to quotes when clients pay
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                <div className="p-4 bg-muted/30 rounded-lg border border-border">
+                  <div className="flex items-start gap-4">
+                    <div className="flex-1 space-y-3">
+                      <div className="flex items-center gap-2">
+                        <Label htmlFor="processing-fee" className="text-sm font-medium">
+                          Processing Fee Percentage
+                        </Label>
+                      </div>
+                      <div className="flex items-center gap-4">
+                        <div className="relative w-32">
+                          <Input
+                            id="processing-fee"
+                            type="number"
+                            step="0.1"
+                            min="0"
+                            max="100"
+                            value={processingFeePercentage}
+                            onChange={(e) => setProcessingFeePercentage(e.target.value)}
+                            className="pr-8"
+                            data-testid="input-processing-fee"
+                          />
+                          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground">
+                            %
+                          </span>
+                        </div>
+                        <Button
+                          onClick={() => updateProcessingFeeMutation.mutate(processingFeePercentage)}
+                          disabled={updateProcessingFeeMutation.isPending}
+                          className="bg-primary hover:bg-primary/90 text-white"
+                          data-testid="button-save-processing-fee"
+                        >
+                          {updateProcessingFeeMutation.isPending ? "Saving..." : "Save Changes"}
+                        </Button>
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        This percentage will be added on top of the quote amount when clients make payments. For example, a $1,000 quote with a 5% processing fee will charge the client $1,050.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Example Calculation */}
+                <div className="p-4 bg-blue-50 dark:bg-blue-950/30 rounded-lg border border-blue-200 dark:border-blue-900">
+                  <h4 className="font-semibold text-foreground mb-2 text-sm">Example Calculation</h4>
+                  <div className="space-y-1 text-sm">
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Quote Amount:</span>
+                      <span className="font-medium">$1,000.00</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Processing Fee ({processingFeePercentage}%):</span>
+                      <span className="font-medium">
+                        ${(1000 * (parseFloat(processingFeePercentage) / 100)).toFixed(2)}
+                      </span>
+                    </div>
+                    <div className="h-px bg-border my-2"></div>
+                    <div className="flex justify-between font-semibold text-foreground">
+                      <span>Total Client Pays:</span>
+                      <span>
+                        ${(1000 + (1000 * (parseFloat(processingFeePercentage) / 100))).toFixed(2)}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
           {/* Pricing Rules Management */}
           <Card>
             <CardHeader>
