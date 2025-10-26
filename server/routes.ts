@@ -1993,7 +1993,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (oldQuote && oldQuote.status !== "pending" && quote.status === "pending") {
         // Get system processing fee percentage
         const processingFeeSetting = await storage.getSystemSetting("processing_fee_percentage");
-        const processingFeePercentage = processingFeeSetting ? parseFloat(processingFeeSetting) : 5;
+        const processingFeePercentage = processingFeeSetting ? parseFloat(processingFeeSetting.value) : 5;
         
         // Calculate processing fee
         const quoteTotal = parseFloat(quote.total || "0");
