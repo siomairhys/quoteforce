@@ -1989,6 +1989,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "Quote not found" });
       }
 
+      // Apply processing fee when quote status changes to pending
+      if (oldQuote && oldQuote.status !== "pending" && quote.status === "pending") {
+        // Get system processing fee percentage
+        const processingFeeSetting = await storage.getSystemSetting("processing_fee_percentage");
+        const processingFeePercentage = processingFeeSetting ? parseFloat(processingFeeSetting) : 5;
+        
+        // Calculate processing fee
+        const quoteTotal = parseFloat(quote.total || "0");
+        const processingFeeAmount = quoteTotal * (processingFeePercentage / 100);
+        const totalWithFees = quoteTotal + processingFeeAmount;
+        
+        // Update quote with processing fee details
+        await storage.updateQuote(req.params.id, {
+          processingFeePercentage: processingFeePercentage.toString(),
+          processingFeeAmount: processingFeeAmount.toFixed(2),
+          totalWithFees: totalWithFees.toFixed(2),
+        }, req.session.userId!);
+      }
+
       // Create notification when quote status changes to pending
       if (oldQuote && oldQuote.status !== "pending" && quote.status === "pending") {
         const quoteWithDetails = await storage.getQuote(quote.id, req.session.userId!);
