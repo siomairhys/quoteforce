@@ -1213,7 +1213,7 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, urlPrefille
             )}
 
             {/* Payment Schedule Section */}
-            <div className="px-8 py-6 border-b border-gray-200 bg-blue-50">
+            <div className="px-8 py-6 border-b border-gray-200">
               <h2 className="text-sm font-bold text-gray-600 uppercase tracking-wider mb-4">
                 Payment Schedule
               </h2>
