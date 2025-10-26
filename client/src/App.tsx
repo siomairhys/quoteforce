@@ -17,6 +17,8 @@ import ReportsPage from "@/pages/reports";
 import AdminPanel from "@/pages/admin";
 import CompanySetupPage from "@/pages/company-setup";
 import LandingPage from "@/pages/landing";
+import QuotePaymentPage from "@/pages/quote-payment";
+import PaymentSuccessPage from "@/pages/payment-success";
 import AdminLayout from "@/components/layout/admin-layout";
 import ScoroLayout from "@/components/layout/scoro-layout";
 import ApiSettingsPage from "@/pages/api-settings";
@@ -94,6 +96,8 @@ function Router() {
   return (
     <Switch>
       <Route path="/" component={LandingPage} />
+      <Route path="/pay/:token" component={QuotePaymentPage} />
+      <Route path="/payment-success" component={PaymentSuccessPage} />
       <Route>
         <AuthenticatedRoute />
       </Route>

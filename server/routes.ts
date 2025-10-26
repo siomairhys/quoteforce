@@ -362,11 +362,33 @@ function generateProposalHTML(quote: any, company: any): string {
               </tr>
               ` : ''}
               <tr class="total-row">
-                <td>Total Investment:</td>
+                <td>Quote Total:</td>
                 <td>${formatCurrency(quote.total)}</td>
               </tr>
+              ${parseFloat(quote.processingFeePercentage || 0) > 0 ? `
+              <tr>
+                <td class="label">Processing Fee (${quote.processingFeePercentage}%):</td>
+                <td class="amount">${formatCurrency(quote.processingFeeAmount)}</td>
+              </tr>
+              <tr class="total-row" style="font-size: 18px; font-weight: bold; color: #1a56db;">
+                <td>Total Amount Due:</td>
+                <td>${formatCurrency(quote.totalWithFees)}</td>
+              </tr>
+              ` : ''}
             </table>
           </div>
+
+          ${parseFloat(quote.processingFeePercentage || 0) > 0 && quote.publicToken ? `
+          <div style="text-align: center; margin-top: 40px; padding: 30px; background: #f0f9ff; border: 2px solid #1a56db; border-radius: 8px;">
+            <h3 style="margin: 0 0 15px 0; color: #1a56db;">Ready to proceed?</h3>
+            <p style="margin: 0 0 20px 0; color: #6b7280;">Click the button below to securely pay and approve this quote</p>
+            <a href="${process.env.REPLIT_DEV_DOMAIN ? `https://${process.env.REPLIT_DEV_DOMAIN}/pay/${quote.publicToken}` : `http://localhost:5000/pay/${quote.publicToken}`}" 
+               style="display: inline-block; background: #1a56db; color: white; padding: 15px 40px; text-decoration: none; border-radius: 6px; font-weight: bold; font-size: 16px;">
+              Pay Now - ${formatCurrency(quote.totalWithFees)}
+            </a>
+            <p style="margin: 20px 0 0 0; font-size: 12px; color: #9ca3af;">Secure payment powered by Stripe</p>
+          </div>
+          ` : ''}
         </div>
       </div>
 
@@ -1590,6 +1612,99 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error: any) {
       console.error("Get public quote by token error:", error);
       res.status(500).json({ message: error.message || "An error occurred while fetching public quote." });
+    }
+  });
+
+  // Create Stripe payment intent for quote
+  app.post("/api/quotes/:token/create-payment-intent", async (req, res) => {
+    try {
+      const quote = await storage.getQuoteByToken(req.params.token);
+      if (!quote) {
+        return res.status(404).json({ message: "Quote not found" });
+      }
+
+      if (quote.status === "approved") {
+        return res.status(400).json({ message: "Quote already paid" });
+      }
+
+      // Initialize Stripe
+      const Stripe = (await import("stripe")).default;
+      const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
+
+      const totalAmount = parseFloat(quote.totalWithFees || quote.total || "0");
+      
+      // Create payment intent
+      const paymentIntent = await stripe.paymentIntents.create({
+        amount: Math.round(totalAmount * 100), // Convert to cents
+        currency: "usd",
+        metadata: {
+          quoteId: quote.id,
+          quoteNumber: quote.number,
+          quoteToken: req.params.token,
+        },
+        description: `Payment for Quote #${quote.number} - ${quote.title}`,
+      });
+
+      res.json({ clientSecret: paymentIntent.client_secret });
+    } catch (error: any) {
+      console.error("Create payment intent error:", error);
+      res.status(500).json({ message: error.message || "An error occurred while creating payment intent." });
+    }
+  });
+
+  // Payment success endpoint
+  app.post("/api/quotes/:token/payment-success", async (req, res) => {
+    try {
+      const { paymentIntentId } = req.body;
+      
+      const quote = await storage.getQuoteByToken(req.params.token);
+      if (!quote) {
+        return res.status(404).json({ message: "Quote not found" });
+      }
+
+      // Initialize Stripe to verify payment
+      const Stripe = (await import("stripe")).default;
+      const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
+      
+      const paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId);
+      
+      if (paymentIntent.status !== "succeeded") {
+        return res.status(400).json({ message: "Payment not completed" });
+      }
+
+      // Update quote status to approved
+      await storage.updateQuoteStatus(quote.id, "approved");
+      
+      // Update Traffic CRM task if exists
+      if (quote.trafficTaskId) {
+        try {
+          const trafficApiKey = process.env.TRAFFIC_API_KEY;
+          if (trafficApiKey) {
+            const taskUpdateResponse = await fetch(
+              `https://api.traffic.so/api/external/tasks/${quote.trafficTaskId}/status`,
+              {
+                method: "PUT",
+                headers: {
+                  "Authorization": `Bearer ${trafficApiKey}`,
+                  "Content-Type": "application/json",
+                },
+                body: JSON.stringify({ status: "completed" }),
+              }
+            );
+
+            if (!taskUpdateResponse.ok) {
+              console.error("Failed to update Traffic CRM task status");
+            }
+          }
+        } catch (trafficError) {
+          console.error("Error updating Traffic CRM task:", trafficError);
+        }
+      }
+
+      res.json({ success: true, quote });
+    } catch (error: any) {
+      console.error("Payment success handler error:", error);
+      res.status(500).json({ message: error.message || "An error occurred while processing payment success." });
     }
   });
 
