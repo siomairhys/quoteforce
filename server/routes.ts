@@ -2003,15 +2003,141 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
 
-      // Don't change the status - keep it as "proposal" so it stays visible in the list
-      // We track that it was sent via the notification system
+      // Send email to client with PDF attachment
+      if (quote.client.email) {
+        try {
+          const company = await storage.getCompanyByUserId(req.session.userId!);
+          const { sendEmail } = await import("./email");
+          const totalAmount = typeof quote.total === 'string' ? parseFloat(quote.total) : (quote.total || 0);
+          
+          const emailContent = `
+            <h2>${itemType} for Your Review</h2>
+            <p>Dear ${quote.client.name},</p>
+            <p>Please find attached ${itemType.toLowerCase()} #${quote.number} for your review.</p>
+            <p><strong>Project:</strong> ${quote.projectTitle || quote.title || 'New Project'}</p>
+            <p><strong>Total Amount:</strong> $${totalAmount.toFixed(2)}</p>
+            <p>Please review the attached document and let us know if you have any questions.</p>
+            <p>Thank you for your business!</p>
+            <br/>
+            <p>Best regards,<br/>${company?.name || 'Your Company'}</p>
+          `;
+
+          // Generate PDF attachment
+          let pdfBuffer: Buffer | null = null;
+          try {
+            const browser = await puppeteer.launch({ 
+              headless: true,
+              args: ['--no-sandbox', '--disable-setuid-sandbox']
+            });
+            const page = await browser.newPage();
+            
+            // Generate HTML for PDF
+            const htmlContent = `
+              <!DOCTYPE html>
+              <html>
+              <head>
+                <meta charset="UTF-8">
+                <style>
+                  body { font-family: Arial, sans-serif; padding: 40px; }
+                  .header { text-align: center; margin-bottom: 30px; }
+                  .client-info, .company-info { margin-bottom: 20px; }
+                  table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+                  th, td { padding: 10px; text-align: left; border-bottom: 1px solid #ddd; }
+                  .total { font-weight: bold; font-size: 18px; }
+                </style>
+              </head>
+              <body>
+                <div class="header">
+                  <h1>${itemType} #${quote.number}</h1>
+                  <p>Date: ${new Date().toLocaleDateString()}</p>
+                </div>
+                <div class="company-info">
+                  <h3>From:</h3>
+                  <p>${company?.name || 'Your Company'}</p>
+                  <p>${company?.email || ''}</p>
+                  <p>${company?.phone || ''}</p>
+                </div>
+                <div class="client-info">
+                  <h3>To:</h3>
+                  <p>${quote.client.name}</p>
+                  <p>${quote.client.email || ''}</p>
+                  <p>${quote.client.phone || ''}</p>
+                </div>
+                <h3>Project: ${quote.projectTitle || quote.title || 'New Project'}</h3>
+                ${quote.description ? `<p>${quote.description}</p>` : ''}
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Item</th>
+                      <th>Quantity</th>
+                      <th>Unit Price</th>
+                      <th>Total</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${quote.lineItems?.map((item: any) => `
+                      <tr>
+                        <td>${item.description || ''}</td>
+                        <td>${item.quantity || 0} ${item.unit || ''}</td>
+                        <td>$${parseFloat(item.unitPrice || 0).toFixed(2)}</td>
+                        <td>$${parseFloat(item.total || 0).toFixed(2)}</td>
+                      </tr>
+                    `).join('') || ''}
+                  </tbody>
+                </table>
+                <p class="total">Total: $${totalAmount.toFixed(2)}</p>
+                ${quote.terms ? `<div><h3>Terms & Conditions</h3><p>${quote.terms}</p></div>` : ''}
+              </body>
+              </html>
+            `;
+            
+            await page.setContent(htmlContent);
+            pdfBuffer = await page.pdf({ format: 'A4', printBackground: true });
+            await browser.close();
+            
+            console.log('PDF generated successfully for', itemType);
+          } catch (pdfError) {
+            console.error('Error generating PDF:', pdfError);
+            // Continue without PDF if generation fails
+          }
+
+          const emailOptions: any = {
+            to: quote.client.email,
+            subject: `${itemType} #${quote.number || 'N/A'} for Your Review`,
+            html: emailContent,
+          };
+
+          // Attach PDF if generated successfully
+          if (pdfBuffer) {
+            emailOptions.attachments = [{
+              filename: `${itemType}-${quote.number}.pdf`,
+              content: pdfBuffer,
+              contentType: 'application/pdf'
+            }];
+          }
+
+          await sendEmail(emailOptions, {
+            host: company?.smtpHost || undefined,
+            port: company?.smtpPort || undefined,
+            secure: company?.smtpSecure ?? undefined,
+            user: company?.smtpUser || undefined,
+            password: company?.smtpPassword || undefined,
+            fromEmail: company?.smtpFromEmail || undefined,
+          });
+
+          console.log(`${itemType} email sent to:`, quote.client.email);
+        } catch (error) {
+          console.error(`Error sending ${itemType} email:`, error);
+          // Don't fail the whole request if email fails
+        }
+      }
 
       // Create notification
       await storage.createNotification({
         userId: req.session.userId!,
         type: "proposal-sent",
-        title: `${itemType} Submitted to Traffic`,
-        message: `${itemType} #${quote.number} for ${quote.client.name} has been submitted to Traffic CRM`,
+        title: `${itemType} Sent to Client`,
+        message: `${itemType} #${quote.number} for ${quote.client.name} has been sent to client and submitted to Traffic CRM`,
         metadata: JSON.stringify({ quoteId: quote.id, quoteNumber: quote.number }),
         read: false,
         pinned: false,
@@ -2019,7 +2145,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       res.json({ 
         success: true, 
-        message: `${itemType} submitted successfully! Task created in Traffic CRM.` 
+        message: `${itemType} sent successfully! Email sent to client and task created in Traffic CRM.` 
       });
     } catch (error: any) {
       console.error("Send quote error:", error);
