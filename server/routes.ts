@@ -7,7 +7,6 @@ import bcrypt from "bcrypt";
 import session from "express-session";
 import connectPgSimple from "connect-pg-simple";
 import { pool } from "./db";
-import Stripe from "stripe";
 
 // Extend Express session interface
 declare module "express-session" {
@@ -2385,54 +2384,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const allSubscriptions = await storage.getAllSubscriptions();
       const allUsers = await storage.getAllUsers();
 
-      // Initialize Stripe
-      const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
+      // Enrich subscriptions with user information
+      const subscriptionsWithUsers = allSubscriptions.map((sub) => {
+        const user = allUsers.find((u) => u.id === sub.userId);
+        return {
+          ...sub,
+          user: user ? {
+            id: user.id,
+            username: user.username,
+            email: user.email,
+            subscriptionTier: user.subscriptionTier,
+          } : null,
+        };
+      });
 
-      // Enrich subscriptions with user information and fee data
-      const subscriptionsWithUsersAndFees = await Promise.all(
-        allSubscriptions.map(async (sub) => {
-          const user = allUsers.find((u) => u.id === sub.userId);
-          
-          // Fetch Stripe payment intent to get fee information
-          let feeData = null;
-          try {
-            const paymentIntent = await stripe.paymentIntents.retrieve(sub.stripePaymentIntentId);
-            
-            // Calculate fees based on Stripe charges
-            // Stripe fee is available in the charges data
-            if (paymentIntent.charges?.data?.[0]) {
-              const charge = paymentIntent.charges.data[0];
-              const stripeFee = charge.balance_transaction 
-                ? (await stripe.balanceTransactions.retrieve(charge.balance_transaction as string)).fee 
-                : null;
-              
-              feeData = {
-                amount: paymentIntent.amount / 100, // Convert from cents to dollars
-                stripeFee: stripeFee ? stripeFee / 100 : null, // Convert from cents to dollars
-                netAmount: stripeFee ? (paymentIntent.amount - stripeFee) / 100 : null,
-                currency: paymentIntent.currency.toUpperCase(),
-              };
-            }
-          } catch (feeError) {
-            console.error(`Error fetching fee data for subscription ${sub.id}:`, feeError);
-          }
-          
-          return {
-            ...sub,
-            feeData,
-            user: user ? {
-              id: user.id,
-              username: user.username,
-              email: user.email,
-              subscriptionTier: user.subscriptionTier,
-            } : null,
-          };
-        })
-      );
+      console.log(`[ADMIN] Fetched ${subscriptionsWithUsers.length} subscriptions for admin:`, currentUser.username);
 
-      console.log(`[ADMIN] Fetched ${subscriptionsWithUsersAndFees.length} subscriptions with fee data for admin:`, currentUser.username);
-
-      return res.json({ subscriptions: subscriptionsWithUsersAndFees });
+      return res.json({ subscriptions: subscriptionsWithUsers });
     } catch (error: any) {
       console.error("Get all subscriptions error:", error);
       return res.status(500).json({ message: error.message || "An error occurred while fetching subscriptions." });
