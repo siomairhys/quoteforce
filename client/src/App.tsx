@@ -37,6 +37,7 @@ function AuthenticatedRouter() {
           <Route path="/admin" component={AdminPanel} />
           <Route path="/admin/quotes" component={AdminPanel} />
           <Route path="/admin/users" component={AdminPanel} />
+          <Route path="/admin/subscriptions" component={AdminPanel} />
           <Route path="/admin/pricing" component={AdminPanel} />
           <Route path="/admin/settings" component={AdminPanel} />
           <Route component={NotFound} />
