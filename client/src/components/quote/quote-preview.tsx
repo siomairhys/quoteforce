@@ -232,22 +232,30 @@ export default function QuotePreview({ quote }: QuotePreviewProps) {
 
           {/* Financial Summary */}
           <div className="mb-6">
-            <h3 className="text-sm font-bold mb-2">Financial Summary and Payment Terms</h3>
+            <h3 className="text-sm font-bold mb-2">Financial Summary</h3>
             <div className="text-sm space-y-3">
               <div>
                 <span className="font-bold">Total Project Quote: </span>
                 <span className="font-bold">${total.toFixed(2)}</span>
               </div>
-
-              {/* Payment Schedule */}
-              {quote.terms && (
-                <div>
-                  <div className="font-bold mb-1">Payment Schedule</div>
-                  <div className="ml-4 prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: quote.terms }} />
-                </div>
-              )}
             </div>
           </div>
+
+          {/* Payment Schedule */}
+          {quote.paymentSchedule && (
+            <div className="mb-6">
+              <h3 className="text-sm font-bold mb-2">Payment Schedule</h3>
+              <div className="text-sm prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: quote.paymentSchedule }} />
+            </div>
+          )}
+
+          {/* Terms & Conditions */}
+          {quote.terms && (
+            <div className="mb-6">
+              <h3 className="text-sm font-bold mb-2">Terms & Conditions</h3>
+              <div className="text-sm prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: quote.terms }} />
+            </div>
+          )}
 
           {/* Warranty Information */}
           {quote.warrantyInfo && (
@@ -588,6 +596,16 @@ export default function QuotePreview({ quote }: QuotePreviewProps) {
             </div>
           </div>
         </div>
+
+        {/* Payment Schedule */}
+        {quote.paymentSchedule && (
+          <div className="mb-12">
+            <h3 className="text-sm font-medium mb-2">Payment Schedule</h3>
+            <div className="text-sm text-gray-600 whitespace-pre-line" data-testid="preview-payment-schedule">
+              {quote.paymentSchedule}
+            </div>
+          </div>
+        )}
 
         {/* Terms and Conditions */}
         <div className="mb-12">
