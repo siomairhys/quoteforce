@@ -1,0 +1,36 @@
+Update Task Status (External API)
+Endpoint: PUT /api/external/tasks/:id/status
+Description: Updates the status of a specific task with optional content and file attachments. When content is provided, it creates a task comment. When attachments are provided, they are saved as task comment attachments.
+Headers: Bearer token required
+URL Parameters:
+id (required): Task ID to update
+Request Format: multipart/form-data
+Form Fields:
+status (required): New status value for the task
+content (optional): Comment content to add to the task
+Required when status is "completed"
+attachments (optional): File attachments to upload with the comment
+Content Requirements:
+When status is set to "completed", the content field becomes required
+If content is provided, it will be stored as a task comment
+If attachments are provided, they will be uploaded to S3 and linked to the comment
+Valid Status Values:
+pending: Task is pending
+in_progress: Task is in progress
+completed: Task is completed
+cancelled: Task is cancelled
+open: Task is open (for bidding projects)
+out_for_bid: Task is out for bid
+assigned_to_property_manager: Task assigned to property manager
+assigned_bidder: Task assigned to bidder
+rejected: Task has been rejected
+Automatic Notifications:
+When a task status is updated to "completed", a notification is automatically sent to the task author
+Notification type: "task_completion"
+Notification includes task details, completer information, and project context
+Response:
+Success (200) - Status Only:
+{  "message": "Task status updated successfully",  "task": {    "id": 736,    "title": "Ticket 1",    "description": "Test",    "status": "in_progress",    "priority": "high",    "startOn": null,    "dueOn": null,    "position": 0,    "columnId": null,    "projectId": 29,    "parentId": 0,    "biddingAssignee": "Store Manager",    "assignedUserId": 39,    "createdBy": 35,    "storeId": 4,    "uniformatCode": null,    "uniformatDesc": null,    "masterformatCode": null,    "masterformatDesc": null,    "cost": null,    "duration": null,    "consultingCost": null,    "materialsCost": null,    "equipmentCost": null,    "laborCost": null,    "createdAt": "2025-07-15T08:33:07.325Z",    "updatedAt": "2025-07-15T08:33:07.325Z"  }}
+Success (200) - With Content and Attachments:
+{  "message": "Task status updated successfully",  "task": {    "id": 736,    "title": "Ticket 1",    "description": "Test",    "status": "complete",    "priority": "high",    "startOn": null,    "dueOn": null,    "position": 0,    "columnId": null,    "projectId": 29,    "parentId": 0,    "biddingAssignee": "Store Manager",    "assignedUserId": 39,    "createdBy": 35,    "storeId": 4,    "uniformatCode": null,    "uniformatDesc": null,    "masterformatCode": null,    "masterformatDesc": null,    "cost": null,    "duration": null,    "consultingCost": null,    "materialsCost": null,    "equipmentCost": null,    "laborCost": null,    "createdAt": "2025-07-15T08:33:07.325Z",    "updatedAt": "2025-07-15T08:33:07.325Z"  },  "comment": {    "id": 123,    "taskId": 736,    "userId": 39,    "content": "Task completed successfully. All requirements met.",    "createdAt": "2025-07-16T12:00:00.000Z",    "updatedAt": "2025-07-16T12:00:00.000Z"  },  "attachments": [    {      "id": 456,      "taskCommentId": 123,      "filename": "completion_report.pdf",      "originalName": "completion_report.pdf",      "mimeType": "application/pdf",      "size": 2048576,      "s3Key": "task-comment-attachments/123/completion_report.pdf",      "createdAt": "2025-07-16T12:00:00.000Z",      "updatedAt": "2025-07-16T12:00:00.000Z"    }  ]}
+ 

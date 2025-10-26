@@ -2189,25 +2189,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
         if (trafficApiKey && trafficBaseUrl && updatedQuote.trafficTaskId) {
           const cleanBaseUrl = trafficBaseUrl.replace(/\/$/, '');
           
-          // Create form data for the status update
-          const formData = new URLSearchParams();
-          formData.append('status', 'accepted');
-          formData.append('content', `Quote approved by client via e-signature. Total: $${updatedQuote.total || 0}`);
+          // Use the update-with-key endpoint (similar to create-with-key)
+          const updateData = {
+            taskId: updatedQuote.trafficTaskId,
+            status: 'accepted',
+            content: `Quote approved by client via e-signature. Total: $${updatedQuote.total || 0}`
+          };
 
           const trafficResponse = await fetch(
-            `${cleanBaseUrl}/api/external/tasks/${updatedQuote.trafficTaskId}/status`, 
+            `${cleanBaseUrl}/api/external/tasks/update-with-key`, 
             {
               method: 'PUT',
               headers: {
-                'Content-Type': 'application/x-www-form-urlencoded',
+                'Content-Type': 'application/json',
                 'Authorization': `Bearer ${trafficApiKey}`
               },
-              body: formData.toString()
+              body: JSON.stringify(updateData)
             }
           );
 
           if (trafficResponse.ok) {
             console.log('Traffic task status updated to "accepted"');
+            const result = await trafficResponse.json();
+            console.log('Traffic update result:', result);
           } else {
             const errorText = await trafficResponse.text();
             console.error('Failed to update Traffic task status:', errorText);
