@@ -239,6 +239,15 @@ export const insertQuoteSchema = createInsertSchema(quotes).omit({
   id: true,
   createdAt: true,
   updatedAt: true,
+}).extend({
+  // Transform empty strings to "0" for decimal fields to prevent database errors
+  total: z.string().transform(val => val === "" ? "0" : val).optional(),
+  tax: z.string().transform(val => val === "" ? "0" : val).optional(),
+  discount: z.string().transform(val => val === "" ? "0" : val).optional(),
+  subtotal: z.string().transform(val => val === "" ? "0" : val).optional(),
+  processingFeePercentage: z.string().transform(val => val === "" ? "0" : val).optional(),
+  processingFeeAmount: z.string().transform(val => val === "" ? "0" : val).optional(),
+  totalWithFees: z.string().transform(val => val === "" ? "0" : val).optional(),
 });
 
 export const insertLineItemSchema = createInsertSchema(lineItems).omit({
@@ -298,6 +307,15 @@ export const updateQuoteSchema = createInsertSchema(quotes).omit({
   number: true,
   createdAt: true,
   updatedAt: true,
+}).extend({
+  // Transform empty strings to "0" for decimal fields to prevent database errors
+  total: z.string().transform(val => val === "" ? "0" : val).optional(),
+  tax: z.string().transform(val => val === "" ? "0" : val).optional(),
+  discount: z.string().transform(val => val === "" ? "0" : val).optional(),
+  subtotal: z.string().transform(val => val === "" ? "0" : val).optional(),
+  processingFeePercentage: z.string().transform(val => val === "" ? "0" : val).optional(),
+  processingFeeAmount: z.string().transform(val => val === "" ? "0" : val).optional(),
+  totalWithFees: z.string().transform(val => val === "" ? "0" : val).optional(),
 }).partial();
 
 export const updateLineItemSchema = createInsertSchema(lineItems).omit({
