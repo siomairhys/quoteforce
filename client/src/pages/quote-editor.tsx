@@ -96,6 +96,27 @@ export default function QuoteEditor() {
     },
   });
 
+  // Send quote mutation - calls the send endpoint that handles Traffic & email
+  const sendQuoteMutation = useMutation({
+    mutationFn: async (quoteId: string) => {
+      const response = await apiRequest("POST", `/api/quotes/${quoteId}/send`, {});
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({ title: "Quote sent successfully to client!" });
+      queryClient.invalidateQueries({ queryKey: ["/api/quotes"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/quotes", id] });
+      navigate("/quotes");
+    },
+    onError: (error: any) => {
+      toast({ 
+        title: "Error sending quote", 
+        description: error.message,
+        variant: "destructive" 
+      });
+    },
+  });
+
   const handleDownloadPDF = async () => {
     if (!quote) {
       toast({
@@ -142,16 +163,43 @@ export default function QuoteEditor() {
       status: "pending"
     };
 
-    if (isEditing) {
-      updateQuoteMutation.mutate({
-        ...dataToSend,
-        lineItems
-      });
-    } else {
-      createQuoteMutation.mutate({
-        ...dataToSend,
-        lineItems
-      });
+    try {
+      if (isEditing) {
+        // Update existing quote first
+        const response = await apiRequest("PUT", `/api/quotes/${id}`, {
+          ...dataToSend,
+          lineItems
+        });
+        const result = await response.json();
+        
+        // Then trigger the send endpoint (Traffic + Email)
+        if (result.quote?.id) {
+          sendQuoteMutation.mutate(result.quote.id);
+        }
+      } else {
+        // Create new quote first
+        const response = await apiRequest("POST", "/api/quotes", {
+          ...dataToSend,
+          lineItems
+        });
+        const result = await response.json();
+        
+        // Then trigger the send endpoint (Traffic + Email)
+        if (result.quote?.id) {
+          sendQuoteMutation.mutate(result.quote.id);
+        }
+      }
+    } catch (error: any) {
+      // Check if it's a limit reached error
+      if (error.message && error.message.includes("Monthly quote limit reached")) {
+        setShowUpgradeModal(true);
+      } else {
+        toast({ 
+          title: "Error processing quote", 
+          description: error.message,
+          variant: "destructive" 
+        });
+      }
     }
   };
 
