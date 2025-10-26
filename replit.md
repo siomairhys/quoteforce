@@ -67,6 +67,20 @@ Preferred communication style: Simple, everyday language.
 - **Quote Preview**: HTML-based preview system with print-friendly styling
 - **File Downloads**: Browser-based download mechanism for generated documents
 - **Email Integration**: PDFs automatically attached to emails sent to clients when quotes are sent
+- **Payment Links**: PDF includes "Pay Now" button with secure public payment link (/pay/:token)
+
+### Client Payment Processing
+- **Processing Fees**: System-wide configurable processing fee percentage (default 5%) managed via Admin > Pricing
+- **Fee Calculation**: Total with fees = Quote amount × (1 + fee percentage / 100)
+- **Public Payment Page**: Token-based public page (/pay/:token) - no authentication required for client payments
+- **Stripe Integration**: Full Stripe Elements integration for secure card payments with 3DS support
+- **Payment Flow**: Client clicks "Pay Now" → Stripe checkout → Redirect to /payment-success → Server verifies payment → Quote auto-approved
+- **Server Verification**: Payment intent verified with Stripe API before approving quote to prevent fraud
+- **Status Updates**: Successful payment automatically:
+  - Updates quote status from "pending" to "approved"
+  - Updates Traffic CRM task status to "completed"
+  - Shows success confirmation to client with payment details
+- **Security**: Public payment links use secure tokens, all payment verification done server-side
 
 ### Subscription and Payment System
 - **Tiers**: Free (10 quotes/month), Premium ($29/month - unlimited quotes + API access), VIP ($99/month - all features)
