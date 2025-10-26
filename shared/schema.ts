@@ -83,6 +83,9 @@ export const quotes = pgTable("quotes", {
   discountAmount: decimal("discount_amount", { precision: 10, scale: 2 }).default("0"),
   shippingCost: decimal("shipping_cost", { precision: 10, scale: 2 }).default("0"),
   total: decimal("total", { precision: 10, scale: 2 }).default("0"),
+  processingFeePercentage: decimal("processing_fee_percentage", { precision: 5, scale: 2 }).default("0"), // Processing fee % to add to total
+  processingFeeAmount: decimal("processing_fee_amount", { precision: 10, scale: 2 }).default("0"), // Calculated processing fee
+  totalWithFees: decimal("total_with_fees", { precision: 10, scale: 2 }).default("0"), // Total + processing fee (what client pays)
   paymentSchedule: text("payment_schedule"), // Dedicated payment structure/schedule
   terms: text("terms"),
   notes: text("notes"),
