@@ -1,5 +1,5 @@
 
-import { Download, Share2, Upload } from "lucide-react";
+import { Download, Share2, Upload, CreditCard } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { QuoteWithDetails } from "@shared/schema";
 import { generateQuotePDF, downloadPDF } from "@/lib/pdf-generator";
@@ -636,6 +636,21 @@ export default function QuotePreview({ quote }: QuotePreviewProps) {
             <div className="border-b border-gray-400 mb-2"></div>
             <div className="text-center text-sm text-gray-600">Customer Signature</div>
           </div>
+        </div>
+
+        {/* Pay Now Button */}
+        <div className="flex justify-center mt-8">
+          <Button
+            onClick={() => {
+              // TODO: Implement payment flow
+              alert('Payment integration coming soon!');
+            }}
+            className="bg-primary hover:bg-primary/90 text-white px-8 py-6 text-lg font-semibold"
+            data-testid="button-pay-now"
+          >
+            <CreditCard className="h-5 w-5 mr-2" />
+            Pay Now
+          </Button>
         </div>
       </div>
     </div>
