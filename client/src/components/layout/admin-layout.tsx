@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useLocation } from "wouter";
-import { Shield, FileText, Users, Settings, BarChart3, LogOut, Menu, TrendingUp, Bell, HelpCircle, ChevronDown } from "lucide-react";
+import { Shield, FileText, Users, Settings, BarChart3, LogOut, Menu, TrendingUp, Bell, HelpCircle, ChevronDown, CreditCard } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import {
@@ -24,6 +24,7 @@ const adminNavigationItems = [
   { href: "/admin", label: "Overview", icon: BarChart3 },
   { href: "/admin/quotes", label: "Quotes", icon: FileText },
   { href: "/admin/users", label: "Users", icon: Users },
+  { href: "/admin/subscriptions", label: "Subscriptions", icon: CreditCard },
   { href: "/admin/pricing", label: "Pricing", icon: TrendingUp },
   { href: "/admin/settings", label: "Settings", icon: Settings },
 ];
@@ -111,6 +112,19 @@ function AdminNavigation() {
                 data-testid="link-users"
               >
                 Users
+              </button>
+            </Link>
+            <Link href="/admin/subscriptions">
+              <button
+                className={cn(
+                  "px-4 py-2 rounded-md text-base font-semibold transition-colors",
+                  location === "/admin/subscriptions"
+                    ? "bg-primary/10 text-primary"
+                    : "text-gray-700 hover:text-foreground hover:bg-muted/50"
+                )}
+                data-testid="link-subscriptions"
+              >
+                Subscriptions
               </button>
             </Link>
             <Link href="/admin/pricing">

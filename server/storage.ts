@@ -582,6 +582,10 @@ export class DatabaseStorage implements IStorage {
     return subscription || undefined;
   }
 
+  async getAllSubscriptions(): Promise<Subscription[]> {
+    return await db.select().from(subscriptions).orderBy(desc(subscriptions.createdAt));
+  }
+
   // Notifications
   async createNotification(notification: InsertNotification): Promise<Notification> {
     const [newNotification] = await db.insert(notifications).values(notification).returning();

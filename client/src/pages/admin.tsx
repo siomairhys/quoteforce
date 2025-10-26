@@ -97,11 +97,17 @@ export default function AdminPanel() {
     queryKey: ["/api/api-keys"],
   });
 
+  // Fetch all subscriptions
+  const { data: subscriptionsData, isLoading: subscriptionsLoading } = useQuery({
+    queryKey: ["/api/admin/subscriptions"],
+  });
+
   const allQuotes = (allQuotesData as any)?.quotes || [];
   const pricingRules = (pricingRulesData as any)?.rules || [];
   const allUsers = (usersData as any)?.users || [];
   const apiKeys = (apiKeysData as any)?.apiKeys || [];
   const primaryApiKey = apiKeys.find((key: any) => key.isActive) || apiKeys[0];
+  const allSubscriptions = (subscriptionsData as any)?.subscriptions || [];
 
   const obscureKey = (key: string) => {
     if (!key) return "";
@@ -257,6 +263,7 @@ export default function AdminPanel() {
   const getCurrentSection = () => {
     if (location === '/admin/quotes') return 'quotes';
     if (location === '/admin/users') return 'users';
+    if (location === '/admin/subscriptions') return 'subscriptions';
     if (location === '/admin/pricing') return 'pricing';
     if (location === '/admin/settings') return 'settings';
     return 'overview';
@@ -636,6 +643,103 @@ export default function AdminPanel() {
                       </TableCell>
                     </TableRow>
                   ))}
+                </TableBody>
+              </Table>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
+      {currentSection === 'subscriptions' && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-foreground">Subscription Management</CardTitle>
+            <CardDescription className="text-muted-foreground">
+              Monitor all user subscriptions and revenue
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            {/* Revenue Summary */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 bg-muted/30 rounded-lg">
+              <div>
+                <p className="text-sm text-muted-foreground mb-1">Total Revenue</p>
+                <p className="text-2xl font-bold text-foreground" data-testid="text-total-revenue">
+                  {formatCurrency(
+                    allSubscriptions
+                      .filter((sub: any) => sub.status === 'completed')
+                      .reduce((sum: number, sub: any) => sum + parseFloat(sub.amount || '0'), 0)
+                  )}
+                </p>
+              </div>
+              <div>
+                <p className="text-sm text-muted-foreground mb-1">Active Subscribers</p>
+                <p className="text-2xl font-bold text-foreground" data-testid="text-active-subscribers">
+                  {allUsers.filter((u: any) => u.subscriptionTier !== 'free').length}
+                </p>
+              </div>
+              <div>
+                <p className="text-sm text-muted-foreground mb-1">Total Transactions</p>
+                <p className="text-2xl font-bold text-foreground" data-testid="text-total-transactions">
+                  {allSubscriptions.filter((sub: any) => sub.status === 'completed').length}
+                </p>
+              </div>
+            </div>
+
+            {/* Subscriptions Table */}
+            {subscriptionsLoading ? (
+              <div className="text-center py-8 text-muted-foreground">Loading subscriptions...</div>
+            ) : allSubscriptions.length === 0 ? (
+              <div className="text-center py-8 text-muted-foreground">No subscriptions found</div>
+            ) : (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="text-muted-foreground">User</TableHead>
+                    <TableHead className="text-muted-foreground">Email</TableHead>
+                    <TableHead className="text-muted-foreground">Tier</TableHead>
+                    <TableHead className="text-muted-foreground">Amount</TableHead>
+                    <TableHead className="text-muted-foreground">Status</TableHead>
+                    <TableHead className="text-muted-foreground">Date</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {allSubscriptions
+                    .filter((sub: any) => sub.status === 'completed')
+                    .map((subscription: any) => (
+                      <TableRow key={subscription.id} data-testid={`row-subscription-${subscription.id}`}>
+                        <TableCell className="font-medium text-foreground">
+                          {subscription.user?.username || 'N/A'}
+                        </TableCell>
+                        <TableCell className="text-muted-foreground">
+                          {subscription.email}
+                        </TableCell>
+                        <TableCell>
+                          <Badge 
+                            variant="outline" 
+                            className={
+                              subscription.tier === 'vip' 
+                                ? 'bg-purple-100 text-purple-800 border-purple-300' 
+                                : subscription.tier === 'premium'
+                                ? 'bg-blue-100 text-blue-800 border-blue-300'
+                                : 'bg-gray-100 text-gray-800 border-gray-300'
+                            }
+                          >
+                            {subscription.tier.toUpperCase()}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="font-semibold text-foreground">
+                          {formatCurrency(subscription.amount)}
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant="outline" className="bg-green-100 text-green-800 border-green-300">
+                            {subscription.status.charAt(0).toUpperCase() + subscription.status.slice(1)}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="text-muted-foreground">
+                          {new Date(subscription.createdAt).toLocaleDateString()}
+                        </TableCell>
+                      </TableRow>
+                    ))}
                 </TableBody>
               </Table>
             )}

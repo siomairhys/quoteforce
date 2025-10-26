@@ -2368,6 +2368,45 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Admin: Get all subscriptions
+  app.get("/api/admin/subscriptions", requireAuth, async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Not authenticated" });
+      }
+
+      const currentUser = await storage.getUser(req.session.userId);
+
+      if (currentUser?.role !== "admin") {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      const allSubscriptions = await storage.getAllSubscriptions();
+      const allUsers = await storage.getAllUsers();
+
+      // Enrich subscriptions with user information
+      const subscriptionsWithUsers = allSubscriptions.map((sub) => {
+        const user = allUsers.find((u) => u.id === sub.userId);
+        return {
+          ...sub,
+          user: user ? {
+            id: user.id,
+            username: user.username,
+            email: user.email,
+            subscriptionTier: user.subscriptionTier,
+          } : null,
+        };
+      });
+
+      console.log(`[ADMIN] Fetched ${subscriptionsWithUsers.length} subscriptions for admin:`, currentUser.username);
+
+      return res.json({ subscriptions: subscriptionsWithUsers });
+    } catch (error: any) {
+      console.error("Get all subscriptions error:", error);
+      return res.status(500).json({ message: error.message || "An error occurred while fetching subscriptions." });
+    }
+  });
+
   // Admin: Update user
   app.put("/api/admin/users/:id", requireAuth, async (req, res) => {
     try {
