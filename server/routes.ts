@@ -1996,6 +1996,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const trafficResult = await trafficResponse.json();
         console.log("Traffic task created successfully:", trafficResult);
 
+        // Save the Traffic task ID to the quote
+        if (trafficResult.task?.id) {
+          await storage.updateQuote(quote.id, { 
+            trafficTaskId: trafficResult.task.id 
+          }, req.session.userId!);
+          console.log("Saved Traffic task ID to quote:", trafficResult.task.id);
+        }
+
       } catch (trafficError: any) {
         console.error("Traffic API call failed with error:", trafficError);
         return res.status(500).json({ 
