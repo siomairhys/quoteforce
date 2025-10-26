@@ -87,6 +87,7 @@ export const quotes = pgTable("quotes", {
   terms: text("terms"),
   notes: text("notes"),
   validUntil: timestamp("valid_until"),
+  trafficTaskId: integer("traffic_task_id"), // ID of the task created in Traffic CRM
   // Shipping details
   hasShipping: boolean("has_shipping").default(false),
   shippedFromName: text("shipped_from_name"),
