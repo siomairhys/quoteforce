@@ -288,7 +288,7 @@ export default function AdminPanel() {
           <Shield className="h-8 w-8 text-primary" />
           <div>
             <h1 className="text-3xl font-bold text-foreground">System Administration</h1>
-            <p className="text-muted-foreground mt-2">Manage quotes, users, pricing, and system settings</p>
+            <p className="text-muted-foreground mt-2">Monitor quotes, manage users, pricing, and system settings</p>
           </div>
         </div>
       </div>
@@ -310,11 +310,11 @@ export default function AdminPanel() {
 
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium text-muted-foreground">Pending Approval</CardTitle>
-                <Clock className="h-4 w-4 text-yellow-500" />
+                <CardTitle className="text-sm font-medium text-muted-foreground">Sent to Clients</CardTitle>
+                <Send className="h-4 w-4 text-blue-500" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold text-yellow-600">
+                <div className="text-2xl font-bold text-blue-600">
                   {allQuotes.filter((q: any) => q.status === 'pending').length}
                 </div>
               </CardContent>
@@ -354,7 +354,7 @@ export default function AdminPanel() {
             <CardHeader>
               <CardTitle className="text-foreground">Recent Quote Activity</CardTitle>
               <CardDescription className="text-muted-foreground">
-                Latest quote submissions and status changes
+                Latest quotes sent to clients and their approval status
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -391,26 +391,15 @@ export default function AdminPanel() {
                           <TableCell className="text-muted-foreground">{new Date(quote.createdAt).toLocaleDateString()}</TableCell>
                           <TableCell>
                             <div className="flex gap-2">
-                              {quote.status === 'pending' && (
-                                <>
-                                  <Button 
-                                    variant="outline" 
-                                    size="sm"
-                                    onClick={() => handleStatusUpdate(quote.id, 'approved')}
-                                    className="border-green-600 text-green-600 hover:bg-green-600 hover:text-white"
-                                  >
-                                    <CheckCircle className="h-4 w-4" />
-                                  </Button>
-                                  <Button 
-                                    variant="outline" 
-                                    size="sm"
-                                    onClick={() => handleStatusUpdate(quote.id, 'rejected')}
-                                    className="border-red-600 text-red-600 hover:bg-red-600 hover:text-white"
-                                  >
-                                    <XCircle className="h-4 w-4" />
-                                  </Button>
-                                </>
-                              )}
+                              <Button 
+                                variant="outline" 
+                                size="sm"
+                                onClick={() => window.open(`/quotes/${quote.id}`, '_blank')}
+                                className="border-primary text-primary hover:bg-primary hover:text-white"
+                                data-testid={`button-view-quote-${quote.id}`}
+                              >
+                                <Eye className="h-4 w-4" />
+                              </Button>
                             </div>
                           </TableCell>
                         </TableRow>
@@ -427,9 +416,9 @@ export default function AdminPanel() {
       {currentSection === 'quotes' && (
         <Card>
           <CardHeader>
-            <CardTitle className="text-foreground">All Quote Requests</CardTitle>
+            <CardTitle className="text-foreground">All Quotes</CardTitle>
             <CardDescription className="text-muted-foreground">
-              Manage and review all quote requests in the system
+              View all quotes sent to clients and track their status
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -523,28 +512,6 @@ export default function AdminPanel() {
                             </DialogContent>
                           </Dialog>
 
-                          {quote.status === 'pending' && (
-                            <>
-                              <Button 
-                                variant="outline" 
-                                size="sm"
-                                onClick={() => handleStatusUpdate(quote.id, 'approved')}
-                                disabled={updateQuoteStatusMutation.isPending}
-                                className="border-green-600 text-green-600 hover:bg-green-600 hover:text-white"
-                              >
-                                <CheckCircle className="h-4 w-4" />
-                              </Button>
-                              <Button 
-                                variant="outline" 
-                                size="sm"
-                                onClick={() => handleStatusUpdate(quote.id, 'rejected')}
-                                disabled={updateQuoteStatusMutation.isPending}
-                                className="border-red-600 text-red-600 hover:bg-red-600 hover:text-white"
-                              >
-                                <XCircle className="h-4 w-4" />
-                              </Button>
-                            </>
-                          )}
                         </div>
                       </TableCell>
                     </TableRow>

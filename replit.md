@@ -50,13 +50,14 @@ Preferred communication style: Simple, everyday language.
 - **Quote Creation**: Users create quotes with line items, pricing, and client information
 - **Direct Client Delivery**: When a quote is sent (status: pending), it immediately:
   - Sends email to client with PDF attachment
-  - Creates task in Traffic CRM with status "quote sent"
+  - Creates task in Traffic CRM with status "pending" (awaiting client response)
   - Notifies quote owner of successful submission
+  - No admin approval required - quotes go directly to clients
 - **Client Approval**: When client e-signs the quote:
   - Quote status updates to "approved"
-  - Creates new Traffic CRM task with status "accepted"
+  - Updates Traffic CRM task status to "completed" (currently limited by API authentication)
   - Notifies quote owner of client approval
-- **No Admin Approval Required**: Quotes go directly to clients without requiring admin approval step
+- **Admin Role**: Admins can monitor all quotes and their status but do not approve/reject quotes
 - **E-Signature Integration**: Prepared for Google Workspace e-signature integration (upcoming feature)
 
 ### PDF Generation and Sharing
