@@ -1181,6 +1181,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "Quote not found" });
       }
 
+      // SECURITY: Only allow payment for approved quotes (e-signature completed)
+      if (quote.status !== "approved") {
+        return res.status(400).json({ 
+          message: "Payment cannot be processed. Quote must be e-signed before payment.",
+          requiresSignature: true 
+        });
+      }
+
       // Get processing fee percentage from system settings
       const processingSetting = await storage.getSystemSetting("processing_fee_percentage");
       const processingFeePercentage = processingSetting ? parseFloat(processingSetting.value) : 5.0;

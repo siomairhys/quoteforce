@@ -640,21 +640,27 @@ export default function QuotePreview({ quote }: QuotePreviewProps) {
 
         {/* Pay Now Button - Show for pending and approved quotes */}
         {quote.id !== "preview" && (quote.status === "pending" || quote.status === "approved") && (
-          <div className="flex justify-center mt-8">
+          <div className="flex flex-col items-center mt-8 gap-3">
             <Button
               onClick={() => {
-                // Use publicToken if available, otherwise fall back to other fields
-                const token = quote.publicToken || (quote as any).public_token || quote.id;
-                
-                // Redirect to checkout page with quote token
-                window.location.href = `/checkout/${token}`;
+                // Only allow payment if quote is approved (e-signed)
+                if (quote.status === "approved") {
+                  const token = quote.publicToken || (quote as any).public_token || quote.id;
+                  window.location.href = `/checkout/${token}`;
+                }
               }}
-              className="bg-primary hover:bg-primary/90 text-white px-8 py-6 text-lg font-semibold"
+              disabled={quote.status === "pending"}
+              className="bg-primary hover:bg-primary/90 text-white px-8 py-6 text-lg font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
               data-testid="button-pay-now"
             >
               <CreditCard className="h-5 w-5 mr-2" />
               Pay Now
             </Button>
+            {quote.status === "pending" && (
+              <p className="text-sm text-gray-600 text-center" data-testid="text-esign-required">
+                Please complete the e-signature above before proceeding to payment
+              </p>
+            )}
           </div>
         )}
       </div>

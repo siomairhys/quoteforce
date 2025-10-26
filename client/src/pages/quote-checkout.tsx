@@ -73,7 +73,7 @@ const CARD_ELEMENT_OPTIONS = {
   showIcon: true,
 };
 
-function PaymentForm({ quote, clientSecret, onSuccess }: { quote: QuoteWithDetails, clientSecret: string, onSuccess: () => void }) {
+function PaymentForm({ quote, clientSecret, onSuccess, processingFeePercentage }: { quote: QuoteWithDetails, clientSecret: string, onSuccess: () => void, processingFeePercentage: number }) {
   const stripe = useStripe();
   const elements = useElements();
   const { toast } = useToast();
@@ -84,7 +84,6 @@ function PaymentForm({ quote, clientSecret, onSuccess }: { quote: QuoteWithDetai
   });
 
   const quoteTotal = parseFloat(quote.total || "0");
-  const processingFeePercentage = 5.0; // This will be fetched from settings
   const processingFee = quoteTotal * (processingFeePercentage / 100);
   const totalWithFee = quoteTotal + processingFee;
 
@@ -244,6 +243,7 @@ export default function QuoteCheckout() {
   const [clientSecret, setClientSecret] = useState<string | null>(null);
   const [paymentSuccess, setPaymentSuccess] = useState(false);
   const [stripeLoaded, setStripeLoaded] = useState(false);
+  const [processingFeePercentage, setProcessingFeePercentage] = useState<number>(5.0);
 
   // Fetch quote by token
   const { data: quoteData, isLoading: quoteLoading, error: quoteError } = useQuery({
@@ -252,6 +252,22 @@ export default function QuoteCheckout() {
   });
 
   const quote = (quoteData as any)?.quote as QuoteWithDetails | undefined;
+
+  // Fetch processing fee setting
+  useEffect(() => {
+    const fetchProcessingFee = async () => {
+      try {
+        const response = await fetch("/api/admin/system-settings/processing_fee_percentage");
+        if (response.ok) {
+          const data = await response.json();
+          setProcessingFeePercentage(parseFloat(data.value) || 5.0);
+        }
+      } catch (error) {
+        console.error("Error fetching processing fee:", error);
+      }
+    };
+    fetchProcessingFee();
+  }, []);
 
   // Initialize Stripe
   useEffect(() => {
@@ -262,9 +278,9 @@ export default function QuoteCheckout() {
     });
   }, []);
 
-  // Create payment intent when quote is loaded
+  // Create payment intent only when quote is approved (e-signed)
   useEffect(() => {
-    if (quote && !clientSecret && !paymentSuccess) {
+    if (quote && quote.status === "approved" && !clientSecret && !paymentSuccess) {
       createPaymentIntent();
     }
   }, [quote]);
@@ -361,9 +377,53 @@ export default function QuoteCheckout() {
   }
 
   const quoteTotal = parseFloat(quote.total || "0");
-  const processingFeePercentage = 5.0;
   const processingFee = quoteTotal * (processingFeePercentage / 100);
   const totalWithFee = quoteTotal + processingFee;
+
+  // Check if quote requires e-signature before payment
+  if (quote.status === "pending") {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center p-4">
+        <Card className="max-w-md w-full">
+          <CardHeader>
+            <CardTitle className="text-orange-600">E-Signature Required</CardTitle>
+            <CardDescription>
+              This quote requires your electronic signature before payment can be processed.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="bg-orange-50 border border-orange-200 p-4 rounded-lg">
+              <p className="text-sm text-orange-800">
+                Please review and e-sign the quote first. Once signed, you'll be able to proceed with payment.
+              </p>
+            </div>
+            <div className="bg-muted/50 p-4 rounded-lg space-y-2">
+              <div className="flex justify-between text-sm">
+                <span className="text-muted-foreground">Quote Number:</span>
+                <span className="font-medium">{quote.number}</span>
+              </div>
+              <div className="flex justify-between text-sm">
+                <span className="text-muted-foreground">Amount:</span>
+                <span className="font-medium">${quoteTotal.toFixed(2)}</span>
+              </div>
+              <div className="flex justify-between text-sm">
+                <span className="text-muted-foreground">Status:</span>
+                <span className="font-medium text-orange-600">Awaiting Signature</span>
+              </div>
+            </div>
+            <Button
+              onClick={() => window.history.back()}
+              variant="outline"
+              className="w-full"
+            >
+              <ArrowLeft className="h-4 w-4 mr-2" />
+              Go Back
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background py-12 px-4">
@@ -402,6 +462,7 @@ export default function QuoteCheckout() {
                 <PaymentForm 
                   quote={quote} 
                   clientSecret={clientSecret} 
+                  processingFeePercentage={processingFeePercentage}
                   onSuccess={() => setPaymentSuccess(true)} 
                 />
               </Elements>
