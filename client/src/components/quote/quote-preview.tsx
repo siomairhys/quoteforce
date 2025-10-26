@@ -601,9 +601,7 @@ export default function QuotePreview({ quote }: QuotePreviewProps) {
         {quote.paymentSchedule && (
           <div className="mb-12">
             <h3 className="text-sm font-medium mb-2">Payment Schedule</h3>
-            <div className="text-sm text-gray-600 whitespace-pre-line" data-testid="preview-payment-schedule">
-              {quote.paymentSchedule}
-            </div>
+            <div className="text-sm text-gray-600 prose prose-sm max-w-none" data-testid="preview-payment-schedule" dangerouslySetInnerHTML={{ __html: quote.paymentSchedule }} />
           </div>
         )}
 
@@ -612,9 +610,7 @@ export default function QuotePreview({ quote }: QuotePreviewProps) {
           <h3 className="text-sm font-medium mb-2">Terms and Conditions</h3>
           <div className="text-sm text-gray-600 space-y-1">
             {quote.terms ? (
-              <div className="whitespace-pre-line" data-testid="preview-terms">
-                {quote.terms}
-              </div>
+              <div className="prose prose-sm max-w-none" data-testid="preview-terms" dangerouslySetInnerHTML={{ __html: quote.terms }} />
             ) : (
               <>
                 <div>**Terms & Conditions:**</div>
