@@ -17,7 +17,6 @@ import ReportsPage from "@/pages/reports";
 import AdminPanel from "@/pages/admin";
 import CompanySetupPage from "@/pages/company-setup";
 import LandingPage from "@/pages/landing";
-import QuoteCheckout from "@/pages/quote-checkout";
 import AdminLayout from "@/components/layout/admin-layout";
 import ScoroLayout from "@/components/layout/scoro-layout";
 import ApiSettingsPage from "@/pages/api-settings";
@@ -95,7 +94,6 @@ function Router() {
   return (
     <Switch>
       <Route path="/" component={LandingPage} />
-      <Route path="/checkout/:token" component={QuoteCheckout} />
       <Route>
         <AuthenticatedRoute />
       </Route>
