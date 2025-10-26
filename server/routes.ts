@@ -2092,7 +2092,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
             `;
             
             await page.setContent(htmlContent);
-            pdfBuffer = await page.pdf({ format: 'A4', printBackground: true });
+            const pdfData = await page.pdf({ format: 'A4', printBackground: true });
+            pdfBuffer = Buffer.from(pdfData);
             await browser.close();
             
             console.log('PDF generated successfully for', itemType);
@@ -2150,6 +2151,96 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error: any) {
       console.error("Send quote error:", error);
       res.status(500).json({ message: error.message || "An error occurred while submitting the proposal." });
+    }
+  });
+
+  // Client approval endpoint - will be triggered when client e-signs the quote
+  app.post("/api/quotes/:id/client-approve", async (req, res) => {
+    try {
+      const { token } = req.body;
+      
+      // Get quote by ID and verify it exists
+      const quote = await storage.getQuoteById(req.params.id);
+      if (!quote) {
+        return res.status(404).json({ message: "Quote not found" });
+      }
+
+      // Verify token matches (for security)
+      if (quote.shareToken !== token) {
+        return res.status(403).json({ message: "Invalid access token" });
+      }
+
+      // Update quote status to approved
+      await storage.updateQuoteStatus(req.params.id, "approved");
+
+      // Get updated quote with details
+      const updatedQuote = await storage.getQuoteById(req.params.id);
+      if (!updatedQuote) {
+        return res.status(404).json({ message: "Quote not found after update" });
+      }
+
+      // Update Traffic CRM task status to "accepted"
+      try {
+        const trafficApiKey = process.env.TRAFFIC_API_KEY;
+        const trafficBaseUrl = process.env.TRAFFIC_BASE_URL;
+
+        if (trafficApiKey && trafficBaseUrl) {
+          // First, we need to find the task in Traffic (this would require storing task ID or searching)
+          // For now, we'll create a new task with "accepted" status to track the approval
+          const dueDate = new Date();
+          dueDate.setDate(dueDate.getDate() + 7);
+
+          const clientDisplay = updatedQuote.client.company || updatedQuote.client.name;
+          const taskData = {
+            title: `${clientDisplay} - Quote Accepted`,
+            description: `${updatedQuote.projectTitle || updatedQuote.title || 'Quote'}\nTotal: $${updatedQuote.total || 0}\nClient approved via e-signature`,
+            projectId: parseInt(process.env.TRAFFIC_PROJECT_ID || "0"),
+            priority: "high",
+            status: "accepted", // Client has accepted the quote
+            dueOn: dueDate.toISOString(),
+          };
+
+          const cleanBaseUrl = trafficBaseUrl.replace(/\/$/, '');
+          const trafficResponse = await fetch(`${cleanBaseUrl}/api/external/tasks/create-with-key`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${trafficApiKey}`
+            },
+            body: JSON.stringify(taskData)
+          });
+
+          if (trafficResponse.ok) {
+            console.log('Traffic task created for client approval');
+          } else {
+            const errorText = await trafficResponse.text();
+            console.error('Failed to create Traffic task for client approval:', errorText);
+          }
+        }
+      } catch (error) {
+        console.error('Error updating Traffic task for client approval:', error);
+        // Continue even if Traffic update fails
+      }
+
+      // Create notification for quote owner
+      await storage.createNotification({
+        userId: updatedQuote.userId,
+        type: "quote-accepted",
+        title: "Quote Accepted by Client!",
+        message: `Quote #${updatedQuote.number} for ${updatedQuote.client.name} has been approved by the client`,
+        metadata: JSON.stringify({ quoteId: updatedQuote.id, quoteNumber: updatedQuote.number }),
+        read: false,
+        pinned: false,
+      });
+
+      res.json({ 
+        success: true, 
+        message: "Quote approved successfully!",
+        quote: updatedQuote
+      });
+    } catch (error: any) {
+      console.error("Client approval error:", error);
+      res.status(500).json({ message: error.message || "An error occurred while approving the quote." });
     }
   });
 
