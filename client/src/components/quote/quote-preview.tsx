@@ -638,8 +638,8 @@ export default function QuotePreview({ quote }: QuotePreviewProps) {
           </div>
         </div>
 
-        {/* Pay Now Button - Only show for saved quotes, not preview mode */}
-        {quote.id !== "preview" && quote.status === "approved" && (
+        {/* Pay Now Button - Show for pending and approved quotes */}
+        {quote.id !== "preview" && (quote.status === "pending" || quote.status === "approved") && (
           <div className="flex justify-center mt-8">
             <Button
               onClick={() => {
