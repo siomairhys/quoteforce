@@ -644,6 +644,16 @@ function generateQuoteHTML(quote: any, company: any): string {
                 <td>Total:</td>
                 <td>${formatCurrency(quote.total)}</td>
               </tr>
+              ${parseFloat(quote.processingFeePercentage || '0') > 0 ? `
+              <tr>
+                <td>Processing Fee (${quote.processingFeePercentage}%):</td>
+                <td>${formatCurrency(quote.processingFeeAmount)}</td>
+              </tr>
+              <tr class="total-row" style="background: #16a34a;">
+                <td>Total Amount Due:</td>
+                <td>${formatCurrency(quote.totalWithFees)}</td>
+              </tr>
+              ` : ''}
             </table>
           </div>
         </div>
@@ -658,6 +668,38 @@ function generateQuoteHTML(quote: any, company: any): string {
           <div class="section-title" style="margin-top: 20px;">Notes</div>
           <div class="terms-content">${quote.notes}</div>
           ` : ''}
+        </div>
+        ` : ''}
+
+        ${quote.status === 'pending' ? `
+        <div class="terms-section">
+          <div class="section-title">Customer Signature</div>
+          <div class="terms-content" style="padding: 30px; text-align: left;">
+            <div style="margin-bottom: 40px;">
+              <div style="border-bottom: 2px solid #333; width: 60%; padding-bottom: 5px; margin-bottom: 10px;"></div>
+              <p style="margin: 0; font-size: 14px; color: #666;">Signature</p>
+            </div>
+            <div style="margin-bottom: 20px;">
+              <div style="border-bottom: 2px solid #333; width: 40%; padding-bottom: 5px; margin-bottom: 10px;"></div>
+              <p style="margin: 0; font-size: 14px; color: #666;">Date</p>
+            </div>
+          </div>
+        </div>
+        ` : ''}
+
+        ${quote.status === 'pending' && parseFloat(quote.processingFeePercentage || '0') > 0 && quote.publicToken ? `
+        <div style="margin-top: 30px; text-align: center; padding: 30px; background: #f0f9ff; border-radius: 12px; border: 2px solid #2563eb;">
+          <h3 style="color: #2563eb; margin-bottom: 15px;">Ready to Proceed?</h3>
+          <p style="color: #666; margin-bottom: 20px; font-size: 16px;">
+            Total with processing fee: <strong style="color: #16a34a; font-size: 24px;">${formatCurrency(quote.totalWithFees)}</strong>
+          </p>
+          <a href="${process.env.REPLIT_DEV_DOMAIN ? `https://${process.env.REPLIT_DEV_DOMAIN}/pay/${quote.publicToken}` : `http://localhost:5000/pay/${quote.publicToken}`}" 
+             style="display: inline-block; background: #2563eb; color: white; padding: 15px 40px; text-decoration: none; border-radius: 8px; font-size: 18px; font-weight: bold;">
+            Pay Now - ${formatCurrency(quote.totalWithFees)}
+          </a>
+          <p style="margin-top: 15px; font-size: 14px; color: #666;">
+            Secure payment via Stripe
+          </p>
         </div>
         ` : ''}
 
@@ -2073,6 +2115,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       if (!quote.client) {
         return res.status(400).json({ message: "Client information is required" });
+      }
+
+      // Calculate and apply processing fees if not already set
+      if (parseFloat(quote.processingFeePercentage || "0") === 0) {
+        const processingFeeSetting = await storage.getSystemSetting("processing_fee_percentage");
+        const processingFeePercentage = processingFeeSetting ? parseFloat(processingFeeSetting.value) : 5;
+        
+        const quoteTotal = parseFloat(quote.total || "0");
+        const processingFeeAmount = quoteTotal * (processingFeePercentage / 100);
+        const totalWithFees = quoteTotal + processingFeeAmount;
+        
+        await storage.updateQuote(req.params.id, {
+          processingFeePercentage: processingFeePercentage.toString(),
+          processingFeeAmount: processingFeeAmount.toFixed(2),
+          totalWithFees: totalWithFees.toFixed(2),
+          status: "pending", // Update status to pending when sent
+        }, req.session.userId!);
+        
+        // Refresh quote data after updating fees
+        const updatedQuote = await storage.getQuote(req.params.id, req.session.userId!);
+        if (updatedQuote) {
+          Object.assign(quote, updatedQuote);
+        }
+      } else {
+        // Just update status if fees already calculated
+        await storage.updateQuote(req.params.id, {
+          status: "pending",
+        }, req.session.userId!);
       }
 
       // Determine quote/proposal type
