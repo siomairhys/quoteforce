@@ -331,6 +331,14 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, urlPrefille
     recalculateLineItems();
   }, [laborRate, materialMarkup, taxRate, discountPercent, shippingCost]);
 
+  // Update preview data when form changes
+  useEffect(() => {
+    if (onPreviewData) {
+      const previewQuote = generatePreviewData();
+      onPreviewData(previewQuote);
+    }
+  }, [watchedValues, lineItems]);
+
   // Calculate totals with proper validation
   const subtotal = lineItems.reduce((sum, item) => {
     const itemTotal = parseFloat(item.total || "0");
@@ -419,6 +427,7 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, urlPrefille
       createdAt: new Date(),
       updatedAt: new Date(),
       validUntil: formData.validUntil ? new Date(formData.validUntil) : null,
+      paymentSchedule: formData.paymentSchedule || "",
       terms: formData.terms || "",
       notes: formData.notes || "",
       clientId: formData.clientId || "",
