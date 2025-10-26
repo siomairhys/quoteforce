@@ -16,6 +16,7 @@ import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Slider } from "@/components/ui/slider";
+import { RichTextEditor } from "@/components/ui/rich-text-editor";
 import { QuoteWithDetails, Client } from "@shared/schema";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -44,6 +45,7 @@ const quoteFormSchema = z.object({
   deadline: z.string().optional().or(z.literal("")),
   specifications: z.string().optional().or(z.literal("")),
   validUntil: z.string().optional().or(z.literal("")),
+  paymentSchedule: z.string().optional().or(z.literal("")),
   terms: z.string().optional().or(z.literal("")),
   notes: z.string().optional().or(z.literal("")),
   // Pricing
@@ -142,6 +144,13 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, urlPrefille
   const company = (companyData as any)?.company;
   const { toast } = useToast();
 
+  // AI project context for rich text editors
+  const [aiProjectContext, setAiProjectContext] = useState<{
+    clientName?: string;
+    projectTitle?: string;
+    total?: string;
+  }>({});
+
   const form = useForm<QuoteFormData>({
     resolver: zodResolver(quoteFormSchema),
     defaultValues: {
@@ -165,6 +174,7 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, urlPrefille
       deadline: "",
       specifications: "",
       validUntil: quote?.validUntil ? new Date(quote.validUntil).toISOString().split('T')[0] : "",
+      paymentSchedule: quote?.paymentSchedule || "",
       terms: quote?.terms || "",
       notes: quote?.notes || "",
       laborRate: "50",
@@ -275,6 +285,16 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, urlPrefille
 
   // Watch form values for real-time calculations
   const watchedValues = form.watch();
+  
+  // Update AI context when form values change
+  useEffect(() => {
+    setAiProjectContext({
+      clientName: watchedValues.clientName || watchedValues.clientCompany || 'Client',
+      projectTitle: watchedValues.title || 'Project',
+      total: '0', // Will be calculated from subtotal
+    });
+  }, [watchedValues.clientName, watchedValues.clientCompany, watchedValues.title]);
+
   const laborRate = parseFloat(watchedValues.laborRate || "0");
   const materialMarkup = parseFloat(watchedValues.materialMarkup || "0") / 100;
   const taxRate = parseFloat(watchedValues.taxRate || "0") / 100;
@@ -1191,6 +1211,31 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, urlPrefille
                 </div>
               </div>
             )}
+
+            {/* Payment Schedule Section */}
+            <div className="px-8 py-6 border-b border-gray-200 bg-blue-50">
+              <h2 className="text-sm font-bold text-gray-600 uppercase tracking-wider mb-4">
+                Payment Schedule
+              </h2>
+              <FormField
+                control={form.control}
+                name="paymentSchedule"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormControl>
+                      <RichTextEditor
+                        value={field.value || ''}
+                        onChange={field.onChange}
+                        placeholder="Enter payment schedule details (e.g., 30% deposit, 40% at midpoint, 30% upon completion)..."
+                        fieldType="paymentSchedule"
+                        fieldLabel="Payment Schedule"
+                        projectContext={aiProjectContext}
+                      />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+            </div>
 
             {/* Terms and Notes */}
             <div className="px-8 py-6 border-b border-gray-200">

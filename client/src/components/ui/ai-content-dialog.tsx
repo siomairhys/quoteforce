@@ -109,6 +109,11 @@ export function AIContentDialog({
       "Describe our workmanship guarantee and materials warranty",
       "Explain warranty duration and what's covered"
     ],
+    paymentSchedule: [
+      "Create a payment schedule with deposit, progress payments, and final payment",
+      "Generate milestone-based payment terms with specific percentages",
+      "Write a payment schedule with 30% deposit, 40% midpoint, 30% completion"
+    ],
     terms: [
       "Generate standard terms and conditions for this project",
       "Create clear payment terms and project expectations",
