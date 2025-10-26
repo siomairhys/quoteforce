@@ -1250,11 +1250,13 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, urlPrefille
                     render={({ field }) => (
                       <FormItem>
                         <FormControl>
-                          <Textarea
-                            placeholder="Payment terms, delivery conditions, warranty information..."
-                            rows={8}
-                            {...field}
-                            className="border-gray-300 focus:border-primary resize-none"
+                          <RichTextEditor
+                            value={field.value || ''}
+                            onChange={field.onChange}
+                            placeholder="Enter terms and conditions (payment terms, delivery conditions, warranty information...)"
+                            fieldType="terms"
+                            fieldLabel="Terms & Conditions"
+                            projectContext={aiProjectContext}
                           />
                         </FormControl>
                       </FormItem>
