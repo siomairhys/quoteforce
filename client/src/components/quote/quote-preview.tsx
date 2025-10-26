@@ -642,8 +642,16 @@ export default function QuotePreview({ quote }: QuotePreviewProps) {
         <div className="flex justify-center mt-8">
           <Button
             onClick={() => {
+              // Debug: Log the quote object to check publicToken
+              console.log('Quote object:', quote);
+              console.log('Public Token:', quote.publicToken);
+              
+              // Use publicToken if available, otherwise fall back to id
+              const token = quote.publicToken || (quote as any).public_token || quote.id;
+              console.log('Using token:', token);
+              
               // Redirect to checkout page with quote token
-              window.location.href = `/checkout/${quote.publicToken}`;
+              window.location.href = `/checkout/${token}`;
             }}
             className="bg-primary hover:bg-primary/90 text-white px-8 py-6 text-lg font-semibold"
             data-testid="button-pay-now"

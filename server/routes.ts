@@ -1635,7 +1635,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get("/api/quotes/public/:token", async (req, res) => {
     try {
-      const quote = await storage.getQuoteByToken(req.params.token);
+      // Try to get quote by public token first
+      let quote = await storage.getQuoteByToken(req.params.token);
+      
+      // If not found by token, try by ID as fallback (for backwards compatibility)
+      if (!quote) {
+        const allQuotes = await storage.getAllQuotes();
+        quote = allQuotes.find((q: any) => q.id === req.params.token);
+      }
+      
       if (!quote) {
         return res.status(404).json({ message: "Quote not found" });
       }
