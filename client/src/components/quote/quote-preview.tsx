@@ -638,28 +638,25 @@ export default function QuotePreview({ quote }: QuotePreviewProps) {
           </div>
         </div>
 
-        {/* Pay Now Button */}
-        <div className="flex justify-center mt-8">
-          <Button
-            onClick={() => {
-              // Debug: Log the quote object to check publicToken
-              console.log('Quote object:', quote);
-              console.log('Public Token:', quote.publicToken);
-              
-              // Use publicToken if available, otherwise fall back to id
-              const token = quote.publicToken || (quote as any).public_token || quote.id;
-              console.log('Using token:', token);
-              
-              // Redirect to checkout page with quote token
-              window.location.href = `/checkout/${token}`;
-            }}
-            className="bg-primary hover:bg-primary/90 text-white px-8 py-6 text-lg font-semibold"
-            data-testid="button-pay-now"
-          >
-            <CreditCard className="h-5 w-5 mr-2" />
-            Pay Now
-          </Button>
-        </div>
+        {/* Pay Now Button - Only show for saved quotes, not preview mode */}
+        {quote.id !== "preview" && quote.status === "approved" && (
+          <div className="flex justify-center mt-8">
+            <Button
+              onClick={() => {
+                // Use publicToken if available, otherwise fall back to other fields
+                const token = quote.publicToken || (quote as any).public_token || quote.id;
+                
+                // Redirect to checkout page with quote token
+                window.location.href = `/checkout/${token}`;
+              }}
+              className="bg-primary hover:bg-primary/90 text-white px-8 py-6 text-lg font-semibold"
+              data-testid="button-pay-now"
+            >
+              <CreditCard className="h-5 w-5 mr-2" />
+              Pay Now
+            </Button>
+          </div>
+        )}
       </div>
     </div>
   );
