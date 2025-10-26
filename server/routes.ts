@@ -2155,26 +2155,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Client approval endpoint - will be triggered when client e-signs the quote
-  app.post("/api/quotes/:id/client-approve", async (req, res) => {
+  app.post("/api/quotes/:token/client-approve", async (req, res) => {
     try {
-      const { token } = req.body;
-      
-      // Get quote by ID and verify it exists
-      const quote = await storage.getQuoteById(req.params.id);
+      // Get quote by public token
+      const quote = await storage.getQuoteByToken(req.params.token);
       if (!quote) {
         return res.status(404).json({ message: "Quote not found" });
       }
 
-      // Verify token matches (for security)
-      if (quote.shareToken !== token) {
-        return res.status(403).json({ message: "Invalid access token" });
-      }
-
       // Update quote status to approved
-      await storage.updateQuoteStatus(req.params.id, "approved");
+      await storage.updateQuoteStatus(quote.id, "approved");
 
-      // Get updated quote with details
-      const updatedQuote = await storage.getQuoteById(req.params.id);
+      // Get updated quote with details (use token again)
+      const updatedQuote = await storage.getQuoteByToken(req.params.token);
       if (!updatedQuote) {
         return res.status(404).json({ message: "Quote not found after update" });
       }

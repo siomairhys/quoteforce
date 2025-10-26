@@ -46,13 +46,26 @@ Preferred communication style: Simple, everyday language.
 - **Route Protection**: Middleware-based authentication checks for protected endpoints
 - **User Roles**: Role-based access control with admin and user permissions
 
+### Quote Lifecycle and Workflow
+- **Quote Creation**: Users create quotes with line items, pricing, and client information
+- **Direct Client Delivery**: When a quote is sent (status: pending), it immediately:
+  - Sends email to client with PDF attachment
+  - Creates task in Traffic CRM with status "quote sent"
+  - Notifies quote owner of successful submission
+- **Client Approval**: When client e-signs the quote:
+  - Quote status updates to "approved"
+  - Creates new Traffic CRM task with status "accepted"
+  - Notifies quote owner of client approval
+- **No Admin Approval Required**: Quotes go directly to clients without requiring admin approval step
+- **E-Signature Integration**: Prepared for Google Workspace e-signature integration (upcoming feature)
+
 ### PDF Generation and Sharing
 - **PDF Engine**: Puppeteer-based PDF generation with Chrome browser for high-quality output
 - **PDF Export**: Direct PDF download from quotes and proposals list pages and editor pages
 - **Email Attachments**: Automatic PDF attachment when sending quotes/proposals to clients via email
 - **Quote Preview**: HTML-based preview system with print-friendly styling
 - **File Downloads**: Browser-based download mechanism for generated documents
-- **Email Integration**: PDFs automatically attached to emails sent to clients (both manual sends and admin approvals)
+- **Email Integration**: PDFs automatically attached to emails sent to clients when quotes are sent
 
 ### Subscription and Payment System
 - **Tiers**: Free (10 quotes/month), Premium ($29/month - unlimited quotes + API access), VIP ($99/month - all features)
