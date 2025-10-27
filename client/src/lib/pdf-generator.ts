@@ -376,19 +376,91 @@ function generateProposalHTMLForClient(quote: any): string {
         </div>
       </div>
 
-      <!-- Service Agreement -->
-      ${quote.serviceAgreement ? `
-        <div style="margin-bottom: 24px;">
-          <h3 style="font-size: 14px; font-weight: bold; margin-bottom: 8px;">Roofing Service Agreement: Terms and Conditions</h3>
-          <div style="font-size: 14px; line-height: 1.8;">${quote.serviceAgreement.replace(/<[^>]*>/g, '').replace(/\n/g, '<br>')}</div>
-        </div>
-      ` : ''}
-
       <!-- Warranty Information -->
       ${quote.warrantyInfo ? `
         <div style="margin-bottom: 24px;">
           <h3 style="font-size: 14px; font-weight: bold; margin-bottom: 8px;">IX. Product and Workmanship Warranty</h3>
           <div style="font-size: 14px; line-height: 1.8;">${quote.warrantyInfo.replace(/<[^>]*>/g, '').replace(/\n/g, '<br>')}</div>
+        </div>
+      ` : ''}
+
+      <!-- Authorized Agents Signature Section -->
+      <div style="margin-top: 48px; padding-top: 24px; border-top: 2px solid #000;">
+        <h3 style="font-size: 16px; font-weight: bold; margin-bottom: 16px; text-align: center;">AUTHORIZED AGENTS</h3>
+        <div style="font-size: 11px; color: #333; margin-bottom: 24px; line-height: 1.5;">
+          The undersigned parties, as authorized agents of their respective companies, acknowledge that they have read,
+          understood, and agree to the terms and conditions of this Agreement, including this Proposal with attached
+          Terms and Conditions.
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 48px; font-size: 11px;">
+          <!-- Provider Section -->
+          <div>
+            <div style="text-align: center; font-weight: bold; margin-bottom: 16px; text-decoration: underline;">PROVIDER / CONTRACTOR</div>
+            <div style="margin-bottom: 4px;"><span style="font-weight: bold;">Company:</span> ${quote.companyName || 'Your Company Inc.'}</div>
+            <div style="margin-bottom: 4px;"><span style="font-weight: bold;">Address:</span> ${quote.companyAddress || 'N/A'}</div>
+            <div style="margin-top: 12px; margin-bottom: 4px;"><span style="font-weight: bold;">Primary Contact:</span> ${quote.providerContact || '________________'}</div>
+            <div style="margin-bottom: 4px;"><span style="font-weight: bold;">Office Phone:</span> ${quote.companyPhone || '________________'}</div>
+            <div style="margin-bottom: 4px;"><span style="font-weight: bold;">Cell Phone:</span> ${quote.providerCellPhone || '________________'}</div>
+            <div style="margin-bottom: 4px;"><span style="font-weight: bold;">Email:</span> ${quote.companyEmail || '________________'}</div>
+            
+            <div style="margin-top: 32px;">
+              <div style="font-weight: bold; margin-bottom: 4px;">SIGNATURE:</div>
+              <div style="border-bottom: 1px solid #000; height: 24px;"></div>
+            </div>
+            <div style="margin-top: 16px;">
+              <div style="font-weight: bold; margin-bottom: 4px;">Printed Name:</div>
+              <div style="border-bottom: 1px solid #000; height: 24px;"></div>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px;">
+              <div>
+                <div style="font-weight: bold; margin-bottom: 4px;">Title:</div>
+                <div style="border-bottom: 1px solid #000; height: 24px;"></div>
+              </div>
+              <div>
+                <div style="font-weight: bold; margin-bottom: 4px;">Date:</div>
+                <div style="border-bottom: 1px solid #000; height: 24px;"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Customer Section -->
+          <div>
+            <div style="text-align: center; font-weight: bold; margin-bottom: 16px; text-decoration: underline;">CUSTOMER / CLIENT / OWNER</div>
+            <div style="margin-bottom: 4px;"><span style="font-weight: bold;">Company:</span> ${quote.client?.company || quote.client?.name || 'N/A'}</div>
+            <div style="margin-bottom: 4px;"><span style="font-weight: bold;">Address:</span> ${quote.client?.address || 'N/A'}</div>
+            <div style="margin-top: 12px; margin-bottom: 4px;"><span style="font-weight: bold;">Primary Contact:</span> ${quote.client?.name || '________________'}</div>
+            <div style="margin-bottom: 4px;"><span style="font-weight: bold;">Office Phone:</span> ${quote.client?.phone || '________________'}</div>
+            <div style="margin-bottom: 4px;"><span style="font-weight: bold;">Cell Phone:</span> ${quote.clientCellPhone || '________________'}</div>
+            <div style="margin-bottom: 4px;"><span style="font-weight: bold;">Email:</span> ${quote.client?.email || '________________'}</div>
+            
+            <div style="margin-top: 32px;">
+              <div style="font-weight: bold; margin-bottom: 4px;">SIGNATURE:</div>
+              <div style="border-bottom: 1px solid #000; height: 24px;"></div>
+            </div>
+            <div style="margin-top: 16px;">
+              <div style="font-weight: bold; margin-bottom: 4px;">Printed Name:</div>
+              <div style="border-bottom: 1px solid #000; height: 24px;"></div>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px;">
+              <div>
+                <div style="font-weight: bold; margin-bottom: 4px;">Title:</div>
+                <div style="border-bottom: 1px solid #000; height: 24px;"></div>
+              </div>
+              <div>
+                <div style="font-weight: bold; margin-bottom: 4px;">Date:</div>
+                <div style="border-bottom: 1px solid #000; height: 24px;"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Service Agreement - appears after signatures -->
+      ${quote.serviceAgreement ? `
+        <div style="margin-top: 48px; padding-top: 24px;">
+          <h3 style="font-size: 14px; font-weight: bold; margin-bottom: 16px;">Roofing Service Agreement: Terms and Conditions</h3>
+          <div style="font-size: 14px; line-height: 1.8;">${quote.serviceAgreement.replace(/<[^>]*>/g, '').replace(/\n/g, '<br>')}</div>
         </div>
       ` : ''}
 

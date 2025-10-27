@@ -273,14 +273,6 @@ export default function QuotePreview({ quote }: QuotePreviewProps) {
             </div>
           )}
 
-          {/* Service Agreement */}
-          {quote.serviceAgreement && (
-            <div className="mb-6">
-              <h3 className="text-sm font-bold mb-2">Roofing Service Agreement: Terms and Conditions</h3>
-              <div className="text-sm leading-relaxed prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: quote.serviceAgreement }} />
-            </div>
-          )}
-
           {/* Warranty Information */}
           {quote.warrantyInfo && (
             <div className="mb-6">
@@ -412,6 +404,14 @@ export default function QuotePreview({ quote }: QuotePreviewProps) {
               </div>
             </div>
           </div>
+
+          {/* Service Agreement - appears after signatures */}
+          {quote.serviceAgreement && (
+            <div className="mt-12 pt-6">
+              <h3 className="text-sm font-bold mb-4">Roofing Service Agreement: Terms and Conditions</h3>
+              <div className="text-sm leading-relaxed prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: quote.serviceAgreement }} />
+            </div>
+          )}
         </div>
       </div>
     );
