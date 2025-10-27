@@ -1001,14 +1001,14 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
                     name="serviceAgreement"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>VIII. Roofing Service Agreement: Terms and Conditions</FormLabel>
+                        <FormLabel>Roofing Service Agreement: Terms and Conditions</FormLabel>
                         <FormControl>
                           <RichTextEditor
                             value={field.value || ''}
                             onChange={field.onChange}
                             placeholder="Detailed service agreement terms, product description, warranty details, application guidelines, payment terms, liability, termination, governing law, entire agreement..."
                             fieldType="serviceAgreement"
-                            fieldLabel="VIII. Roofing Service Agreement: Terms and Conditions"
+                            fieldLabel="Roofing Service Agreement: Terms and Conditions"
                             projectContext={aiProjectContext}
                           />
                         </FormControl>

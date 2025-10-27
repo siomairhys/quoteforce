@@ -379,7 +379,7 @@ function generateProposalHTMLForClient(quote: any): string {
       <!-- Service Agreement -->
       ${quote.serviceAgreement ? `
         <div style="margin-bottom: 24px;">
-          <h3 style="font-size: 14px; font-weight: bold; margin-bottom: 8px;">VIII. Roofing Service Agreement: Terms and Conditions</h3>
+          <h3 style="font-size: 14px; font-weight: bold; margin-bottom: 8px;">Roofing Service Agreement: Terms and Conditions</h3>
           <div style="font-size: 14px; line-height: 1.8;">${quote.serviceAgreement.replace(/<[^>]*>/g, '').replace(/\n/g, '<br>')}</div>
         </div>
       ` : ''}

@@ -1225,7 +1225,7 @@ export default function TemplatesPage() {
                         name="defaultServiceAgreement"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel>VIII. Roofing Service Agreement: Terms and Conditions Template</FormLabel>
+                            <FormLabel>Roofing Service Agreement: Terms and Conditions Template</FormLabel>
                             <FormControl>
                               <RichTextEditor
                                 value={field.value || ""}
@@ -1249,24 +1249,6 @@ export default function TemplatesPage() {
                                 value={field.value || ""}
                                 onChange={field.onChange}
                                 placeholder="Warranty coverage and terms..."
-                              />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-
-                      <FormField
-                        control={proposalForm.control}
-                        name="defaultTerms"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Terms & Conditions Template</FormLabel>
-                            <FormControl>
-                              <RichTextEditor
-                                value={field.value || ""}
-                                onChange={field.onChange}
-                                placeholder="Payment terms, conditions, and legal information..."
                               />
                             </FormControl>
                             <FormMessage />
