@@ -543,15 +543,16 @@ export default function TemplatesPage() {
   };
 
   const handleUseProposalTemplate = (template: any) => {
-    // Store template data in localStorage
+    // Store template data in localStorage with the correct keys that ProposalForm expects
     const templateData = {
-      executiveSummary: template.defaultExecutiveSummary || "",
-      scopeOverview: template.defaultScopeTemplate || "",
-      valueProposition: template.defaultValueProposition || "",
-      logistics: template.defaultLogistics || "",
-      timeline: template.defaultTimeline || "",
-      warranty: template.defaultWarranty || "",
-      terms: template.defaultTerms || "",
+      defaultProposalTitle: template.defaultProposalTitle || "",
+      defaultExecutiveSummary: template.defaultExecutiveSummary || "",
+      defaultScopeTemplate: template.defaultScopeTemplate || "",
+      defaultValueProposition: template.defaultValueProposition || "",
+      defaultLogistics: template.defaultLogistics || "",
+      defaultTimeline: template.defaultTimeline || "",
+      defaultWarranty: template.defaultWarranty || "",
+      defaultTerms: template.defaultTerms || "",
       companyTagline: template.companyTagline || "",
     };
     
