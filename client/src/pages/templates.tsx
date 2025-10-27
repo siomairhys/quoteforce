@@ -1186,7 +1186,7 @@ export default function TemplatesPage() {
                         name="defaultLogistics"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel>Logistics & Requirements Template</FormLabel>
+                            <FormLabel>V. Project Logistics and Requirements Template</FormLabel>
                             <FormControl>
                               <Textarea 
                                 placeholder="General requirements and site resources..." 
@@ -1206,7 +1206,7 @@ export default function TemplatesPage() {
                         name="defaultTimeline"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel>Timeline & Completion Template</FormLabel>
+                            <FormLabel>VI. Project Timeline and Completion Template</FormLabel>
                             <FormControl>
                               <Textarea 
                                 placeholder="Project duration and schedule..." 
@@ -1235,7 +1235,7 @@ export default function TemplatesPage() {
                         name="defaultWarranty"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel>Warranty Information Template</FormLabel>
+                            <FormLabel>IX. Product and Workmanship Warranty Template</FormLabel>
                             <FormControl>
                               <Textarea 
                                 placeholder="Warranty coverage and terms..." 
