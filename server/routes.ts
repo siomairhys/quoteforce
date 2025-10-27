@@ -404,6 +404,32 @@ function generateProposalHTML(quote: any, company: any): string {
           <p style="margin-top: 20px;">This proposal is valid until ${quote.validUntil ? formatDate(quote.validUntil) : '30 days from issue date'}</p>
         </div>
       </div>
+
+      <!-- Service Agreement Page -->
+      ${quote.serviceAgreement ? `
+      <div class="page content-page">
+        <div class="page-header">
+          <div class="company-name">${company.name}</div>
+        </div>
+        
+        <div class="section">
+          <div class="section-title">Roofing Service Agreement: Terms and Conditions</div>
+          <div class="section-content">${quote.serviceAgreement}</div>
+          
+          <!-- Signature Lines -->
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 60px; margin-top: 60px; page-break-inside: avoid;">
+            <div>
+              <div style="font-weight: bold; font-size: 14px; margin-bottom: 30px;">PROVIDER <span style="font-weight: normal; font-style: italic;">(Signature)</span></div>
+              <div style="border-bottom: 2px solid #000; height: 50px;"></div>
+            </div>
+            <div>
+              <div style="font-weight: bold; font-size: 14px; margin-bottom: 30px;">CUSTOMER <span style="font-weight: normal; font-style: italic;">(Signature)</span></div>
+              <div style="border-bottom: 2px solid #000; height: 50px;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      ` : ''}
     </body>
     </html>
   `;
