@@ -521,11 +521,23 @@ function generateProposalHTMLForClient(quote: any): string {
         </div>
       </div>
 
-      <!-- Service Agreement - appears after signatures -->
+      <!-- Service Agreement - appears on separate page -->
       ${quote.serviceAgreement ? `
-        <div style="margin-top: 48px; padding-top: 24px;">
+        <div style="page-break-before: always; margin-top: 48px; padding-top: 24px;">
           <h3 style="font-size: 14px; font-weight: bold; margin-bottom: 16px;">Roofing Service Agreement: Terms and Conditions</h3>
-          <div style="font-size: 14px; line-height: 1.8;">${quote.serviceAgreement.replace(/<[^>]*>/g, '').replace(/\n/g, '<br>')}</div>
+          <div style="font-size: 14px; line-height: 1.8;">${quote.serviceAgreement}</div>
+          
+          <!-- Service Agreement Signature Lines -->
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 48px; margin-top: 48px;">
+            <div>
+              <div style="font-weight: bold; font-size: 14px; margin-bottom: 32px;">PROVIDER <span style="font-weight: normal; font-style: italic;">(Signature)</span></div>
+              <div style="border-bottom: 2px solid #000; height: 48px;"></div>
+            </div>
+            <div>
+              <div style="font-weight: bold; font-size: 14px; margin-bottom: 32px;">CUSTOMER <span style="font-weight: normal; font-style: italic;">(Signature)</span></div>
+              <div style="border-bottom: 2px solid #000; height: 48px;"></div>
+            </div>
+          </div>
         </div>
       ` : ''}
 
