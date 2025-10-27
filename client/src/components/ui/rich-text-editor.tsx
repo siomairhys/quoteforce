@@ -56,6 +56,52 @@ export function RichTextEditor({ value, onChange, placeholder, className, fieldT
       attributes: {
         class: 'prose prose-sm max-w-none focus:outline-none min-h-[120px] p-3',
       },
+      transformPastedText(text) {
+        // Convert bullet characters to proper list format
+        // Detect lines starting with bullet characters (●, •, -, *, etc.)
+        const lines = text.split('\n');
+        const bulletPattern = /^[\s]*[●•\-\*]\s+(.+)$/;
+        
+        let inList = false;
+        let converted = lines.map((line, index) => {
+          const match = line.match(bulletPattern);
+          
+          if (match) {
+            // This is a bullet point
+            if (!inList && index > 0) {
+              // Start of a new list
+              inList = true;
+            }
+            // Return just the content without the bullet
+            return match[1];
+          } else {
+            // Not a bullet point
+            if (inList) {
+              inList = false;
+            }
+            return line;
+          }
+        }).join('\n');
+        
+        return converted;
+      },
+      transformPastedHTML(html) {
+        // Clean up pasted HTML and convert bullet characters to lists
+        let cleaned = html;
+        
+        // Replace paragraph-wrapped bullets with list items
+        cleaned = cleaned.replace(/<p[^>]*>[\s]*[●•\-\*]\s+([^<]+)<\/p>/gi, '<li>$1</li>');
+        
+        // Wrap consecutive list items in ul tags
+        cleaned = cleaned.replace(/(<li>.*?<\/li>\s*)+/gi, (match) => {
+          if (!match.includes('<ul>') && !match.includes('<ol>')) {
+            return '<ul>' + match + '</ul>';
+          }
+          return match;
+        });
+        
+        return cleaned;
+      },
     },
   });
 
