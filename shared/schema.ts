@@ -205,11 +205,13 @@ export const proposalTemplates = pgTable("proposal_templates", {
   // Default proposal sections (customizable by user)
   defaultProposalTitle: text("default_proposal_title"), // e.g., "COMMERCIAL ROOFING PARTNERSHIP PROPOSAL"
   defaultExecutiveSummary: text("default_executive_summary"),
-  defaultScopeTemplate: text("default_scope_template"),
-  defaultValueProposition: text("default_value_proposition"),
-  defaultLogistics: text("default_logistics"),
-  defaultTimeline: text("default_timeline"),
-  defaultWarranty: text("default_warranty"),
+  defaultScopeTemplate: text("default_scope_template"), // I. Project Scope and Location
+  defaultExistingConditions: text("default_existing_conditions"), // II. Evaluation of Existing Conditions
+  defaultProposedSolution: text("default_proposed_solution"), // III. Proposed Solution
+  defaultValueProposition: text("default_value_proposition"), // IV. Partnership and Strategic Value
+  defaultLogistics: text("default_logistics"), // V. Project Logistics
+  defaultTimeline: text("default_timeline"), // VI. Project Timeline
+  defaultWarranty: text("default_warranty"), // IX. Warranty
   defaultTerms: text("default_terms"),
   isDefault: boolean("is_default").default(false), // Mark as user's default template (only one per user)
   createdAt: timestamp("created_at").defaultNow(),

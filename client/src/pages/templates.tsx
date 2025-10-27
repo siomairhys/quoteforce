@@ -355,6 +355,8 @@ export default function TemplatesPage() {
       defaultProposalTitle: "",
       defaultExecutiveSummary: "",
       defaultScopeTemplate: "",
+      defaultExistingConditions: "",
+      defaultProposedSolution: "",
       defaultValueProposition: "",
       defaultLogistics: "",
       defaultTimeline: "",
@@ -538,6 +540,8 @@ export default function TemplatesPage() {
       defaultProposalTitle: "",
       defaultExecutiveSummary: "",
       defaultScopeTemplate: "",
+      defaultExistingConditions: "",
+      defaultProposedSolution: "",
       defaultValueProposition: "",
       defaultLogistics: "",
       defaultTimeline: "",
@@ -561,6 +565,8 @@ export default function TemplatesPage() {
       defaultProposalTitle: template.defaultProposalTitle || "",
       defaultExecutiveSummary: template.defaultExecutiveSummary || "",
       defaultScopeTemplate: template.defaultScopeTemplate || "",
+      defaultExistingConditions: template.defaultExistingConditions || "",
+      defaultProposedSolution: template.defaultProposedSolution || "",
       defaultValueProposition: template.defaultValueProposition || "",
       defaultLogistics: template.defaultLogistics || "",
       defaultTimeline: template.defaultTimeline || "",
@@ -1091,7 +1097,7 @@ export default function TemplatesPage() {
                         name="defaultScopeTemplate"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel>Scope & Location Template</FormLabel>
+                            <FormLabel>I. Project Scope and Location Template</FormLabel>
                             <FormControl>
                               <Textarea 
                                 placeholder="This proposal outlines the comprehensive plan..." 
@@ -1108,10 +1114,50 @@ export default function TemplatesPage() {
 
                       <FormField
                         control={proposalForm.control}
+                        name="defaultExistingConditions"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>II. Evaluation of Existing Conditions Template</FormLabel>
+                            <FormControl>
+                              <Textarea 
+                                placeholder="Our thorough inspection reveals..." 
+                                className="min-h-[150px]" 
+                                {...field} 
+                                value={field.value || ""}
+                                data-testid="textarea-existing-conditions"
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={proposalForm.control}
+                        name="defaultProposedSolution"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>III. Proposed Solution and Approach Template</FormLabel>
+                            <FormControl>
+                              <Textarea 
+                                placeholder="Our solution focuses on the strategic approach..." 
+                                className="min-h-[150px]" 
+                                {...field} 
+                                value={field.value || ""}
+                                data-testid="textarea-proposed-solution"
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={proposalForm.control}
                         name="defaultValueProposition"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel>Value Proposition Template</FormLabel>
+                            <FormLabel>IV. Partnership and Strategic Value Proposition Template</FormLabel>
                             <FormControl>
                               <Textarea 
                                 placeholder="By entrusting our company with this project..." 
