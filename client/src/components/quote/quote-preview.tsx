@@ -78,7 +78,7 @@ export default function QuotePreview({ quote }: QuotePreviewProps) {
         </div>
 
         {/* Proposal Document */}
-        <div className="bg-white text-black max-w-4xl mx-auto p-12 shadow-lg print:shadow-none" data-testid="quote-preview">
+        <div className="bg-white text-black max-w-4xl mx-auto p-12 shadow-lg print:shadow-none" data-testid="quote-preview" data-company-name={quote.companyName || "Company Name"}>
           {/* Header Section with Logo and Company Info */}
           <div className="flex justify-between items-start mb-4 pb-4 border-b-2 border-gray-800">
             {/* Left: Logo and Tagline */}
@@ -450,7 +450,7 @@ export default function QuotePreview({ quote }: QuotePreviewProps) {
       </div>
 
       {/* Quote Document */}
-      <div className="bg-white text-black max-w-4xl mx-auto p-12 shadow-lg print:shadow-none" data-testid="quote-preview">
+      <div className="bg-white text-black max-w-4xl mx-auto p-12 shadow-lg print:shadow-none" data-testid="quote-preview" data-company-name={quote.companyName || "Company Name"}>
         {/* Header Section */}
         <div className="flex justify-between items-start mb-12">
           {/* Company Info (FROM) */}

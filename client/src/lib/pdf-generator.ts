@@ -70,17 +70,90 @@ async function captureElementAsPDF(element: HTMLElement): Promise<Blob> {
   });
   
   const imgData = canvas.toDataURL('image/png');
-  const imgWidth = canvas.width;
-  const imgHeight = canvas.height;
   
-  // Calculate PDF dimensions
+  // Legal paper size in points (1 inch = 72 points)
+  // 8.5 x 14 inches = 612 x 1008 points
+  const pageWidth = 612;
+  const pageHeight = 1008;
+  const margin = 40; // 40 points margin on all sides
+  const headerHeight = 40;
+  const footerHeight = 30;
+  const contentWidth = pageWidth - (2 * margin);
+  const contentHeight = pageHeight - (2 * margin) - headerHeight - footerHeight;
+  
   const pdf = new jsPDF({
-    orientation: imgHeight > imgWidth ? 'portrait' : 'landscape',
-    unit: 'px',
-    format: [imgWidth, imgHeight]
+    orientation: 'portrait',
+    unit: 'pt',
+    format: [pageWidth, pageHeight]
   });
   
-  pdf.addImage(imgData, 'PNG', 0, 0, imgWidth, imgHeight);
+  // Calculate scaling to fit content width
+  const scale = contentWidth / canvas.width;
+  const scaledImgWidth = canvas.width * scale;
+  const scaledImgHeight = canvas.height * scale;
+  
+  // Calculate number of pages needed
+  const totalPages = Math.ceil(scaledImgHeight / contentHeight);
+  
+  // Get company name from the element if available
+  const companyNameElement = element.querySelector('[data-company-name]');
+  const companyName = companyNameElement?.textContent || 'Company Name';
+  
+  // Split content across pages
+  for (let page = 0; page < totalPages; page++) {
+    if (page > 0) {
+      pdf.addPage();
+    }
+    
+    // Add header
+    pdf.setFontSize(10);
+    pdf.setFont('helvetica', 'bold');
+    pdf.text(companyName, margin, margin + 15);
+    pdf.setLineWidth(0.5);
+    pdf.line(margin, margin + 25, pageWidth - margin, margin + 25);
+    
+    // Calculate the portion of the image to show on this page
+    const sourceY = (page * contentHeight) / scale;
+    const sourceHeight = Math.min(contentHeight / scale, (canvas.height - sourceY));
+    
+    if (sourceHeight > 0) {
+      // Create a temporary canvas for this page's content
+      const pageCanvas = document.createElement('canvas');
+      pageCanvas.width = canvas.width;
+      pageCanvas.height = sourceHeight;
+      const pageCtx = pageCanvas.getContext('2d');
+      
+      if (pageCtx) {
+        pageCtx.drawImage(
+          canvas,
+          0, sourceY,
+          canvas.width, sourceHeight,
+          0, 0,
+          canvas.width, sourceHeight
+        );
+        
+        const pageImgData = pageCanvas.toDataURL('image/png');
+        const pageImgHeight = sourceHeight * scale;
+        
+        // Add image content
+        pdf.addImage(
+          pageImgData,
+          'PNG',
+          margin,
+          margin + headerHeight,
+          scaledImgWidth,
+          pageImgHeight
+        );
+      }
+    }
+    
+    // Add footer with page number
+    pdf.setFontSize(10);
+    pdf.setFont('helvetica', 'normal');
+    const pageText = `Page ${page + 1} of ${totalPages}`;
+    const pageTextWidth = pdf.getTextWidth(pageText);
+    pdf.text(pageText, pageWidth - margin - pageTextWidth, pageHeight - margin + 5);
+  }
   
   return pdf.output('blob');
 }
