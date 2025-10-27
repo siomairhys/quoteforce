@@ -61,12 +61,14 @@ Preferred communication style: Simple, everyday language.
 - **E-Signature Integration**: Prepared for Google Workspace e-signature integration (upcoming feature)
 
 ### PDF Generation and Sharing
-- **PDF Engine**: Puppeteer-based PDF generation with Chrome browser for high-quality output
-- **PDF Export**: Direct PDF download from quotes and proposals list pages and editor pages
-- **Email Attachments**: Automatic PDF attachment when sending quotes/proposals to clients via email
-- **Quote Preview**: HTML-based preview system with print-friendly styling
-- **File Downloads**: Browser-based download mechanism for generated documents
+- **PDF Engine**: PDFKit-based PDF generation for pure Node.js server-side rendering (no browser required)
+- **PDF Format**: Legal paper size (8.5 x 14 inches / 612 x 1008 points) with Helvetica fonts
+- **PDF Export**: Backend-only PDF generation - Direct PDF download from quotes and proposals list pages and editor pages
+- **Email Attachments**: Automatic PDF attachment when sending quotes/proposals to clients via email using PDFKit
+- **Quote Preview**: HTML-based preview system with print-friendly styling (frontend display only)
+- **File Downloads**: Browser-based download mechanism for generated documents via fetch API
 - **Email Integration**: PDFs automatically attached to emails sent to clients when quotes are sent
+- **Service Agreement**: Automatically included on separate page with PROVIDER and CUSTOMER signature lines
 
 ### Subscription and Payment System
 - **Tiers**: Free (10 quotes/month), Premium ($29/month - unlimited quotes + API access), VIP ($99/month - all features)
@@ -113,5 +115,5 @@ Preferred communication style: Simple, everyday language.
 - **@stripe/react-stripe-js**: React components for Stripe Elements UI
 
 ### PDF and Document Generation
-- **puppeteer**: Headless Chrome browser for server-side PDF generation from HTML
+- **pdfkit**: Pure Node.js PDF generation library for server-side rendering (no browser required)
 - **nodemailer**: Email sending with SMTP support and attachment handling
