@@ -36,13 +36,14 @@ export default function QuotePreview({ quote }: QuotePreviewProps) {
         : `Quote-${quote.number}.pdf`;
       
       downloadPDF(pdfBlob, filename);
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error downloading PDF:', error);
-      alert('Failed to download PDF. Please try again.');
+      alert(error.message || 'Failed to download PDF. Please try again.');
     }
   };
 
   const isProposal = quote.status === "proposal";
+  const isSaved = quote.id && quote.id !== "preview";
 
   // Render Proposal Format
   if (isProposal) {
@@ -55,6 +56,8 @@ export default function QuotePreview({ quote }: QuotePreviewProps) {
             size="sm" 
             data-testid="button-download-pdf"
             onClick={handleDownloadPDF}
+            disabled={!isSaved}
+            title={!isSaved ? "Please save the quote before downloading PDF" : "Download PDF"}
           >
             <Download className="mr-2 h-4 w-4" />
             Download PDF
@@ -480,6 +483,8 @@ export default function QuotePreview({ quote }: QuotePreviewProps) {
           size="sm" 
           data-testid="button-download-pdf"
           onClick={handleDownloadPDF}
+          disabled={!isSaved}
+          title={!isSaved ? "Please save the quote before downloading PDF" : "Download PDF"}
         >
           <Download className="mr-2 h-4 w-4" />
           Download PDF
