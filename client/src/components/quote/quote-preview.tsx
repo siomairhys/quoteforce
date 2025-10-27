@@ -444,15 +444,16 @@ export default function QuotePreview({ quote }: QuotePreviewProps) {
               </div>
             </div>
           </div>
+          </div>
 
-          {/* Service Agreement - appears after signatures */}
+          {/* Service Agreement - separate page */}
           {quote.serviceAgreement && (
-            <div className="mt-12 pt-6">
+            <div className="pdf-page" data-testid="service-agreement-page">
               <h3 className="text-sm font-bold mb-4">Roofing Service Agreement: Terms and Conditions</h3>
               <div className="text-sm leading-relaxed prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: quote.serviceAgreement }} />
               
               {/* Signature Lines for Service Agreement */}
-              <div className="grid grid-cols-2 gap-12 mt-12 pt-6 border-t-2 border-gray-800">
+              <div className="grid grid-cols-2 gap-12 mt-12">
                 <div>
                   <div className="font-bold text-sm mb-8">PROVIDER <span className="font-normal italic">(Signature)</span></div>
                   <div className="border-b-2 border-gray-800 w-full h-12"></div>
@@ -464,7 +465,6 @@ export default function QuotePreview({ quote }: QuotePreviewProps) {
               </div>
             </div>
           )}
-          </div>
         </div>
       </div>
     );
