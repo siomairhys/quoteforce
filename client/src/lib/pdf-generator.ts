@@ -75,10 +75,9 @@ async function captureElementAsPDF(element: HTMLElement): Promise<Blob> {
   // 8.5 x 14 inches = 612 x 1008 points
   const pageWidth = 612;
   const pageHeight = 1008;
-  const margin = 40; // 40 points margin on all sides
-  const headerHeight = 40; // Only for pages 2+
-  const footerHeight = 30;
+  const margin = 40;
   const contentWidth = pageWidth - (2 * margin);
+  const contentHeight = pageHeight - (2 * margin);
   
   const pdf = new jsPDF({
     orientation: 'portrait',
@@ -91,27 +90,8 @@ async function captureElementAsPDF(element: HTMLElement): Promise<Blob> {
   const scaledImgWidth = canvas.width * scale;
   const scaledImgHeight = canvas.height * scale;
   
-  // First page has no header, subsequent pages have header
-  const firstPageContentHeight = pageHeight - (2 * margin) - footerHeight;
-  const subsequentPageContentHeight = pageHeight - (2 * margin) - headerHeight - footerHeight;
-  
   // Calculate number of pages needed
-  let remainingHeight = scaledImgHeight;
-  let totalPages = 0;
-  
-  if (remainingHeight > 0) {
-    totalPages = 1;
-    remainingHeight -= firstPageContentHeight;
-  }
-  
-  while (remainingHeight > 0) {
-    totalPages++;
-    remainingHeight -= subsequentPageContentHeight;
-  }
-  
-  // Get company name from the element if available
-  const companyNameElement = element.querySelector('[data-company-name]');
-  const companyName = companyNameElement?.textContent || 'Company Name';
+  const totalPages = Math.ceil(scaledImgHeight / contentHeight);
   
   // Split content across pages
   for (let page = 0; page < totalPages; page++) {
@@ -119,27 +99,9 @@ async function captureElementAsPDF(element: HTMLElement): Promise<Blob> {
       pdf.addPage();
     }
     
-    // Add header only to pages after the first (page 0 has logo in content)
-    if (page > 0) {
-      pdf.setFontSize(10);
-      pdf.setFont('helvetica', 'bold');
-      pdf.text(companyName, margin, margin + 15);
-      pdf.setLineWidth(0.5);
-      pdf.line(margin, margin + 25, pageWidth - margin, margin + 25);
-    }
-    
-    // Calculate which portion of the canvas to show on this page
-    const currentPageContentHeight = page === 0 ? firstPageContentHeight : subsequentPageContentHeight;
-    
-    // Calculate source Y position
-    let sourceY = 0;
-    for (let i = 0; i < page; i++) {
-      const pageHeight = i === 0 ? firstPageContentHeight : subsequentPageContentHeight;
-      sourceY += pageHeight;
-    }
-    sourceY = sourceY / scale;
-    
-    const sourceHeight = Math.min(currentPageContentHeight / scale, (canvas.height - sourceY));
+    // Calculate the portion of the image to show on this page
+    const sourceY = (page * contentHeight) / scale;
+    const sourceHeight = Math.min(contentHeight / scale, (canvas.height - sourceY));
     
     if (sourceHeight > 0) {
       // Create a temporary canvas for this page's content
@@ -160,25 +122,17 @@ async function captureElementAsPDF(element: HTMLElement): Promise<Blob> {
         const pageImgData = pageCanvas.toDataURL('image/png');
         const pageImgHeight = sourceHeight * scale;
         
-        // Add image content - first page has no header, subsequent pages do
-        const yPosition = page === 0 ? margin : margin + headerHeight;
+        // Add image content
         pdf.addImage(
           pageImgData,
           'PNG',
           margin,
-          yPosition,
+          margin,
           scaledImgWidth,
           pageImgHeight
         );
       }
     }
-    
-    // Add footer with page number
-    pdf.setFontSize(10);
-    pdf.setFont('helvetica', 'normal');
-    const pageText = `Page ${page + 1} of ${totalPages}`;
-    const pageTextWidth = pdf.getTextWidth(pageText);
-    pdf.text(pageText, pageWidth - margin - pageTextWidth, pageHeight - margin + 5);
   }
   
   return pdf.output('blob');
