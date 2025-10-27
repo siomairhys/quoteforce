@@ -78,7 +78,41 @@ export default function QuotePreview({ quote }: QuotePreviewProps) {
         </div>
 
         {/* Proposal Document */}
-        <div className="bg-white text-black max-w-4xl mx-auto p-12 shadow-lg print:shadow-none" data-testid="quote-preview" data-company-name={quote.companyName || "Company Name"}>
+        <style>{`
+          @media screen {
+            .pdf-page {
+              width: 8.5in;
+              min-height: 14in;
+              max-width: 8.5in;
+              margin: 0 auto 20px auto;
+              padding: 40pt;
+              background: white;
+              box-shadow: 0 0 10px rgba(0,0,0,0.1);
+              page-break-after: always;
+              overflow: hidden;
+            }
+            .pdf-container {
+              background: #f5f5f5;
+              padding: 20px;
+            }
+          }
+          @media print {
+            .pdf-page {
+              width: 8.5in;
+              height: 14in;
+              margin: 0;
+              padding: 40pt;
+              box-shadow: none;
+              page-break-after: always;
+            }
+            .pdf-container {
+              background: none;
+              padding: 0;
+            }
+          }
+        `}</style>
+        <div className="pdf-container">
+          <div className="pdf-page" data-testid="quote-preview" data-company-name={quote.companyName || "Company Name"}>
           {/* Header Section with Logo and Company Info */}
           <div className="flex justify-between items-start mb-4 pb-4 border-b-2 border-gray-800">
             {/* Left: Logo and Tagline */}
@@ -412,6 +446,7 @@ export default function QuotePreview({ quote }: QuotePreviewProps) {
               <div className="text-sm leading-relaxed prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: quote.serviceAgreement }} />
             </div>
           )}
+          </div>
         </div>
       </div>
     );
