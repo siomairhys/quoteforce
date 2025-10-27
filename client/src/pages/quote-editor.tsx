@@ -228,6 +228,7 @@ export default function QuoteEditor() {
       return response.json();
     },
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/quote-templates"] });
       toast({ 
         title: "Template saved successfully",
         description: "Your quote has been saved as a template for future use" 
@@ -262,9 +263,9 @@ export default function QuoteEditor() {
       description: templateDescription,
       terms: currentData.terms || "",
       lineItems: currentData.lineItems || [],
-      laborRate: currentData.laborRate || "50",
-      materialMarkup: currentData.materialMarkup || "15",
-      taxRate: currentData.taxRate || "0",
+      laborRate: "50", // Default labor rate
+      materialMarkup: "15", // Default material markup
+      taxRate: currentData.taxRate?.toString() || "0",
     });
   };
 

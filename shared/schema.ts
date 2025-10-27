@@ -214,6 +214,22 @@ export const proposalTemplates = pgTable("proposal_templates", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+export const quoteTemplates = pgTable("quote_templates", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  name: text("name").notNull(),
+  description: text("description"),
+  industry: text("industry"), // Optional categorization
+  terms: text("terms"), // Payment terms and conditions
+  lineItems: text("line_items"), // JSON string of line items
+  laborRate: text("labor_rate").default("50"),
+  materialMarkup: text("material_markup").default("15"),
+  taxRate: text("tax_rate").default("0"),
+  isDefault: boolean("is_default").default(false),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // Insert schemas
 export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
@@ -271,6 +287,12 @@ export const insertNotificationSchema = createInsertSchema(notifications).omit({
 });
 
 export const insertProposalTemplateSchema = createInsertSchema(proposalTemplates).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertQuoteTemplateSchema = createInsertSchema(quoteTemplates).omit({
   id: true,
   createdAt: true,
   updatedAt: true,

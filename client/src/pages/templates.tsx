@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -306,11 +306,24 @@ export default function TemplatesPage() {
   const [, setLocation] = useLocation();
   const [activeTab, setActiveTab] = useState<string>("quotes");
   
+  // Fetch custom quote templates from backend
+  const { data: customTemplatesData } = useQuery({
+    queryKey: ["/api/quote-templates"],
+  });
+
+  const customTemplates = (customTemplatesData as any)?.templates || [];
+  
   // Quote Templates State
   const [quoteTemplates, setQuoteTemplates] = useState<QuoteTemplate[]>(predefinedTemplates);
   const [selectedTemplate, setSelectedTemplate] = useState<QuoteTemplate | null>(null);
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [selectedIndustry, setSelectedIndustry] = useState<string>("all");
+
+  // Update quoteTemplates when custom templates are loaded
+  useEffect(() => {
+    const allQuoteTemplates = [...predefinedTemplates, ...customTemplates];
+    setQuoteTemplates(allQuoteTemplates);
+  }, [customTemplates]);
   const [newTemplate, setNewTemplate] = useState<Partial<QuoteTemplate>>({
     name: "",
     industry: "",

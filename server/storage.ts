@@ -79,6 +79,10 @@ export interface IStorage {
   deleteProposalTemplate(id: string, userId: string): Promise<boolean>;
   cloneProposalTemplate(id: string, userId: string): Promise<ProposalTemplate | undefined>;
 
+  // Quote Templates
+  createQuoteTemplate(template: any): Promise<any>;
+  getQuoteTemplatesByUserId(userId: string): Promise<any[]>;
+
   // System Settings
   getSystemSetting(key: string): Promise<SystemSettings | undefined>;
   updateSystemSetting(key: string, value: string, updatedBy: string): Promise<SystemSettings | undefined>;
@@ -719,6 +723,18 @@ export class DatabaseStorage implements IStorage {
       console.error("Error cloning proposal template:", error);
       return undefined;
     }
+  }
+
+  // Quote Templates
+  async createQuoteTemplate(template: any): Promise<any> {
+    const { quoteTemplates } = await import("@shared/schema");
+    const [newTemplate] = await db.insert(quoteTemplates).values(template).returning();
+    return newTemplate;
+  }
+
+  async getQuoteTemplatesByUserId(userId: string): Promise<any[]> {
+    const { quoteTemplates } = await import("@shared/schema");
+    return await db.select().from(quoteTemplates).where(eq(quoteTemplates.userId, userId));
   }
 
   // System Settings

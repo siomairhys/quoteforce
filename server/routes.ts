@@ -1413,32 +1413,45 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Save quote as template endpoint
   app.post("/api/templates/from-quote", requireAuth, async (req, res) => {
     try {
-      // For now, we'll store quote templates as a JSON file or in a simple format
-      // This is a simplified implementation - you can enhance it to use database later
-      const { name, description, terms, lineItems, laborRate, materialMarkup, taxRate } = req.body;
+      const { name, description, terms, lineItems, laborRate, materialMarkup, taxRate, industry } = req.body;
       
-      // Store the template (for now, just acknowledge receipt)
-      // In a full implementation, you'd save this to a database or file
-      console.log("Saving quote template:", { name, description, userId: req.session.userId });
+      const template = await storage.createQuoteTemplate({
+        userId: req.session.userId!,
+        name,
+        description: description || null,
+        industry: industry || null,
+        terms: terms || null,
+        lineItems: JSON.stringify(lineItems || []),
+        laborRate: laborRate || "50",
+        materialMarkup: materialMarkup || "15",
+        taxRate: taxRate || "0",
+        isDefault: false,
+      });
       
       res.json({ 
         success: true,
         message: "Quote template saved successfully",
-        template: {
-          id: `custom-${Date.now()}`,
-          name,
-          description,
-          userId: req.session.userId,
-          terms,
-          lineItems,
-          laborRate,
-          materialMarkup,
-          taxRate
-        }
+        template
       });
     } catch (error: any) {
       console.error("Error saving quote template:", error);
       res.status(500).json({ message: error.message || "Failed to save quote template" });
+    }
+  });
+
+  // Get quote templates endpoint
+  app.get("/api/quote-templates", requireAuth, async (req, res) => {
+    try {
+      const templates = await storage.getQuoteTemplatesByUserId(req.session.userId!);
+      // Parse line items JSON for each template
+      const parsedTemplates = templates.map(t => ({
+        ...t,
+        lineItems: t.lineItems ? JSON.parse(t.lineItems) : []
+      }));
+      res.json({ templates: parsedTemplates });
+    } catch (error) {
+      console.error("Error fetching quote templates:", error);
+      res.status(500).json({ message: "Failed to fetch quote templates" });
     }
   });
 
