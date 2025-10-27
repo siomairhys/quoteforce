@@ -31,7 +31,12 @@ async function generateClientSidePDF(quote: any): Promise<Blob> {
   const existingPreview = document.querySelector('[data-testid="quote-preview"]');
   
   if (existingPreview) {
-    // If preview is visible, capture it directly
+    // Find the parent container that holds all pdf-page elements
+    const pdfContainer = existingPreview.closest('.pdf-container');
+    if (pdfContainer) {
+      return await captureElementAsPDF(pdfContainer as HTMLElement);
+    }
+    // Fallback to just the preview if container not found
     return await captureElementAsPDF(existingPreview as HTMLElement);
   }
   
