@@ -1,11 +1,13 @@
 import { useState, useRef, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useLocation, useParams } from "wouter";
-import { Save, Send, ArrowLeft, Eye } from "lucide-react";
+import { Save, Send, ArrowLeft, Eye, BookTemplate } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import ProposalForm, { ProposalFormRef } from "@/components/proposal/proposal-form";
 import QuotePreview from "@/components/quote/quote-preview";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -23,6 +25,9 @@ export default function ProposalEditor() {
   const [previewData, setPreviewData] = useState<QuoteWithDetails | null>(null);
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
   const [selectedTemplateId, setSelectedTemplateId] = useState<string>("");
+  const [showSaveTemplateDialog, setShowSaveTemplateDialog] = useState(false);
+  const [templateName, setTemplateName] = useState("");
+  const [templateDescription, setTemplateDescription] = useState("");
   const proposalFormRef = useRef<ProposalFormRef>(null);
 
   const isEditing = !!id;
@@ -244,6 +249,58 @@ export default function ProposalEditor() {
     setIsPreviewOpen(true);
   };
 
+  // Save proposal as template mutation
+  const saveAsTemplateMutation = useMutation({
+    mutationFn: async (templateData: any) => {
+      const response = await apiRequest("POST", "/api/proposal-templates", templateData);
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({ 
+        title: "Template saved successfully",
+        description: "Your proposal has been saved as a template for future use" 
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/proposal-templates"] });
+      setShowSaveTemplateDialog(false);
+      setTemplateName("");
+      setTemplateDescription("");
+    },
+    onError: (error: any) => {
+      toast({ 
+        title: "Error saving template", 
+        description: error.message,
+        variant: "destructive" 
+      });
+    },
+  });
+
+  const handleSaveAsTemplate = () => {
+    if (!proposalFormRef.current) {
+      toast({
+        title: "Unable to save template",
+        description: "Please try again",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    const currentData = proposalFormRef.current.getCurrentFormData();
+    
+    saveAsTemplateMutation.mutate({
+      name: templateName,
+      description: templateDescription,
+      defaultProposalTitle: currentData.proposalTitle || "",
+      defaultExecutiveSummary: currentData.executiveSummary || "",
+      defaultScopeTemplate: currentData.scopeOverview || "",
+      defaultValueProposition: currentData.valueProposition || "",
+      defaultLogistics: currentData.projectLogistics || "",
+      defaultTimeline: currentData.projectTimeline || "",
+      defaultWarranty: currentData.warrantyInfo || "",
+      defaultTerms: currentData.terms || "",
+      companyTagline: "", // Can add if needed
+    });
+  };
+
   if (isEditing && isLoading) {
     return (
       <div className="flex-1 flex items-center justify-center">
@@ -295,6 +352,18 @@ export default function ProposalEditor() {
               >
                 <Eye className="mr-2 h-4 w-4" />
                 Preview
+              </Button>
+
+              <Button
+                variant="outline"
+                size="sm"
+                type="button"
+                onClick={() => setShowSaveTemplateDialog(true)}
+                className="border-gray-300"
+                data-testid="button-save-template"
+              >
+                <BookTemplate className="mr-2 h-4 w-4" />
+                Save to Template
               </Button>
 
               <Button
@@ -391,6 +460,60 @@ export default function ProposalEditor() {
               </DialogTitle>
             </DialogHeader>
             <QuotePreview quote={previewData || proposal} />
+          </DialogContent>
+        </Dialog>
+
+        {/* Save to Template Dialog */}
+        <Dialog open={showSaveTemplateDialog} onOpenChange={setShowSaveTemplateDialog}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Save Proposal as Template</DialogTitle>
+              <DialogDescription>
+                Save this proposal configuration as a reusable template. The template will include all proposal sections and content.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4 py-4">
+              <div className="space-y-2">
+                <Label htmlFor="template-name">Template Name *</Label>
+                <Input
+                  id="template-name"
+                  placeholder="e.g., General Business Proposal"
+                  value={templateName}
+                  onChange={(e) => setTemplateName(e.target.value)}
+                  data-testid="input-template-name"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="template-description">Description (Optional)</Label>
+                <Textarea
+                  id="template-description"
+                  placeholder="Describe what this template is for..."
+                  value={templateDescription}
+                  onChange={(e) => setTemplateDescription(e.target.value)}
+                  rows={3}
+                  data-testid="input-template-description"
+                />
+              </div>
+            </div>
+            <DialogFooter>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setShowSaveTemplateDialog(false);
+                  setTemplateName("");
+                  setTemplateDescription("");
+                }}
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={handleSaveAsTemplate}
+                disabled={!templateName.trim() || saveAsTemplateMutation.isPending}
+                data-testid="button-confirm-save-template"
+              >
+                {saveAsTemplateMutation.isPending ? "Saving..." : "Save Template"}
+              </Button>
+            </DialogFooter>
           </DialogContent>
         </Dialog>
 

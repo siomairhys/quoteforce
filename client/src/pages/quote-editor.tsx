@@ -1,9 +1,12 @@
 import { useState, useRef } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useLocation, useParams } from "wouter";
-import { Save, Send, ArrowLeft, Eye } from "lucide-react";
+import { Save, Send, ArrowLeft, Eye, BookTemplate } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import QuoteForm, { QuoteFormRef } from "@/components/quote/quote-form";
 import QuotePreview from "@/components/quote/quote-preview";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -20,6 +23,9 @@ export default function QuoteEditor() {
   const [isGeneratingPDF, setIsGeneratingPDF] = useState(false);
   const [previewData, setPreviewData] = useState<QuoteWithDetails | null>(null);
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
+  const [showSaveTemplateDialog, setShowSaveTemplateDialog] = useState(false);
+  const [templateName, setTemplateName] = useState("");
+  const [templateDescription, setTemplateDescription] = useState("");
   const quoteFormRef = useRef<QuoteFormRef>(null);
 
   // Fetch user data to get subscription tier
@@ -215,6 +221,53 @@ export default function QuoteEditor() {
     setIsPreviewOpen(true);
   };
 
+  // Save quote as template mutation
+  const saveAsTemplateMutation = useMutation({
+    mutationFn: async (templateData: any) => {
+      const response = await apiRequest("POST", "/api/templates/from-quote", templateData);
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({ 
+        title: "Template saved successfully",
+        description: "Your quote has been saved as a template for future use" 
+      });
+      setShowSaveTemplateDialog(false);
+      setTemplateName("");
+      setTemplateDescription("");
+    },
+    onError: (error: any) => {
+      toast({ 
+        title: "Error saving template", 
+        description: error.message,
+        variant: "destructive" 
+      });
+    },
+  });
+
+  const handleSaveAsTemplate = () => {
+    if (!quoteFormRef.current) {
+      toast({
+        title: "Unable to save template",
+        description: "Please try again",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    const currentData = quoteFormRef.current.getCurrentFormData();
+    
+    saveAsTemplateMutation.mutate({
+      name: templateName,
+      description: templateDescription,
+      terms: currentData.terms || "",
+      lineItems: currentData.lineItems || [],
+      laborRate: currentData.laborRate || "50",
+      materialMarkup: currentData.materialMarkup || "15",
+      taxRate: currentData.taxRate || "0",
+    });
+  };
+
   if (isEditing && isLoading) {
     return (
       <div className="flex-1 flex items-center justify-center">
@@ -267,6 +320,18 @@ export default function QuoteEditor() {
               >
                 <Eye className="mr-2 h-4 w-4" />
                 Preview
+              </Button>
+
+              <Button
+                variant="outline"
+                size="sm"
+                type="button"
+                onClick={() => setShowSaveTemplateDialog(true)}
+                className="border-gray-300"
+                data-testid="button-save-template"
+              >
+                <BookTemplate className="mr-2 h-4 w-4" />
+                Save to Template
               </Button>
 
               <Button
@@ -326,6 +391,60 @@ export default function QuoteEditor() {
               </DialogTitle>
             </DialogHeader>
             <QuotePreview quote={previewData || quote} />
+          </DialogContent>
+        </Dialog>
+
+        {/* Save to Template Dialog */}
+        <Dialog open={showSaveTemplateDialog} onOpenChange={setShowSaveTemplateDialog}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Save Quote as Template</DialogTitle>
+              <DialogDescription>
+                Save this quote configuration as a reusable template. The template will include line items, pricing settings, and terms.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4 py-4">
+              <div className="space-y-2">
+                <Label htmlFor="template-name">Template Name *</Label>
+                <Input
+                  id="template-name"
+                  placeholder="e.g., Residential Roofing"
+                  value={templateName}
+                  onChange={(e) => setTemplateName(e.target.value)}
+                  data-testid="input-template-name"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="template-description">Description (Optional)</Label>
+                <Textarea
+                  id="template-description"
+                  placeholder="Describe what this template is for..."
+                  value={templateDescription}
+                  onChange={(e) => setTemplateDescription(e.target.value)}
+                  rows={3}
+                  data-testid="input-template-description"
+                />
+              </div>
+            </div>
+            <DialogFooter>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setShowSaveTemplateDialog(false);
+                  setTemplateName("");
+                  setTemplateDescription("");
+                }}
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={handleSaveAsTemplate}
+                disabled={!templateName.trim() || saveAsTemplateMutation.isPending}
+                data-testid="button-confirm-save-template"
+              >
+                {saveAsTemplateMutation.isPending ? "Saving..." : "Save Template"}
+              </Button>
+            </DialogFooter>
           </DialogContent>
         </Dialog>
 

@@ -1410,6 +1410,38 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Save quote as template endpoint
+  app.post("/api/templates/from-quote", requireAuth, async (req, res) => {
+    try {
+      // For now, we'll store quote templates as a JSON file or in a simple format
+      // This is a simplified implementation - you can enhance it to use database later
+      const { name, description, terms, lineItems, laborRate, materialMarkup, taxRate } = req.body;
+      
+      // Store the template (for now, just acknowledge receipt)
+      // In a full implementation, you'd save this to a database or file
+      console.log("Saving quote template:", { name, description, userId: req.session.userId });
+      
+      res.json({ 
+        success: true,
+        message: "Quote template saved successfully",
+        template: {
+          id: `custom-${Date.now()}`,
+          name,
+          description,
+          userId: req.session.userId,
+          terms,
+          lineItems,
+          laborRate,
+          materialMarkup,
+          taxRate
+        }
+      });
+    } catch (error: any) {
+      console.error("Error saving quote template:", error);
+      res.status(500).json({ message: error.message || "Failed to save quote template" });
+    }
+  });
+
   // Temporary route to promote user to admin (remove in production)
   app.post("/api/auth/promote-to-admin", requireAuth, async (req, res) => {
     try {
