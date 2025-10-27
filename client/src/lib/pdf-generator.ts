@@ -321,7 +321,7 @@ function generateProposalHTMLForClient(quote: any): string {
       <!-- Value Proposition -->
       ${quote.valueProposition ? `
         <div style="margin-bottom: 24px;">
-          <h3 style="font-size: 14px; font-weight: bold; margin-bottom: 8px;">Partnership and Strategic Value Proposition</h3>
+          <h3 style="font-size: 14px; font-weight: bold; margin-bottom: 8px;">IV. Partnership and Strategic Value Proposition</h3>
           <div style="font-size: 14px; line-height: 1.8;">${quote.valueProposition.replace(/<[^>]*>/g, '').replace(/\n/g, '<br>')}</div>
         </div>
       ` : ''}
@@ -329,7 +329,7 @@ function generateProposalHTMLForClient(quote: any): string {
       <!-- Project Logistics -->
       ${quote.projectLogistics ? `
         <div style="margin-bottom: 24px;">
-          <h3 style="font-size: 14px; font-weight: bold; margin-bottom: 8px;">Project Logistics and Requirements</h3>
+          <h3 style="font-size: 14px; font-weight: bold; margin-bottom: 8px;">V. Project Logistics and Requirements</h3>
           <div style="font-size: 14px; line-height: 1.8;">${quote.projectLogistics.replace(/<[^>]*>/g, '').replace(/\n/g, '<br>')}</div>
         </div>
       ` : ''}
@@ -337,14 +337,14 @@ function generateProposalHTMLForClient(quote: any): string {
       <!-- Project Timeline -->
       ${quote.projectTimeline ? `
         <div style="margin-bottom: 24px;">
-          <h3 style="font-size: 14px; font-weight: bold; margin-bottom: 8px;">Project Timeline and Completion</h3>
+          <h3 style="font-size: 14px; font-weight: bold; margin-bottom: 8px;">VI. Project Timeline and Completion</h3>
           <div style="font-size: 14px; line-height: 1.8;">${quote.projectTimeline.replace(/<[^>]*>/g, '').replace(/\n/g, '<br>')}</div>
         </div>
       ` : ''}
 
       <!-- Financial Summary -->
       <div style="margin-bottom: 24px;">
-        <h3 style="font-size: 14px; font-weight: bold; margin-bottom: 8px;">Financial Summary and Payment Terms</h3>
+        <h3 style="font-size: 14px; font-weight: bold; margin-bottom: 8px;">VII. Financial Summary and Payment Terms</h3>
         <div style="font-size: 14px;">
           <div style="margin-bottom: 12px;">
             <span style="font-weight: bold;">Total Project Quote: </span>
@@ -363,7 +363,7 @@ function generateProposalHTMLForClient(quote: any): string {
       <!-- Warranty Information -->
       ${quote.warrantyInfo ? `
         <div style="margin-bottom: 24px;">
-          <h3 style="font-size: 14px; font-weight: bold; margin-bottom: 8px;">Product and Workmanship Warranty</h3>
+          <h3 style="font-size: 14px; font-weight: bold; margin-bottom: 8px;">IX. Product and Workmanship Warranty</h3>
           <div style="font-size: 14px; line-height: 1.8;">${quote.warrantyInfo.replace(/<[^>]*>/g, '').replace(/\n/g, '<br>')}</div>
         </div>
       ` : ''}

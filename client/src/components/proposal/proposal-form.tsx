@@ -863,14 +863,14 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
                     name="scopeOverview"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Scope Overview</FormLabel>
+                        <FormLabel>I. Project Scope and Location</FormLabel>
                         <FormControl>
                           <RichTextEditor
                             value={field.value || ''}
                             onChange={field.onChange}
                             placeholder="Describe the project scope, location, size, and key details..."
                             fieldType="scopeOverview"
-                            fieldLabel="Scope Overview"
+                            fieldLabel="I. Project Scope and Location"
                             projectContext={aiProjectContext}
                           />
                         </FormControl>
@@ -883,14 +883,14 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
                     name="valueProposition"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Value Proposition</FormLabel>
+                        <FormLabel>IV. Partnership and Strategic Value Proposition</FormLabel>
                         <FormControl>
                           <RichTextEditor
                             value={field.value || ''}
                             onChange={field.onChange}
                             placeholder="Explain the strategic value, partnership benefits, and why your solution is the best choice..."
                             fieldType="valueProposition"
-                            fieldLabel="Value Proposition"
+                            fieldLabel="IV. Partnership and Strategic Value Proposition"
                             projectContext={aiProjectContext}
                           />
                         </FormControl>
@@ -905,14 +905,14 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
                     name="projectLogistics"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Project Logistics</FormLabel>
+                        <FormLabel>V. Project Logistics and Requirements</FormLabel>
                         <FormControl>
                           <RichTextEditor
                             value={field.value || ''}
                             onChange={field.onChange}
                             placeholder="Detail the project logistics, requirements, coordination needs, and operational considerations..."
                             fieldType="projectLogistics"
-                            fieldLabel="Project Logistics"
+                            fieldLabel="V. Project Logistics and Requirements"
                             projectContext={aiProjectContext}
                           />
                         </FormControl>
@@ -925,14 +925,14 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
                     name="projectTimeline"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Project Timeline</FormLabel>
+                        <FormLabel>VI. Project Timeline and Completion</FormLabel>
                         <FormControl>
                           <RichTextEditor
                             value={field.value || ''}
                             onChange={field.onChange}
                             placeholder="Outline the project timeline, key milestones, and completion schedule..."
                             fieldType="projectTimeline"
-                            fieldLabel="Project Timeline"
+                            fieldLabel="VI. Project Timeline and Completion"
                             projectContext={aiProjectContext}
                           />
                         </FormControl>
@@ -947,14 +947,14 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
                     name="warrantyInfo"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Warranty Information</FormLabel>
+                        <FormLabel>IX. Product and Workmanship Warranty</FormLabel>
                         <FormControl>
                           <RichTextEditor
                             value={field.value || ''}
                             onChange={field.onChange}
                             placeholder="Describe product warranties, workmanship guarantees, and coverage details..."
                             fieldType="warrantyInfo"
-                            fieldLabel="Warranty Information"
+                            fieldLabel="IX. Product and Workmanship Warranty"
                             projectContext={aiProjectContext}
                           />
                         </FormControl>
@@ -988,7 +988,7 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
             {/* Financial Summary Section */}
             <div className="px-8 py-6 border-b border-gray-200">
               <h2 className="text-sm font-bold text-gray-600 uppercase tracking-wider mb-6">
-                Financial Summary and Payment Terms
+                VII. Financial Summary and Payment Terms
               </h2>
               <div className="space-y-6">
                 <FormField
