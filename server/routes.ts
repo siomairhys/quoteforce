@@ -2277,81 +2277,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
             <p>Best regards,<br/>${company?.name || 'Your Company'}</p>
           `;
 
-          // Generate PDF attachment
+          // Generate PDF attachment using PDFKit
           let pdfBuffer: Buffer | null = null;
           try {
-            const browser = await puppeteer.launch({ 
-              headless: true,
-              args: ['--no-sandbox', '--disable-setuid-sandbox']
-            });
-            const page = await browser.newPage();
-            
-            // Generate HTML for PDF
-            const htmlContent = `
-              <!DOCTYPE html>
-              <html>
-              <head>
-                <meta charset="UTF-8">
-                <style>
-                  body { font-family: Arial, sans-serif; padding: 40px; }
-                  .header { text-align: center; margin-bottom: 30px; }
-                  .client-info, .company-info { margin-bottom: 20px; }
-                  table { width: 100%; border-collapse: collapse; margin: 20px 0; }
-                  th, td { padding: 10px; text-align: left; border-bottom: 1px solid #ddd; }
-                  .total { font-weight: bold; font-size: 18px; }
-                </style>
-              </head>
-              <body>
-                <div class="header">
-                  <h1>${itemType} #${quote.number}</h1>
-                  <p>Date: ${new Date().toLocaleDateString()}</p>
-                </div>
-                <div class="company-info">
-                  <h3>From:</h3>
-                  <p>${company?.name || 'Your Company'}</p>
-                  <p>${company?.email || ''}</p>
-                  <p>${company?.phone || ''}</p>
-                </div>
-                <div class="client-info">
-                  <h3>To:</h3>
-                  <p>${quote.client.name}</p>
-                  <p>${quote.client.email || ''}</p>
-                  <p>${quote.client.phone || ''}</p>
-                </div>
-                <h3>Project: ${quote.projectTitle || quote.title || 'New Project'}</h3>
-                ${quote.description ? `<p>${quote.description}</p>` : ''}
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Item</th>
-                      <th>Quantity</th>
-                      <th>Unit Price</th>
-                      <th>Total</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    ${quote.lineItems?.map((item: any) => `
-                      <tr>
-                        <td>${item.description || ''}</td>
-                        <td>${item.quantity || 0} ${item.unit || ''}</td>
-                        <td>$${parseFloat(item.unitPrice || 0).toFixed(2)}</td>
-                        <td>$${parseFloat(item.total || 0).toFixed(2)}</td>
-                      </tr>
-                    `).join('') || ''}
-                  </tbody>
-                </table>
-                <p class="total">Total: $${totalAmount.toFixed(2)}</p>
-                ${quote.terms ? `<div><h3>Terms & Conditions</h3><p>${quote.terms}</p></div>` : ''}
-              </body>
-              </html>
-            `;
-            
-            await page.setContent(htmlContent);
-            const pdfData = await page.pdf({ format: 'A4', printBackground: true });
-            pdfBuffer = Buffer.from(pdfData);
-            await browser.close();
-            
-            console.log('PDF generated successfully for', itemType);
+            pdfBuffer = await generateProposalPDFKit(quote, company!);
+            console.log(`PDF generated for email using PDFKit (${pdfBuffer.length} bytes)`);
           } catch (pdfError) {
             console.error('Error generating PDF:', pdfError);
             // Continue without PDF if generation fails
@@ -2850,57 +2780,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
               <p>Thank you for your business!</p>
             `;
 
-            // Generate PDF attachment
+            // Generate PDF attachment using PDFKit
             let pdfBuffer: Buffer | null = null;
             try {
-              const browser = await puppeteer.launch({ 
-                headless: true,
-                args: [
-                  '--no-sandbox',
-                  '--disable-setuid-sandbox',
-                  '--disable-dev-shm-usage',
-                  '--disable-accelerated-2d-canvas',
-                  '--no-first-run',
-                  '--no-zygote',
-                  '--disable-gpu'
-                ]
-              });
-              const page = await browser.newPage();
-
-              const isProposal = quote.status === "proposal";
-              const htmlContent = isProposal 
-                ? generateProposalHTML(quote, company) 
-                : generateQuoteHTML(quote, company);
-              
-              await page.setContent(htmlContent, { waitUntil: 'networkidle0' });
-
-              const pdfArrayBuffer = await page.pdf({
-                width: '8.5in',
-                height: '14in',
-                printBackground: true,
-                displayHeaderFooter: isProposal,
-                headerTemplate: isProposal ? `
-                  <div style="width: 100%; font-size: 10px; padding: 10px 40px; border-bottom: 1px solid #ddd; display: flex; justify-content: space-between;">
-                    <span style="font-weight: bold;">${company.name || 'Company Name'}</span>
-                    <span></span>
-                  </div>
-                ` : '',
-                footerTemplate: isProposal ? `
-                  <div style="width: 100%; font-size: 10px; padding: 10px 40px; text-align: right;">
-                    <span>Page <span class="pageNumber"></span> of <span class="totalPages"></span></span>
-                  </div>
-                ` : '',
-                margin: {
-                  top: isProposal ? '50px' : '20mm',
-                  right: isProposal ? '40px' : '15mm',
-                  bottom: isProposal ? '50px' : '20mm',
-                  left: isProposal ? '40px' : '15mm'
-                }
-              });
-
-              await browser.close();
-              pdfBuffer = Buffer.from(pdfArrayBuffer);
-              console.log(`PDF generated for quote approval email (${pdfBuffer.length} bytes)`);
+              pdfBuffer = await generateProposalPDFKit(quote, company);
+              console.log(`PDF generated for quote approval email using PDFKit (${pdfBuffer.length} bytes)`);
             } catch (pdfError: any) {
               console.error('Error generating PDF for approval email:', pdfError?.message || pdfError);
               console.error('PDF error stack:', pdfError?.stack);
