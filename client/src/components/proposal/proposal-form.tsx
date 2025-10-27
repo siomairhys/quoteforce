@@ -44,6 +44,7 @@ const proposalFormSchema = z.object({
   valueProposition: z.string().optional().or(z.literal("")),
   projectLogistics: z.string().optional().or(z.literal("")),
   projectTimeline: z.string().optional().or(z.literal("")),
+  serviceAgreement: z.string().optional().or(z.literal("")),
   warrantyInfo: z.string().optional().or(z.literal("")),
   // Standard fields
   validUntil: z.string().optional().or(z.literal("")),
@@ -159,6 +160,7 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
       valueProposition: proposal?.valueProposition || templateData?.defaultValueProposition || "",
       projectLogistics: proposal?.projectLogistics || templateData?.defaultLogistics || "",
       projectTimeline: proposal?.projectTimeline || templateData?.defaultTimeline || "",
+      serviceAgreement: proposal?.serviceAgreement || templateData?.defaultServiceAgreement || "",
       warrantyInfo: proposal?.warrantyInfo || templateData?.defaultWarranty || "",
       validUntil: proposal?.validUntil ? new Date(proposal.validUntil).toISOString().split('T')[0] : "",
       terms: proposal?.terms || templateData?.defaultTerms || "",
@@ -203,6 +205,7 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
         form.setValue('valueProposition', templateData.defaultValueProposition || '');
         form.setValue('projectLogistics', templateData.defaultLogistics || '');
         form.setValue('projectTimeline', templateData.defaultTimeline || '');
+        form.setValue('serviceAgreement', templateData.defaultServiceAgreement || '');
         form.setValue('warrantyInfo', templateData.defaultWarranty || '');
         form.setValue('terms', templateData.defaultTerms || '');
       } else {
@@ -215,6 +218,7 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
         form.setValue('valueProposition', '');
         form.setValue('projectLogistics', '');
         form.setValue('projectTimeline', '');
+        form.setValue('serviceAgreement', '');
         form.setValue('warrantyInfo', '');
         form.setValue('terms', '');
       }
@@ -992,6 +996,26 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
                 </TabsContent>
 
                 <TabsContent value="warranty" className="space-y-4 mt-4">
+                  <FormField
+                    control={form.control}
+                    name="serviceAgreement"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>VIII. Roofing Service Agreement: Terms and Conditions</FormLabel>
+                        <FormControl>
+                          <RichTextEditor
+                            value={field.value || ''}
+                            onChange={field.onChange}
+                            placeholder="Detailed service agreement terms, product description, warranty details, application guidelines, payment terms, liability, termination, governing law, entire agreement..."
+                            fieldType="serviceAgreement"
+                            fieldLabel="VIII. Roofing Service Agreement: Terms and Conditions"
+                            projectContext={aiProjectContext}
+                          />
+                        </FormControl>
+                      </FormItem>
+                    )}
+                  />
+
                   <FormField
                     control={form.control}
                     name="warrantyInfo"

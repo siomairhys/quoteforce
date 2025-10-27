@@ -361,6 +361,7 @@ export default function TemplatesPage() {
       defaultValueProposition: "",
       defaultLogistics: "",
       defaultTimeline: "",
+      defaultServiceAgreement: "",
       defaultWarranty: "",
       defaultTerms: "",
       isDefault: false,
@@ -546,6 +547,7 @@ export default function TemplatesPage() {
       defaultValueProposition: "",
       defaultLogistics: "",
       defaultTimeline: "",
+      defaultServiceAgreement: "",
       defaultWarranty: "",
       defaultTerms: "",
       isDefault: false,
@@ -571,6 +573,7 @@ export default function TemplatesPage() {
       defaultValueProposition: template.defaultValueProposition || "",
       defaultLogistics: template.defaultLogistics || "",
       defaultTimeline: template.defaultTimeline || "",
+      defaultServiceAgreement: template.defaultServiceAgreement || "",
       defaultWarranty: template.defaultWarranty || "",
       defaultTerms: template.defaultTerms || "",
       companyTagline: template.companyTagline || "",
@@ -1217,6 +1220,24 @@ export default function TemplatesPage() {
                       <CardTitle>Warranty & Terms</CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-4">
+                      <FormField
+                        control={proposalForm.control}
+                        name="defaultServiceAgreement"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>VIII. Roofing Service Agreement: Terms and Conditions Template</FormLabel>
+                            <FormControl>
+                              <RichTextEditor
+                                value={field.value || ""}
+                                onChange={field.onChange}
+                                placeholder="Service agreement terms, product description, warranty details, application guidelines, payment terms, liability, termination, governing law..."
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
                       <FormField
                         control={proposalForm.control}
                         name="defaultWarranty"

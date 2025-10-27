@@ -75,9 +75,10 @@ export const quotes = pgTable("quotes", {
   existingConditions: text("existing_conditions"), // II. Evaluation of existing conditions
   proposedSolution: text("proposed_solution"), // III. Proposed solution approach
   valueProposition: text("value_proposition"), // IV. Partnership and strategic value
-  projectLogistics: text("project_logistics"), // Logistics and requirements
-  projectTimeline: text("project_timeline"), // Timeline and completion details
-  warrantyInfo: text("warranty_info"), // Product and workmanship warranty
+  projectLogistics: text("project_logistics"), // V. Logistics and requirements
+  projectTimeline: text("project_timeline"), // VI. Timeline and completion details
+  serviceAgreement: text("service_agreement"), // VIII. Roofing Service Agreement: Terms and Conditions
+  warrantyInfo: text("warranty_info"), // IX. Product and workmanship warranty
   subtotal: decimal("subtotal", { precision: 10, scale: 2 }).default("0"),
   taxRate: decimal("tax_rate", { precision: 5, scale: 2 }).default("0"),
   taxAmount: decimal("tax_amount", { precision: 10, scale: 2 }).default("0"),
@@ -211,6 +212,7 @@ export const proposalTemplates = pgTable("proposal_templates", {
   defaultValueProposition: text("default_value_proposition"), // IV. Partnership and Strategic Value
   defaultLogistics: text("default_logistics"), // V. Project Logistics
   defaultTimeline: text("default_timeline"), // VI. Project Timeline
+  defaultServiceAgreement: text("default_service_agreement"), // VIII. Roofing Service Agreement
   defaultWarranty: text("default_warranty"), // IX. Warranty
   defaultTerms: text("default_terms"),
   isDefault: boolean("is_default").default(false), // Mark as user's default template (only one per user)

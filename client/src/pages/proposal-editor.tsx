@@ -295,6 +295,7 @@ export default function ProposalEditor() {
       defaultValueProposition: currentData.valueProposition || "",
       defaultLogistics: currentData.projectLogistics || "",
       defaultTimeline: currentData.projectTimeline || "",
+      defaultServiceAgreement: currentData.serviceAgreement || "",
       defaultWarranty: currentData.warrantyInfo || "",
       defaultTerms: currentData.terms || "",
       companyTagline: "", // Can add if needed
