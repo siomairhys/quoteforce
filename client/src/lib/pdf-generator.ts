@@ -1,5 +1,10 @@
 // PDF generation utility - Backend only (PDFKit)
 export async function generateQuotePDF(quote: any): Promise<Blob> {
+  // Check if quote has been saved
+  if (!quote.id) {
+    throw new Error('Please save the quote before generating PDF');
+  }
+
   try {
     const response = await fetch(`/api/quotes/${quote.id}/pdf`, {
       method: 'GET',
@@ -7,7 +12,8 @@ export async function generateQuotePDF(quote: any): Promise<Blob> {
     });
 
     if (!response.ok) {
-      throw new Error('Failed to generate PDF');
+      const error = await response.json().catch(() => ({ message: 'Failed to generate PDF' }));
+      throw new Error(error.message || 'Failed to generate PDF');
     }
 
     return await response.blob();
