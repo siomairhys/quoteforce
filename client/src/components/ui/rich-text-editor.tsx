@@ -56,51 +56,74 @@ export function RichTextEditor({ value, onChange, placeholder, className, fieldT
       attributes: {
         class: 'prose prose-sm max-w-none focus:outline-none min-h-[120px] p-3',
       },
-      transformPastedText(text) {
-        // Convert bullet characters to proper list format
-        // Detect lines starting with bullet characters (●, •, -, *, etc.)
+      handlePaste: (view, event) => {
+        const text = event.clipboardData?.getData('text/plain');
+        if (!text) return false;
+
+        // Check if the text contains bullet characters
+        const bulletPattern = /^[\s]*[●•\-\*]\s+/m;
+        if (!bulletPattern.test(text)) {
+          return false; // Let default paste handling work
+        }
+
+        // Process the text to convert bullets to list items
         const lines = text.split('\n');
-        const bulletPattern = /^[\s]*[●•\-\*]\s+(.+)$/;
+        const processedLines: { type: 'bullet' | 'text'; content: string }[] = [];
         
-        let inList = false;
-        let converted = lines.map((line, index) => {
-          const match = line.match(bulletPattern);
-          
+        lines.forEach(line => {
+          const match = line.match(/^[\s]*[●•\-\*]\s+(.+)$/);
           if (match) {
-            // This is a bullet point
-            if (!inList && index > 0) {
-              // Start of a new list
-              inList = true;
-            }
-            // Return just the content without the bullet
-            return match[1];
+            processedLines.push({ type: 'bullet', content: match[1].trim() });
+          } else if (line.trim()) {
+            processedLines.push({ type: 'text', content: line.trim() });
+          }
+        });
+
+        // Build the content to insert
+        const { state, dispatch } = view;
+        const { tr } = state;
+        let insertPos = tr.selection.from;
+
+        // Group consecutive bullets into lists
+        let currentGroup: typeof processedLines = [];
+        
+        const insertGroup = () => {
+          if (currentGroup.length === 0) return;
+          
+          if (currentGroup[0].type === 'bullet') {
+            // Insert as bullet list
+            const listItems = currentGroup.map(item => 
+              state.schema.nodes.listItem.create(
+                null,
+                state.schema.nodes.paragraph.create(null, state.schema.text(item.content))
+              )
+            );
+            const bulletList = state.schema.nodes.bulletList.create(null, listItems);
+            tr.insert(insertPos, bulletList);
+            insertPos += bulletList.nodeSize;
           } else {
-            // Not a bullet point
-            if (inList) {
-              inList = false;
-            }
-            return line;
+            // Insert as regular paragraphs
+            currentGroup.forEach(item => {
+              const para = state.schema.nodes.paragraph.create(null, state.schema.text(item.content));
+              tr.insert(insertPos, para);
+              insertPos += para.nodeSize;
+            });
           }
-        }).join('\n');
-        
-        return converted;
-      },
-      transformPastedHTML(html) {
-        // Clean up pasted HTML and convert bullet characters to lists
-        let cleaned = html;
-        
-        // Replace paragraph-wrapped bullets with list items
-        cleaned = cleaned.replace(/<p[^>]*>[\s]*[●•\-\*]\s+([^<]+)<\/p>/gi, '<li>$1</li>');
-        
-        // Wrap consecutive list items in ul tags
-        cleaned = cleaned.replace(/(<li>.*?<\/li>\s*)+/gi, (match) => {
-          if (!match.includes('<ul>') && !match.includes('<ol>')) {
-            return '<ul>' + match + '</ul>';
+          
+          currentGroup = [];
+        };
+
+        processedLines.forEach(line => {
+          if (currentGroup.length > 0 && currentGroup[0].type !== line.type) {
+            insertGroup();
           }
-          return match;
+          currentGroup.push(line);
         });
         
-        return cleaned;
+        insertGroup();
+
+        dispatch(tr);
+        return true; // Prevent default paste
       },
     },
   });
