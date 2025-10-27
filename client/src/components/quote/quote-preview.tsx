@@ -189,6 +189,22 @@ export default function QuotePreview({ quote }: QuotePreviewProps) {
             </div>
           )}
 
+          {/* Existing Conditions (Section II) */}
+          {quote.existingConditions && (
+            <div className="mb-6">
+              <h3 className="text-sm font-bold mb-2">II. Evaluation of Existing Conditions and Critical Failure</h3>
+              <div className="text-sm leading-relaxed prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: quote.existingConditions }} />
+            </div>
+          )}
+
+          {/* Proposed Solution (Section III) */}
+          {quote.proposedSolution && (
+            <div className="mb-6">
+              <h3 className="text-sm font-bold mb-2">III. Proposed Solution and Approach</h3>
+              <div className="text-sm leading-relaxed prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: quote.proposedSolution }} />
+            </div>
+          )}
+
           {/* Line Items (if any) */}
           {quote.lineItems && quote.lineItems.length > 0 && (
             <div className="mb-6">
@@ -209,7 +225,7 @@ export default function QuotePreview({ quote }: QuotePreviewProps) {
           {/* Value Proposition */}
           {quote.valueProposition && (
             <div className="mb-6">
-              <h3 className="text-sm font-bold mb-2">Partnership and Strategic Value Proposition</h3>
+              <h3 className="text-sm font-bold mb-2">IV. Partnership and Strategic Value Proposition</h3>
               <div className="text-sm leading-relaxed prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: quote.valueProposition }} />
             </div>
           )}
@@ -217,7 +233,7 @@ export default function QuotePreview({ quote }: QuotePreviewProps) {
           {/* Project Logistics */}
           {quote.projectLogistics && (
             <div className="mb-6">
-              <h3 className="text-sm font-bold mb-2">Project Logistics and Requirements</h3>
+              <h3 className="text-sm font-bold mb-2">V. Project Logistics and Requirements</h3>
               <div className="text-sm leading-relaxed prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: quote.projectLogistics }} />
             </div>
           )}
@@ -225,14 +241,14 @@ export default function QuotePreview({ quote }: QuotePreviewProps) {
           {/* Project Timeline */}
           {quote.projectTimeline && (
             <div className="mb-6">
-              <h3 className="text-sm font-bold mb-2">Project Timeline and Completion</h3>
+              <h3 className="text-sm font-bold mb-2">VI. Project Timeline and Completion</h3>
               <div className="text-sm leading-relaxed prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: quote.projectTimeline }} />
             </div>
           )}
 
           {/* Financial Summary */}
           <div className="mb-6">
-            <h3 className="text-sm font-bold mb-2">Financial Summary</h3>
+            <h3 className="text-sm font-bold mb-2">VII. Financial Summary and Payment Terms</h3>
             <div className="text-sm space-y-3">
               <div>
                 <span className="font-bold">Total Project Quote: </span>
@@ -260,7 +276,7 @@ export default function QuotePreview({ quote }: QuotePreviewProps) {
           {/* Warranty Information */}
           {quote.warrantyInfo && (
             <div className="mb-6">
-              <h3 className="text-sm font-bold mb-2">Product and Workmanship Warranty</h3>
+              <h3 className="text-sm font-bold mb-2">IX. Product and Workmanship Warranty</h3>
               <div className="text-sm leading-relaxed prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: quote.warrantyInfo }} />
             </div>
           )}
