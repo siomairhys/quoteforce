@@ -41,6 +41,8 @@ async function generateClientSidePDF(quote: any): Promise<Blob> {
   container.style.left = '-99999px';
   container.style.width = '210mm';
   container.style.background = 'white';
+  container.style.fontFamily = 'Arial, sans-serif';
+  container.style.fontSize = '12px';
   
   const isProposal = quote.status === 'proposal';
   
@@ -60,6 +62,12 @@ async function generateClientSidePDF(quote: any): Promise<Blob> {
 }
 
 async function captureElementAsPDF(element: HTMLElement): Promise<Blob> {
+  // Apply Arial font and 12px font size to element before capture
+  const originalFontFamily = element.style.fontFamily;
+  const originalFontSize = element.style.fontSize;
+  element.style.fontFamily = 'Arial, sans-serif';
+  element.style.fontSize = '12px';
+  
   const canvas = await html2canvas(element, {
     scale: 2,
     useCORS: true,
@@ -68,6 +76,10 @@ async function captureElementAsPDF(element: HTMLElement): Promise<Blob> {
     windowWidth: 1200,
     windowHeight: element.scrollHeight
   });
+  
+  // Restore original styles
+  element.style.fontFamily = originalFontFamily;
+  element.style.fontSize = originalFontSize;
   
   const imgData = canvas.toDataURL('image/png');
   

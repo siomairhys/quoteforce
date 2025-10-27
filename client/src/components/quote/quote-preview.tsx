@@ -90,6 +90,9 @@ export default function QuotePreview({ quote }: QuotePreviewProps) {
               box-shadow: 0 0 10px rgba(0,0,0,0.1);
               page-break-after: always;
               overflow: hidden;
+              font-family: Arial, sans-serif;
+              font-size: 12px;
+              line-height: 1.5;
             }
             .pdf-container {
               background: #f5f5f5;
@@ -104,6 +107,9 @@ export default function QuotePreview({ quote }: QuotePreviewProps) {
               padding: 40pt;
               box-shadow: none;
               page-break-after: always;
+              font-family: Arial, sans-serif;
+              font-size: 12px;
+              line-height: 1.5;
             }
             .pdf-container {
               background: none;
