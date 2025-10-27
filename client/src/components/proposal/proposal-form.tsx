@@ -998,26 +998,6 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
                 <TabsContent value="warranty" className="space-y-4 mt-4">
                   <FormField
                     control={form.control}
-                    name="serviceAgreement"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Roofing Service Agreement: Terms and Conditions</FormLabel>
-                        <FormControl>
-                          <RichTextEditor
-                            value={field.value || ''}
-                            onChange={field.onChange}
-                            placeholder="Detailed service agreement terms, product description, warranty details, application guidelines, payment terms, liability, termination, governing law, entire agreement..."
-                            fieldType="serviceAgreement"
-                            fieldLabel="Roofing Service Agreement: Terms and Conditions"
-                            projectContext={aiProjectContext}
-                          />
-                        </FormControl>
-                      </FormItem>
-                    )}
-                  />
-
-                  <FormField
-                    control={form.control}
                     name="warrantyInfo"
                     render={({ field }) => (
                       <FormItem>
@@ -1029,26 +1009,6 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
                             placeholder="Describe product warranties, workmanship guarantees, and coverage details..."
                             fieldType="warrantyInfo"
                             fieldLabel="IX. Product and Workmanship Warranty"
-                            projectContext={aiProjectContext}
-                          />
-                        </FormControl>
-                      </FormItem>
-                    )}
-                  />
-
-                  <FormField
-                    control={form.control}
-                    name="terms"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Terms & Conditions</FormLabel>
-                        <FormControl>
-                          <RichTextEditor
-                            value={field.value || ''}
-                            onChange={field.onChange}
-                            placeholder="Payment terms, delivery conditions, legal terms..."
-                            fieldType="terms"
-                            fieldLabel="Terms & Conditions"
                             projectContext={aiProjectContext}
                           />
                         </FormControl>
@@ -1106,6 +1066,31 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
                   )}
                 />
               </div>
+            </div>
+
+            {/* Roofing Service Agreement Section */}
+            <div className="px-8 py-6 border-b border-gray-200">
+              <h2 className="text-sm font-bold text-gray-600 uppercase tracking-wider mb-6">
+                Roofing Service Agreement: Terms and Conditions
+              </h2>
+              <FormField
+                control={form.control}
+                name="serviceAgreement"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormControl>
+                      <RichTextEditor
+                        value={field.value || ''}
+                        onChange={field.onChange}
+                        placeholder="Detailed service agreement terms, product description, warranty details, application guidelines, payment terms, liability, termination, governing law, entire agreement..."
+                        fieldType="serviceAgreement"
+                        fieldLabel="Roofing Service Agreement: Terms and Conditions"
+                        projectContext={aiProjectContext}
+                      />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
             </div>
 
             {/* Notes */}
