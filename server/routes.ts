@@ -1673,13 +1673,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
       await page.setContent(htmlContent, { waitUntil: 'networkidle0' });
 
       const pdf = await page.pdf({
-        format: 'A4',
+        width: '8.5in',
+        height: '14in',
         printBackground: true,
+        displayHeaderFooter: isProposal,
+        headerTemplate: isProposal ? `
+          <div style="width: 100%; font-size: 10px; padding: 10px 40px; border-bottom: 1px solid #ddd; display: flex; justify-content: space-between;">
+            <span style="font-weight: bold;">${company.name || 'Company Name'}</span>
+            <span></span>
+          </div>
+        ` : '',
+        footerTemplate: isProposal ? `
+          <div style="width: 100%; font-size: 10px; padding: 10px 40px; text-align: right;">
+            <span>Page <span class="pageNumber"></span> of <span class="totalPages"></span></span>
+          </div>
+        ` : '',
         margin: {
-          top: isProposal ? '0mm' : '20mm',
-          right: isProposal ? '0mm' : '15mm',
-          bottom: isProposal ? '0mm' : '20mm',
-          left: isProposal ? '0mm' : '15mm'
+          top: isProposal ? '50px' : '20mm',
+          right: isProposal ? '40px' : '15mm',
+          bottom: isProposal ? '50px' : '20mm',
+          left: isProposal ? '40px' : '15mm'
         }
       });
 
@@ -1733,13 +1746,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
       await page.setContent(htmlContent, { waitUntil: 'networkidle0' });
 
       const pdf = await page.pdf({
-        format: 'A4',
+        width: '8.5in',
+        height: '14in',
         printBackground: true,
+        displayHeaderFooter: isProposal,
+        headerTemplate: isProposal ? `
+          <div style="width: 100%; font-size: 10px; padding: 10px 40px; border-bottom: 1px solid #ddd; display: flex; justify-content: space-between;">
+            <span style="font-weight: bold;">${company.name || 'Company Name'}</span>
+            <span></span>
+          </div>
+        ` : '',
+        footerTemplate: isProposal ? `
+          <div style="width: 100%; font-size: 10px; padding: 10px 40px; text-align: right;">
+            <span>Page <span class="pageNumber"></span> of <span class="totalPages"></span></span>
+          </div>
+        ` : '',
         margin: {
-          top: isProposal ? '0mm' : '20mm',
-          right: isProposal ? '0mm' : '15mm',
-          bottom: isProposal ? '0mm' : '20mm',
-          left: isProposal ? '0mm' : '15mm'
+          top: isProposal ? '50px' : '20mm',
+          right: isProposal ? '40px' : '15mm',
+          bottom: isProposal ? '50px' : '20mm',
+          left: isProposal ? '40px' : '15mm'
         }
       });
 
@@ -2673,13 +2699,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
               await page.setContent(htmlContent, { waitUntil: 'networkidle0' });
 
               const pdfArrayBuffer = await page.pdf({
-                format: 'A4',
+                width: '8.5in',
+                height: '14in',
                 printBackground: true,
+                displayHeaderFooter: isProposal,
+                headerTemplate: isProposal ? `
+                  <div style="width: 100%; font-size: 10px; padding: 10px 40px; border-bottom: 1px solid #ddd; display: flex; justify-content: space-between;">
+                    <span style="font-weight: bold;">${company.name || 'Company Name'}</span>
+                    <span></span>
+                  </div>
+                ` : '',
+                footerTemplate: isProposal ? `
+                  <div style="width: 100%; font-size: 10px; padding: 10px 40px; text-align: right;">
+                    <span>Page <span class="pageNumber"></span> of <span class="totalPages"></span></span>
+                  </div>
+                ` : '',
                 margin: {
-                  top: isProposal ? '0mm' : '20mm',
-                  right: isProposal ? '0mm' : '15mm',
-                  bottom: isProposal ? '0mm' : '20mm',
-                  left: isProposal ? '0mm' : '15mm'
+                  top: isProposal ? '50px' : '20mm',
+                  right: isProposal ? '40px' : '15mm',
+                  bottom: isProposal ? '50px' : '20mm',
+                  left: isProposal ? '40px' : '15mm'
                 }
               });
 
