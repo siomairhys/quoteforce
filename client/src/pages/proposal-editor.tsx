@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useLocation, useParams } from "wouter";
 import { Save, Send, ArrowLeft, Eye } from "lucide-react";
@@ -26,6 +26,28 @@ export default function ProposalEditor() {
   const proposalFormRef = useRef<ProposalFormRef>(null);
 
   const isEditing = !!id;
+  const [loadedTemplateData, setLoadedTemplateData] = useState<any>(null);
+
+  // Load template data from localStorage if coming from template page
+  useEffect(() => {
+    if (!isEditing) {
+      const storedTemplateData = localStorage.getItem('proposalTemplateData');
+      if (storedTemplateData) {
+        try {
+          const parsedData = JSON.parse(storedTemplateData);
+          setLoadedTemplateData(parsedData);
+          // Clear localStorage after loading to avoid reusing on subsequent visits
+          localStorage.removeItem('proposalTemplateData');
+          toast({
+            title: "Template loaded",
+            description: "Proposal sections pre-filled from template",
+          });
+        } catch (error) {
+          console.error("Error loading template data:", error);
+        }
+      }
+    }
+  }, [isEditing, toast]);
 
   const { data: userData } = useQuery({
     queryKey: ["/api/auth/me"],
@@ -353,7 +375,7 @@ export default function ProposalEditor() {
             ref={proposalFormRef}
             proposal={proposal}
             urlPrefilledData={!isEditing ? urlPrefilledData : undefined}
-            templateData={!isEditing && selectedTemplate ? selectedTemplate : undefined}
+            templateData={!isEditing ? (loadedTemplateData || (selectedTemplate ? selectedTemplate : undefined)) : undefined}
             onSave={handleSave}
             onSend={handleSend}
             isLoading={createProposalMutation.isPending || updateProposalMutation.isPending}

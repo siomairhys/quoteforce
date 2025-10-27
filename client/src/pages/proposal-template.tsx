@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -25,6 +26,7 @@ type ProposalTemplateForm = z.infer<typeof proposalTemplateFormSchema>;
 
 export default function ProposalTemplatePage() {
   const { toast } = useToast();
+  const [, setLocation] = useLocation();
   const [editingTemplate, setEditingTemplate] = useState<any>(null);
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
   const [showEditor, setShowEditor] = useState(false);
@@ -178,6 +180,31 @@ export default function ProposalTemplatePage() {
     setDefaultMutation.mutate(templateId);
   };
 
+  const handleUseTemplate = (template: any) => {
+    // Store template data in localStorage for the proposal editor to use
+    const templateData = {
+      proposalTitle: template.defaultProposalTitle || '',
+      executiveSummary: template.defaultExecutiveSummary || '',
+      scopeOverview: template.defaultScopeTemplate || '',
+      valueProposition: template.defaultValueProposition || '',
+      logistics: template.defaultLogistics || '',
+      timeline: template.defaultTimeline || '',
+      warranty: template.defaultWarranty || '',
+      terms: template.defaultTerms || '',
+      companyTagline: template.companyTagline || '',
+    };
+
+    localStorage.setItem('proposalTemplateData', JSON.stringify(templateData));
+
+    toast({
+      title: "Template loaded",
+      description: "Template will be applied to your new proposal",
+    });
+
+    // Navigate to create new proposal
+    setLocation('/proposals/new');
+  };
+
   const onSubmit = (data: ProposalTemplateForm) => {
     saveMutation.mutate(data);
   };
@@ -238,6 +265,16 @@ export default function ProposalTemplatePage() {
             </CardHeader>
             <CardContent>
               <div className="flex flex-wrap gap-2">
+                <Button 
+                  variant="default" 
+                  size="sm" 
+                  onClick={() => handleUseTemplate(template)}
+                  className="bg-primary hover:bg-primary/90"
+                  data-testid={`button-use-${template.id}`}
+                >
+                  <FileText className="mr-1 h-3 w-3" />
+                  Use Template
+                </Button>
                 {!template.isSystemTemplate && (
                   <Button 
                     variant="outline" 
