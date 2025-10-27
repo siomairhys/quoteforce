@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { insertUserSchema, insertCompanySchema, insertClientSchema, insertQuoteSchema, insertLineItemSchema, updateCompanySchema, updateClientSchema, updateQuoteSchema, updateLineItemSchema } from "@shared/schema";
-import puppeteer from "puppeteer";
+import PDFDocument from "pdfkit";
 import bcrypt from "bcrypt";
 import session from "express-session";
 import connectPgSimple from "connect-pg-simple";
@@ -37,6 +37,240 @@ function formatDate(date: string | Date): string {
     year: 'numeric',
     month: 'long',
     day: 'numeric'
+  });
+}
+
+// Helper function to strip HTML tags and decode entities
+function stripHtml(html: string): string {
+  if (!html) return '';
+  return html
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/p>/gi, '\n\n')
+    .replace(/<p[^>]*>/gi, '')
+    .replace(/<li[^>]*>/gi, '• ')
+    .replace(/<\/li>/gi, '\n')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .trim();
+}
+
+// Generate PDF using PDFKit
+function generateProposalPDFKit(quote: any, company: any): Promise<Buffer> {
+  return new Promise((resolve, reject) => {
+    const doc = new PDFDocument({
+      size: [612, 1008], // Legal size: 8.5" x 14" (in points, 72 points = 1 inch)
+      margin: 40
+    });
+
+    const buffers: Buffer[] = [];
+    doc.on('data', buffers.push.bind(buffers));
+    doc.on('end', () => resolve(Buffer.concat(buffers)));
+    doc.on('error', reject);
+
+    try {
+      const pageWidth = 612;
+      const pageHeight = 1008;
+      const margin = 40;
+      const contentWidth = pageWidth - (2 * margin);
+
+      // Helper to add new page
+      const addPage = () => {
+        doc.addPage({ size: [pageWidth, pageHeight], margin });
+      };
+
+      // Header with company info
+      doc.font('Helvetica-Bold').fontSize(12);
+      doc.text(company.name || 'Company Name', margin, margin);
+      
+      doc.font('Helvetica').fontSize(10);
+      if (company.address) doc.text(company.address);
+      if (company.phone) doc.text(`Phone: ${company.phone}`);
+      if (company.email) doc.text(`Email: ${company.email}`);
+
+      doc.moveDown(2);
+      doc.moveTo(margin, doc.y).lineTo(pageWidth - margin, doc.y).stroke();
+      doc.moveDown(1);
+
+      // Client & Project Details
+      doc.font('Helvetica-Bold').fontSize(10);
+      doc.text('CLIENT / OWNER:', margin, doc.y, { continued: true });
+      doc.font('Helvetica').text(` ${quote.client.company || quote.client.name}`, { align: 'left' });
+
+      if (quote.client.address) {
+        doc.font('Helvetica-Bold').text('PROPERTY:', margin, doc.y, { continued: true });
+        doc.font('Helvetica').text(` ${quote.client.address}`);
+      }
+
+      doc.font('Helvetica-Bold').text('ATTENTION:', margin, doc.y, { continued: true });
+      doc.font('Helvetica').text(` ${quote.client.name || quote.client.email || 'N/A'}`);
+
+      if (quote.projectTitle) {
+        doc.font('Helvetica-Bold').text('PROJECT TITLE:', margin, doc.y, { continued: true });
+        doc.font('Helvetica').text(` ${quote.projectTitle}`);
+      }
+
+      doc.font('Helvetica-Bold').text('DATE OF ISSUE:', margin, doc.y, { continued: true });
+      doc.font('Helvetica').text(` ${formatDate(quote.createdAt)}`);
+
+      doc.moveDown(1);
+      doc.moveTo(margin, doc.y).lineTo(pageWidth - margin, doc.y).stroke();
+      doc.moveDown(2);
+
+      // Proposal Title
+      if (quote.proposalTitle) {
+        doc.font('Helvetica-Bold').fontSize(14);
+        doc.text(quote.proposalTitle, margin, doc.y, { width: contentWidth });
+        doc.moveDown(1.5);
+      }
+
+      // Executive Summary
+      if (quote.executiveSummary) {
+        doc.font('Helvetica-Bold').fontSize(12);
+        doc.text('Executive Summary', margin, doc.y);
+        doc.moveDown(0.5);
+        doc.font('Helvetica').fontSize(10);
+        doc.text(stripHtml(quote.executiveSummary), margin, doc.y, { width: contentWidth, align: 'left' });
+        doc.moveDown(1.5);
+      }
+
+      // Sections I-VII
+      const sections = [
+        { field: 'scopeOverview', title: 'I. Project Scope and Location' },
+        { field: 'existingConditions', title: 'II. Evaluation of Existing Conditions and Critical Failure' },
+        { field: 'proposedSolution', title: 'III. Proposed Solution and Approach' },
+        { field: 'valueProposition', title: 'IV. Partnership and Strategic Value Proposition' },
+        { field: 'projectLogistics', title: 'V. Project Logistics and Requirements' },
+        { field: 'projectTimeline', title: 'VI. Project Timeline and Completion' }
+      ];
+
+      sections.forEach(section => {
+        if (quote[section.field]) {
+          // Check if we need a new page
+          if (doc.y > pageHeight - 150) addPage();
+
+          doc.font('Helvetica-Bold').fontSize(11);
+          doc.text(section.title, margin, doc.y);
+          doc.moveDown(0.5);
+          doc.font('Helvetica').fontSize(10);
+          doc.text(stripHtml(quote[section.field]), margin, doc.y, { width: contentWidth, align: 'left' });
+          doc.moveDown(1.5);
+        }
+      });
+
+      // Financial Summary (Section VII)
+      if (doc.y > pageHeight - 200) addPage();
+      
+      doc.font('Helvetica-Bold').fontSize(11);
+      doc.text('VII. Financial Summary and Payment Terms', margin, doc.y);
+      doc.moveDown(0.5);
+      doc.font('Helvetica-Bold').fontSize(10);
+      doc.text(`Total Project Quote: ${formatCurrency(quote.total || 0)}`, margin, doc.y);
+      doc.moveDown(1.5);
+
+      // Payment Schedule
+      if (quote.paymentSchedule) {
+        doc.font('Helvetica-Bold').fontSize(10);
+        doc.text('Payment Schedule', margin, doc.y);
+        doc.moveDown(0.5);
+        doc.font('Helvetica').fontSize(10);
+        doc.text(stripHtml(quote.paymentSchedule), margin, doc.y, { width: contentWidth });
+        doc.moveDown(1.5);
+      }
+
+      // Warranty (Section IX)
+      if (quote.warrantyInfo) {
+        if (doc.y > pageHeight - 150) addPage();
+        
+        doc.font('Helvetica-Bold').fontSize(11);
+        doc.text('IX. Product and Workmanship Warranty', margin, doc.y);
+        doc.moveDown(0.5);
+        doc.font('Helvetica').fontSize(10);
+        doc.text(stripHtml(quote.warrantyInfo), margin, doc.y, { width: contentWidth });
+        doc.moveDown(1.5);
+      }
+
+      // Authorized Agents Signatures
+      if (doc.y > pageHeight - 300) addPage();
+
+      doc.moveDown(2);
+      doc.moveTo(margin, doc.y).lineTo(pageWidth - margin, doc.y).stroke();
+      doc.moveDown(1);
+
+      doc.font('Helvetica-Bold').fontSize(12);
+      doc.text('AUTHORIZED AGENTS', margin, doc.y, { width: contentWidth, align: 'center' });
+      doc.moveDown(0.5);
+      
+      doc.font('Helvetica').fontSize(9);
+      doc.text('The undersigned parties, as authorized agents of their respective companies, acknowledge that they have read, understood, and agree to the terms and conditions of this Agreement, including this Proposal with attached Terms and Conditions.', margin, doc.y, { width: contentWidth, align: 'left' });
+      doc.moveDown(1.5);
+
+      // Two column layout for signatures
+      const colWidth = (contentWidth - 40) / 2;
+      const leftCol = margin;
+      const rightCol = margin + colWidth + 40;
+      const sigY = doc.y;
+
+      // Provider column
+      doc.font('Helvetica-Bold').fontSize(9);
+      doc.text('PROVIDER / CONTRACTOR', leftCol, sigY, { width: colWidth, align: 'center', underline: true });
+      doc.moveDown(0.5);
+      doc.font('Helvetica').fontSize(8);
+      doc.text(`Company: ${company.name || 'N/A'}`, leftCol, doc.y, { width: colWidth });
+      doc.text(`Address: ${company.address || 'N/A'}`, leftCol, doc.y, { width: colWidth });
+      doc.text(`Phone: ${company.phone || 'N/A'}`, leftCol, doc.y, { width: colWidth });
+      doc.text(`Email: ${company.email || 'N/A'}`, leftCol, doc.y, { width: colWidth });
+      
+      const providerSigY = doc.y + 20;
+      doc.text('SIGNATURE:', leftCol, providerSigY, { width: colWidth });
+      doc.moveTo(leftCol, providerSigY + 15).lineTo(leftCol + colWidth, providerSigY + 15).stroke();
+
+      // Customer column
+      doc.font('Helvetica-Bold').fontSize(9);
+      doc.text('CUSTOMER / CLIENT / OWNER', rightCol, sigY, { width: colWidth, align: 'center', underline: true });
+      doc.moveDown(0.5);
+      doc.font('Helvetica').fontSize(8);
+      doc.text(`Company: ${quote.client.company || quote.client.name}`, rightCol, sigY + 20, { width: colWidth });
+      doc.text(`Address: ${quote.client.address || 'N/A'}`, rightCol, doc.y, { width: colWidth });
+      doc.text(`Phone: ${quote.client.phone || 'N/A'}`, rightCol, doc.y, { width: colWidth });
+      doc.text(`Email: ${quote.client.email || 'N/A'}`, rightCol, doc.y, { width: colWidth });
+
+      const customerSigY = providerSigY;
+      doc.text('SIGNATURE:', rightCol, customerSigY, { width: colWidth });
+      doc.moveTo(rightCol, customerSigY + 15).lineTo(rightCol + colWidth, customerSigY + 15).stroke();
+
+      // Service Agreement - New Page
+      if (quote.serviceAgreement) {
+        addPage();
+
+        doc.font('Helvetica-Bold').fontSize(12);
+        doc.text('Roofing Service Agreement: Terms and Conditions', margin, margin);
+        doc.moveDown(1);
+
+        doc.font('Helvetica').fontSize(10);
+        doc.text(stripHtml(quote.serviceAgreement), margin, doc.y, { width: contentWidth, align: 'left' });
+        doc.moveDown(3);
+
+        // Service Agreement Signature Lines
+        const agreementSigY = doc.y;
+        
+        // Provider signature
+        doc.font('Helvetica-Bold').fontSize(10);
+        doc.text('PROVIDER (Signature)', leftCol, agreementSigY, { width: colWidth });
+        doc.moveTo(leftCol, agreementSigY + 50).lineTo(leftCol + colWidth, agreementSigY + 50).stroke();
+
+        // Customer signature
+        doc.text('CUSTOMER (Signature)', rightCol, agreementSigY, { width: colWidth });
+        doc.moveTo(rightCol, agreementSigY + 50).lineTo(rightCol + colWidth, agreementSigY + 50).stroke();
+      }
+
+      doc.end();
+    } catch (error) {
+      reject(error);
+    }
   });
 }
 
@@ -1677,52 +1911,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Company setup required" });
       }
 
-      const browser = await puppeteer.launch({ 
-        headless: true,
-        args: [
-          '--no-sandbox',
-          '--disable-setuid-sandbox',
-          '--disable-dev-shm-usage',
-          '--disable-accelerated-2d-canvas',
-          '--no-first-run',
-          '--no-zygote',
-          '--disable-gpu'
-        ]
-      });
-      const page = await browser.newPage();
-
       const isProposal = quote.status === "proposal";
-      const htmlContent = isProposal 
-        ? generateProposalHTML(quote, company) 
-        : generateQuoteHTML(quote, company);
       
-      await page.setContent(htmlContent, { waitUntil: 'networkidle0' });
-
-      const pdf = await page.pdf({
-        width: '8.5in',
-        height: '14in',
-        printBackground: true,
-        displayHeaderFooter: isProposal,
-        headerTemplate: isProposal ? `
-          <div style="width: 100%; font-size: 10px; padding: 10px 40px; border-bottom: 1px solid #ddd; display: flex; justify-content: space-between;">
-            <span style="font-weight: bold;">${company.name || 'Company Name'}</span>
-            <span></span>
-          </div>
-        ` : '',
-        footerTemplate: isProposal ? `
-          <div style="width: 100%; font-size: 10px; padding: 10px 40px; text-align: right;">
-            <span>Page <span class="pageNumber"></span> of <span class="totalPages"></span></span>
-          </div>
-        ` : '',
-        margin: {
-          top: isProposal ? '50px' : '20mm',
-          right: isProposal ? '40px' : '15mm',
-          bottom: isProposal ? '50px' : '20mm',
-          left: isProposal ? '40px' : '15mm'
-        }
-      });
-
-      await browser.close();
+      // Generate PDF using PDFKit
+      const pdf = await generateProposalPDFKit(quote, company);
 
       const filename = isProposal 
         ? `Proposal-${quote.projectTitle || quote.title || quote.number}.pdf`
@@ -1750,52 +1942,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Company data not found" });
       }
 
-      const browser = await puppeteer.launch({ 
-        headless: true,
-        args: [
-          '--no-sandbox',
-          '--disable-setuid-sandbox',
-          '--disable-dev-shm-usage',
-          '--disable-accelerated-2d-canvas',
-          '--no-first-run',
-          '--no-zygote',
-          '--disable-gpu'
-        ]
-      });
-      const page = await browser.newPage();
-
       const isProposal = quote.status === "proposal";
-      const htmlContent = isProposal 
-        ? generateProposalHTML(quote, company) 
-        : generateQuoteHTML(quote, company);
       
-      await page.setContent(htmlContent, { waitUntil: 'networkidle0' });
-
-      const pdf = await page.pdf({
-        width: '8.5in',
-        height: '14in',
-        printBackground: true,
-        displayHeaderFooter: isProposal,
-        headerTemplate: isProposal ? `
-          <div style="width: 100%; font-size: 10px; padding: 10px 40px; border-bottom: 1px solid #ddd; display: flex; justify-content: space-between;">
-            <span style="font-weight: bold;">${company.name || 'Company Name'}</span>
-            <span></span>
-          </div>
-        ` : '',
-        footerTemplate: isProposal ? `
-          <div style="width: 100%; font-size: 10px; padding: 10px 40px; text-align: right;">
-            <span>Page <span class="pageNumber"></span> of <span class="totalPages"></span></span>
-          </div>
-        ` : '',
-        margin: {
-          top: isProposal ? '50px' : '20mm',
-          right: isProposal ? '40px' : '15mm',
-          bottom: isProposal ? '50px' : '20mm',
-          left: isProposal ? '40px' : '15mm'
-        }
-      });
-
-      await browser.close();
+      // Generate PDF using PDFKit
+      const pdf = await generateProposalPDFKit(quote, company);
 
       const filename = isProposal 
         ? `Proposal-${quote.projectTitle || quote.title || quote.number}.pdf`
