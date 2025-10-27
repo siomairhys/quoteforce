@@ -348,8 +348,17 @@ export default function QuoteEditor() {
                 className="border-gray-300"
                 data-testid="button-save-draft"
               >
-                <Save className="mr-2 h-4 w-4" />
-                Save Draft
+                {(createQuoteMutation.isPending || updateQuoteMutation.isPending) ? (
+                  <>
+                    <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent mr-2" />
+                    Saving...
+                  </>
+                ) : (
+                  <>
+                    <Save className="mr-2 h-4 w-4" />
+                    Save Draft
+                  </>
+                )}
               </Button>
 
               <Button
@@ -360,11 +369,20 @@ export default function QuoteEditor() {
                     quoteFormRef.current.submitSend();
                   }
                 }}
-                disabled={createQuoteMutation.isPending || updateQuoteMutation.isPending}
+                disabled={createQuoteMutation.isPending || updateQuoteMutation.isPending || sendQuoteMutation.isPending}
                 data-testid="button-send-quote"
               >
-                <Send className="mr-2 h-4 w-4" />
-                Send Quote
+                {sendQuoteMutation.isPending ? (
+                  <>
+                    <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent mr-2" />
+                    Sending...
+                  </>
+                ) : (
+                  <>
+                    <Send className="mr-2 h-4 w-4" />
+                    Send Quote
+                  </>
+                )}
               </Button>
             </div>
           </div>

@@ -379,8 +379,17 @@ export default function ProposalEditor() {
                 className="border-gray-300"
                 data-testid="button-save-draft"
               >
-                <Save className="mr-2 h-4 w-4" />
-                Save
+                {(createProposalMutation.isPending || updateProposalMutation.isPending) ? (
+                  <>
+                    <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent mr-2" />
+                    Saving...
+                  </>
+                ) : (
+                  <>
+                    <Save className="mr-2 h-4 w-4" />
+                    Save
+                  </>
+                )}
               </Button>
 
               <Button
