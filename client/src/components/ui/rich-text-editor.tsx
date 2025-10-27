@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Link from '@tiptap/extension-link';
 import Underline from '@tiptap/extension-underline';
+import Image from '@tiptap/extension-image';
 import { 
   Bold, 
   Italic, 
@@ -13,7 +14,8 @@ import {
   Link as LinkIcon,
   Code,
   Quote,
-  Sparkles
+  Sparkles,
+  ImageIcon
 } from 'lucide-react';
 import { Button } from './button';
 import { AIContentDialog } from './ai-content-dialog';
@@ -34,6 +36,7 @@ interface RichTextEditorProps {
 
 export function RichTextEditor({ value, onChange, placeholder, className, fieldType, fieldLabel, projectContext }: RichTextEditorProps) {
   const [showAIDialog, setShowAIDialog] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const editor = useEditor({
     extensions: [
@@ -45,6 +48,12 @@ export function RichTextEditor({ value, onChange, placeholder, className, fieldT
         openOnClick: false,
         HTMLAttributes: {
           class: 'text-primary underline',
+        },
+      }),
+      Image.configure({
+        inline: true,
+        HTMLAttributes: {
+          class: 'max-w-full h-auto rounded',
         },
       }),
     ],
@@ -153,6 +162,40 @@ export function RichTextEditor({ value, onChange, placeholder, className, fieldT
     }
   };
 
+  const handleImageUpload = () => {
+    fileInputRef.current?.click();
+  };
+
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    // Check if file is an image
+    if (!file.type.startsWith('image/')) {
+      alert('Please select an image file');
+      return;
+    }
+
+    // Check file size (limit to 5MB)
+    if (file.size > 5 * 1024 * 1024) {
+      alert('Image size should be less than 5MB');
+      return;
+    }
+
+    // Convert to base64
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const base64 = e.target?.result as string;
+      if (editor && base64) {
+        editor.chain().focus().setImage({ src: base64 }).run();
+      }
+    };
+    reader.readAsDataURL(file);
+
+    // Reset input
+    event.target.value = '';
+  };
+
   return (
     <div className={`border rounded-md ${className}`}>
       <div className="flex flex-wrap gap-1 p-2 border-b bg-gray-50">
@@ -232,6 +275,16 @@ export function RichTextEditor({ value, onChange, placeholder, className, fieldT
           type="button"
           variant="ghost"
           size="sm"
+          onClick={handleImageUpload}
+          className={editor.isActive('image') ? 'bg-gray-200' : ''}
+          data-testid="button-image"
+        >
+          <ImageIcon className="h-4 w-4" />
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
           onClick={() => editor.chain().focus().toggleCodeBlock().run()}
           className={editor.isActive('codeBlock') ? 'bg-gray-200' : ''}
           data-testid="button-code"
@@ -248,6 +301,15 @@ export function RichTextEditor({ value, onChange, placeholder, className, fieldT
         >
           <Quote className="h-4 w-4" />
         </Button>
+        
+        {/* Hidden file input */}
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/*"
+          className="hidden"
+          onChange={handleFileChange}
+        />
         
         {/* AI Generate Button */}
         {fieldType && (
