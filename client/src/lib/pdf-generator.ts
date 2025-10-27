@@ -303,6 +303,22 @@ function generateProposalHTMLForClient(quote: any): string {
         </div>
       ` : ''}
 
+      <!-- Existing Conditions -->
+      ${quote.existingConditions ? `
+        <div style="margin-bottom: 24px;">
+          <h3 style="font-size: 14px; font-weight: bold; margin-bottom: 8px;">II. Evaluation of Existing Conditions and Critical Failure</h3>
+          <div style="font-size: 14px; line-height: 1.8;">${quote.existingConditions.replace(/<[^>]*>/g, '').replace(/\n/g, '<br>')}</div>
+        </div>
+      ` : ''}
+
+      <!-- Proposed Solution -->
+      ${quote.proposedSolution ? `
+        <div style="margin-bottom: 24px;">
+          <h3 style="font-size: 14px; font-weight: bold; margin-bottom: 8px;">III. Proposed Solution and Approach</h3>
+          <div style="font-size: 14px; line-height: 1.8;">${quote.proposedSolution.replace(/<[^>]*>/g, '').replace(/\n/g, '<br>')}</div>
+        </div>
+      ` : ''}
+
       <!-- Line Items -->
       ${quote.lineItems && quote.lineItems.length > 0 ? `
         <div style="margin-bottom: 24px;">

@@ -39,6 +39,8 @@ const proposalFormSchema = z.object({
   projectTitle: z.string().optional().or(z.literal("")),
   executiveSummary: z.string().optional().or(z.literal("")),
   scopeOverview: z.string().optional().or(z.literal("")),
+  existingConditions: z.string().optional().or(z.literal("")),
+  proposedSolution: z.string().optional().or(z.literal("")),
   valueProposition: z.string().optional().or(z.literal("")),
   projectLogistics: z.string().optional().or(z.literal("")),
   projectTimeline: z.string().optional().or(z.literal("")),
@@ -152,6 +154,8 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
       projectTitle: proposal?.projectTitle || "",
       executiveSummary: proposal?.executiveSummary || templateData?.defaultExecutiveSummary || "",
       scopeOverview: proposal?.scopeOverview || templateData?.defaultScopeTemplate || "",
+      existingConditions: proposal?.existingConditions || templateData?.defaultExistingConditions || "",
+      proposedSolution: proposal?.proposedSolution || templateData?.defaultProposedSolution || "",
       valueProposition: proposal?.valueProposition || templateData?.defaultValueProposition || "",
       projectLogistics: proposal?.projectLogistics || templateData?.defaultLogistics || "",
       projectTimeline: proposal?.projectTimeline || templateData?.defaultTimeline || "",
@@ -194,6 +198,8 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
         form.setValue('proposalTitle', templateData.defaultProposalTitle || '');
         form.setValue('executiveSummary', templateData.defaultExecutiveSummary || '');
         form.setValue('scopeOverview', templateData.defaultScopeTemplate || '');
+        form.setValue('existingConditions', templateData.defaultExistingConditions || '');
+        form.setValue('proposedSolution', templateData.defaultProposedSolution || '');
         form.setValue('valueProposition', templateData.defaultValueProposition || '');
         form.setValue('projectLogistics', templateData.defaultLogistics || '');
         form.setValue('projectTimeline', templateData.defaultTimeline || '');
@@ -204,6 +210,8 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
         form.setValue('proposalTitle', '');
         form.setValue('executiveSummary', '');
         form.setValue('scopeOverview', '');
+        form.setValue('existingConditions', '');
+        form.setValue('proposedSolution', '');
         form.setValue('valueProposition', '');
         form.setValue('projectLogistics', '');
         form.setValue('projectTimeline', '');
@@ -306,6 +314,8 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
       projectTitle: formData.projectTitle || "",
       executiveSummary: formData.executiveSummary || "",
       scopeOverview: formData.scopeOverview || "",
+      existingConditions: formData.existingConditions || "",
+      proposedSolution: formData.proposedSolution || "",
       valueProposition: formData.valueProposition || "",
       projectLogistics: formData.projectLogistics || "",
       projectTimeline: formData.projectTimeline || "",
@@ -871,6 +881,46 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
                             placeholder="Describe the project scope, location, size, and key details..."
                             fieldType="scopeOverview"
                             fieldLabel="I. Project Scope and Location"
+                            projectContext={aiProjectContext}
+                          />
+                        </FormControl>
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="existingConditions"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>II. Evaluation of Existing Conditions and Critical Failure</FormLabel>
+                        <FormControl>
+                          <RichTextEditor
+                            value={field.value || ''}
+                            onChange={field.onChange}
+                            placeholder="Describe the current state, existing conditions, critical issues, and failure points..."
+                            fieldType="existingConditions"
+                            fieldLabel="II. Evaluation of Existing Conditions and Critical Failure"
+                            projectContext={aiProjectContext}
+                          />
+                        </FormControl>
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="proposedSolution"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>III. Proposed Solution and Approach</FormLabel>
+                        <FormControl>
+                          <RichTextEditor
+                            value={field.value || ''}
+                            onChange={field.onChange}
+                            placeholder="Detail your proposed solution, methodology, stages, and approach to solving the identified issues..."
+                            fieldType="proposedSolution"
+                            fieldLabel="III. Proposed Solution and Approach"
                             projectContext={aiProjectContext}
                           />
                         </FormControl>

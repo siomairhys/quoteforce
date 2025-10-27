@@ -71,8 +71,10 @@ export const quotes = pgTable("quotes", {
   projectTitle: text("project_title"), // Full project title for proposal header
   proposalTitle: text("proposal_title"), // Main proposal heading (e.g., "COMMERCIAL ROOFING PARTNERSHIP PROPOSAL")
   executiveSummary: text("executive_summary"), // Executive summary section
-  scopeOverview: text("scope_overview"), // Project scope and location details
-  valueProposition: text("value_proposition"), // Partnership and strategic value
+  scopeOverview: text("scope_overview"), // I. Project scope and location details
+  existingConditions: text("existing_conditions"), // II. Evaluation of existing conditions
+  proposedSolution: text("proposed_solution"), // III. Proposed solution approach
+  valueProposition: text("value_proposition"), // IV. Partnership and strategic value
   projectLogistics: text("project_logistics"), // Logistics and requirements
   projectTimeline: text("project_timeline"), // Timeline and completion details
   warrantyInfo: text("warranty_info"), // Product and workmanship warranty
