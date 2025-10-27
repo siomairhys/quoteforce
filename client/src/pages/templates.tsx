@@ -15,6 +15,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { RichTextEditor } from "@/components/ui/rich-text-editor";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { insertProposalTemplateSchema } from "@shared/schema";
@@ -1070,12 +1071,10 @@ export default function TemplatesPage() {
                           <FormItem>
                             <FormLabel>Executive Summary Template</FormLabel>
                             <FormControl>
-                              <Textarea 
-                                placeholder="We are pleased to submit this proposal..." 
-                                className="min-h-[150px]" 
-                                {...field} 
+                              <RichTextEditor
                                 value={field.value || ""}
-                                data-testid="textarea-executive-summary"
+                                onChange={field.onChange}
+                                placeholder="We are pleased to submit this proposal..."
                               />
                             </FormControl>
                             <FormMessage />
@@ -1099,12 +1098,10 @@ export default function TemplatesPage() {
                           <FormItem>
                             <FormLabel>I. Project Scope and Location Template</FormLabel>
                             <FormControl>
-                              <Textarea 
-                                placeholder="This proposal outlines the comprehensive plan..." 
-                                className="min-h-[150px]" 
-                                {...field} 
+                              <RichTextEditor
                                 value={field.value || ""}
-                                data-testid="textarea-scope"
+                                onChange={field.onChange}
+                                placeholder="This proposal outlines the comprehensive plan..."
                               />
                             </FormControl>
                             <FormMessage />
@@ -1119,12 +1116,10 @@ export default function TemplatesPage() {
                           <FormItem>
                             <FormLabel>II. Evaluation of Existing Conditions Template</FormLabel>
                             <FormControl>
-                              <Textarea 
-                                placeholder="Our thorough inspection reveals..." 
-                                className="min-h-[150px]" 
-                                {...field} 
+                              <RichTextEditor
                                 value={field.value || ""}
-                                data-testid="textarea-existing-conditions"
+                                onChange={field.onChange}
+                                placeholder="Our thorough inspection reveals..."
                               />
                             </FormControl>
                             <FormMessage />
@@ -1139,12 +1134,10 @@ export default function TemplatesPage() {
                           <FormItem>
                             <FormLabel>III. Proposed Solution and Approach Template</FormLabel>
                             <FormControl>
-                              <Textarea 
-                                placeholder="Our solution focuses on the strategic approach..." 
-                                className="min-h-[150px]" 
-                                {...field} 
+                              <RichTextEditor
                                 value={field.value || ""}
-                                data-testid="textarea-proposed-solution"
+                                onChange={field.onChange}
+                                placeholder="Our solution focuses on the strategic approach..."
                               />
                             </FormControl>
                             <FormMessage />
@@ -1159,12 +1152,10 @@ export default function TemplatesPage() {
                           <FormItem>
                             <FormLabel>IV. Partnership and Strategic Value Proposition Template</FormLabel>
                             <FormControl>
-                              <Textarea 
-                                placeholder="By entrusting our company with this project..." 
-                                className="min-h-[150px]" 
-                                {...field} 
+                              <RichTextEditor
                                 value={field.value || ""}
-                                data-testid="textarea-value-proposition"
+                                onChange={field.onChange}
+                                placeholder="By entrusting our company with this project..."
                               />
                             </FormControl>
                             <FormMessage />
@@ -1188,12 +1179,10 @@ export default function TemplatesPage() {
                           <FormItem>
                             <FormLabel>V. Project Logistics and Requirements Template</FormLabel>
                             <FormControl>
-                              <Textarea 
-                                placeholder="General requirements and site resources..." 
-                                className="min-h-[150px]" 
-                                {...field} 
+                              <RichTextEditor
                                 value={field.value || ""}
-                                data-testid="textarea-logistics"
+                                onChange={field.onChange}
+                                placeholder="General requirements and site resources..."
                               />
                             </FormControl>
                             <FormMessage />
@@ -1208,12 +1197,10 @@ export default function TemplatesPage() {
                           <FormItem>
                             <FormLabel>VI. Project Timeline and Completion Template</FormLabel>
                             <FormControl>
-                              <Textarea 
-                                placeholder="Project duration and schedule..." 
-                                className="min-h-[150px]" 
-                                {...field} 
+                              <RichTextEditor
                                 value={field.value || ""}
-                                data-testid="textarea-timeline"
+                                onChange={field.onChange}
+                                placeholder="Project duration and schedule..."
                               />
                             </FormControl>
                             <FormMessage />
@@ -1237,12 +1224,10 @@ export default function TemplatesPage() {
                           <FormItem>
                             <FormLabel>IX. Product and Workmanship Warranty Template</FormLabel>
                             <FormControl>
-                              <Textarea 
-                                placeholder="Warranty coverage and terms..." 
-                                className="min-h-[150px]" 
-                                {...field} 
+                              <RichTextEditor
                                 value={field.value || ""}
-                                data-testid="textarea-warranty"
+                                onChange={field.onChange}
+                                placeholder="Warranty coverage and terms..."
                               />
                             </FormControl>
                             <FormMessage />
@@ -1257,12 +1242,10 @@ export default function TemplatesPage() {
                           <FormItem>
                             <FormLabel>Terms & Conditions Template</FormLabel>
                             <FormControl>
-                              <Textarea 
-                                placeholder="Payment terms, conditions, and legal information..." 
-                                className="min-h-[150px]" 
-                                {...field} 
+                              <RichTextEditor
                                 value={field.value || ""}
-                                data-testid="textarea-terms"
+                                onChange={field.onChange}
+                                placeholder="Payment terms, conditions, and legal information..."
                               />
                             </FormControl>
                             <FormMessage />
