@@ -62,7 +62,7 @@ Preferred communication style: Simple, everyday language.
 
 ### PDF Generation and Sharing
 - **PDF Engine**: PDFKit-based PDF generation for pure Node.js server-side rendering (no browser required)
-- **PDF Format**: Legal paper size (8.5 x 14 inches / 612 x 1008 points) with Arial font (Liberation Sans) at 12px throughout
+- **PDF Format**: Letter paper size (8.5 x 11 inches / 612 x 792 points) with Helvetica font at 12px throughout
 - **PDF Export**: Backend-only PDF generation - Direct PDF download from quotes and proposals list pages and editor pages
 - **Email Attachments**: Automatic PDF attachment when sending quotes/proposals to clients via email using PDFKit
 - **Quote Preview**: HTML-based preview system with print-friendly styling (frontend display only)

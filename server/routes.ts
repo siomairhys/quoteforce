@@ -67,7 +67,7 @@ function stripHtml(html: string): string {
 function generateProposalPDFKit(quote: any, company: any): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({
-      size: [612, 1008], // Legal size: 8.5" x 14" (in points, 72 points = 1 inch)
+      size: [612, 792], // Letter size: 8.5" x 11" (in points, 72 points = 1 inch)
       margin: 40
     });
 
@@ -81,7 +81,7 @@ function generateProposalPDFKit(quote: any, company: any): Promise<Buffer> {
       // Helvetica is metrically compatible with Arial and looks nearly identical
       
       const pageWidth = 612;
-      const pageHeight = 1008;
+      const pageHeight = 792;
       const margin = 40;
       const contentWidth = pageWidth - (2 * margin);
 
