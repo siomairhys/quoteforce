@@ -7,6 +7,11 @@ import bcrypt from "bcrypt";
 import session from "express-session";
 import connectPgSimple from "connect-pg-simple";
 import { pool } from "./db";
+import path from "path";
+import { fileURLToPath } from "url";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 // Extend Express session interface
 declare module "express-session" {
@@ -72,6 +77,11 @@ function generateProposalPDFKit(quote: any, company: any): Promise<Buffer> {
     doc.on('error', reject);
 
     try {
+      // Register Liberation Sans fonts (Arial substitute)
+      const fontPath = path.join(__dirname, 'fonts');
+      doc.registerFont('Arial', path.join(fontPath, 'LiberationSans-Regular.ttf'));
+      doc.registerFont('Arial-Bold', path.join(fontPath, 'LiberationSans-Bold.ttf'));
+
       const pageWidth = 612;
       const pageHeight = 1008;
       const margin = 40;
@@ -83,10 +93,10 @@ function generateProposalPDFKit(quote: any, company: any): Promise<Buffer> {
       };
 
       // Header with company info
-      doc.font('Helvetica-Bold').fontSize(12);
+      doc.font('Arial-Bold').fontSize(12);
       doc.text(company.name || 'Company Name', margin, margin);
       
-      doc.font('Helvetica').fontSize(10);
+      doc.font('Arial').fontSize(12);
       if (company.address) doc.text(company.address);
       if (company.phone) doc.text(`Phone: ${company.phone}`);
       if (company.email) doc.text(`Email: ${company.email}`);
@@ -96,25 +106,25 @@ function generateProposalPDFKit(quote: any, company: any): Promise<Buffer> {
       doc.moveDown(1);
 
       // Client & Project Details
-      doc.font('Helvetica-Bold').fontSize(10);
+      doc.font('Arial-Bold').fontSize(12);
       doc.text('CLIENT / OWNER:', margin, doc.y, { continued: true });
-      doc.font('Helvetica').text(` ${quote.client.company || quote.client.name}`, { align: 'left' });
+      doc.font('Arial').text(` ${quote.client.company || quote.client.name}`, { align: 'left' });
 
       if (quote.client.address) {
-        doc.font('Helvetica-Bold').text('PROPERTY:', margin, doc.y, { continued: true });
-        doc.font('Helvetica').text(` ${quote.client.address}`);
+        doc.font('Arial-Bold').text('PROPERTY:', margin, doc.y, { continued: true });
+        doc.font('Arial').text(` ${quote.client.address}`);
       }
 
-      doc.font('Helvetica-Bold').text('ATTENTION:', margin, doc.y, { continued: true });
-      doc.font('Helvetica').text(` ${quote.client.name || quote.client.email || 'N/A'}`);
+      doc.font('Arial-Bold').text('ATTENTION:', margin, doc.y, { continued: true });
+      doc.font('Arial').text(` ${quote.client.name || quote.client.email || 'N/A'}`);
 
       if (quote.projectTitle) {
-        doc.font('Helvetica-Bold').text('PROJECT TITLE:', margin, doc.y, { continued: true });
-        doc.font('Helvetica').text(` ${quote.projectTitle}`);
+        doc.font('Arial-Bold').text('PROJECT TITLE:', margin, doc.y, { continued: true });
+        doc.font('Arial').text(` ${quote.projectTitle}`);
       }
 
-      doc.font('Helvetica-Bold').text('DATE OF ISSUE:', margin, doc.y, { continued: true });
-      doc.font('Helvetica').text(` ${formatDate(quote.createdAt)}`);
+      doc.font('Arial-Bold').text('DATE OF ISSUE:', margin, doc.y, { continued: true });
+      doc.font('Arial').text(` ${formatDate(quote.createdAt)}`);
 
       doc.moveDown(1);
       doc.moveTo(margin, doc.y).lineTo(pageWidth - margin, doc.y).stroke();
@@ -122,17 +132,17 @@ function generateProposalPDFKit(quote: any, company: any): Promise<Buffer> {
 
       // Proposal Title
       if (quote.proposalTitle) {
-        doc.font('Helvetica-Bold').fontSize(14);
+        doc.font('Arial-Bold').fontSize(12);
         doc.text(quote.proposalTitle, margin, doc.y, { width: contentWidth });
         doc.moveDown(1.5);
       }
 
       // Executive Summary
       if (quote.executiveSummary) {
-        doc.font('Helvetica-Bold').fontSize(12);
+        doc.font('Arial-Bold').fontSize(12);
         doc.text('Executive Summary', margin, doc.y);
         doc.moveDown(0.5);
-        doc.font('Helvetica').fontSize(10);
+        doc.font('Arial').fontSize(12);
         doc.text(stripHtml(quote.executiveSummary), margin, doc.y, { width: contentWidth, align: 'left' });
         doc.moveDown(1.5);
       }
@@ -152,10 +162,10 @@ function generateProposalPDFKit(quote: any, company: any): Promise<Buffer> {
           // Check if we need a new page
           if (doc.y > pageHeight - 150) addPage();
 
-          doc.font('Helvetica-Bold').fontSize(11);
+          doc.font('Arial-Bold').fontSize(12);
           doc.text(section.title, margin, doc.y);
           doc.moveDown(0.5);
-          doc.font('Helvetica').fontSize(10);
+          doc.font('Arial').fontSize(12);
           doc.text(stripHtml(quote[section.field]), margin, doc.y, { width: contentWidth, align: 'left' });
           doc.moveDown(1.5);
         }
@@ -164,29 +174,29 @@ function generateProposalPDFKit(quote: any, company: any): Promise<Buffer> {
       // Financial Summary (Section VII)
       if (doc.y > pageHeight - 200) addPage();
       
-      doc.font('Helvetica-Bold').fontSize(11);
+      doc.font('Arial-Bold').fontSize(12);
       doc.text('VII. Financial Summary and Payment Terms', margin, doc.y);
       doc.moveDown(0.5);
-      doc.font('Helvetica-Bold').fontSize(10);
+      doc.font('Arial-Bold').fontSize(12);
       doc.text(`Total Project Quote: ${formatCurrency(quote.total || 0)}`, margin, doc.y);
       doc.moveDown(1.5);
 
       // Payment Schedule
       if (quote.paymentSchedule) {
-        doc.font('Helvetica-Bold').fontSize(10);
+        doc.font('Arial-Bold').fontSize(12);
         doc.text('Payment Schedule', margin, doc.y);
         doc.moveDown(0.5);
-        doc.font('Helvetica').fontSize(10);
+        doc.font('Arial').fontSize(12);
         doc.text(stripHtml(quote.paymentSchedule), margin, doc.y, { width: contentWidth });
         doc.moveDown(1.5);
       }
 
       // Terms & Conditions
       if (quote.terms) {
-        doc.font('Helvetica-Bold').fontSize(10);
+        doc.font('Arial-Bold').fontSize(12);
         doc.text('Terms & Conditions', margin, doc.y);
         doc.moveDown(0.5);
-        doc.font('Helvetica').fontSize(10);
+        doc.font('Arial').fontSize(12);
         doc.text(stripHtml(quote.terms), margin, doc.y, { width: contentWidth });
         doc.moveDown(1.5);
       }
@@ -195,10 +205,10 @@ function generateProposalPDFKit(quote: any, company: any): Promise<Buffer> {
       if (quote.warrantyInfo) {
         if (doc.y > pageHeight - 150) addPage();
         
-        doc.font('Helvetica-Bold').fontSize(11);
+        doc.font('Arial-Bold').fontSize(12);
         doc.text('IX. Product and Workmanship Warranty', margin, doc.y);
         doc.moveDown(0.5);
-        doc.font('Helvetica').fontSize(10);
+        doc.font('Arial').fontSize(12);
         doc.text(stripHtml(quote.warrantyInfo), margin, doc.y, { width: contentWidth });
         doc.moveDown(1.5);
       }
@@ -210,11 +220,11 @@ function generateProposalPDFKit(quote: any, company: any): Promise<Buffer> {
       doc.moveTo(margin, doc.y).lineTo(pageWidth - margin, doc.y).stroke();
       doc.moveDown(1);
 
-      doc.font('Helvetica-Bold').fontSize(12);
+      doc.font('Arial-Bold').fontSize(12);
       doc.text('AUTHORIZED AGENTS', margin, doc.y, { width: contentWidth, align: 'center' });
       doc.moveDown(0.5);
       
-      doc.font('Helvetica').fontSize(9);
+      doc.font('Arial').fontSize(12);
       doc.text('The undersigned parties, as authorized agents of their respective companies, acknowledge that they have read, understood, and agree to the terms and conditions of this Agreement, including this Proposal with attached Terms and Conditions.', margin, doc.y, { width: contentWidth, align: 'left' });
       doc.moveDown(1.5);
 
@@ -225,10 +235,10 @@ function generateProposalPDFKit(quote: any, company: any): Promise<Buffer> {
       const sigY = doc.y;
 
       // Provider column
-      doc.font('Helvetica-Bold').fontSize(9);
+      doc.font('Arial-Bold').fontSize(12);
       doc.text('PROVIDER / CONTRACTOR', leftCol, sigY, { width: colWidth, align: 'center', underline: true });
       doc.moveDown(0.5);
-      doc.font('Helvetica').fontSize(8);
+      doc.font('Arial').fontSize(12);
       doc.text(`Company: ${company.name || 'N/A'}`, leftCol, doc.y, { width: colWidth });
       doc.text(`Address: ${company.address || 'N/A'}`, leftCol, doc.y, { width: colWidth });
       doc.text(`Phone: ${company.phone || 'N/A'}`, leftCol, doc.y, { width: colWidth });
@@ -239,10 +249,10 @@ function generateProposalPDFKit(quote: any, company: any): Promise<Buffer> {
       doc.moveTo(leftCol, providerSigY + 15).lineTo(leftCol + colWidth, providerSigY + 15).stroke();
 
       // Customer column
-      doc.font('Helvetica-Bold').fontSize(9);
+      doc.font('Arial-Bold').fontSize(12);
       doc.text('CUSTOMER / CLIENT / OWNER', rightCol, sigY, { width: colWidth, align: 'center', underline: true });
       doc.moveDown(0.5);
-      doc.font('Helvetica').fontSize(8);
+      doc.font('Arial').fontSize(12);
       doc.text(`Company: ${quote.client.company || quote.client.name}`, rightCol, sigY + 20, { width: colWidth });
       doc.text(`Address: ${quote.client.address || 'N/A'}`, rightCol, doc.y, { width: colWidth });
       doc.text(`Phone: ${quote.client.phone || 'N/A'}`, rightCol, doc.y, { width: colWidth });
@@ -256,11 +266,11 @@ function generateProposalPDFKit(quote: any, company: any): Promise<Buffer> {
       if (quote.serviceAgreement) {
         addPage();
 
-        doc.font('Helvetica-Bold').fontSize(12);
+        doc.font('Arial-Bold').fontSize(12);
         doc.text('Roofing Service Agreement: Terms and Conditions', margin, margin);
         doc.moveDown(1);
 
-        doc.font('Helvetica').fontSize(10);
+        doc.font('Arial').fontSize(12);
         doc.text(stripHtml(quote.serviceAgreement), margin, doc.y, { width: contentWidth, align: 'left' });
         doc.moveDown(3);
 
@@ -268,7 +278,7 @@ function generateProposalPDFKit(quote: any, company: any): Promise<Buffer> {
         const agreementSigY = doc.y;
         
         // Provider signature
-        doc.font('Helvetica-Bold').fontSize(10);
+        doc.font('Arial-Bold').fontSize(12);
         doc.text('PROVIDER (Signature)', leftCol, agreementSigY, { width: colWidth });
         doc.moveTo(leftCol, agreementSigY + 50).lineTo(leftCol + colWidth, agreementSigY + 50).stroke();
 
