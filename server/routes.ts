@@ -181,6 +181,16 @@ function generateProposalPDFKit(quote: any, company: any): Promise<Buffer> {
         doc.moveDown(1.5);
       }
 
+      // Terms & Conditions
+      if (quote.terms) {
+        doc.font('Helvetica-Bold').fontSize(10);
+        doc.text('Terms & Conditions', margin, doc.y);
+        doc.moveDown(0.5);
+        doc.font('Helvetica').fontSize(10);
+        doc.text(stripHtml(quote.terms), margin, doc.y, { width: contentWidth });
+        doc.moveDown(1.5);
+      }
+
       // Warranty (Section IX)
       if (quote.warrantyInfo) {
         if (doc.y > pageHeight - 150) addPage();
