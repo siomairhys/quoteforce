@@ -230,81 +230,79 @@ function generateProposalPDFKit(quote: any, company: any): Promise<Buffer> {
       const colWidth = (contentWidth - 40) / 2;
       const leftCol = margin;
       const rightCol = margin + colWidth + 40;
-      let currentY = doc.y;
-
-      // Provider column
-      doc.font('Helvetica-Bold').fontSize(12);
-      doc.text('PROVIDER / CONTRACTOR', leftCol, currentY, { width: colWidth, align: 'center', underline: true });
-      currentY += 20;
-      
-      doc.font('Helvetica').fontSize(12);
-      doc.text(`Company: ${company.name || 'N/A'}`, leftCol, currentY, { width: colWidth });
-      currentY += 15;
-      doc.text(`Address: ${company.address || 'N/A'}`, leftCol, currentY, { width: colWidth });
-      currentY += 20;
-      
-      // Primary Contact
-      doc.text(`Primary Contact: ${quote.providerContact || '________________'}`, leftCol, currentY, { width: colWidth });
-      currentY += 15;
-      doc.text(`Office Phone: ${company.phone || '________________'}`, leftCol, currentY, { width: colWidth });
-      currentY += 15;
-      doc.text(`Cell Phone: ${quote.providerCellPhone || '________________'}`, leftCol, currentY, { width: colWidth });
-      currentY += 15;
-      doc.text(`Email: ${company.email || '________________'}`, leftCol, currentY, { width: colWidth });
-      currentY += 30;
-      
-      // Signature fields for provider
-      doc.text('SIGNATURE:', leftCol, currentY, { width: colWidth });
-      doc.moveTo(leftCol, currentY + 15).lineTo(leftCol + colWidth, currentY + 15).stroke();
-      currentY += 35;
-      
-      doc.text('Printed Name:', leftCol, currentY, { width: colWidth });
-      doc.moveTo(leftCol, currentY + 15).lineTo(leftCol + colWidth, currentY + 15).stroke();
-      currentY += 35;
-      
-      // Title and Date on same line
+      const startY = doc.y; // Save starting position for both columns
       const halfColWidth = colWidth / 2 - 10;
-      doc.text('Title:', leftCol, currentY, { width: halfColWidth });
-      doc.moveTo(leftCol, currentY + 15).lineTo(leftCol + halfColWidth, currentY + 15).stroke();
-      doc.text('Date:', leftCol + halfColWidth + 20, currentY, { width: halfColWidth });
-      doc.moveTo(leftCol + halfColWidth + 20, currentY + 15).lineTo(leftCol + colWidth, currentY + 15).stroke();
-
-      // Reset for Customer column
-      currentY = doc.y;
+      
+      // Provider column (left)
+      let leftY = startY;
       doc.font('Helvetica-Bold').fontSize(12);
-      doc.text('CUSTOMER / CLIENT / OWNER', rightCol, currentY, { width: colWidth, align: 'center', underline: true });
-      currentY += 20;
+      doc.text('PROVIDER / CONTRACTOR', leftCol, leftY, { width: colWidth, align: 'center', underline: true });
+      leftY += 20;
       
       doc.font('Helvetica').fontSize(12);
-      doc.text(`Company: ${quote.client.company || quote.client.name}`, rightCol, currentY, { width: colWidth });
-      currentY += 15;
-      doc.text(`Address: ${quote.client.address || 'N/A'}`, rightCol, currentY, { width: colWidth });
-      currentY += 20;
+      doc.text(`Company: ${company.name || 'N/A'}`, leftCol, leftY, { width: colWidth });
+      leftY += 15;
+      doc.text(`Address: ${company.address || 'N/A'}`, leftCol, leftY, { width: colWidth });
+      leftY += 20;
       
-      // Primary Contact
-      doc.text(`Primary Contact: ${quote.client.name || '________________'}`, rightCol, currentY, { width: colWidth });
-      currentY += 15;
-      doc.text(`Office Phone: ${quote.client.phone || '________________'}`, rightCol, currentY, { width: colWidth });
-      currentY += 15;
-      doc.text(`Cell Phone: ${quote.clientCellPhone || '________________'}`, rightCol, currentY, { width: colWidth });
-      currentY += 15;
-      doc.text(`Email: ${quote.client.email || '________________'}`, rightCol, currentY, { width: colWidth });
-      currentY += 30;
+      doc.text(`Primary Contact: ${quote.providerContact || '________________'}`, leftCol, leftY, { width: colWidth });
+      leftY += 15;
+      doc.text(`Office Phone: ${company.phone || '________________'}`, leftCol, leftY, { width: colWidth });
+      leftY += 15;
+      doc.text(`Cell Phone: ${quote.providerCellPhone || '________________'}`, leftCol, leftY, { width: colWidth });
+      leftY += 15;
+      doc.text(`Email: ${company.email || '________________'}`, leftCol, leftY, { width: colWidth });
+      leftY += 30;
       
-      // Signature fields for customer
-      doc.text('SIGNATURE:', rightCol, currentY, { width: colWidth });
-      doc.moveTo(rightCol, currentY + 15).lineTo(rightCol + colWidth, currentY + 15).stroke();
-      currentY += 35;
+      doc.text('SIGNATURE:', leftCol, leftY, { width: colWidth });
+      doc.moveTo(leftCol, leftY + 15).lineTo(leftCol + colWidth, leftY + 15).stroke();
+      leftY += 35;
       
-      doc.text('Printed Name:', rightCol, currentY, { width: colWidth });
-      doc.moveTo(rightCol, currentY + 15).lineTo(rightCol + colWidth, currentY + 15).stroke();
-      currentY += 35;
+      doc.text('Printed Name:', leftCol, leftY, { width: colWidth });
+      doc.moveTo(leftCol, leftY + 15).lineTo(leftCol + colWidth, leftY + 15).stroke();
+      leftY += 35;
       
-      // Title and Date on same line
-      doc.text('Title:', rightCol, currentY, { width: halfColWidth });
-      doc.moveTo(rightCol, currentY + 15).lineTo(rightCol + halfColWidth, currentY + 15).stroke();
-      doc.text('Date:', rightCol + halfColWidth + 20, currentY, { width: halfColWidth });
-      doc.moveTo(rightCol + halfColWidth + 20, currentY + 15).lineTo(rightCol + colWidth, currentY + 15).stroke();
+      doc.text('Title:', leftCol, leftY, { width: halfColWidth });
+      doc.moveTo(leftCol, leftY + 15).lineTo(leftCol + halfColWidth, leftY + 15).stroke();
+      doc.text('Date:', leftCol + halfColWidth + 20, leftY, { width: halfColWidth });
+      doc.moveTo(leftCol + halfColWidth + 20, leftY + 15).lineTo(leftCol + colWidth, leftY + 15).stroke();
+
+      // Customer column (right) - start at same Y position as provider
+      let rightY = startY;
+      doc.font('Helvetica-Bold').fontSize(12);
+      doc.text('CUSTOMER / CLIENT / OWNER', rightCol, rightY, { width: colWidth, align: 'center', underline: true });
+      rightY += 20;
+      
+      doc.font('Helvetica').fontSize(12);
+      doc.text(`Company: ${quote.client.company || quote.client.name}`, rightCol, rightY, { width: colWidth });
+      rightY += 15;
+      doc.text(`Address: ${quote.client.address || 'N/A'}`, rightCol, rightY, { width: colWidth });
+      rightY += 20;
+      
+      doc.text(`Primary Contact: ${quote.client.name || '________________'}`, rightCol, rightY, { width: colWidth });
+      rightY += 15;
+      doc.text(`Office Phone: ${quote.client.phone || '________________'}`, rightCol, rightY, { width: colWidth });
+      rightY += 15;
+      doc.text(`Cell Phone: ${quote.clientCellPhone || '________________'}`, rightCol, rightY, { width: colWidth });
+      rightY += 15;
+      doc.text(`Email: ${quote.client.email || '________________'}`, rightCol, rightY, { width: colWidth });
+      rightY += 30;
+      
+      doc.text('SIGNATURE:', rightCol, rightY, { width: colWidth });
+      doc.moveTo(rightCol, rightY + 15).lineTo(rightCol + colWidth, rightY + 15).stroke();
+      rightY += 35;
+      
+      doc.text('Printed Name:', rightCol, rightY, { width: colWidth });
+      doc.moveTo(rightCol, rightY + 15).lineTo(rightCol + colWidth, rightY + 15).stroke();
+      rightY += 35;
+      
+      doc.text('Title:', rightCol, rightY, { width: halfColWidth });
+      doc.moveTo(rightCol, rightY + 15).lineTo(rightCol + halfColWidth, rightY + 15).stroke();
+      doc.text('Date:', rightCol + halfColWidth + 20, rightY, { width: halfColWidth });
+      doc.moveTo(rightCol + halfColWidth + 20, rightY + 15).lineTo(rightCol + colWidth, rightY + 15).stroke();
+      
+      // Move doc.y to the bottom of whichever column is longer
+      doc.y = Math.max(leftY, rightY) + 20;
 
       // Service Agreement - New Page
       if (quote.serviceAgreement) {
