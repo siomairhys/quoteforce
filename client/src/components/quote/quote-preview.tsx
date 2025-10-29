@@ -10,6 +10,13 @@ interface QuotePreviewProps {
 
 export default function QuotePreview({ quote }: QuotePreviewProps) {
 
+  // Debug: Log provider signature fields
+  console.log('[QuotePreview] Provider signature data:', {
+    providerSignature: quote?.providerSignature?.substring(0, 50) + '...',
+    providerSignatureName: quote?.providerSignatureName,
+    providerSignatureTitle: quote?.providerSignatureTitle,
+  });
+
   if (!quote) {
     return (
       <div className="text-center py-8 text-muted-foreground">
