@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef } from "react";
 import { useParams } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import SignatureCanvas from "react-signature-canvas";
@@ -8,62 +8,49 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { CalendarIcon, CheckCircle2, Loader2, FileText, PenTool } from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { CalendarIcon, CheckCircle2, Loader2, FileText, PenTool, Upload } from "lucide-react";
 import { format } from "date-fns";
 import QuotePreview from "@/components/quote/quote-preview";
 import { apiRequest } from "@/lib/queryClient";
-import type { QuoteWithDetails, QuoteFormField } from "@shared/schema";
+import type { QuoteWithDetails } from "@shared/schema";
 
 interface SigningPageData {
   quote: QuoteWithDetails;
-  formFields: QuoteFormField[];
   alreadySigned: boolean;
-}
-
-interface FieldResponse {
-  fieldId: string;
-  quoteId: string;
-  value: string;
 }
 
 export default function SigningPage() {
   const { token } = useParams();
   const [clientName, setClientName] = useState("");
   const [clientTitle, setClientTitle] = useState("");
+  const [clientDate, setClientDate] = useState<Date>(new Date());
   const [clientSignature, setClientSignature] = useState("");
   const [showSignatureModal, setShowSignatureModal] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [savedForPreview, setSavedForPreview] = useState(false);
   const [previewData, setPreviewData] = useState<Record<string, string>>({});
+  const signatureCanvasRef = useRef<SignatureCanvas | null>(null);
 
-  // Fetch quote and form fields by signing token (PUBLIC API)
+  // Fetch quote by signing token (PUBLIC API)
   const { data, isLoading, error } = useQuery<SigningPageData>({
     queryKey: ['/api/sign', token],
     retry: false,
   });
 
-  // Set default dates to today
-  useEffect(() => {
-    if (data?.formFields) {
-      const defaultDates: Record<string, Date> = {};
-      data.formFields.forEach((field) => {
-        if (field.fieldType === 'date') {
-          defaultDates[field.id] = new Date();
-        }
-      });
-      setDates(defaultDates);
-    }
-  }, [data?.formFields]);
-
   // Submit signature mutation
   const submitMutation = useMutation({
-    mutationFn: async (responses: FieldResponse[]) => {
-      return apiRequest('POST', `/api/sign/${token}`, { responses });
+    mutationFn: async () => {
+      const signatureData = {
+        clientName,
+        clientTitle,
+        clientDate: clientDate.toISOString(),
+        clientSignature,
+      };
+      return apiRequest('POST', `/api/sign/${token}`, signatureData);
     },
     onSuccess: () => {
       setSubmitted(true);
-      // Note: We don't need queryClient here since this is a public page
-      // The quote owner's cache will be invalidated by the backend notification system
     },
     onError: (error: any) => {
       alert(error.message || 'Failed to submit signature. Please try again.');
@@ -71,91 +58,64 @@ export default function SigningPage() {
   });
 
   const handleSaveForPreview = () => {
-    if (!data?.formFields) return;
-
-    // Collect all field values for preview
-    const previewValues: Record<string, string> = {};
-    let hasErrors = false;
-
-    for (const field of data.formFields) {
-      let value = '';
-
-      if (field.fieldType === 'text') {
-        value = fieldValues[field.id] || '';
-      } else if (field.fieldType === 'signature') {
-        const sigCanvas = signatureRefs.current[field.id];
-        if (sigCanvas && !sigCanvas.isEmpty()) {
-          value = sigCanvas.toDataURL();
-        }
-      } else if (field.fieldType === 'date') {
-        if (dates[field.id]) {
-          value = format(dates[field.id], 'PPP');
-        }
-      }
-
-      if (field.required && !value) {
-        hasErrors = true;
-        alert(`Please fill in the required field: ${field.label}`);
-        return;
-      }
-
-      if (value) {
-        previewValues[field.label] = value;
-      }
+    // Validate required fields
+    if (!clientName.trim()) {
+      alert('Please enter your name');
+      return;
+    }
+    if (!clientTitle.trim()) {
+      alert('Please enter your title');
+      return;
+    }
+    if (!clientSignature) {
+      alert('Please add your signature');
+      return;
     }
 
-    if (!hasErrors) {
-      setPreviewData(previewValues);
-      setSavedForPreview(true);
-    }
+    // Save preview data
+    const previewValues: Record<string, string> = {
+      'Signature': clientSignature,
+      'Printed Name': clientName,
+      'Title': clientTitle,
+      'Date': format(clientDate, 'PPP'),
+    };
+
+    setPreviewData(previewValues);
+    setSavedForPreview(true);
   };
 
   const handleSubmit = () => {
-    if (!data?.formFields || !data?.quote) return;
-
     if (!savedForPreview) {
       alert('Please save your information first to preview it, then click Sign to finalize.');
       return;
     }
 
-    // Validate all required fields are filled
-    const responses: FieldResponse[] = [];
-    let hasErrors = false;
+    submitMutation.mutate();
+  };
 
-    for (const field of data.formFields) {
-      let value = '';
-
-      if (field.fieldType === 'text') {
-        value = fieldValues[field.id] || '';
-      } else if (field.fieldType === 'signature') {
-        const sigCanvas = signatureRefs.current[field.id];
-        if (sigCanvas && !sigCanvas.isEmpty()) {
-          value = sigCanvas.toDataURL();
-        }
-      } else if (field.fieldType === 'date') {
-        if (dates[field.id]) {
-          value = dates[field.id].toISOString();
-        }
-      }
-
-      if (field.required && !value) {
-        hasErrors = true;
-        alert(`Please fill in the required field: ${field.label}`);
-        return;
-      }
-
-      if (value) {
-        responses.push({
-          fieldId: field.id,
-          quoteId: data.quote.id,
-          value,
-        });
-      }
+  const handleSignatureUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setClientSignature(reader.result as string);
+        setShowSignatureModal(false);
+      };
+      reader.readAsDataURL(file);
     }
+  };
 
-    if (!hasErrors) {
-      submitMutation.mutate(responses);
+  const handleSaveSignature = () => {
+    if (signatureCanvasRef.current && !signatureCanvasRef.current.isEmpty()) {
+      setClientSignature(signatureCanvasRef.current.toDataURL());
+      setShowSignatureModal(false);
+    } else {
+      alert('Please draw your signature first');
     }
+  };
+
+  const handleClearSignature = () => {
+    signatureCanvasRef.current?.clear();
   };
 
   if (isLoading) {
@@ -217,7 +177,7 @@ export default function SigningPage() {
     );
   }
 
-  const { quote, formFields } = data;
+  const { quote } = data;
 
   // DocuSeal-style split layout
   return (
@@ -294,84 +254,121 @@ export default function SigningPage() {
               </div>
             )}
 
-            {formFields.map((field, index) => (
-              <div key={field.id} className="space-y-2">
-                <div className="flex items-center gap-2">
-                  <div className="flex items-center justify-center w-6 h-6 rounded-full bg-purple-100 text-purple-700 text-xs font-semibold">
-                    {index + 1}
-                  </div>
-                  <Label htmlFor={`field-${field.id}`} className="text-sm font-medium">
-                    {field.label}
-                    {field.required && <span className="text-red-500 ml-1">*</span>}
-                  </Label>
+            {/* Client Name */}
+            <div className="space-y-2">
+              <div className="flex items-center gap-2">
+                <div className="flex items-center justify-center w-6 h-6 rounded-full bg-purple-100 text-purple-700 text-xs font-semibold">
+                  1
                 </div>
+                <Label htmlFor="client-name" className="text-sm font-medium">
+                  Client Name <span className="text-red-500">*</span>
+                </Label>
+              </div>
+              <Input
+                id="client-name"
+                data-testid="input-client-name"
+                placeholder="Enter your full name"
+                value={clientName}
+                onChange={(e) => setClientName(e.target.value)}
+                className="w-full"
+              />
+            </div>
 
-                {field.fieldType === 'text' && (
-                  <Input
-                    id={`field-${field.id}`}
-                    data-testid={`input-field-${index}`}
-                    placeholder={field.placeholder || field.label}
-                    value={fieldValues[field.id] || ''}
-                    onChange={(e) => setFieldValues({ ...fieldValues, [field.id]: e.target.value })}
-                    className="w-full"
+            {/* Client Title */}
+            <div className="space-y-2">
+              <div className="flex items-center gap-2">
+                <div className="flex items-center justify-center w-6 h-6 rounded-full bg-purple-100 text-purple-700 text-xs font-semibold">
+                  2
+                </div>
+                <Label htmlFor="client-title" className="text-sm font-medium">
+                  Client Title <span className="text-red-500">*</span>
+                </Label>
+              </div>
+              <Input
+                id="client-title"
+                data-testid="input-client-title"
+                placeholder="Enter your title (e.g., CEO, Manager)"
+                value={clientTitle}
+                onChange={(e) => setClientTitle(e.target.value)}
+                className="w-full"
+              />
+            </div>
+
+            {/* Date */}
+            <div className="space-y-2">
+              <div className="flex items-center gap-2">
+                <div className="flex items-center justify-center w-6 h-6 rounded-full bg-purple-100 text-purple-700 text-xs font-semibold">
+                  3
+                </div>
+                <Label className="text-sm font-medium">
+                  Date <span className="text-red-500">*</span>
+                </Label>
+              </div>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    className="w-full justify-start text-left font-normal"
+                    data-testid="button-date-picker"
+                  >
+                    <CalendarIcon className="mr-2 h-4 w-4" />
+                    {format(clientDate, 'PPP')}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0" align="start">
+                  <Calendar
+                    mode="single"
+                    selected={clientDate}
+                    onSelect={(date) => {
+                      if (date) {
+                        setClientDate(date);
+                      }
+                    }}
+                    initialFocus
                   />
-                )}
+                </PopoverContent>
+              </Popover>
+            </div>
 
-                {field.fieldType === 'signature' && (
-                  <div>
-                    <div className="border-2 border-gray-300 rounded-lg overflow-hidden bg-white" data-testid={`signature-canvas-${index}`}>
-                      <SignatureCanvas
-                        ref={(ref) => {
-                          signatureRefs.current[field.id] = ref;
-                        }}
-                        canvasProps={{
-                          className: 'w-full h-32 cursor-crosshair',
-                        }}
-                      />
-                    </div>
+            {/* Client Signature */}
+            <div className="space-y-2">
+              <div className="flex items-center gap-2">
+                <div className="flex items-center justify-center w-6 h-6 rounded-full bg-purple-100 text-purple-700 text-xs font-semibold">
+                  4
+                </div>
+                <Label className="text-sm font-medium">
+                  Client Signature <span className="text-red-500">*</span>
+                </Label>
+              </div>
+              <div>
+                {clientSignature ? (
+                  <div className="border-2 border-gray-300 rounded-lg p-4 bg-white">
+                    <img src={clientSignature} alt="Client Signature" className="max-h-24 mx-auto" />
                     <Button
                       type="button"
                       variant="ghost"
                       size="sm"
-                      className="mt-2 text-xs"
-                      data-testid={`button-clear-signature-${index}`}
-                      onClick={() => {
-                        signatureRefs.current[field.id]?.clear();
-                      }}
+                      className="mt-2 w-full text-xs"
+                      onClick={() => setClientSignature("")}
+                      data-testid="button-remove-signature"
                     >
-                      Clear
+                      Remove Signature
                     </Button>
                   </div>
-                )}
-
-                {field.fieldType === 'date' && (
-                  <Popover>
-                    <PopoverTrigger asChild>
-                      <Button
-                        variant="outline"
-                        className="w-full justify-start text-left font-normal"
-                        data-testid={`button-date-picker-${index}`}
-                      >
-                        <CalendarIcon className="mr-2 h-4 w-4" />
-                        {dates[field.id] ? format(dates[field.id], 'PPP') : 'Select date'}
-                      </Button>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0" align="start">
-                      <Calendar
-                        mode="single"
-                        selected={dates[field.id]}
-                        onSelect={(date) => {
-                          if (date) {
-                            setDates({ ...dates, [field.id]: date });
-                          }
-                        }}
-                        initialFocus
-                      />
-                    </PopoverContent>
-                  </Popover>
+                ) : (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="w-full"
+                    onClick={() => setShowSignatureModal(true)}
+                    data-testid="button-add-signature"
+                  >
+                    <PenTool className="mr-2 h-4 w-4" />
+                    Add Signature
+                  </Button>
                 )}
               </div>
-            ))}
+            </div>
           </div>
 
           {/* Save & Preview Button */}
@@ -418,6 +415,92 @@ export default function SigningPage() {
           </div>
         </div>
       </div>
+
+      {/* Signature Modal */}
+      <Dialog open={showSignatureModal} onOpenChange={setShowSignatureModal}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Add Your Signature</DialogTitle>
+            <DialogDescription>
+              Draw your signature or upload an image
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="space-y-4">
+            {/* Signature Canvas */}
+            <div>
+              <Label className="text-sm font-medium mb-2 block">Draw Signature</Label>
+              <div className="border-2 border-gray-300 rounded-lg overflow-hidden bg-white">
+                <SignatureCanvas
+                  ref={signatureCanvasRef}
+                  canvasProps={{
+                    className: 'w-full h-40 cursor-crosshair',
+                  }}
+                />
+              </div>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="mt-2 text-xs"
+                onClick={handleClearSignature}
+                data-testid="button-clear-canvas"
+              >
+                Clear Canvas
+              </Button>
+            </div>
+
+            <div className="relative">
+              <div className="absolute inset-0 flex items-center">
+                <span className="w-full border-t" />
+              </div>
+              <div className="relative flex justify-center text-xs uppercase">
+                <span className="bg-white px-2 text-muted-foreground">Or</span>
+              </div>
+            </div>
+
+            {/* Upload Signature */}
+            <div>
+              <Label className="text-sm font-medium mb-2 block">Upload Signature Image</Label>
+              <div className="flex items-center justify-center w-full">
+                <label className="flex flex-col items-center justify-center w-full h-32 border-2 border-gray-300 border-dashed rounded-lg cursor-pointer bg-gray-50 hover:bg-gray-100">
+                  <div className="flex flex-col items-center justify-center pt-5 pb-6">
+                    <Upload className="w-8 h-8 mb-2 text-gray-500" />
+                    <p className="mb-2 text-sm text-gray-500">
+                      <span className="font-semibold">Click to upload</span>
+                    </p>
+                    <p className="text-xs text-gray-500">PNG, JPG or GIF</p>
+                  </div>
+                  <input
+                    type="file"
+                    className="hidden"
+                    accept="image/*"
+                    onChange={handleSignatureUpload}
+                    data-testid="input-signature-upload"
+                  />
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setShowSignatureModal(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              onClick={handleSaveSignature}
+              data-testid="button-save-signature"
+            >
+              Save Signature
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
