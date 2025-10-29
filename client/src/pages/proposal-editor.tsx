@@ -12,7 +12,7 @@ import ProposalForm, { ProposalFormRef } from "@/components/proposal/proposal-fo
 import QuotePreview from "@/components/quote/quote-preview";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { InsertQuote, QuoteWithDetails } from "@shared/schema";
+import { InsertQuote, QuoteWithDetails, ProposalWithDetails } from "@shared/schema";
 import { generateQuotePDF, downloadPDF } from "@/lib/pdf-generator";
 import { UpgradeModal } from "@/components/upgrade-modal";
 
@@ -22,7 +22,7 @@ export default function ProposalEditor() {
   const { toast } = useToast();
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const [isGeneratingPDF, setIsGeneratingPDF] = useState(false);
-  const [previewData, setPreviewData] = useState<QuoteWithDetails | null>(null);
+  const [previewData, setPreviewData] = useState<ProposalWithDetails | null>(null);
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
   const [selectedTemplateId, setSelectedTemplateId] = useState<string>("");
   const [showSaveTemplateDialog, setShowSaveTemplateDialog] = useState(false);
@@ -84,20 +84,20 @@ export default function ProposalEditor() {
   };
 
   const { data: proposalData, isLoading } = useQuery({
-    queryKey: ["/api/quotes", id],
+    queryKey: ["/api/proposals", id],
     enabled: isEditing,
   });
 
-  const proposal = (proposalData as any)?.quote as QuoteWithDetails | undefined;
+  const proposal = (proposalData as any)?.proposal as ProposalWithDetails | undefined;
 
   const createProposalMutation = useMutation({
     mutationFn: async (data: InsertQuote) => {
-      const response = await apiRequest("POST", "/api/quotes", data);
+      const response = await apiRequest("POST", "/api/proposals", data);
       return response.json();
     },
     onSuccess: () => {
       // Don't navigate here - let the caller decide (handleSave will navigate, handleSend won't)
-      queryClient.invalidateQueries({ queryKey: ["/api/quotes"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/proposals"] });
       queryClient.invalidateQueries({ queryKey: ["/api/subscription/quote-limit"] });
     },
     onError: (error: any) => {
@@ -114,14 +114,14 @@ export default function ProposalEditor() {
   });
 
   const updateProposalMutation = useMutation({
-    mutationFn: async (data: Partial<QuoteWithDetails>) => {
-      const response = await apiRequest("PUT", `/api/quotes/${id}`, data);
+    mutationFn: async (data: Partial<ProposalWithDetails>) => {
+      const response = await apiRequest("PUT", `/api/proposals/${id}`, data);
       return response.json();
     },
     onSuccess: () => {
       toast({ title: "Proposal updated successfully" });
-      queryClient.invalidateQueries({ queryKey: ["/api/quotes"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/quotes", id] });
+      queryClient.invalidateQueries({ queryKey: ["/api/proposals"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/proposals", id] });
       navigate("/proposals");
     },
     onError: (error: any) => {
@@ -161,7 +161,7 @@ export default function ProposalEditor() {
 
   const sendProposalMutation = useMutation({
     mutationFn: async (quoteId: string) => {
-      const response = await apiRequest("POST", `/api/quotes/${quoteId}/send`, {});
+      const response = await apiRequest("POST", `/api/proposals/${quoteId}/send`, {});
       return response.json();
     },
     onSuccess: (data) => {
@@ -169,8 +169,8 @@ export default function ProposalEditor() {
         title: "Proposal sent successfully",
         description: data.message 
       });
-      queryClient.invalidateQueries({ queryKey: ["/api/quotes"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/quotes", id] });
+      queryClient.invalidateQueries({ queryKey: ["/api/proposals"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/proposals", id] });
       navigate("/proposals");
     },
     onError: (error: any) => {
@@ -215,11 +215,11 @@ export default function ProposalEditor() {
       updateProposalMutation.mutate(dataToSend, {
         onSuccess: (response: any) => {
           console.log("Proposal updated, now sending to Traffic:", response);
-          const quoteId = response?.quote?.id || id;
-          if (quoteId) {
-            sendProposalMutation.mutate(quoteId);
+          const proposalId = response?.proposal?.id || id;
+          if (proposalId) {
+            sendProposalMutation.mutate(proposalId);
           } else {
-            console.error("No quote ID found in response!");
+            console.error("No proposal ID found in response!");
           }
         }
       });
@@ -227,13 +227,13 @@ export default function ProposalEditor() {
       createProposalMutation.mutate(dataToSend, {
         onSuccess: (response: any) => {
           console.log("Proposal created successfully:", response);
-          console.log("Quote ID:", response?.quote?.id);
-          const quoteId = response?.quote?.id;
-          if (quoteId) {
-            console.log("Now sending to Traffic CRM with ID:", quoteId);
-            sendProposalMutation.mutate(quoteId);
+          console.log("Proposal ID:", response?.proposal?.id);
+          const proposalId = response?.proposal?.id;
+          if (proposalId) {
+            console.log("Now sending to Traffic CRM with ID:", proposalId);
+            sendProposalMutation.mutate(proposalId);
           } else {
-            console.error("No quote ID found in response! Response:", response);
+            console.error("No proposal ID found in response! Response:", response);
             toast({
               title: "Error",
               description: "Could not send to Traffic - proposal was created but ID is missing",

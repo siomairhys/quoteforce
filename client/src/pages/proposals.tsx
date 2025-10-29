@@ -42,19 +42,19 @@ export default function ProposalsPage() {
   const { toast } = useToast();
 
   const { data: quotesData, isLoading } = useQuery({
-    queryKey: ["/api/quotes"],
+    queryKey: ["/api/proposals"],
   });
 
   const { data: quoteLimitData } = useQuery({
     queryKey: ["/api/subscription/quote-limit"],
   });
 
-  const allQuotes = (quotesData as any)?.quotes || [];
-  const proposals = allQuotes.filter((q: QuoteWithDetails) => q.status === "proposal");
+  const allProposals = (quotesData as any)?.proposals || [];
+  const proposals = allProposals; // All items from /api/proposals are proposals
 
   const deleteProposalMutation = useMutation({
     mutationFn: async (proposalId: string) => {
-      const response = await fetch(`/api/quotes/${proposalId}`, {
+      const response = await fetch(`/api/proposals/${proposalId}`, {
         method: "DELETE",
         headers: {
           "Content-Type": "application/json",
@@ -70,7 +70,7 @@ export default function ProposalsPage() {
       return response.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/quotes"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/proposals"] });
       queryClient.invalidateQueries({ queryKey: ["/api/subscription/quote-limit"] });
       toast({
         title: "Proposal deleted successfully",
@@ -130,7 +130,7 @@ export default function ProposalsPage() {
         })),
       };
 
-      const response = await fetch("/api/quotes", {
+      const response = await fetch("/api/proposals", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -147,7 +147,7 @@ export default function ProposalsPage() {
       return response.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/quotes"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/proposals"] });
       queryClient.invalidateQueries({ queryKey: ["/api/subscription/quote-limit"] });
       toast({
         title: "Proposal duplicated successfully",
@@ -169,7 +169,7 @@ export default function ProposalsPage() {
   const sendProposalMutation = useMutation({
     mutationFn: async (proposalId: string) => {
       console.log("Mutation: Sending proposal to server:", proposalId);
-      const response = await apiRequest("POST", `/api/quotes/${proposalId}/send`, {});
+      const response = await apiRequest("POST", `/api/proposals/${proposalId}/send`, {});
       console.log("Mutation: Server response received");
       return response.json();
     },
@@ -179,7 +179,7 @@ export default function ProposalsPage() {
         title: "Proposal sent successfully",
         description: data.message 
       });
-      queryClient.invalidateQueries({ queryKey: ["/api/quotes"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/proposals"] });
     },
     onError: (error: any) => {
       console.error("Mutation: Error sending proposal:", error);
