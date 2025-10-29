@@ -74,12 +74,12 @@ export const quotes = pgTable("quotes", {
   status: text("status").notNull().default("draft"), // "draft", "pending", "approved", "rejected"
   
   // Pricing
-  subtotal: decimal("subtotal", { precision: 10, scale: 2 }).default("0"),
+  subtotal: decimal("subtotal", { precision: 14, scale: 2 }).default("0"),
   taxRate: decimal("tax_rate", { precision: 5, scale: 2 }).default("0"),
-  taxAmount: decimal("tax_amount", { precision: 10, scale: 2 }).default("0"),
+  taxAmount: decimal("tax_amount", { precision: 14, scale: 2 }).default("0"),
   discountPercent: decimal("discount_percent", { precision: 5, scale: 2 }).default("0"),
-  discountAmount: decimal("discount_amount", { precision: 10, scale: 2 }).default("0"),
-  total: decimal("total", { precision: 10, scale: 2 }).default("0"),
+  discountAmount: decimal("discount_amount", { precision: 14, scale: 2 }).default("0"),
+  total: decimal("total", { precision: 14, scale: 2 }).default("0"),
   
   terms: text("terms"),
   notes: text("notes"),
@@ -125,12 +125,12 @@ export const proposals = pgTable("proposals", {
   notes: text("notes"),
   
   // Pricing
-  subtotal: decimal("subtotal", { precision: 10, scale: 2 }).default("0"),
+  subtotal: decimal("subtotal", { precision: 14, scale: 2 }).default("0"),
   taxRate: decimal("tax_rate", { precision: 5, scale: 2 }).default("0"),
-  taxAmount: decimal("tax_amount", { precision: 10, scale: 2 }).default("0"),
+  taxAmount: decimal("tax_amount", { precision: 14, scale: 2 }).default("0"),
   discountPercent: decimal("discount_percent", { precision: 5, scale: 2 }).default("0"),
-  discountAmount: decimal("discount_amount", { precision: 10, scale: 2 }).default("0"),
-  total: decimal("total", { precision: 10, scale: 2 }).default("0"),
+  discountAmount: decimal("discount_amount", { precision: 14, scale: 2 }).default("0"),
+  total: decimal("total", { precision: 14, scale: 2 }).default("0"),
   validUntil: timestamp("valid_until"),
   
   // Traffic CRM Integration
@@ -169,9 +169,9 @@ export const lineItems = pgTable("line_items", {
   quoteId: varchar("quote_id").notNull().references(() => quotes.id),
   description: text("description").notNull(),
   details: text("details"),
-  quantity: decimal("quantity", { precision: 10, scale: 2 }).notNull(),
-  unitPrice: decimal("unit_price", { precision: 10, scale: 2 }).notNull(),
-  total: decimal("total", { precision: 10, scale: 2 }).notNull(),
+  quantity: decimal("quantity", { precision: 14, scale: 2 }).notNull(),
+  unitPrice: decimal("unit_price", { precision: 14, scale: 2 }).notNull(),
+  total: decimal("total", { precision: 14, scale: 2 }).notNull(),
   unit: text("unit").default("ea"),
   sortOrder: integer("sort_order").default(0),
 });
@@ -182,9 +182,9 @@ export const proposalLineItems = pgTable("proposal_line_items", {
   proposalId: varchar("proposal_id").notNull().references(() => proposals.id),
   description: text("description").notNull(),
   details: text("details"),
-  quantity: decimal("quantity", { precision: 10, scale: 2 }).notNull(),
-  unitPrice: decimal("unit_price", { precision: 10, scale: 2 }).notNull(),
-  total: decimal("total", { precision: 10, scale: 2 }).notNull(),
+  quantity: decimal("quantity", { precision: 14, scale: 2 }).notNull(),
+  unitPrice: decimal("unit_price", { precision: 14, scale: 2 }).notNull(),
+  total: decimal("total", { precision: 14, scale: 2 }).notNull(),
   unit: text("unit").default("ea"),
   sortOrder: integer("sort_order").default(0),
 });
