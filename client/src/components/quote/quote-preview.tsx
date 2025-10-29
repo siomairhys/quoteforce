@@ -468,6 +468,14 @@ export default function QuotePreview({ quote }: QuotePreviewProps) {
               </div>
             </div>
           )}
+
+          {/* System Process - separate page */}
+          {quote.systemProcess && (
+            <div className="pdf-page" data-testid="system-process-page">
+              <h3 className="text-sm font-bold mb-4 text-center">System Process</h3>
+              <div className="text-sm leading-relaxed prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: quote.systemProcess }} />
+            </div>
+          )}
         </div>
       </div>
     );

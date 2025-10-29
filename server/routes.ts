@@ -329,6 +329,18 @@ function generateProposalPDFKit(quote: any, company: any): Promise<Buffer> {
         doc.moveTo(rightCol, agreementSigY + 50).lineTo(rightCol + colWidth, agreementSigY + 50).stroke();
       }
 
+      // System Process - New Page
+      if (quote.systemProcess) {
+        addPage();
+
+        doc.font('Helvetica-Bold').fontSize(10);
+        doc.text('System Process', margin, margin, { width: contentWidth, align: 'center' });
+        doc.moveDown(1);
+
+        doc.font('Helvetica').fontSize(10);
+        doc.text(stripHtml(quote.systemProcess), margin, doc.y, { width: contentWidth, align: 'left' });
+      }
+
       doc.end();
     } catch (error) {
       reject(error);

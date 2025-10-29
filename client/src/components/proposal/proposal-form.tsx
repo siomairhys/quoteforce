@@ -45,6 +45,7 @@ const proposalFormSchema = z.object({
   projectLogistics: z.string().optional().or(z.literal("")),
   projectTimeline: z.string().optional().or(z.literal("")),
   serviceAgreement: z.string().optional().or(z.literal("")),
+  systemProcess: z.string().optional().or(z.literal("")),
   warrantyInfo: z.string().optional().or(z.literal("")),
   // Standard fields
   validUntil: z.string().optional().or(z.literal("")),
@@ -324,6 +325,7 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
       projectLogistics: formData.projectLogistics || "",
       projectTimeline: formData.projectTimeline || "",
       serviceAgreement: formData.serviceAgreement || "",
+      systemProcess: formData.systemProcess || "",
       warrantyInfo: formData.warrantyInfo || "",
       subtotal: subtotal.toFixed(2),
       taxAmount: taxAmount.toFixed(2),
@@ -1086,6 +1088,31 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
                         placeholder="Detailed service agreement terms, product description, warranty details, application guidelines, payment terms, liability, termination, governing law, entire agreement..."
                         fieldType="serviceAgreement"
                         fieldLabel="Roofing Service Agreement: Terms and Conditions"
+                        projectContext={aiProjectContext}
+                      />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+            </div>
+
+            {/* System Process Section */}
+            <div className="px-8 py-6 border-b border-gray-200">
+              <h2 className="text-sm font-bold text-gray-600 uppercase tracking-wider mb-6">
+                System Process
+              </h2>
+              <FormField
+                control={form.control}
+                name="systemProcess"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormControl>
+                      <RichTextEditor
+                        value={field.value || ''}
+                        onChange={field.onChange}
+                        placeholder="Describe your system process stages (e.g., PermaBest System: Engineered in Four Critical Stages). Include preparation, flashing, coating, and completion steps..."
+                        fieldType="systemProcess"
+                        fieldLabel="System Process"
                         projectContext={aiProjectContext}
                       />
                     </FormControl>

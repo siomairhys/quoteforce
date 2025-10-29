@@ -78,6 +78,7 @@ export const quotes = pgTable("quotes", {
   projectLogistics: text("project_logistics"), // V. Logistics and requirements
   projectTimeline: text("project_timeline"), // VI. Timeline and completion details
   serviceAgreement: text("service_agreement"), // VIII. Roofing Service Agreement: Terms and Conditions
+  systemProcess: text("system_process"), // System process stages (e.g., PermaBest System)
   warrantyInfo: text("warranty_info"), // IX. Product and workmanship warranty
   subtotal: decimal("subtotal", { precision: 10, scale: 2 }).default("0"),
   taxRate: decimal("tax_rate", { precision: 5, scale: 2 }).default("0"),
