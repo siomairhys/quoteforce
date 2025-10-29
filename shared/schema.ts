@@ -79,6 +79,7 @@ export const quotes = pgTable("quotes", {
   projectTimeline: text("project_timeline"), // VI. Timeline and completion details
   serviceAgreementTitle: text("service_agreement_title"), // Custom title for service agreement section
   serviceAgreement: text("service_agreement"), // VIII. Roofing Service Agreement: Terms and Conditions
+  systemProcessTitle: text("system_process_title"), // Custom title for system process section
   systemProcess: text("system_process"), // System process stages (e.g., PermaBest System)
   warrantyInfo: text("warranty_info"), // IX. Product and workmanship warranty
   subtotal: decimal("subtotal", { precision: 10, scale: 2 }).default("0"),

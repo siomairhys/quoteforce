@@ -69,7 +69,7 @@ Preferred communication style: Simple, everyday language.
 - **File Downloads**: Browser-based download mechanism for generated documents via fetch API
 - **Email Integration**: PDFs automatically attached to emails sent to clients when quotes are sent
 - **Service Agreement**: Customizable section title with editable content, automatically included on separate page with PROVIDER and CUSTOMER signature lines
-- **System Process**: Optional section for describing installation/implementation process stages (e.g., PermaBest System) on separate page
+- **System Process**: Optional section with customizable title for describing installation/implementation process stages (e.g., PermaBest System) on separate page
 
 ### Subscription and Payment System
 - **Tiers**: Free (10 quotes/month), Premium ($29/month - unlimited quotes + API access), VIP ($99/month - all features)

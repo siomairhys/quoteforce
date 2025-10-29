@@ -334,7 +334,7 @@ function generateProposalPDFKit(quote: any, company: any): Promise<Buffer> {
         addPage();
 
         doc.font('Helvetica-Bold').fontSize(10);
-        doc.text('System Process', margin, margin, { width: contentWidth, align: 'center' });
+        doc.text(quote.systemProcessTitle || 'System Process', margin, margin, { width: contentWidth, align: 'center' });
         doc.moveDown(1);
 
         doc.font('Helvetica').fontSize(10);

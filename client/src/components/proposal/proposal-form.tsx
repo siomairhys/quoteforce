@@ -46,6 +46,7 @@ const proposalFormSchema = z.object({
   projectTimeline: z.string().optional().or(z.literal("")),
   serviceAgreementTitle: z.string().optional().or(z.literal("")),
   serviceAgreement: z.string().optional().or(z.literal("")),
+  systemProcessTitle: z.string().optional().or(z.literal("")),
   systemProcess: z.string().optional().or(z.literal("")),
   warrantyInfo: z.string().optional().or(z.literal("")),
   // Standard fields
@@ -164,6 +165,7 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
       projectTimeline: proposal?.projectTimeline || templateData?.defaultTimeline || "",
       serviceAgreementTitle: proposal?.serviceAgreementTitle || "Roofing Service Agreement: Terms and Conditions",
       serviceAgreement: proposal?.serviceAgreement || templateData?.defaultServiceAgreement || "",
+      systemProcessTitle: proposal?.systemProcessTitle || "System Process",
       systemProcess: proposal?.systemProcess || "",
       warrantyInfo: proposal?.warrantyInfo || templateData?.defaultWarranty || "",
       validUntil: proposal?.validUntil ? new Date(proposal.validUntil).toISOString().split('T')[0] : "",
@@ -329,6 +331,7 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
       projectTimeline: formData.projectTimeline || "",
       serviceAgreementTitle: formData.serviceAgreementTitle || "Roofing Service Agreement: Terms and Conditions",
       serviceAgreement: formData.serviceAgreement || "",
+      systemProcessTitle: formData.systemProcessTitle || "System Process",
       systemProcess: formData.systemProcess || "",
       warrantyInfo: formData.warrantyInfo || "",
       subtotal: subtotal.toFixed(2),
@@ -1125,18 +1128,38 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
               <h2 className="text-sm font-bold text-gray-600 uppercase tracking-wider mb-6">
                 System Process
               </h2>
+              
+              <FormField
+                control={form.control}
+                name="systemProcessTitle"
+                render={({ field }) => (
+                  <FormItem className="mb-4">
+                    <FormLabel>Section Title</FormLabel>
+                    <FormControl>
+                      <Input
+                        {...field}
+                        placeholder="e.g., System Process, PermaBest System, Installation Process"
+                        data-testid="input-system-process-title"
+                      />
+                    </FormControl>
+                    <p className="text-xs text-gray-500 mt-1">This title will appear in the proposal and PDF</p>
+                  </FormItem>
+                )}
+              />
+              
               <FormField
                 control={form.control}
                 name="systemProcess"
                 render={({ field }) => (
                   <FormItem>
+                    <FormLabel>Process Content</FormLabel>
                     <FormControl>
                       <RichTextEditor
                         value={field.value || ''}
                         onChange={field.onChange}
                         placeholder="Describe your system process stages (e.g., PermaBest System: Engineered in Four Critical Stages). Include preparation, flashing, coating, and completion steps..."
                         fieldType="systemProcess"
-                        fieldLabel="System Process"
+                        fieldLabel="System Process Content"
                         projectContext={aiProjectContext}
                       />
                     </FormControl>
