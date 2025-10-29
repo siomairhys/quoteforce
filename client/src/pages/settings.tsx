@@ -469,6 +469,7 @@ type CompanyInfoFormData = z.infer<typeof companyInfoSchema>;
 export default function SettingsPage() {
   const [activeTab, setActiveTab] = useState("profile");
   const [isEmailTemplateModalOpen, setIsEmailTemplateModalOpen] = useState(false);
+  const [isSignatureModalOpen, setIsSignatureModalOpen] = useState(false);
   const providerSignatureRef = useRef<SignatureCanvas | null>(null);
   const [uploadedSignature, setUploadedSignature] = useState<string>("");
   const [emailTemplate, setEmailTemplate] = useState(
@@ -662,6 +663,20 @@ Date: ___________________`
         providerSignatureRef.current?.clear();
       };
       reader.readAsDataURL(file);
+    }
+  };
+
+  // Handle saving signature from modal
+  const handleSaveSignatureFromModal = () => {
+    if (providerSignatureRef.current && !providerSignatureRef.current.isEmpty()) {
+      const signatureData = providerSignatureRef.current.toDataURL();
+      setUploadedSignature(signatureData);
+      companyForm.setValue('providerSignature', signatureData);
+      setIsSignatureModalOpen(false);
+      toast({
+        title: "Signature added",
+        description: "Your signature has been added. Don't forget to save!",
+      });
     }
   };
 
@@ -1620,8 +1635,8 @@ Date: ___________________`
                       <div className="space-y-2">
                         <Label>Provider Signature</Label>
                         
-                        {/* Show uploaded image preview if exists */}
-                        {uploadedSignature && (
+                        {/* Show uploaded/drawn signature preview if exists */}
+                        {uploadedSignature ? (
                           <div className="border-2 border-gray-300 rounded-lg p-4 bg-white">
                             <img 
                               src={uploadedSignature} 
@@ -1630,21 +1645,26 @@ Date: ___________________`
                               data-testid="provider-signature-preview"
                             />
                           </div>
-                        )}
-
-                        {/* Signature canvas for drawing */}
-                        {!uploadedSignature && (
-                          <div className="border-2 border-gray-300 rounded-lg overflow-hidden bg-white" data-testid="provider-signature-canvas">
-                            <SignatureCanvas
-                              ref={providerSignatureRef}
-                              canvasProps={{
-                                className: 'w-full h-32 cursor-crosshair',
-                              }}
-                            />
+                        ) : (
+                          <div className="border-2 border-dashed border-gray-300 rounded-lg p-8 bg-gray-50 text-center">
+                            <PenTool className="h-12 w-12 mx-auto text-gray-400 mb-2" />
+                            <p className="text-sm text-gray-500">No signature added yet</p>
                           </div>
                         )}
 
                         <div className="flex gap-2 flex-wrap">
+                          {/* Draw signature button */}
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            data-testid="button-draw-signature"
+                            onClick={() => setIsSignatureModalOpen(true)}
+                          >
+                            <PenTool className="h-4 w-4 mr-2" />
+                            Draw Signature
+                          </Button>
+
                           {/* Upload button */}
                           <Button
                             type="button"
@@ -1664,23 +1684,25 @@ Date: ___________________`
                             onChange={handleSignatureUpload}
                           />
 
-                          {/* Clear button */}
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            data-testid="button-clear-provider-signature"
-                            onClick={() => {
-                              providerSignatureRef.current?.clear();
-                              setUploadedSignature('');
-                              companyForm.setValue('providerSignature', '');
-                            }}
-                          >
-                            Clear Signature
-                          </Button>
+                          {/* Clear button - only show if signature exists */}
+                          {uploadedSignature && (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              data-testid="button-clear-provider-signature"
+                              onClick={() => {
+                                providerSignatureRef.current?.clear();
+                                setUploadedSignature('');
+                                companyForm.setValue('providerSignature', '');
+                              }}
+                            >
+                              Clear Signature
+                            </Button>
+                          )}
                         </div>
                         <p className="text-sm text-muted-foreground">
-                          Draw your signature in the canvas above or upload an image. This will appear on all provider/contractor signature sections.
+                          Draw your signature or upload an image. This will appear on all provider/contractor signature sections.
                         </p>
                       </div>
 
@@ -1725,6 +1747,64 @@ Date: ___________________`
             </Card>
           </TabsContent>
         </Tabs>
+
+        {/* Signature Drawing Modal */}
+        <Dialog open={isSignatureModalOpen} onOpenChange={setIsSignatureModalOpen}>
+          <DialogContent className="max-w-2xl">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                <PenTool className="h-5 w-5 text-primary" />
+                Draw Your Signature
+              </DialogTitle>
+              <DialogDescription>
+                Use your mouse or touchpad to draw your signature in the canvas below. This will be saved and used on all proposals.
+              </DialogDescription>
+            </DialogHeader>
+
+            <div className="space-y-4 py-4">
+              <div className="border-2 border-gray-300 rounded-lg overflow-hidden bg-white" data-testid="signature-modal-canvas">
+                <SignatureCanvas
+                  ref={providerSignatureRef}
+                  canvasProps={{
+                    className: 'w-full h-64 cursor-crosshair',
+                  }}
+                />
+              </div>
+              <p className="text-sm text-muted-foreground text-center">
+                Draw your signature above using your mouse or touchpad
+              </p>
+            </div>
+
+            <DialogFooter className="gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  providerSignatureRef.current?.clear();
+                }}
+                data-testid="button-clear-modal-signature"
+              >
+                Clear
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setIsSignatureModalOpen(false)}
+                data-testid="button-cancel-modal-signature"
+              >
+                Cancel
+              </Button>
+              <Button
+                type="button"
+                onClick={handleSaveSignatureFromModal}
+                data-testid="button-save-modal-signature"
+              >
+                <Save className="h-4 w-4 mr-2" />
+                Save Signature
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
 
         {/* Email Template Modal */}
         <Dialog open={isEmailTemplateModalOpen} onOpenChange={setIsEmailTemplateModalOpen}>
