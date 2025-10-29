@@ -758,6 +758,8 @@ Date: ___________________`
     onSuccess: () => {
       toast({ title: "Company information updated successfully" });
       queryClient.invalidateQueries({ queryKey: ["/api/company"] });
+      // Also invalidate all quotes since they include provider signature fields
+      queryClient.invalidateQueries({ queryKey: ["/api/quotes"] });
     },
     onError: (error: any) => {
       toast({
