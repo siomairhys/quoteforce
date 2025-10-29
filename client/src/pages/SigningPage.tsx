@@ -28,9 +28,10 @@ interface FieldResponse {
 
 export default function SigningPage() {
   const { token } = useParams();
-  const [fieldValues, setFieldValues] = useState<Record<string, string>>({});
-  const [dates, setDates] = useState<Record<string, Date>>({});
-  const signatureRefs = useRef<Record<string, SignatureCanvas | null>>({});
+  const [clientName, setClientName] = useState("");
+  const [clientTitle, setClientTitle] = useState("");
+  const [clientSignature, setClientSignature] = useState("");
+  const [showSignatureModal, setShowSignatureModal] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [savedForPreview, setSavedForPreview] = useState(false);
   const [previewData, setPreviewData] = useState<Record<string, string>>({});
