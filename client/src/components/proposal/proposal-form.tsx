@@ -3,7 +3,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useQuery } from "@tanstack/react-query";
-import { Plus, Calendar, Calculator, Building2, Trash2, FileText, Mail, Save } from "lucide-react";
+import { Plus, Calendar, Calculator, Building2, Trash2, FileText, Mail, Save, Link2, Copy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -94,6 +94,7 @@ interface ProposalFormProps {
   onSend: (proposalData: any, lineItems: any[]) => void;
   isLoading?: boolean;
   onPreviewData?: (data: QuoteWithDetails) => void;
+  quoteId?: string;
 }
 
 export interface ProposalFormRef {
@@ -102,7 +103,10 @@ export interface ProposalFormRef {
   submitSend: () => void;
 }
 
-const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal, urlPrefilledData, templateData, onSave, onSend, isLoading, onPreviewData }, ref) => {
+const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal, urlPrefilledData, templateData, onSave, onSend, isLoading, onPreviewData, quoteId }, ref) => {
+  const [signingLink, setSigningLink] = useState<string>("");
+  const [isGeneratingLink, setIsGeneratingLink] = useState(false);
+  
   const [lineItems, setLineItems] = useState<LineItem[]>(proposal?.lineItems?.map(item => ({
     ...item,
     details: item.details || "",
@@ -384,6 +388,47 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
     };
 
     return previewProposal;
+  };
+
+  const handleGenerateSigningLink = async () => {
+    if (!quoteId) {
+      toast({
+        title: "Error",
+        description: "Please save the proposal first before generating a signing link.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsGeneratingLink(true);
+    try {
+      const response = await fetch(`/api/quotes/${quoteId}/generate-signing-link`, {
+        method: 'POST',
+      });
+      
+      if (!response.ok) {
+        throw new Error('Failed to generate signing link');
+      }
+      
+      const data = await response.json();
+      setSigningLink(data.signingUrl);
+      
+      // Copy to clipboard
+      await navigator.clipboard.writeText(data.signingUrl);
+      
+      toast({
+        title: "Signing link generated!",
+        description: "Link has been copied to your clipboard.",
+      });
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to generate signing link",
+        variant: "destructive",
+      });
+    } finally {
+      setIsGeneratingLink(false);
+    }
   };
 
   useImperativeHandle(ref, () => ({
@@ -1197,6 +1242,31 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
             {/* Action Buttons */}
             <div className="px-8 py-6 bg-gray-50">
               <div className="flex justify-end space-x-4">
+                {/* Generate Signing Link - Only shown for existing proposals */}
+                {quoteId && (
+                  <Button
+                    type="button"
+                    onClick={handleGenerateSigningLink}
+                    disabled={isGeneratingLink}
+                    variant="outline"
+                    size="lg"
+                    className="border-purple-300 hover:border-purple-600 text-purple-700"
+                    data-testid="button-generate-signing-link"
+                  >
+                    {isGeneratingLink ? (
+                      <>
+                        <div className="h-4 w-4 animate-spin rounded-full border-2 border-purple-400 border-t-transparent mr-2" />
+                        Generating...
+                      </>
+                    ) : (
+                      <>
+                        <Link2 className="h-4 w-4 mr-2" />
+                        Generate New Signing Link
+                      </>
+                    )}
+                  </Button>
+                )}
+
                 <Button
                   type="button"
                   onClick={() => form.handleSubmit(handleSave)()}
