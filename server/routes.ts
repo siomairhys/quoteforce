@@ -309,7 +309,7 @@ function generateProposalPDFKit(quote: any, company: any): Promise<Buffer> {
         addPage();
 
         doc.font('Helvetica-Bold').fontSize(10);
-        doc.text('Roofing Service Agreement: Terms and Conditions', margin, margin);
+        doc.text(quote.serviceAgreementTitle || 'Roofing Service Agreement: Terms and Conditions', margin, margin);
         doc.moveDown(1);
 
         doc.font('Helvetica').fontSize(10);
@@ -721,7 +721,7 @@ function generateProposalHTML(quote: any, company: any): string {
         </div>
         
         <div class="section">
-          <div class="section-title">Roofing Service Agreement: Terms and Conditions</div>
+          <div class="section-title">${quote.serviceAgreementTitle || 'Roofing Service Agreement: Terms and Conditions'}</div>
           <div class="section-content">${quote.serviceAgreement}</div>
           
           <!-- Signature Lines -->

@@ -68,7 +68,7 @@ Preferred communication style: Simple, everyday language.
 - **Quote Preview**: HTML-based preview system with print-friendly styling (frontend display only)
 - **File Downloads**: Browser-based download mechanism for generated documents via fetch API
 - **Email Integration**: PDFs automatically attached to emails sent to clients when quotes are sent
-- **Service Agreement**: Automatically included on separate page with PROVIDER and CUSTOMER signature lines
+- **Service Agreement**: Customizable section title with editable content, automatically included on separate page with PROVIDER and CUSTOMER signature lines
 - **System Process**: Optional section for describing installation/implementation process stages (e.g., PermaBest System) on separate page
 
 ### Subscription and Payment System

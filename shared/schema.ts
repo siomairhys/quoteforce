@@ -77,6 +77,7 @@ export const quotes = pgTable("quotes", {
   valueProposition: text("value_proposition"), // IV. Partnership and strategic value
   projectLogistics: text("project_logistics"), // V. Logistics and requirements
   projectTimeline: text("project_timeline"), // VI. Timeline and completion details
+  serviceAgreementTitle: text("service_agreement_title"), // Custom title for service agreement section
   serviceAgreement: text("service_agreement"), // VIII. Roofing Service Agreement: Terms and Conditions
   systemProcess: text("system_process"), // System process stages (e.g., PermaBest System)
   warrantyInfo: text("warranty_info"), // IX. Product and workmanship warranty

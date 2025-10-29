@@ -44,6 +44,7 @@ const proposalFormSchema = z.object({
   valueProposition: z.string().optional().or(z.literal("")),
   projectLogistics: z.string().optional().or(z.literal("")),
   projectTimeline: z.string().optional().or(z.literal("")),
+  serviceAgreementTitle: z.string().optional().or(z.literal("")),
   serviceAgreement: z.string().optional().or(z.literal("")),
   systemProcess: z.string().optional().or(z.literal("")),
   warrantyInfo: z.string().optional().or(z.literal("")),
@@ -161,7 +162,9 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
       valueProposition: proposal?.valueProposition || templateData?.defaultValueProposition || "",
       projectLogistics: proposal?.projectLogistics || templateData?.defaultLogistics || "",
       projectTimeline: proposal?.projectTimeline || templateData?.defaultTimeline || "",
+      serviceAgreementTitle: proposal?.serviceAgreementTitle || "Roofing Service Agreement: Terms and Conditions",
       serviceAgreement: proposal?.serviceAgreement || templateData?.defaultServiceAgreement || "",
+      systemProcess: proposal?.systemProcess || "",
       warrantyInfo: proposal?.warrantyInfo || templateData?.defaultWarranty || "",
       validUntil: proposal?.validUntil ? new Date(proposal.validUntil).toISOString().split('T')[0] : "",
       terms: proposal?.terms || templateData?.defaultTerms || "",
@@ -324,6 +327,7 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
       valueProposition: formData.valueProposition || "",
       projectLogistics: formData.projectLogistics || "",
       projectTimeline: formData.projectTimeline || "",
+      serviceAgreementTitle: formData.serviceAgreementTitle || "Roofing Service Agreement: Terms and Conditions",
       serviceAgreement: formData.serviceAgreement || "",
       systemProcess: formData.systemProcess || "",
       warrantyInfo: formData.warrantyInfo || "",
@@ -1074,20 +1078,40 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
             {/* Roofing Service Agreement Section */}
             <div className="px-8 py-6 border-b border-gray-200">
               <h2 className="text-sm font-bold text-gray-600 uppercase tracking-wider mb-6">
-                Roofing Service Agreement: Terms and Conditions
+                Service Agreement
               </h2>
+              
+              <FormField
+                control={form.control}
+                name="serviceAgreementTitle"
+                render={({ field }) => (
+                  <FormItem className="mb-4">
+                    <FormLabel>Section Title</FormLabel>
+                    <FormControl>
+                      <Input
+                        {...field}
+                        placeholder="e.g., Roofing Service Agreement: Terms and Conditions"
+                        data-testid="input-service-agreement-title"
+                      />
+                    </FormControl>
+                    <p className="text-xs text-gray-500 mt-1">This title will appear in the proposal and PDF</p>
+                  </FormItem>
+                )}
+              />
+              
               <FormField
                 control={form.control}
                 name="serviceAgreement"
                 render={({ field }) => (
                   <FormItem>
+                    <FormLabel>Agreement Content</FormLabel>
                     <FormControl>
                       <RichTextEditor
                         value={field.value || ''}
                         onChange={field.onChange}
                         placeholder="Detailed service agreement terms, product description, warranty details, application guidelines, payment terms, liability, termination, governing law, entire agreement..."
                         fieldType="serviceAgreement"
-                        fieldLabel="Roofing Service Agreement: Terms and Conditions"
+                        fieldLabel="Service Agreement Content"
                         projectContext={aiProjectContext}
                       />
                     </FormControl>

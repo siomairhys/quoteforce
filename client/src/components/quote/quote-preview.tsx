@@ -452,7 +452,7 @@ export default function QuotePreview({ quote }: QuotePreviewProps) {
           {/* Service Agreement - separate page */}
           {quote.serviceAgreement && (
             <div className="pdf-page" data-testid="service-agreement-page">
-              <h3 className="text-sm font-bold mb-4">Roofing Service Agreement: Terms and Conditions</h3>
+              <h3 className="text-sm font-bold mb-4">{quote.serviceAgreementTitle || "Roofing Service Agreement: Terms and Conditions"}</h3>
               <div className="text-sm leading-relaxed prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: quote.serviceAgreement }} />
               
               {/* Signature Lines for Service Agreement */}
