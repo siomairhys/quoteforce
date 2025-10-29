@@ -3369,6 +3369,179 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // ==========================================
+  // E-SIGNATURE ROUTES
+  // ==========================================
+
+  // Generate signing link for a quote (Protected)
+  app.post("/api/quotes/:id/generate-signing-link", requireAuth, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const userId = req.session.userId!;
+
+      // Verify quote belongs to user
+      const quote = await storage.getQuote(id, userId);
+      if (!quote) {
+        return res.status(404).json({ message: "Quote not found" });
+      }
+
+      const token = await storage.generateSigningToken(id, userId);
+      const signingUrl = `${req.protocol}://${req.get('host')}/sign/${token}`;
+
+      res.json({ signingUrl, token });
+    } catch (error) {
+      console.error("Error generating signing link:", error);
+      res.status(500).json({ message: "Failed to generate signing link" });
+    }
+  });
+
+  // Get quote by signing token (PUBLIC - no auth required!)
+  app.get("/api/sign/:token", async (req, res) => {
+    try {
+      const { token } = req.params;
+      const quote = await storage.getQuoteBySigningToken(token);
+
+      if (!quote) {
+        return res.status(404).json({ message: "Invalid or expired signing link" });
+      }
+
+      // Check if already signed
+      if (quote.signedAt) {
+        return res.status(400).json({ 
+          message: "This proposal has already been signed",
+          signedAt: quote.signedAt
+        });
+      }
+
+      // Get form fields for this quote
+      const formFields = await storage.getQuoteFormFields(quote.id);
+
+      res.json({ 
+        quote,
+        formFields,
+        alreadySigned: !!quote.signedAt
+      });
+    } catch (error) {
+      console.error("Error getting quote by signing token:", error);
+      res.status(500).json({ message: "Failed to load signing page" });
+    }
+  });
+
+  // Submit signing form (PUBLIC - no auth required!)
+  app.post("/api/sign/:token", async (req, res) => {
+    try {
+      const { token } = req.params;
+      const { responses } = req.body;
+
+      if (!responses || !Array.isArray(responses)) {
+        return res.status(400).json({ message: "Invalid form data" });
+      }
+
+      const success = await storage.submitSigningForm(token, responses);
+
+      if (!success) {
+        return res.status(400).json({ message: "Failed to submit signature. Link may be invalid or already used." });
+      }
+
+      res.json({ success: true, message: "Proposal signed successfully!" });
+    } catch (error) {
+      console.error("Error submitting signing form:", error);
+      res.status(500).json({ message: "Failed to submit signature" });
+    }
+  });
+
+  // Get form fields for a quote (Protected)
+  app.get("/api/quotes/:id/form-fields", requireAuth, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const userId = req.session.userId!;
+
+      // Verify quote belongs to user
+      const quote = await storage.getQuote(id, userId);
+      if (!quote) {
+        return res.status(404).json({ message: "Quote not found" });
+      }
+
+      const fields = await storage.getQuoteFormFields(id);
+      res.json(fields);
+    } catch (error) {
+      console.error("Error getting form fields:", error);
+      res.status(500).json({ message: "Failed to load form fields" });
+    }
+  });
+
+  // Create form field for a quote (Protected)
+  app.post("/api/quotes/:id/form-fields", requireAuth, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const userId = req.session.userId!;
+
+      // Verify quote belongs to user
+      const quote = await storage.getQuote(id, userId);
+      if (!quote) {
+        return res.status(404).json({ message: "Quote not found" });
+      }
+
+      const { fieldType, label, placeholder, section, required, sortOrder } = req.body;
+
+      if (!fieldType || !label) {
+        return res.status(400).json({ message: "Field type and label are required" });
+      }
+
+      const field = await storage.createQuoteFormField({
+        quoteId: id,
+        fieldType,
+        label,
+        placeholder: placeholder || null,
+        section: section || 'signature',
+        required: required !== undefined ? required : true,
+        sortOrder: sortOrder || 0,
+      });
+
+      res.json(field);
+    } catch (error) {
+      console.error("Error creating form field:", error);
+      res.status(500).json({ message: "Failed to create form field" });
+    }
+  });
+
+  // Delete form field (Protected)
+  app.delete("/api/form-fields/:id", requireAuth, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const success = await storage.deleteQuoteFormField(id);
+
+      if (!success) {
+        return res.status(404).json({ message: "Form field not found" });
+      }
+
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error deleting form field:", error);
+      res.status(500).json({ message: "Failed to delete form field" });
+    }
+  });
+
+  // Get form responses for a quote (Protected)
+  app.get("/api/quotes/:id/form-responses", requireAuth, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const userId = req.session.userId!;
+
+      // Verify quote belongs to user
+      const quote = await storage.getQuote(id, userId);
+      if (!quote) {
+        return res.status(404).json({ message: "Quote not found" });
+      }
+
+      const responses = await storage.getQuoteFormResponses(id);
+      res.json(responses);
+    } catch (error) {
+      console.error("Error getting form responses:", error);
+      res.status(500).json({ message: "Failed to load form responses" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

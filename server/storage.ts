@@ -1,4 +1,4 @@
-import { type User, type InsertUser, type Company, type InsertCompany, type Client, type InsertClient, type Quote, type InsertQuote, type InsertLineItem, type QuoteWithDetails, type LineItem, type Subscription, type InsertSubscription, type Notification, type InsertNotification, type ProposalTemplate, type InsertProposalTemplate, type SystemSettings, users, companies, clients, quotes, lineItems, pricingRules, apiKeys, subscriptions, notifications, proposalTemplates, systemSettings } from "@shared/schema";
+import { type User, type InsertUser, type Company, type InsertCompany, type Client, type InsertClient, type Quote, type InsertQuote, type InsertLineItem, type QuoteWithDetails, type LineItem, type Subscription, type InsertSubscription, type Notification, type InsertNotification, type ProposalTemplate, type InsertProposalTemplate, type SystemSettings, type QuoteFormField, type InsertQuoteFormField, type QuoteFormResponse, type InsertQuoteFormResponse, users, companies, clients, quotes, lineItems, pricingRules, apiKeys, subscriptions, notifications, proposalTemplates, systemSettings, quoteFormFields, quoteFormResponses } from "@shared/schema";
 import { eq, and, desc } from "drizzle-orm";
 import { db } from "./db";
 import { randomUUID } from "crypto";
@@ -86,6 +86,15 @@ export interface IStorage {
   // System Settings
   getSystemSetting(key: string): Promise<SystemSettings | undefined>;
   updateSystemSetting(key: string, value: string, updatedBy: string): Promise<SystemSettings | undefined>;
+
+  // E-Signature Form Fields
+  getQuoteFormFields(quoteId: string): Promise<QuoteFormField[]>;
+  createQuoteFormField(field: InsertQuoteFormField): Promise<QuoteFormField>;
+  deleteQuoteFormField(id: string): Promise<boolean>;
+  generateSigningToken(quoteId: string, userId: string): Promise<string>;
+  getQuoteBySigningToken(token: string): Promise<QuoteWithDetails | undefined>;
+  submitSigningForm(token: string, responses: InsertQuoteFormResponse[]): Promise<boolean>;
+  getQuoteFormResponses(quoteId: string): Promise<QuoteFormResponse[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -754,6 +763,85 @@ export class DatabaseStorage implements IStorage {
       console.error("Error updating system setting:", error);
       return undefined;
     }
+  }
+
+  // E-Signature Form Fields
+  async getQuoteFormFields(quoteId: string): Promise<QuoteFormField[]> {
+    return await db.select()
+      .from(quoteFormFields)
+      .where(eq(quoteFormFields.quoteId, quoteId))
+      .orderBy(quoteFormFields.sortOrder);
+  }
+
+  async createQuoteFormField(field: InsertQuoteFormField): Promise<QuoteFormField> {
+    const [newField] = await db.insert(quoteFormFields).values(field).returning();
+    return newField;
+  }
+
+  async deleteQuoteFormField(id: string): Promise<boolean> {
+    try {
+      await db.delete(quoteFormFields).where(eq(quoteFormFields.id, id));
+      return true;
+    } catch (error) {
+      console.error("Error deleting quote form field:", error);
+      return false;
+    }
+  }
+
+  async generateSigningToken(quoteId: string, userId: string): Promise<string> {
+    const token = randomUUID() + randomUUID().replace(/-/g, ''); // 64 char token
+    await db.update(quotes)
+      .set({ signingToken: token })
+      .where(and(eq(quotes.id, quoteId), eq(quotes.userId, userId)));
+    return token;
+  }
+
+  async getQuoteBySigningToken(token: string): Promise<QuoteWithDetails | undefined> {
+    const [quote] = await db.select()
+      .from(quotes)
+      .where(eq(quotes.signingToken, token));
+    
+    if (!quote) return undefined;
+
+    const [client] = await db.select().from(clients).where(eq(clients.id, quote.clientId));
+    const items = await db.select().from(lineItems).where(eq(lineItems.quoteId, quote.id));
+
+    return {
+      ...quote,
+      client,
+      lineItems: items,
+    };
+  }
+
+  async submitSigningForm(token: string, responses: InsertQuoteFormResponse[]): Promise<boolean> {
+    try {
+      const quote = await this.getQuoteBySigningToken(token);
+      if (!quote || quote.signedAt) {
+        return false; // Quote not found or already signed
+      }
+
+      // Insert all responses
+      await db.insert(quoteFormResponses).values(responses);
+
+      // Update quote status to approved and set signed timestamp
+      await db.update(quotes)
+        .set({ 
+          status: 'approved',
+          signedAt: new Date()
+        })
+        .where(eq(quotes.signingToken, token));
+
+      return true;
+    } catch (error) {
+      console.error("Error submitting signing form:", error);
+      return false;
+    }
+  }
+
+  async getQuoteFormResponses(quoteId: string): Promise<QuoteFormResponse[]> {
+    return await db.select()
+      .from(quoteFormResponses)
+      .where(eq(quoteFormResponses.quoteId, quoteId));
   }
 }
 

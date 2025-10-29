@@ -64,6 +64,8 @@ export const quotes = pgTable("quotes", {
   clientId: varchar("client_id").notNull().references(() => clients.id),
   number: text("number").notNull(),
   publicToken: varchar("public_token").unique().default(sql`gen_random_uuid()`),
+  signingToken: varchar("signing_token", { length: 64 }).unique(), // Unique token for e-signature links
+  signedAt: timestamp("signed_at"), // When the proposal was signed
   title: text("title").notNull(),
   description: text("description"),
   status: text("status").notNull().default("draft"), // "proposal", "draft", "pending", "approved", "rejected"
@@ -466,4 +468,69 @@ export const lineItemsRelations = relations(lineItems, ({ one }) => ({
     fields: [lineItems.quoteId],
     references: [quotes.id],
   }),
+}));
+
+// E-Signature Form Fields
+export const quoteFormFields = pgTable("quote_form_fields", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  quoteId: varchar("quote_id").notNull().references(() => quotes.id),
+  fieldType: text("field_type").notNull(), // 'text', 'signature', 'date'
+  label: text("label").notNull(), // Field label (e.g., "Customer Name", "Customer Signature")
+  placeholder: text("placeholder"), // Optional placeholder text
+  section: text("section").notNull().default("signature"), // Where field appears: 'signature', 'header', etc.
+  required: boolean("required").notNull().default(true),
+  sortOrder: integer("sort_order").notNull().default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// E-Signature Form Responses
+export const quoteFormResponses = pgTable("quote_form_responses", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  quoteId: varchar("quote_id").notNull().references(() => quotes.id),
+  fieldId: varchar("field_id").notNull().references(() => quoteFormFields.id),
+  value: text("value").notNull(), // Text value or base64 signature image
+  submittedAt: timestamp("submitted_at").defaultNow(),
+});
+
+// Insert schemas for form fields
+export const insertQuoteFormFieldSchema = createInsertSchema(quoteFormFields).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertQuoteFormResponseSchema = createInsertSchema(quoteFormResponses).omit({
+  id: true,
+  submittedAt: true,
+});
+
+// Types
+export type InsertQuoteFormField = z.infer<typeof insertQuoteFormFieldSchema>;
+export type QuoteFormField = typeof quoteFormFields.$inferSelect;
+
+export type InsertQuoteFormResponse = z.infer<typeof insertQuoteFormResponseSchema>;
+export type QuoteFormResponse = typeof quoteFormResponses.$inferSelect;
+
+// Relations
+export const quoteFormFieldsRelations = relations(quoteFormFields, ({ one, many }) => ({
+  quote: one(quotes, {
+    fields: [quoteFormFields.quoteId],
+    references: [quotes.id],
+  }),
+  responses: many(quoteFormResponses),
+}));
+
+export const quoteFormResponsesRelations = relations(quoteFormResponses, ({ one }) => ({
+  quote: one(quotes, {
+    fields: [quoteFormResponses.quoteId],
+    references: [quotes.id],
+  }),
+  field: one(quoteFormFields, {
+    fields: [quoteFormResponses.fieldId],
+    references: [quoteFormFields.id],
+  }),
+}));
+
+export const quotesFormFieldsRelations = relations(quotes, ({ many }) => ({
+  formFields: many(quoteFormFields),
+  formResponses: many(quoteFormResponses),
 }));
