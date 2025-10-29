@@ -134,9 +134,94 @@ export const quotes = pgTable("quotes", {
   uniqueNumberPerUser: unique().on(table.userId, table.number)
 }));
 
+// Proposals table - separate from quotes
+export const proposals = pgTable("proposals", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  clientId: varchar("client_id").notNull().references(() => clients.id),
+  number: text("number").notNull(),
+  publicToken: varchar("public_token").unique().default(sql`gen_random_uuid()`),
+  signingToken: varchar("signing_token", { length: 64 }).unique(), // Unique token for e-signature links
+  signedAt: timestamp("signed_at"), // When the proposal was signed
+  title: text("title").notNull(),
+  description: text("description"),
+  status: text("status").notNull().default("draft"), // "draft", "pending", "approved", "rejected"
+  
+  // Proposal-specific fields
+  projectTitle: text("project_title"), // Full project title for proposal header
+  proposalTitle: text("proposal_title"), // Main proposal heading (e.g., "COMMERCIAL ROOFING PARTNERSHIP PROPOSAL")
+  executiveSummary: text("executive_summary"), // Executive summary section
+  scopeOverview: text("scope_overview"), // I. Project scope and location details
+  existingConditions: text("existing_conditions"), // II. Evaluation of existing conditions
+  proposedSolution: text("proposed_solution"), // III. Proposed solution approach
+  valueProposition: text("value_proposition"), // IV. Partnership and strategic value
+  projectLogistics: text("project_logistics"), // V. Logistics and requirements
+  projectTimeline: text("project_timeline"), // VI. Timeline and completion details
+  serviceAgreementTitle: text("service_agreement_title"), // Custom title for service agreement section
+  serviceAgreement: text("service_agreement"), // VIII. Roofing Service Agreement: Terms and Conditions
+  systemProcessTitle: text("system_process_title"), // Custom title for system process section
+  systemProcess: text("system_process"), // System process stages (e.g., PermaBest System)
+  warrantyInfo: text("warranty_info"), // IX. Product and workmanship warranty
+  paymentSchedule: text("payment_schedule"), // Dedicated payment structure/schedule
+  terms: text("terms"),
+  notes: text("notes"),
+  
+  // Pricing
+  subtotal: decimal("subtotal", { precision: 10, scale: 2 }).default("0"),
+  taxRate: decimal("tax_rate", { precision: 5, scale: 2 }).default("0"),
+  taxAmount: decimal("tax_amount", { precision: 10, scale: 2 }).default("0"),
+  discountPercent: decimal("discount_percent", { precision: 5, scale: 2 }).default("0"),
+  discountAmount: decimal("discount_amount", { precision: 10, scale: 2 }).default("0"),
+  total: decimal("total", { precision: 10, scale: 2 }).default("0"),
+  validUntil: timestamp("valid_until"),
+  
+  // Traffic CRM Integration
+  trafficTaskId: integer("traffic_task_id"), // ID of the task created in Traffic CRM
+  
+  // Client E-Signature Data (4 fields filled by client when signing)
+  clientSignatureName: text("client_signature_name"), // Client's full name
+  clientSignatureTitle: text("client_signature_title"), // Client's title (e.g., CEO, Manager)
+  clientSignatureDate: timestamp("client_signature_date"), // Date client signed
+  clientSignature: text("client_signature"), // Base64 encoded signature image
+  
+  // Company details (FROM section)
+  companyName: text("company_name"),
+  companyEmail: text("company_email"),
+  companyPhone: text("company_phone"),
+  companyAddress: text("company_address"),
+  companyTagline: text("company_tagline"),
+  companyLogo: text("company_logo"),
+  
+  // Authorized agent details (Provider/Contractor side)
+  providerContact: text("provider_contact"),
+  providerCellPhone: text("provider_cell_phone"),
+  
+  // Client authorized agent details (Customer side)
+  clientContact: text("client_contact"),
+  clientCellPhone: text("client_cell_phone"),
+  
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => ({
+  uniqueNumberPerUser: unique().on(table.userId, table.number)
+}));
+
 export const lineItems = pgTable("line_items", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   quoteId: varchar("quote_id").notNull().references(() => quotes.id),
+  description: text("description").notNull(),
+  details: text("details"),
+  quantity: decimal("quantity", { precision: 10, scale: 2 }).notNull(),
+  unitPrice: decimal("unit_price", { precision: 10, scale: 2 }).notNull(),
+  total: decimal("total", { precision: 10, scale: 2 }).notNull(),
+  unit: text("unit").default("ea"),
+  sortOrder: integer("sort_order").default(0),
+});
+
+// Proposal line items - separate from quote line items
+export const proposalLineItems = pgTable("proposal_line_items", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  proposalId: varchar("proposal_id").notNull().references(() => proposals.id),
   description: text("description").notNull(),
   details: text("details"),
   quantity: decimal("quantity", { precision: 10, scale: 2 }).notNull(),
@@ -269,7 +354,17 @@ export const insertQuoteSchema = createInsertSchema(quotes).omit({
   updatedAt: true,
 });
 
+export const insertProposalSchema = createInsertSchema(proposals).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 export const insertLineItemSchema = createInsertSchema(lineItems).omit({
+  id: true,
+});
+
+export const insertProposalLineItemSchema = createInsertSchema(proposalLineItems).omit({
   id: true,
 });
 
@@ -365,8 +460,14 @@ export type Client = typeof clients.$inferSelect;
 export type InsertQuote = z.infer<typeof insertQuoteSchema>;
 export type Quote = typeof quotes.$inferSelect;
 
+export type InsertProposal = z.infer<typeof insertProposalSchema>;
+export type Proposal = typeof proposals.$inferSelect;
+
 export type InsertLineItem = z.infer<typeof insertLineItemSchema>;
 export type LineItem = typeof lineItems.$inferSelect;
+
+export type InsertProposalLineItem = z.infer<typeof insertProposalLineItemSchema>;
+export type ProposalLineItem = typeof proposalLineItems.$inferSelect;
 
 export type InsertPricingRule = z.infer<typeof insertPricingRuleSchema>;
 export type PricingRule = typeof pricingRules.$inferSelect;
@@ -430,6 +531,15 @@ export type QuoteWithDetails = Quote & {
   providerSignatureTitle?: string | null;
 };
 
+export type ProposalWithDetails = Proposal & {
+  client: Client;
+  lineItems: ProposalLineItem[];
+  // Provider signature fields from company
+  providerSignature?: string | null;
+  providerSignatureName?: string | null;
+  providerSignatureTitle?: string | null;
+};
+
 export type UserWithCompany = User & {
   company?: Company;
 };
@@ -442,6 +552,7 @@ export const usersRelations = relations(users, ({ one, many }) => ({
   }),
   clients: many(clients),
   quotes: many(quotes),
+  proposals: many(proposals),
 }));
 
 export const companiesRelations = relations(companies, ({ one }) => ({
@@ -457,6 +568,7 @@ export const clientsRelations = relations(clients, ({ one, many }) => ({
     references: [users.id],
   }),
   quotes: many(quotes),
+  proposals: many(proposals),
 }));
 
 export const quotesRelations = relations(quotes, ({ one, many }) => ({
@@ -475,6 +587,25 @@ export const lineItemsRelations = relations(lineItems, ({ one }) => ({
   quote: one(quotes, {
     fields: [lineItems.quoteId],
     references: [quotes.id],
+  }),
+}));
+
+export const proposalsRelations = relations(proposals, ({ one, many }) => ({
+  user: one(users, {
+    fields: [proposals.userId],
+    references: [users.id],
+  }),
+  client: one(clients, {
+    fields: [proposals.clientId],
+    references: [clients.id],
+  }),
+  lineItems: many(proposalLineItems),
+}));
+
+export const proposalLineItemsRelations = relations(proposalLineItems, ({ one }) => ({
+  proposal: one(proposals, {
+    fields: [proposalLineItems.proposalId],
+    references: [proposals.id],
   }),
 }));
 
