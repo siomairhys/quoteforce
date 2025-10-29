@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from "react";
-import { useParams, useLocation } from "wouter";
+import { useParams } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import SignatureCanvas from "react-signature-canvas";
 import { Button } from "@/components/ui/button";
@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { CalendarIcon, CheckCircle2, Loader2 } from "lucide-react";
+import { CalendarIcon, CheckCircle2, Loader2, FileText, PenTool } from "lucide-react";
 import { format } from "date-fns";
 import QuotePreview from "@/components/quote/quote-preview";
 import { apiRequest } from "@/lib/queryClient";
@@ -28,7 +28,6 @@ interface FieldResponse {
 
 export default function SigningPage() {
   const { token } = useParams();
-  const [, navigate] = useLocation();
   const [fieldValues, setFieldValues] = useState<Record<string, string>>({});
   const [dates, setDates] = useState<Record<string, Date>>({});
   const signatureRefs = useRef<Record<string, SignatureCanvas | null>>({});
@@ -170,27 +169,76 @@ export default function SigningPage() {
 
   const { quote, formFields } = data;
 
+  // DocuSeal-style split layout
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Preview the proposal */}
-      <QuotePreview quote={quote} />
+    <div className="h-screen flex flex-col bg-gray-100">
+      {/* Top Header */}
+      <div className="bg-white border-b px-6 py-4 flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <FileText className="h-6 w-6 text-gray-700" />
+          <div>
+            <h1 className="text-lg font-semibold text-gray-900">
+              {quote.title || 'Proposal'}
+            </h1>
+            <p className="text-sm text-gray-500">
+              Review and sign this proposal
+            </p>
+          </div>
+        </div>
+        <Button
+          size="lg"
+          data-testid="button-sign-submit"
+          onClick={handleSubmit}
+          disabled={submitMutation.isPending}
+          className="min-w-[140px]"
+        >
+          {submitMutation.isPending ? (
+            <>
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              Signing...
+            </>
+          ) : (
+            <>
+              <PenTool className="mr-2 h-4 w-4" />
+              Sign
+            </>
+          )}
+        </Button>
+      </div>
 
-      {/* Signature Form Section */}
-      <div className="max-w-4xl mx-auto px-4 pb-12">
-        <Card>
-          <CardHeader>
-            <CardTitle>Sign Proposal</CardTitle>
-            <CardDescription>
-              Please fill in the required information below to accept this proposal.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-6">
+      {/* Main Content: Split View */}
+      <div className="flex-1 flex overflow-hidden">
+        {/* Left: Document Preview */}
+        <div className="flex-1 overflow-auto bg-gray-50 p-6">
+          <div className="max-w-4xl mx-auto">
+            <QuotePreview quote={quote} />
+          </div>
+        </div>
+
+        {/* Right: Fields Sidebar */}
+        <div className="w-96 bg-white border-l flex flex-col overflow-hidden">
+          <div className="p-4 border-b bg-gray-50">
+            <h2 className="font-semibold text-gray-900 flex items-center gap-2">
+              <PenTool className="h-5 w-5" />
+              Fields to Complete
+            </h2>
+            <p className="text-sm text-gray-600 mt-1">
+              Fill in all required fields below
+            </p>
+          </div>
+
+          <div className="flex-1 overflow-auto p-4 space-y-6">
             {formFields.map((field, index) => (
               <div key={field.id} className="space-y-2">
-                <Label htmlFor={`field-${field.id}`}>
-                  {field.label}
-                  {field.required && <span className="text-red-500 ml-1">*</span>}
-                </Label>
+                <div className="flex items-center gap-2">
+                  <div className="flex items-center justify-center w-6 h-6 rounded-full bg-purple-100 text-purple-700 text-xs font-semibold">
+                    {index + 1}
+                  </div>
+                  <Label htmlFor={`field-${field.id}`} className="text-sm font-medium">
+                    {field.label}
+                    {field.required && <span className="text-red-500 ml-1">*</span>}
+                  </Label>
+                </div>
 
                 {field.fieldType === 'text' && (
                   <Input
@@ -199,6 +247,7 @@ export default function SigningPage() {
                     placeholder={field.placeholder || field.label}
                     value={fieldValues[field.id] || ''}
                     onChange={(e) => setFieldValues({ ...fieldValues, [field.id]: e.target.value })}
+                    className="w-full"
                   />
                 )}
 
@@ -210,21 +259,21 @@ export default function SigningPage() {
                           signatureRefs.current[field.id] = ref;
                         }}
                         canvasProps={{
-                          className: 'w-full h-40 cursor-crosshair',
+                          className: 'w-full h-32 cursor-crosshair',
                         }}
                       />
                     </div>
                     <Button
                       type="button"
-                      variant="outline"
+                      variant="ghost"
                       size="sm"
-                      className="mt-2"
+                      className="mt-2 text-xs"
                       data-testid={`button-clear-signature-${index}`}
                       onClick={() => {
                         signatureRefs.current[field.id]?.clear();
                       }}
                     >
-                      Clear Signature
+                      Clear
                     </Button>
                   </div>
                 )}
@@ -241,7 +290,7 @@ export default function SigningPage() {
                         {dates[field.id] ? format(dates[field.id], 'PPP') : 'Select date'}
                       </Button>
                     </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0">
+                    <PopoverContent className="w-auto p-0" align="start">
                       <Calendar
                         mode="single"
                         selected={dates[field.id]}
@@ -257,25 +306,31 @@ export default function SigningPage() {
                 )}
               </div>
             ))}
+          </div>
 
+          {/* Bottom sticky submit button for mobile */}
+          <div className="p-4 border-t bg-gray-50 md:hidden">
             <Button
               className="w-full"
               size="lg"
-              data-testid="button-sign-submit"
+              data-testid="button-sign-submit-mobile"
               onClick={handleSubmit}
               disabled={submitMutation.isPending}
             >
               {submitMutation.isPending ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Submitting...
+                  Signing...
                 </>
               ) : (
-                'Sign & Accept Proposal'
+                <>
+                  <PenTool className="mr-2 h-4 w-4" />
+                  Sign Proposal
+                </>
               )}
             </Button>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
       </div>
     </div>
   );
