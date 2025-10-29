@@ -715,10 +715,10 @@ Date: ___________________`
       return response.json();
     },
     onSuccess: () => {
-      // Show loading spinner for 2 seconds, then reload to show fresh data
+      // Show loading spinner for 0.5 seconds, then reload to show fresh data
       setTimeout(() => {
         window.location.reload();
-      }, 2000);
+      }, 500);
     },
     onError: (error: any) => {
       toast({
@@ -759,10 +759,10 @@ Date: ___________________`
       return response.json();
     },
     onSuccess: () => {
-      // Show loading spinner for 2 seconds, then reload to show fresh data
+      // Show loading spinner for 0.5 seconds, then reload to show fresh data
       setTimeout(() => {
         window.location.reload();
-      }, 2000);
+      }, 500);
     },
     onError: (error: any) => {
       toast({
