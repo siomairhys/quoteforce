@@ -3420,11 +3420,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Get form fields for this quote
       const formFields = await storage.getQuoteFormFields(quote.id);
 
-      // Debug: Log provider signature data
-      console.log('[DEBUG] Signing link quote data:', {
-        providerSignature: quote.providerSignature ? 'EXISTS' : 'NULL',
-        providerSignatureName: quote.providerSignatureName,
-        providerSignatureTitle: quote.providerSignatureTitle,
+      // Prevent caching to ensure fresh data is always fetched
+      res.set({
+        'Cache-Control': 'no-cache, no-store, must-revalidate',
+        'Pragma': 'no-cache',
+        'Expires': '0'
       });
 
       res.json({ 
