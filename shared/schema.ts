@@ -39,6 +39,10 @@ export const companies = pgTable("companies", {
   smtpUser: text("smtp_user"),
   smtpPassword: text("smtp_password"),
   smtpFromEmail: text("smtp_from_email"),
+  // Provider E-Signature Configuration
+  providerSignatureName: text("provider_signature_name"), // Name to appear on provider signature
+  providerSignatureTitle: text("provider_signature_title"), // Title/Position (e.g., "President", "Project Manager")
+  providerSignature: text("provider_signature"), // Base64 encoded signature image
   createdAt: timestamp("created_at").defaultNow(),
 });
 

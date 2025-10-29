@@ -22,7 +22,8 @@ import {
   Eye,
   EyeOff,
   Crown,
-  X
+  X,
+  PenTool
 } from "lucide-react";
 import { CheckoutModal } from "@/components/checkout-modal";
 import { Button } from "@/components/ui/button";
@@ -455,6 +456,9 @@ const companyInfoSchema = z.object({
   smtpUser: z.string().optional(),
   smtpPassword: z.string().optional(),
   smtpFromEmail: z.string().email("Invalid email address").optional().or(z.literal("")),
+  providerSignatureName: z.string().optional(),
+  providerSignatureTitle: z.string().optional(),
+  providerSignature: z.string().optional(),
 });
 
 type UserProfileFormData = z.infer<typeof userProfileSchema>;
@@ -614,6 +618,9 @@ Date: ___________________`
       smtpUser: company?.smtpUser || "",
       smtpPassword: company?.smtpPassword || "",
       smtpFromEmail: company?.smtpFromEmail || "",
+      providerSignatureName: company?.providerSignatureName || "",
+      providerSignatureTitle: company?.providerSignatureTitle || "",
+      providerSignature: company?.providerSignature || "",
     },
   });
 
@@ -641,6 +648,9 @@ Date: ___________________`
         state: company.state || "",
         postalCode: company.postalCode || "",
         country: company.country || "Philippines",
+        providerSignatureName: company.providerSignatureName || "",
+        providerSignatureTitle: company.providerSignatureTitle || "",
+        providerSignature: company.providerSignature || "",
         autoPopulateFromSection: company.autoPopulateFromSection ?? true,
         logo: company.logo || "",
         smtpHost: company.smtpHost || "",
@@ -1518,6 +1528,75 @@ Date: ___________________`
                         >
                           <Save className="h-4 w-4 mr-2" />
                           {updateCompanyMutation.isPending ? "Saving..." : "Save Email Settings"}
+                        </Button>
+                      </div>
+                    </form>
+                  </Form>
+                </div>
+
+                <Separator />
+
+                <div className="space-y-4">
+                  <div className="flex items-center gap-2">
+                    <PenTool className="h-5 w-5" />
+                    <h3 className="text-sm font-medium">Provider E-Signature Configuration</h3>
+                  </div>
+                  <p className="text-sm text-muted-foreground">
+                    Configure your signature details that will appear on provider/contractor signature sections in proposals
+                  </p>
+                  <Form {...companyForm}>
+                    <form className="space-y-4">
+                      <FormField
+                        control={companyForm.control}
+                        name="providerSignatureName"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Provider Name</FormLabel>
+                            <FormControl>
+                              <Input 
+                                {...field} 
+                                placeholder="e.g., John Doe" 
+                                data-testid="input-provider-signature-name"
+                              />
+                            </FormControl>
+                            <FormDescription>
+                              The name that will appear on the provider signature line
+                            </FormDescription>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={companyForm.control}
+                        name="providerSignatureTitle"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Provider Title</FormLabel>
+                            <FormControl>
+                              <Input 
+                                {...field} 
+                                placeholder="e.g., President, Project Manager" 
+                                data-testid="input-provider-signature-title"
+                              />
+                            </FormControl>
+                            <FormDescription>
+                              Your position or title in the company
+                            </FormDescription>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <div className="flex justify-end">
+                        <Button 
+                          type="button" 
+                          onClick={companyForm.handleSubmit(handleCompanyInfoSubmit)} 
+                          disabled={updateCompanyMutation.isPending}
+                          data-testid="button-save-provider-signature"
+                        >
+                          <Save className="h-4 w-4 mr-2" />
+                          {updateCompanyMutation.isPending ? "Saving..." : "Save Provider Signature"}
                         </Button>
                       </div>
                     </form>
