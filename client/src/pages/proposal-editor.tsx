@@ -254,7 +254,7 @@ export default function ProposalEditor() {
         providerSignature: company?.providerSignature || null,
         providerSignatureName: company?.providerSignatureName || null,
         providerSignatureTitle: company?.providerSignatureTitle || null,
-      };
+      } as any;
       setPreviewData(dataWithProviderSignature);
     } else if (proposal) {
       setPreviewData(proposal);
@@ -297,7 +297,7 @@ export default function ProposalEditor() {
       return;
     }
 
-    const currentData = proposalFormRef.current.getCurrentFormData();
+    const currentData = proposalFormRef.current.getCurrentFormData() as any;
     
     saveAsTemplateMutation.mutate({
       name: templateName,
@@ -364,7 +364,7 @@ export default function ProposalEditor() {
                       providerSignature: company?.providerSignature || null,
                       providerSignatureName: company?.providerSignatureName || null,
                       providerSignatureTitle: company?.providerSignatureTitle || null,
-                    };
+                    } as any;
                     setPreviewData(dataWithProviderSignature);
                     setIsPreviewOpen(true);
                   }
@@ -472,13 +472,13 @@ export default function ProposalEditor() {
           )}
           <ProposalForm
             ref={proposalFormRef}
-            proposal={proposal}
+            proposal={proposal as any}
             urlPrefilledData={!isEditing ? urlPrefilledData : undefined}
             templateData={!isEditing ? (loadedTemplateData || (selectedTemplate ? selectedTemplate : undefined)) : undefined}
             onSave={handleSave}
             onSend={handleSend}
             isLoading={createProposalMutation.isPending || updateProposalMutation.isPending}
-            onPreviewData={setPreviewData}
+            onPreviewData={setPreviewData as any}
             quoteId={isEditing && id ? id : undefined}
           />
         </div>
