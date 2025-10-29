@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import ProposalForm, { ProposalFormRef } from "@/components/proposal/proposal-form";
 import QuotePreview from "@/components/quote/quote-preview";
+import { ESignatureManager } from "@/components/proposal/e-signature-manager";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { InsertQuote, QuoteWithDetails } from "@shared/schema";
@@ -460,6 +461,13 @@ export default function ProposalEditor() {
             isLoading={createProposalMutation.isPending || updateProposalMutation.isPending}
             onPreviewData={setPreviewData}
           />
+
+          {/* E-Signature Fields Management - Only shown when editing existing proposal */}
+          {isEditing && id && (
+            <div className="max-w-5xl mx-auto px-6 py-6">
+              <ESignatureManager quoteId={id} />
+            </div>
+          )}
         </div>
 
         <Dialog open={isPreviewOpen} onOpenChange={setIsPreviewOpen}>
