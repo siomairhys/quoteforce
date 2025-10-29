@@ -1,9 +1,10 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Link } from "wouter";
+import SignatureCanvas from "react-signature-canvas";
 import {
   User,
   Building2,
@@ -468,6 +469,7 @@ type CompanyInfoFormData = z.infer<typeof companyInfoSchema>;
 export default function SettingsPage() {
   const [activeTab, setActiveTab] = useState("profile");
   const [isEmailTemplateModalOpen, setIsEmailTemplateModalOpen] = useState(false);
+  const providerSignatureRef = useRef<SignatureCanvas | null>(null);
   const [emailTemplate, setEmailTemplate] = useState(
     `CLIENT / OWNER: {{client_name}} / {{client_company}}
 PROPERTY: {{project_address}}
@@ -635,6 +637,13 @@ Date: ___________________`
       });
     }
   }, [user, userForm]);
+
+  // Load existing provider signature
+  useEffect(() => {
+    if (company?.providerSignature && providerSignatureRef.current) {
+      providerSignatureRef.current.fromDataURL(company.providerSignature);
+    }
+  }, [company?.providerSignature]);
 
   // Update form when company data loads
   useEffect(() => {
@@ -1588,10 +1597,46 @@ Date: ___________________`
                         )}
                       />
 
+                      <div className="space-y-2">
+                        <Label>Provider Signature</Label>
+                        <div className="border-2 border-gray-300 rounded-lg overflow-hidden bg-white" data-testid="provider-signature-canvas">
+                          <SignatureCanvas
+                            ref={providerSignatureRef}
+                            canvasProps={{
+                              className: 'w-full h-32 cursor-crosshair',
+                            }}
+                          />
+                        </div>
+                        <div className="flex gap-2">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            data-testid="button-clear-provider-signature"
+                            onClick={() => {
+                              providerSignatureRef.current?.clear();
+                              companyForm.setValue('providerSignature', '');
+                            }}
+                          >
+                            Clear Signature
+                          </Button>
+                        </div>
+                        <p className="text-sm text-muted-foreground">
+                          Draw your signature above. This will appear on all provider/contractor signature sections.
+                        </p>
+                      </div>
+
                       <div className="flex justify-end">
                         <Button 
                           type="button" 
-                          onClick={companyForm.handleSubmit(handleCompanyInfoSubmit)} 
+                          onClick={() => {
+                            // Save signature as base64
+                            if (providerSignatureRef.current && !providerSignatureRef.current.isEmpty()) {
+                              const signatureData = providerSignatureRef.current.toDataURL();
+                              companyForm.setValue('providerSignature', signatureData);
+                            }
+                            companyForm.handleSubmit(handleCompanyInfoSubmit)();
+                          }} 
                           disabled={updateCompanyMutation.isPending}
                           data-testid="button-save-provider-signature"
                         >
