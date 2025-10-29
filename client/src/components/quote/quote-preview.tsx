@@ -1,22 +1,15 @@
 
 import { Download, Share2, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { QuoteWithDetails } from "@shared/schema";
+import { QuoteWithDetails, ProposalWithDetails } from "@shared/schema";
 import { generateQuotePDF, downloadPDF } from "@/lib/pdf-generator";
 
 interface QuotePreviewProps {
-  quote?: QuoteWithDetails;
+  quote?: QuoteWithDetails | ProposalWithDetails;
   clientSignatureData?: Record<string, string>;
 }
 
 export default function QuotePreview({ quote, clientSignatureData }: QuotePreviewProps) {
-
-  // Debug: Log provider signature fields
-  console.log('[QuotePreview] Provider signature data:', {
-    providerSignature: quote?.providerSignature?.substring(0, 50) + '...',
-    providerSignatureName: quote?.providerSignatureName,
-    providerSignatureTitle: quote?.providerSignatureTitle,
-  });
 
   if (!quote) {
     return (
@@ -26,21 +19,23 @@ export default function QuotePreview({ quote, clientSignatureData }: QuotePrevie
     );
   }
 
+  // Determine if this is a proposal (has proposal-specific fields)
+  const isProposal = 'executiveSummary' in quote || 'proposalTitle' in quote;
+  
   const subtotal = parseFloat(quote.subtotal || "0");
   const taxAmount = parseFloat(quote.taxAmount || "0");
   const total = parseFloat(quote.total || "0");
   const discountPercent = parseFloat(quote.discountPercent || "0");
   const discountAmount = parseFloat(quote.discountAmount || "0");
-  const shippingCost = parseFloat(quote.shippingCost || "0");
   const taxRate = parseFloat(quote.taxRate || "0");
+  const shippingCost = parseFloat((quote as any).shippingCost || "0");
 
   const handleDownloadPDF = async () => {
     try {
       const pdfBlob = await generateQuotePDF(quote);
       
-      const isProposal = quote.status === "proposal";
       const filename = isProposal 
-        ? `Proposal-${quote.projectTitle || quote.title || quote.number}.pdf`
+        ? `Proposal-${(quote as any).projectTitle || quote.title || quote.number}.pdf`
         : `Quote-${quote.number}.pdf`;
       
       downloadPDF(pdfBlob, filename);
@@ -50,7 +45,6 @@ export default function QuotePreview({ quote, clientSignatureData }: QuotePrevie
     }
   };
 
-  const isProposal = quote.status === "proposal";
   const isSaved = quote.id && quote.id !== "preview";
 
   // Render Proposal Format
@@ -129,7 +123,7 @@ export default function QuotePreview({ quote, clientSignatureData }: QuotePrevie
           }
         `}</style>
         <div className="pdf-container">
-          <div className="pdf-page" data-testid="quote-preview" data-company-name={quote.companyName || "Company Name"}>
+          <div className="pdf-page" data-testid="quote-preview" data-company-name={(quote as any).companyName || "Company Name"}>
           {/* Header Section with Logo and Company Info */}
           <div className="flex justify-between items-start mb-4 pb-4 border-b-2 border-gray-800">
             {/* Left: Logo and Tagline */}
@@ -138,7 +132,7 @@ export default function QuotePreview({ quote, clientSignatureData }: QuotePrevie
                 <div className="text-center mb-2">
                   <img 
                     src={quote.companyLogo} 
-                    alt={quote.companyName || "Company Logo"} 
+                    alt={(quote as any).companyName || "Company Logo"} 
                     className="max-w-[200px] max-h-[100px] object-contain mb-2 mx-auto"
                   />
                   {quote.companyTagline && (
@@ -147,10 +141,10 @@ export default function QuotePreview({ quote, clientSignatureData }: QuotePrevie
                     </div>
                   )}
                 </div>
-              ) : quote.companyName ? (
+              ) : (quote as any).companyName ? (
                 <div className="text-center mb-2">
                   <h1 className="text-3xl font-bold" style={{ fontFamily: 'Arial Black, sans-serif' }} data-testid="preview-company-name">
-                    {quote.companyName}
+                    {(quote as any).companyName}
                   </h1>
                   {quote.companyTagline && (
                     <div className="text-xs italic text-gray-700 mt-1">
@@ -167,10 +161,10 @@ export default function QuotePreview({ quote, clientSignatureData }: QuotePrevie
 
             {/* Right: Company Contact Info */}
             <div className="text-right text-sm space-y-0.5">
-              <div>{quote.companyAddress || "1234 Business Street, City, ST 12345"}</div>
-              <div>Phone: {quote.companyPhone || "(123) 456-7890"}</div>
-              {quote.companyEmail && (
-                <div>Email: {quote.companyEmail}</div>
+              <div>{(quote as any).companyAddress || "1234 Business Street, City, ST 12345"}</div>
+              <div>Phone: {(quote as any).companyPhone || "(123) 456-7890"}</div>
+              {(quote as any).companyEmail && (
+                <div>Email: {(quote as any).companyEmail}</div>
               )}
             </div>
           </div>
@@ -309,10 +303,10 @@ export default function QuotePreview({ quote, clientSignatureData }: QuotePrevie
           </div>
 
           {/* Payment Schedule */}
-          {quote.paymentSchedule && (
+          {(quote as any).paymentSchedule && (
             <div className="mb-6">
               <h3 className="text-sm font-bold mb-2">Payment Schedule</h3>
-              <div className="text-sm prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: quote.paymentSchedule }} />
+              <div className="text-sm prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: (quote as any).paymentSchedule }} />
             </div>
           )}
 
@@ -356,11 +350,11 @@ export default function QuotePreview({ quote, clientSignatureData }: QuotePrevie
                 <div className="space-y-1">
                   <div className="grid grid-cols-[100px,1fr]">
                     <span className="font-bold">Company:</span>
-                    <span>{quote.companyName || "Your Company Inc."}</span>
+                    <span>{(quote as any).companyName || "Your Company Inc."}</span>
                   </div>
                   <div className="grid grid-cols-[100px,1fr]">
                     <span className="font-bold">Address:</span>
-                    <span>{quote.companyAddress || "N/A"}</span>
+                    <span>{(quote as any).companyAddress || "N/A"}</span>
                   </div>
                   <div className="grid grid-cols-[100px,1fr] mt-3">
                     <span className="font-bold">Primary Contact:</span>
@@ -368,7 +362,7 @@ export default function QuotePreview({ quote, clientSignatureData }: QuotePrevie
                   </div>
                   <div className="grid grid-cols-[100px,1fr]">
                     <span className="font-bold">Office Phone:</span>
-                    <span>{quote.companyPhone || "________________"}</span>
+                    <span>{(quote as any).companyPhone || "________________"}</span>
                   </div>
                   <div className="grid grid-cols-[100px,1fr]">
                     <span className="font-bold">Cell Phone:</span>
@@ -376,7 +370,7 @@ export default function QuotePreview({ quote, clientSignatureData }: QuotePrevie
                   </div>
                   <div className="grid grid-cols-[100px,1fr]">
                     <span className="font-bold">Email:</span>
-                    <span>{quote.companyEmail || "________________"}</span>
+                    <span>{(quote as any).companyEmail || "________________"}</span>
                   </div>
                   
                   <div className="mt-8 space-y-4">
@@ -600,26 +594,26 @@ export default function QuotePreview({ quote, clientSignatureData }: QuotePrevie
       </div>
 
       {/* Quote Document */}
-      <div className="bg-white text-black max-w-4xl mx-auto p-12 shadow-lg print:shadow-none" data-testid="quote-preview" data-company-name={quote.companyName || "Company Name"}>
+      <div className="bg-white text-black max-w-4xl mx-auto p-12 shadow-lg print:shadow-none" data-testid="quote-preview" data-company-name={(quote as any).companyName || "Company Name"}>
         {/* Header Section */}
         <div className="flex justify-between items-start mb-12">
           {/* Company Info (FROM) */}
           <div>
             <h1 className="text-lg font-medium mb-1" data-testid="preview-company-name">
-              {quote.companyName || "Your Company Inc."}
+              {(quote as any).companyName || "Your Company Inc."}
             </h1>
             <div className="text-sm text-gray-600 space-y-0.5" data-testid="preview-company-address">
-              {quote.companyAddress ? (
-                <div>{quote.companyAddress}</div>
+              {(quote as any).companyAddress ? (
+                <div>{(quote as any).companyAddress}</div>
               ) : (
                 <div className="text-gray-400">1234 Business Street, City, ST 12345</div>
               )}
             </div>
-            {quote.companyPhone && (
-              <div className="text-sm text-gray-600 mt-1">{quote.companyPhone}</div>
+            {(quote as any).companyPhone && (
+              <div className="text-sm text-gray-600 mt-1">{(quote as any).companyPhone}</div>
             )}
-            {quote.companyEmail && (
-              <div className="text-sm text-gray-600">{quote.companyEmail}</div>
+            {(quote as any).companyEmail && (
+              <div className="text-sm text-gray-600">{(quote as any).companyEmail}</div>
             )}
           </div>
 
@@ -772,10 +766,10 @@ export default function QuotePreview({ quote, clientSignatureData }: QuotePrevie
         </div>
 
         {/* Payment Schedule */}
-        {quote.paymentSchedule && (
+        {(quote as any).paymentSchedule && (
           <div className="mb-12">
             <h3 className="text-sm font-medium mb-2">Payment Schedule</h3>
-            <div className="text-sm text-gray-600 prose prose-sm max-w-none" data-testid="preview-payment-schedule" dangerouslySetInnerHTML={{ __html: quote.paymentSchedule }} />
+            <div className="text-sm text-gray-600 prose prose-sm max-w-none" data-testid="preview-payment-schedule" dangerouslySetInnerHTML={{ __html: (quote as any).paymentSchedule }} />
           </div>
         )}
 
