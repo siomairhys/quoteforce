@@ -462,20 +462,48 @@ export default function QuotePreview({ quote, clientSignatureData }: QuotePrevie
                   <div className="mt-8 space-y-4">
                     <div>
                       <div className="font-bold mb-1">SIGNATURE:</div>
-                      <div className="border-b border-gray-800 w-full h-6"></div>
+                      {clientSignatureData && clientSignatureData['Signature'] ? (
+                        <div className="h-16 flex items-center">
+                          <img 
+                            src={clientSignatureData['Signature']} 
+                            alt="Client Signature" 
+                            className="max-h-14"
+                          />
+                        </div>
+                      ) : (
+                        <div className="border-b border-gray-800 w-full h-6"></div>
+                      )}
                     </div>
                     <div>
                       <div className="font-bold mb-1">Printed Name:</div>
-                      <div className="border-b border-gray-800 w-full h-6"></div>
+                      {clientSignatureData && clientSignatureData['Printed Name'] ? (
+                        <div className="h-6 flex items-center text-sm">
+                          {clientSignatureData['Printed Name']}
+                        </div>
+                      ) : (
+                        <div className="border-b border-gray-800 w-full h-6"></div>
+                      )}
                     </div>
                     <div className="grid grid-cols-2 gap-4">
                       <div>
                         <div className="font-bold mb-1">Title:</div>
-                        <div className="border-b border-gray-800 w-full h-6"></div>
+                        {clientSignatureData && clientSignatureData['Title'] ? (
+                          <div className="h-6 flex items-center text-sm">
+                            {clientSignatureData['Title']}
+                          </div>
+                        ) : (
+                          <div className="border-b border-gray-800 w-full h-6"></div>
+                        )}
                       </div>
                       <div>
                         <div className="font-bold mb-1">Date:</div>
-                        <div className="border-b border-gray-800 w-full h-6"></div>
+                        {clientSignatureData && clientSignatureData['Date'] ? (
+                          <div className="h-6 flex items-center text-sm">
+                            {clientSignatureData['Date']}
+                          </div>
+                        ) : (
+                          <div className="border-b border-gray-800 w-full h-6"></div>
+                        )}
                       </div>
                     </div>
                   </div>
