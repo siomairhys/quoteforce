@@ -49,7 +49,8 @@ export default function ProposalsPage() {
     queryKey: ["/api/subscription/quote-limit"],
   });
 
-  const allProposals = (quotesData as any)?.proposals || [];
+  // API returns proposals as a direct array
+  const allProposals = (quotesData as any) || [];
   const proposals = allProposals; // All items from /api/proposals are proposals
 
   const deleteProposalMutation = useMutation({
