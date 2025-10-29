@@ -21,6 +21,7 @@ import AdminLayout from "@/components/layout/admin-layout";
 import ScoroLayout from "@/components/layout/scoro-layout";
 import ApiSettingsPage from "@/pages/api-settings";
 import SettingsPage from "@/pages/settings";
+import SigningPage from "@/pages/SigningPage";
 
 function AuthenticatedRouter() {
   const { data: userData } = useQuery({
@@ -94,6 +95,8 @@ function Router() {
   return (
     <Switch>
       <Route path="/" component={LandingPage} />
+      {/* Public signing page - no authentication required */}
+      <Route path="/sign/:token" component={SigningPage} />
       <Route>
         <AuthenticatedRoute />
       </Route>
