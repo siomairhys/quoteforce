@@ -85,7 +85,7 @@ export default function QuotePreview({ quote }: QuotePreviewProps) {
           @media screen {
             .pdf-page {
               width: 8.5in;
-              min-height: 14in;
+              min-height: 11in;
               max-width: 8.5in;
               margin: 0 auto 20px auto;
               padding: 40pt;
@@ -105,7 +105,7 @@ export default function QuotePreview({ quote }: QuotePreviewProps) {
           @media print {
             .pdf-page {
               width: 8.5in;
-              height: 14in;
+              height: 11in;
               margin: 0;
               padding: 40pt;
               box-shadow: none;
