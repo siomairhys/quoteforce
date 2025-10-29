@@ -825,10 +825,16 @@ export class DatabaseStorage implements IStorage {
     const [client] = await db.select().from(clients).where(eq(clients.id, quote.clientId));
     const items = await db.select().from(lineItems).where(eq(lineItems.quoteId, quote.id));
 
+    // Fetch company provider signature data
+    const company = await this.getCompanyByUserId(quote.userId);
+
     return {
       ...quote,
       client,
       lineItems: items,
+      providerSignature: company?.providerSignature || null,
+      providerSignatureName: company?.providerSignatureName || null,
+      providerSignatureTitle: company?.providerSignatureTitle || null,
     };
   }
 
