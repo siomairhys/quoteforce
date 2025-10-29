@@ -24,7 +24,8 @@ import {
   EyeOff,
   Crown,
   X,
-  PenTool
+  PenTool,
+  Loader2
 } from "lucide-react";
 import { CheckoutModal } from "@/components/checkout-modal";
 import { Button } from "@/components/ui/button";
@@ -714,8 +715,10 @@ Date: ___________________`
       return response.json();
     },
     onSuccess: () => {
-      // Reload page immediately to show fresh data (no toast to avoid confusion)
-      window.location.reload();
+      // Show loading spinner for 2 seconds, then reload to show fresh data
+      setTimeout(() => {
+        window.location.reload();
+      }, 2000);
     },
     onError: (error: any) => {
       toast({
@@ -756,8 +759,10 @@ Date: ___________________`
       return response.json();
     },
     onSuccess: () => {
-      // Reload page immediately to show fresh data (no toast to avoid confusion)
-      window.location.reload();
+      // Show loading spinner for 2 seconds, then reload to show fresh data
+      setTimeout(() => {
+        window.location.reload();
+      }, 2000);
     },
     onError: (error: any) => {
       toast({
@@ -915,8 +920,12 @@ Date: ___________________`
                     />
 
                     <div className="flex justify-end">
-                      <Button type="submit" disabled={updateUserMutation.isPending}>
-                        <Save className="h-4 w-4 mr-2" />
+                      <Button type="submit" disabled={updateUserMutation.isPending} data-testid="button-save-personal-info">
+                        {updateUserMutation.isPending ? (
+                          <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                        ) : (
+                          <Save className="h-4 w-4 mr-2" />
+                        )}
                         {updateUserMutation.isPending ? "Saving..." : "Save Changes"}
                       </Button>
                     </div>
@@ -1282,8 +1291,12 @@ Date: ___________________`
                     />
 
                     <div className="flex justify-end">
-                      <Button type="submit" disabled={updateCompanyMutation.isPending}>
-                        <Save className="h-4 w-4 mr-2" />
+                      <Button type="submit" disabled={updateCompanyMutation.isPending} data-testid="button-save-company-info">
+                        {updateCompanyMutation.isPending ? (
+                          <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                        ) : (
+                          <Save className="h-4 w-4 mr-2" />
+                        )}
                         {updateCompanyMutation.isPending ? "Saving..." : "Save Changes"}
                       </Button>
                     </div>
