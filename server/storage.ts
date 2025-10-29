@@ -2,6 +2,7 @@ import { type User, type InsertUser, type Company, type InsertCompany, type Clie
 import { eq, and, desc } from "drizzle-orm";
 import { db } from "./db";
 import { randomUUID } from "crypto";
+import { nanoid } from "nanoid";
 
 export interface IStorage {
   // Users
@@ -789,7 +790,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async generateSigningToken(quoteId: string, userId: string): Promise<string> {
-    const token = randomUUID() + randomUUID().replace(/-/g, ''); // 64 char token
+    const token = nanoid(64); // Generate exactly 64 character token
     await db.update(quotes)
       .set({ signingToken: token })
       .where(and(eq(quotes.id, quoteId), eq(quotes.userId, userId)));
