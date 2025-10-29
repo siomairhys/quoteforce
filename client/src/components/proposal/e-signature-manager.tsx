@@ -42,8 +42,9 @@ export function ESignatureManager({ quoteId }: ESignatureManagerProps) {
     },
     onSuccess: (data) => {
       setSigningUrl(data.signingUrl);
+      setCopied(false); // Reset copied state for new link
       setShowSigningLinkDialog(true);
-      toast({ title: "Signing link generated successfully!" });
+      toast({ title: "New signing link generated successfully!" });
     },
     onError: (error: any) => {
       toast({
@@ -53,6 +54,13 @@ export function ESignatureManager({ quoteId }: ESignatureManagerProps) {
       });
     },
   });
+
+  const handleGenerateLink = () => {
+    // Clear previous URL to avoid showing stale data
+    setSigningUrl("");
+    setCopied(false);
+    generateLinkMutation.mutate();
+  };
 
   // Add field mutation
   const addFieldMutation = useMutation({
@@ -187,11 +195,11 @@ export function ESignatureManager({ quoteId }: ESignatureManagerProps) {
                 variant="default"
                 size="sm"
                 data-testid="button-generate-link"
-                onClick={() => generateLinkMutation.mutate()}
+                onClick={handleGenerateLink}
                 disabled={generateLinkMutation.isPending}
               >
                 <LinkIcon className="mr-2 h-4 w-4" />
-                Generate Signing Link
+                {generateLinkMutation.isPending ? "Generating..." : "Generate New Signing Link"}
               </Button>
             )}
           </div>
@@ -288,23 +296,31 @@ export function ESignatureManager({ quoteId }: ESignatureManagerProps) {
               Signing Link Generated
             </DialogTitle>
             <DialogDescription>
-              Share this link with your client to sign the proposal
+              Share this unique link with your client to sign the proposal. Each time you generate a new link, the previous one will be replaced.
             </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-4">
-            <div className="p-3 bg-muted rounded-lg break-all text-sm font-mono">
-              {signingUrl}
-            </div>
+            {signingUrl ? (
+              <>
+                <div className="p-3 bg-muted rounded-lg break-all text-sm font-mono">
+                  {signingUrl}
+                </div>
 
-            <Button
-              className="w-full"
-              onClick={handleCopyLink}
-              data-testid="button-copy-link"
-            >
-              <Copy className="mr-2 h-4 w-4" />
-              {copied ? "Copied!" : "Copy Link"}
-            </Button>
+                <Button
+                  className="w-full"
+                  onClick={handleCopyLink}
+                  data-testid="button-copy-link"
+                >
+                  <Copy className="mr-2 h-4 w-4" />
+                  {copied ? "Copied!" : "Copy Link"}
+                </Button>
+              </>
+            ) : (
+              <div className="p-4 text-center text-muted-foreground">
+                Generating link...
+              </div>
+            )}
           </div>
 
           <DialogFooter>
