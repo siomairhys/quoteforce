@@ -424,6 +424,10 @@ export type ExternalQuoteRequest = z.infer<typeof externalQuoteSchema>;
 export type QuoteWithDetails = Quote & {
   client: Client;
   lineItems: LineItem[];
+  // Provider signature fields from company
+  providerSignature?: string | null;
+  providerSignatureName?: string | null;
+  providerSignatureTitle?: string | null;
 };
 
 export type UserWithCompany = User & {

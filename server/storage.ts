@@ -233,6 +233,9 @@ export class DatabaseStorage implements IStorage {
       .where(eq(quotes.userId, userId))
       .orderBy(desc(quotes.createdAt));
 
+    // Fetch company provider signature data once
+    const company = await this.getCompanyByUserId(userId);
+
     const quotesWithDetails: QuoteWithDetails[] = [];
     for (const { quote, client } of quotesWithClients) {
       const quoteLineItems = await db
@@ -244,7 +247,10 @@ export class DatabaseStorage implements IStorage {
       quotesWithDetails.push({
         ...quote,
         client,
-        lineItems: quoteLineItems
+        lineItems: quoteLineItems,
+        providerSignature: company?.providerSignature || null,
+        providerSignatureName: company?.providerSignatureName || null,
+        providerSignatureTitle: company?.providerSignatureTitle || null,
       });
     }
 
@@ -269,10 +275,16 @@ export class DatabaseStorage implements IStorage {
       .where(eq(lineItems.quoteId, id))
       .orderBy(lineItems.sortOrder);
 
+    // Fetch company provider signature data
+    const company = await this.getCompanyByUserId(userId);
+
     return {
       ...result.quote,
       client: result.client,
-      lineItems: quoteLineItems
+      lineItems: quoteLineItems,
+      providerSignature: company?.providerSignature || null,
+      providerSignatureName: company?.providerSignatureName || null,
+      providerSignatureTitle: company?.providerSignatureTitle || null,
     };
   }
 
@@ -319,10 +331,16 @@ export class DatabaseStorage implements IStorage {
       .where(eq(lineItems.quoteId, result.quote.id))
       .orderBy(lineItems.sortOrder);
 
+    // Fetch company provider signature data
+    const company = await this.getCompanyByUserId(result.quote.userId);
+
     return {
       ...result.quote,
       client: result.client,
-      lineItems: quoteLineItems
+      lineItems: quoteLineItems,
+      providerSignature: company?.providerSignature || null,
+      providerSignatureName: company?.providerSignatureName || null,
+      providerSignatureTitle: company?.providerSignatureTitle || null,
     };
   }
 
