@@ -1,5 +1,5 @@
 import { useState, useRef } from "react";
-import { useParams } from "wouter";
+import { useParams, useLocation } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import SignatureCanvas from "react-signature-canvas";
 import { Button } from "@/components/ui/button";
@@ -13,15 +13,18 @@ import { CalendarIcon, CheckCircle2, Loader2, FileText, PenTool, Upload } from "
 import { format } from "date-fns";
 import QuotePreview from "@/components/quote/quote-preview";
 import { apiRequest } from "@/lib/queryClient";
-import type { QuoteWithDetails } from "@shared/schema";
+import type { QuoteWithDetails, ProposalWithDetails } from "@shared/schema";
 
 interface SigningPageData {
-  quote: QuoteWithDetails;
+  quote?: QuoteWithDetails;
+  proposal?: ProposalWithDetails;
   alreadySigned: boolean;
 }
 
 export default function SigningPage() {
   const { token } = useParams();
+  const [location] = useLocation();
+  const isProposal = location.startsWith('/sign-proposal/');
   const [clientName, setClientName] = useState("");
   const [clientTitle, setClientTitle] = useState("");
   const [clientDate, setClientDate] = useState<Date>(new Date());
@@ -32,9 +35,10 @@ export default function SigningPage() {
   const [previewData, setPreviewData] = useState<Record<string, string>>({});
   const signatureCanvasRef = useRef<SignatureCanvas | null>(null);
 
-  // Fetch quote by signing token (PUBLIC API)
+  // Fetch quote or proposal by signing token (PUBLIC API)
+  const apiEndpoint = isProposal ? `/api/sign-proposal/${token}` : `/api/sign/${token}`;
   const { data, isLoading, error } = useQuery<SigningPageData>({
-    queryKey: ['/api/sign', token],
+    queryKey: [apiEndpoint],
     retry: false,
   });
 
@@ -47,7 +51,8 @@ export default function SigningPage() {
         clientDate: clientDate.toISOString(),
         clientSignature,
       };
-      return apiRequest('POST', `/api/sign/${token}`, signatureData);
+      const submitEndpoint = isProposal ? `/api/sign-proposal/${token}` : `/api/sign/${token}`;
+      return apiRequest('POST', submitEndpoint, signatureData);
     },
     onSuccess: () => {
       setSubmitted(true);
@@ -142,6 +147,9 @@ export default function SigningPage() {
   }
 
   if (data.alreadySigned) {
+    const signedDocument = isProposal ? data.proposal : data.quote;
+    const signedAt = signedDocument?.signedAt;
+    
     return (
       <div className="flex items-center justify-center min-h-screen p-4">
         <Card className="max-w-md w-full">
@@ -151,7 +159,7 @@ export default function SigningPage() {
               Already Signed
             </CardTitle>
             <CardDescription>
-              This proposal has already been signed on {data.quote.signedAt ? format(new Date(data.quote.signedAt), 'PPP') : 'a previous date'}.
+              This {isProposal ? 'proposal' : 'quote'} has already been signed on {signedAt ? format(new Date(signedAt), 'PPP') : 'a previous date'}.
             </CardDescription>
           </CardHeader>
         </Card>
@@ -166,10 +174,10 @@ export default function SigningPage() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <CheckCircle2 className="h-6 w-6 text-green-600" />
-              Proposal Signed Successfully!
+              {isProposal ? 'Proposal' : 'Quote'} Signed Successfully!
             </CardTitle>
             <CardDescription>
-              Thank you for signing this proposal. A confirmation has been sent to the contractor.
+              Thank you for signing this {isProposal ? 'proposal' : 'quote'}. A confirmation has been sent to the contractor.
             </CardDescription>
           </CardHeader>
         </Card>
@@ -177,7 +185,21 @@ export default function SigningPage() {
     );
   }
 
-  const { quote } = data;
+  const document = isProposal ? data.proposal : data.quote;
+  if (!document) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <Card className="max-w-md w-full">
+          <CardHeader>
+            <CardTitle>Document Not Found</CardTitle>
+            <CardDescription>
+              The requested document could not be found.
+            </CardDescription>
+          </CardHeader>
+        </Card>
+      </div>
+    );
+  }
 
   // DocuSeal-style split layout
   return (
@@ -188,10 +210,10 @@ export default function SigningPage() {
           <FileText className="h-6 w-6 text-gray-700" />
           <div>
             <h1 className="text-lg font-semibold text-gray-900">
-              {quote.title || 'Proposal'}
+              {document.title || (isProposal ? 'Proposal' : 'Quote')}
             </h1>
             <p className="text-sm text-gray-500">
-              Review and sign this proposal
+              Review and sign this {isProposal ? 'proposal' : 'quote'}
             </p>
           </div>
         </div>
@@ -221,7 +243,7 @@ export default function SigningPage() {
         {/* Left: Document Preview */}
         <div className="flex-1 overflow-auto bg-gray-50 p-6">
           <div className="max-w-4xl mx-auto">
-            <QuotePreview quote={quote} clientSignatureData={savedForPreview ? previewData : undefined} />
+            <QuotePreview quote={document} clientSignatureData={savedForPreview ? previewData : undefined} />
           </div>
         </div>
 

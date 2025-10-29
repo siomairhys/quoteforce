@@ -95,8 +95,9 @@ function Router() {
   return (
     <Switch>
       <Route path="/" component={LandingPage} />
-      {/* Public signing page - no authentication required */}
+      {/* Public signing pages - no authentication required */}
       <Route path="/sign/:token" component={SigningPage} />
+      <Route path="/sign-proposal/:token" component={SigningPage} />
       <Route>
         <AuthenticatedRoute />
       </Route>

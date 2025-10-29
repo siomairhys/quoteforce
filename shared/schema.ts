@@ -62,72 +62,30 @@ export const clients = pgTable("clients", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Quotes table - Simple pricing documents
 export const quotes = pgTable("quotes", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").notNull().references(() => users.id),
   clientId: varchar("client_id").notNull().references(() => clients.id),
   number: text("number").notNull(),
   publicToken: varchar("public_token").unique().default(sql`gen_random_uuid()`),
-  signingToken: varchar("signing_token", { length: 64 }).unique(), // Unique token for e-signature links
-  signedAt: timestamp("signed_at"), // When the proposal was signed
   title: text("title").notNull(),
   description: text("description"),
-  status: text("status").notNull().default("draft"), // "proposal", "draft", "pending", "approved", "rejected"
-  // Proposal-specific fields
-  projectTitle: text("project_title"), // Full project title for proposal header
-  proposalTitle: text("proposal_title"), // Main proposal heading (e.g., "COMMERCIAL ROOFING PARTNERSHIP PROPOSAL")
-  executiveSummary: text("executive_summary"), // Executive summary section
-  scopeOverview: text("scope_overview"), // I. Project scope and location details
-  existingConditions: text("existing_conditions"), // II. Evaluation of existing conditions
-  proposedSolution: text("proposed_solution"), // III. Proposed solution approach
-  valueProposition: text("value_proposition"), // IV. Partnership and strategic value
-  projectLogistics: text("project_logistics"), // V. Logistics and requirements
-  projectTimeline: text("project_timeline"), // VI. Timeline and completion details
-  serviceAgreementTitle: text("service_agreement_title"), // Custom title for service agreement section
-  serviceAgreement: text("service_agreement"), // VIII. Roofing Service Agreement: Terms and Conditions
-  systemProcessTitle: text("system_process_title"), // Custom title for system process section
-  systemProcess: text("system_process"), // System process stages (e.g., PermaBest System)
-  warrantyInfo: text("warranty_info"), // IX. Product and workmanship warranty
+  status: text("status").notNull().default("draft"), // "draft", "pending", "approved", "rejected"
+  
+  // Pricing
   subtotal: decimal("subtotal", { precision: 10, scale: 2 }).default("0"),
   taxRate: decimal("tax_rate", { precision: 5, scale: 2 }).default("0"),
   taxAmount: decimal("tax_amount", { precision: 10, scale: 2 }).default("0"),
   discountPercent: decimal("discount_percent", { precision: 5, scale: 2 }).default("0"),
   discountAmount: decimal("discount_amount", { precision: 10, scale: 2 }).default("0"),
-  shippingCost: decimal("shipping_cost", { precision: 10, scale: 2 }).default("0"),
   total: decimal("total", { precision: 10, scale: 2 }).default("0"),
-  paymentSchedule: text("payment_schedule"), // Dedicated payment structure/schedule
+  
   terms: text("terms"),
   notes: text("notes"),
   validUntil: timestamp("valid_until"),
   trafficTaskId: integer("traffic_task_id"), // ID of the task created in Traffic CRM
-  // Shipping details
-  hasShipping: boolean("has_shipping").default(false),
-  shippedFromName: text("shipped_from_name"),
-  shippedFromCountry: text("shipped_from_country"),
-  shippedFromAddress: text("shipped_from_address"),
-  shippedFromCity: text("shipped_from_city"),
-  shippedFromState: text("shipped_from_state"),
-  shippedFromPostalCode: text("shipped_from_postal_code"),
-  shippedToName: text("shipped_to_name"),
-  shippedToCountry: text("shipped_to_country"),
-  shippedToAddress: text("shipped_to_address"),
-  shippedToCity: text("shipped_to_city"),
-  shippedToState: text("shipped_to_state"),
-  shippedToPostalCode: text("shipped_to_postal_code"),
-  shippedToSameAsClient: boolean("shipped_to_same_as_client").default(true),
-  // Company details (FROM section)
-  companyName: text("company_name"),
-  companyEmail: text("company_email"),
-  companyPhone: text("company_phone"),
-  companyAddress: text("company_address"),
-  companyTagline: text("company_tagline"), // e.g., "Building a Better Way to Build"
-  companyLogo: text("company_logo"), // URL or base64 for uploaded logo
-  // Authorized agent details (Provider/Contractor side)
-  providerContact: text("provider_contact"), // Primary contact name
-  providerCellPhone: text("provider_cell_phone"),
-  // Client authorized agent details (Customer side)  
-  clientContact: text("client_contact"), // Primary contact name for client
-  clientCellPhone: text("client_cell_phone"),
+  
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 }, (table) => ({
