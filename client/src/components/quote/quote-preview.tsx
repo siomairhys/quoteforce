@@ -363,7 +363,7 @@ export default function QuotePreview({ quote }: QuotePreviewProps) {
                   </div>
                   <div className="grid grid-cols-[100px,1fr] mt-3">
                     <span className="font-bold">Primary Contact:</span>
-                    <span>{quote.providerContact || "________________"}</span>
+                    <span>{quote.providerSignatureName || quote.providerContact || "________________"}</span>
                   </div>
                   <div className="grid grid-cols-[100px,1fr]">
                     <span className="font-bold">Office Phone:</span>
