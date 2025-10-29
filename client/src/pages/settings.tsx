@@ -470,6 +470,7 @@ export default function SettingsPage() {
   const [activeTab, setActiveTab] = useState("profile");
   const [isEmailTemplateModalOpen, setIsEmailTemplateModalOpen] = useState(false);
   const providerSignatureRef = useRef<SignatureCanvas | null>(null);
+  const [uploadedSignature, setUploadedSignature] = useState<string>("");
   const [emailTemplate, setEmailTemplate] = useState(
     `CLIENT / OWNER: {{client_name}} / {{client_company}}
 PROPERTY: {{project_address}}
@@ -640,10 +641,29 @@ Date: ___________________`
 
   // Load existing provider signature
   useEffect(() => {
-    if (company?.providerSignature && providerSignatureRef.current) {
-      providerSignatureRef.current.fromDataURL(company.providerSignature);
+    if (company?.providerSignature) {
+      setUploadedSignature(company.providerSignature);
+      if (providerSignatureRef.current) {
+        providerSignatureRef.current.fromDataURL(company.providerSignature);
+      }
     }
   }, [company?.providerSignature]);
+
+  // Handle signature image upload
+  const handleSignatureUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        const base64String = reader.result as string;
+        setUploadedSignature(base64String);
+        companyForm.setValue('providerSignature', base64String);
+        // Clear the drawn signature
+        providerSignatureRef.current?.clear();
+      };
+      reader.readAsDataURL(file);
+    }
+  };
 
   // Update form when company data loads
   useEffect(() => {
@@ -1599,15 +1619,52 @@ Date: ___________________`
 
                       <div className="space-y-2">
                         <Label>Provider Signature</Label>
-                        <div className="border-2 border-gray-300 rounded-lg overflow-hidden bg-white" data-testid="provider-signature-canvas">
-                          <SignatureCanvas
-                            ref={providerSignatureRef}
-                            canvasProps={{
-                              className: 'w-full h-32 cursor-crosshair',
-                            }}
+                        
+                        {/* Show uploaded image preview if exists */}
+                        {uploadedSignature && (
+                          <div className="border-2 border-gray-300 rounded-lg p-4 bg-white">
+                            <img 
+                              src={uploadedSignature} 
+                              alt="Provider Signature" 
+                              className="max-h-32 mx-auto"
+                              data-testid="provider-signature-preview"
+                            />
+                          </div>
+                        )}
+
+                        {/* Signature canvas for drawing */}
+                        {!uploadedSignature && (
+                          <div className="border-2 border-gray-300 rounded-lg overflow-hidden bg-white" data-testid="provider-signature-canvas">
+                            <SignatureCanvas
+                              ref={providerSignatureRef}
+                              canvasProps={{
+                                className: 'w-full h-32 cursor-crosshair',
+                              }}
+                            />
+                          </div>
+                        )}
+
+                        <div className="flex gap-2 flex-wrap">
+                          {/* Upload button */}
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            data-testid="button-upload-signature"
+                            onClick={() => document.getElementById('signature-upload')?.click()}
+                          >
+                            <Upload className="h-4 w-4 mr-2" />
+                            Upload Image
+                          </Button>
+                          <input
+                            id="signature-upload"
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={handleSignatureUpload}
                           />
-                        </div>
-                        <div className="flex gap-2">
+
+                          {/* Clear button */}
                           <Button
                             type="button"
                             variant="outline"
@@ -1615,6 +1672,7 @@ Date: ___________________`
                             data-testid="button-clear-provider-signature"
                             onClick={() => {
                               providerSignatureRef.current?.clear();
+                              setUploadedSignature('');
                               companyForm.setValue('providerSignature', '');
                             }}
                           >
@@ -1622,7 +1680,7 @@ Date: ___________________`
                           </Button>
                         </div>
                         <p className="text-sm text-muted-foreground">
-                          Draw your signature above. This will appear on all provider/contractor signature sections.
+                          Draw your signature in the canvas above or upload an image. This will appear on all provider/contractor signature sections.
                         </p>
                       </div>
 
@@ -1630,11 +1688,12 @@ Date: ___________________`
                         <Button 
                           type="button" 
                           onClick={() => {
-                            // Save signature as base64
-                            if (providerSignatureRef.current && !providerSignatureRef.current.isEmpty()) {
+                            // Save signature as base64 (from canvas if not uploaded)
+                            if (!uploadedSignature && providerSignatureRef.current && !providerSignatureRef.current.isEmpty()) {
                               const signatureData = providerSignatureRef.current.toDataURL();
                               companyForm.setValue('providerSignature', signatureData);
                             }
+                            // If uploadedSignature exists, it's already set in the form
                             companyForm.handleSubmit(handleCompanyInfoSubmit)();
                           }} 
                           disabled={updateCompanyMutation.isPending}
