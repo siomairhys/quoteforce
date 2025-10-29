@@ -59,6 +59,12 @@ export default function ProposalEditor() {
     queryKey: ["/api/auth/me"],
   });
 
+  const { data: companyData } = useQuery({
+    queryKey: ["/api/company"],
+  });
+
+  const company = (companyData as any)?.company;
+
   const { data: templatesData } = useQuery({
     queryKey: ["/api/proposal-templates"],
     enabled: !isEditing, // Only load templates when creating new proposal
@@ -243,7 +249,14 @@ export default function ProposalEditor() {
   const handlePreview = () => {
     if (proposalFormRef.current) {
       const currentFormData = proposalFormRef.current.getCurrentFormData();
-      setPreviewData(currentFormData);
+      // Merge provider signature fields from company settings
+      const dataWithProviderSignature = {
+        ...currentFormData,
+        providerSignature: company?.providerSignature || null,
+        providerSignatureName: company?.providerSignatureName || null,
+        providerSignatureTitle: company?.providerSignatureTitle || null,
+      };
+      setPreviewData(dataWithProviderSignature);
     } else if (proposal) {
       setPreviewData(proposal);
     }
@@ -346,7 +359,14 @@ export default function ProposalEditor() {
                 onClick={() => {
                   if (proposalFormRef.current) {
                     const currentData = proposalFormRef.current.getCurrentFormData();
-                    setPreviewData(currentData);
+                    // Merge provider signature fields from company settings
+                    const dataWithProviderSignature = {
+                      ...currentData,
+                      providerSignature: company?.providerSignature || null,
+                      providerSignatureName: company?.providerSignatureName || null,
+                      providerSignatureTitle: company?.providerSignatureTitle || null,
+                    };
+                    setPreviewData(dataWithProviderSignature);
                     setIsPreviewOpen(true);
                   }
                 }}
