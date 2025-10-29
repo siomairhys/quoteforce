@@ -493,78 +493,22 @@ export default function QuotePreview({ quote }: QuotePreviewProps) {
               {/* Signature Lines for Service Agreement */}
               <div className="grid grid-cols-2 gap-12 mt-12 text-xs">
                 <div>
-                  <div className="font-bold text-sm mb-4">PROVIDER <span className="font-normal italic">(Signature)</span></div>
-                  <div className="space-y-3">
-                    <div>
-                      <div className="font-bold mb-1">SIGNATURE:</div>
-                      {quote.providerSignature ? (
-                        <div className="h-12 flex items-start">
-                          <img 
-                            src={quote.providerSignature} 
-                            alt="Provider Signature" 
-                            className="max-h-12 max-w-[200px] object-contain"
-                          />
-                        </div>
-                      ) : (
-                        <div className="border-b border-gray-800 w-full h-12"></div>
-                      )}
+                  <div className="font-bold text-sm mb-8">PROVIDER <span className="font-normal italic">(Signature)</span></div>
+                  {quote.providerSignature ? (
+                    <div className="h-16 flex items-center">
+                      <img 
+                        src={quote.providerSignature} 
+                        alt="Provider Signature" 
+                        className="max-h-16 max-w-[250px] object-contain"
+                      />
                     </div>
-                    <div>
-                      <div className="font-bold mb-1">Printed Name:</div>
-                      {quote.providerSignatureName ? (
-                        <div className="h-6 flex items-center text-sm">
-                          {quote.providerSignatureName}
-                        </div>
-                      ) : (
-                        <div className="border-b border-gray-800 w-full h-6"></div>
-                      )}
-                    </div>
-                    <div className="grid grid-cols-2 gap-4">
-                      <div>
-                        <div className="font-bold mb-1">Title:</div>
-                        {quote.providerSignatureTitle ? (
-                          <div className="h-6 flex items-center text-sm">
-                            {quote.providerSignatureTitle}
-                          </div>
-                        ) : (
-                          <div className="border-b border-gray-800 w-full h-6"></div>
-                        )}
-                      </div>
-                      <div>
-                        <div className="font-bold mb-1">Date:</div>
-                        {quote.providerSignatureName ? (
-                          <div className="h-6 flex items-center text-sm">
-                            {new Date().toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' })}
-                          </div>
-                        ) : (
-                          <div className="border-b border-gray-800 w-full h-6"></div>
-                        )}
-                      </div>
-                    </div>
-                  </div>
+                  ) : (
+                    <div className="border-b-2 border-gray-800 w-full h-16"></div>
+                  )}
                 </div>
                 <div>
-                  <div className="font-bold text-sm mb-4">CUSTOMER <span className="font-normal italic">(Signature)</span></div>
-                  <div className="space-y-3">
-                    <div>
-                      <div className="font-bold mb-1">SIGNATURE:</div>
-                      <div className="border-b border-gray-800 w-full h-12"></div>
-                    </div>
-                    <div>
-                      <div className="font-bold mb-1">Printed Name:</div>
-                      <div className="border-b border-gray-800 w-full h-6"></div>
-                    </div>
-                    <div className="grid grid-cols-2 gap-4">
-                      <div>
-                        <div className="font-bold mb-1">Title:</div>
-                        <div className="border-b border-gray-800 w-full h-6"></div>
-                      </div>
-                      <div>
-                        <div className="font-bold mb-1">Date:</div>
-                        <div className="border-b border-gray-800 w-full h-6"></div>
-                      </div>
-                    </div>
-                  </div>
+                  <div className="font-bold text-sm mb-8">CUSTOMER <span className="font-normal italic">(Signature)</span></div>
+                  <div className="border-b-2 border-gray-800 w-full h-16"></div>
                 </div>
               </div>
             </div>
