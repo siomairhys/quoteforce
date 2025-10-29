@@ -716,6 +716,10 @@ Date: ___________________`
     onSuccess: () => {
       toast({ title: "Profile updated successfully" });
       queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
+      // Reload page after a short delay to show fresh data
+      setTimeout(() => {
+        window.location.reload();
+      }, 1500);
     },
     onError: (error: any) => {
       toast({
@@ -760,6 +764,10 @@ Date: ___________________`
       queryClient.invalidateQueries({ queryKey: ["/api/company"] });
       // Also invalidate all quotes since they include provider signature fields
       queryClient.invalidateQueries({ queryKey: ["/api/quotes"] });
+      // Reload page after a short delay to show fresh data
+      setTimeout(() => {
+        window.location.reload();
+      }, 1500);
     },
     onError: (error: any) => {
       toast({
