@@ -1,4 +1,4 @@
-import { type User, type InsertUser, type Company, type InsertCompany, type Client, type InsertClient, type Quote, type InsertQuote, type InsertLineItem, type QuoteWithDetails, type LineItem, type Subscription, type InsertSubscription, type Notification, type InsertNotification, type ProposalTemplate, type InsertProposalTemplate, type SystemSettings, type QuoteFormField, type InsertQuoteFormField, type QuoteFormResponse, type InsertQuoteFormResponse, users, companies, clients, quotes, lineItems, pricingRules, apiKeys, subscriptions, notifications, proposalTemplates, systemSettings, quoteFormFields, quoteFormResponses } from "@shared/schema";
+import { type User, type InsertUser, type Company, type InsertCompany, type Client, type InsertClient, type Quote, type InsertQuote, type Proposal, type InsertProposal, type ProposalWithDetails, type InsertLineItem, type QuoteWithDetails, type LineItem, type ProposalLineItem, type InsertProposalLineItem, type Subscription, type InsertSubscription, type Notification, type InsertNotification, type ProposalTemplate, type InsertProposalTemplate, type SystemSettings, type QuoteFormField, type InsertQuoteFormField, type QuoteFormResponse, type InsertQuoteFormResponse, users, companies, clients, quotes, proposals, proposalLineItems, lineItems, pricingRules, apiKeys, subscriptions, notifications, proposalTemplates, systemSettings, quoteFormFields, quoteFormResponses } from "@shared/schema";
 import { eq, and, desc } from "drizzle-orm";
 import { db } from "./db";
 import { randomUUID } from "crypto";
@@ -39,12 +39,34 @@ export interface IStorage {
   getAllQuotes(): Promise<QuoteWithDetails[]>;
   updateQuoteStatus(id: string, status: string): Promise<QuoteWithDetails | null>;
 
+  // Proposals
+  getProposalsByUserId(userId: string): Promise<ProposalWithDetails[]>;
+  getProposal(id: string, userId: string): Promise<ProposalWithDetails | undefined>;
+  getProposalByNumber(number: string): Promise<ProposalWithDetails | undefined>;
+  getProposalByToken(token: string): Promise<ProposalWithDetails | undefined>;
+  createProposal(proposal: InsertProposal): Promise<Proposal>;
+  updateProposal(id: string, proposal: Partial<Proposal>, userId: string): Promise<Proposal | undefined>;
+  deleteProposal(id: string, userId: string): Promise<boolean>;
+  getNextProposalNumber(userId: string, clientId: string): Promise<string>;
+  getAllProposals(): Promise<ProposalWithDetails[]>;
+  updateProposalStatus(id: string, status: string): Promise<ProposalWithDetails | null>;
+  generateProposalSigningToken(proposalId: string, userId: string): Promise<string>;
+  getProposalBySigningToken(token: string): Promise<ProposalWithDetails | undefined>;
+  submitProposalSignature(token: string, signatureData: { clientName: string; clientTitle: string; clientDate: string; clientSignature: string }): Promise<boolean>;
+
   // Line Items
   getLineItemsByQuoteId(quoteId: string, userId: string): Promise<LineItem[]>;
   createLineItem(lineItem: InsertLineItem, userId: string): Promise<LineItem>;
   updateLineItem(id: string, lineItem: Partial<LineItem>, userId: string): Promise<LineItem | undefined>;
   deleteLineItem(id: string, userId: string): Promise<boolean>;
   deleteLineItemsByQuoteId(quoteId: string, userId: string): Promise<boolean>;
+  
+  // Proposal Line Items
+  getProposalLineItems(proposalId: string, userId: string): Promise<ProposalLineItem[]>;
+  createProposalLineItem(lineItem: InsertProposalLineItem, userId: string): Promise<ProposalLineItem>;
+  updateProposalLineItem(id: string, lineItem: Partial<ProposalLineItem>, userId: string): Promise<ProposalLineItem | undefined>;
+  deleteProposalLineItem(id: string, userId: string): Promise<boolean>;
+  deleteProposalLineItemsByProposalId(proposalId: string, userId: string): Promise<boolean>;
 
   // Pricing Rules
   getPricingRules(): Promise<any[]>;
@@ -477,6 +499,299 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
+  // Proposals - same functionality as quotes but separate table
+  async getProposalsByUserId(userId: string): Promise<ProposalWithDetails[]> {
+    const proposalsWithClients = await db
+      .select({
+        proposal: proposals,
+        client: clients
+      })
+      .from(proposals)
+      .innerJoin(clients, eq(proposals.clientId, clients.id))
+      .where(eq(proposals.userId, userId))
+      .orderBy(desc(proposals.createdAt));
+
+    const proposalsWithDetails: ProposalWithDetails[] = [];
+    for (const { proposal, client } of proposalsWithClients) {
+      const items = await db
+        .select()
+        .from(proposalLineItems)
+        .where(eq(proposalLineItems.proposalId, proposal.id))
+        .orderBy(proposalLineItems.sortOrder);
+
+      const company = await this.getCompanyByUserId(userId);
+
+      proposalsWithDetails.push({
+        ...proposal,
+        client,
+        lineItems: items,
+        providerSignature: company?.providerSignature || null,
+        providerSignatureName: company?.providerSignatureName || null,
+        providerSignatureTitle: company?.providerSignatureTitle || null,
+      });
+    }
+
+    return proposalsWithDetails;
+  }
+
+  async getProposal(id: string, userId: string): Promise<ProposalWithDetails | undefined> {
+    const [result] = await db
+      .select({
+        proposal: proposals,
+        client: clients
+      })
+      .from(proposals)
+      .innerJoin(clients, eq(proposals.clientId, clients.id))
+      .where(and(eq(proposals.id, id), eq(proposals.userId, userId)));
+
+    if (!result) return undefined;
+
+    const items = await db
+      .select()
+      .from(proposalLineItems)
+      .where(eq(proposalLineItems.proposalId, id))
+      .orderBy(proposalLineItems.sortOrder);
+
+    const company = await this.getCompanyByUserId(userId);
+
+    return {
+      ...result.proposal,
+      client: result.client,
+      lineItems: items,
+      providerSignature: company?.providerSignature || null,
+      providerSignatureName: company?.providerSignatureName || null,
+      providerSignatureTitle: company?.providerSignatureTitle || null,
+    };
+  }
+
+  async getProposalByNumber(number: string): Promise<ProposalWithDetails | undefined> {
+    const [result] = await db
+      .select({
+        proposal: proposals,
+        client: clients
+      })
+      .from(proposals)
+      .innerJoin(clients, eq(proposals.clientId, clients.id))
+      .where(eq(proposals.number, number));
+
+    if (!result) return undefined;
+
+    const items = await db
+      .select()
+      .from(proposalLineItems)
+      .where(eq(proposalLineItems.proposalId, result.proposal.id))
+      .orderBy(proposalLineItems.sortOrder);
+
+    const company = await this.getCompanyByUserId(result.proposal.userId);
+
+    return {
+      ...result.proposal,
+      client: result.client,
+      lineItems: items,
+      providerSignature: company?.providerSignature || null,
+      providerSignatureName: company?.providerSignatureName || null,
+      providerSignatureTitle: company?.providerSignatureTitle || null,
+    };
+  }
+
+  async getProposalByToken(token: string): Promise<ProposalWithDetails | undefined> {
+    const [result] = await db
+      .select({
+        proposal: proposals,
+        client: clients
+      })
+      .from(proposals)
+      .innerJoin(clients, eq(proposals.clientId, clients.id))
+      .where(eq(proposals.publicToken, token));
+
+    if (!result) return undefined;
+
+    const items = await db
+      .select()
+      .from(proposalLineItems)
+      .where(eq(proposalLineItems.proposalId, result.proposal.id))
+      .orderBy(proposalLineItems.sortOrder);
+
+    const company = await this.getCompanyByUserId(result.proposal.userId);
+
+    return {
+      ...result.proposal,
+      client: result.client,
+      lineItems: items,
+      providerSignature: company?.providerSignature || null,
+      providerSignatureName: company?.providerSignatureName || null,
+      providerSignatureTitle: company?.providerSignatureTitle || null,
+    };
+  }
+
+  async createProposal(insertProposal: InsertProposal): Promise<Proposal> {
+    const [proposal] = await db.insert(proposals).values(insertProposal).returning();
+    return proposal;
+  }
+
+  async updateProposal(id: string, updates: Partial<Proposal>, userId: string): Promise<Proposal | undefined> {
+    const [updated] = await db.update(proposals).set({
+      ...updates,
+      updatedAt: new Date()
+    }).where(and(eq(proposals.id, id), eq(proposals.userId, userId))).returning();
+    return updated || undefined;
+  }
+
+  async deleteProposal(id: string, userId: string): Promise<boolean> {
+    const proposal = await this.getProposal(id, userId);
+    if (!proposal) {
+      return false;
+    }
+
+    await this.deleteProposalLineItemsByProposalId(id, userId);
+
+    const result = await db.delete(proposals).where(and(eq(proposals.id, id), eq(proposals.userId, userId)));
+    return result.rowCount !== null && result.rowCount > 0;
+  }
+
+  async getNextProposalNumber(userId: string, clientId: string): Promise<string> {
+    const year = new Date().getFullYear();
+    const clientProposals = await db
+      .select({ number: proposals.number })
+      .from(proposals)
+      .where(and(eq(proposals.clientId, clientId), eq(proposals.userId, userId)));
+
+    const yearProposals = clientProposals.filter(proposal => proposal.number.includes(`-${year}-`));
+    const nextNumber = yearProposals.length + 1;
+    return `P-${year}-${nextNumber.toString().padStart(3, '0')}`;
+  }
+
+  async getAllProposals(): Promise<ProposalWithDetails[]> {
+    try {
+      const proposalsWithClients = await db
+        .select({
+          proposal: proposals,
+          client: clients
+        })
+        .from(proposals)
+        .innerJoin(clients, eq(proposals.clientId, clients.id));
+
+      const proposalsWithDetails: ProposalWithDetails[] = [];
+      for (const { proposal, client } of proposalsWithClients) {
+        const items = await db
+          .select()
+          .from(proposalLineItems)
+          .where(eq(proposalLineItems.proposalId, proposal.id))
+          .orderBy(proposalLineItems.sortOrder);
+
+        proposalsWithDetails.push({
+          ...proposal,
+          client,
+          lineItems: items
+        });
+      }
+
+      return proposalsWithDetails;
+    } catch (error) {
+      console.error("Error fetching all proposals:", error);
+      return [];
+    }
+  }
+
+  async updateProposalStatus(id: string, status: string): Promise<ProposalWithDetails | null> {
+    try {
+      await db
+        .update(proposals)
+        .set({ status, updatedAt: new Date() })
+        .where(eq(proposals.id, id));
+
+      return this.getProposalById(id);
+    } catch (error) {
+      console.error("Error updating proposal status:", error);
+      return null;
+    }
+  }
+
+  async generateProposalSigningToken(proposalId: string, userId: string): Promise<string> {
+    const token = nanoid(64);
+    await db.update(proposals)
+      .set({ signingToken: token })
+      .where(and(eq(proposals.id, proposalId), eq(proposals.userId, userId)));
+    return token;
+  }
+
+  async getProposalBySigningToken(token: string): Promise<ProposalWithDetails | undefined> {
+    const [proposal] = await db.select()
+      .from(proposals)
+      .where(eq(proposals.signingToken, token));
+    
+    if (!proposal) return undefined;
+
+    const [client] = await db.select().from(clients).where(eq(clients.id, proposal.clientId));
+    const items = await db.select().from(proposalLineItems).where(eq(proposalLineItems.proposalId, proposal.id));
+
+    const company = await this.getCompanyByUserId(proposal.userId);
+
+    return {
+      ...proposal,
+      client,
+      lineItems: items,
+      providerSignature: company?.providerSignature || null,
+      providerSignatureName: company?.providerSignatureName || null,
+      providerSignatureTitle: company?.providerSignatureTitle || null,
+    };
+  }
+
+  async submitProposalSignature(token: string, signatureData: { clientName: string; clientTitle: string; clientDate: string; clientSignature: string }): Promise<boolean> {
+    try {
+      const proposal = await this.getProposalBySigningToken(token);
+      if (!proposal || proposal.signedAt) {
+        return false;
+      }
+
+      await db.update(proposals)
+        .set({ 
+          status: 'approved',
+          signedAt: new Date(),
+          clientSignatureName: signatureData.clientName,
+          clientSignatureTitle: signatureData.clientTitle,
+          clientSignatureDate: new Date(signatureData.clientDate),
+          clientSignature: signatureData.clientSignature,
+        })
+        .where(eq(proposals.signingToken, token));
+
+      return true;
+    } catch (error) {
+      console.error("Error submitting proposal signature:", error);
+      return false;
+    }
+  }
+
+  private async getProposalById(id: string): Promise<ProposalWithDetails | null> {
+    try {
+      const [result] = await db
+        .select({
+          proposal: proposals,
+          client: clients
+        })
+        .from(proposals)
+        .innerJoin(clients, eq(proposals.clientId, clients.id))
+        .where(eq(proposals.id, id));
+
+      if (!result) return null;
+
+      const items = await db
+        .select()
+        .from(proposalLineItems)
+        .where(eq(proposalLineItems.proposalId, id))
+        .orderBy(proposalLineItems.sortOrder);
+
+      return {
+        ...result.proposal,
+        client: result.client,
+        lineItems: items
+      };
+    } catch (error) {
+      console.error("Error fetching proposal by id:", error);
+      return null;
+    }
+  }
+
   // Line Items
   async getLineItemsByQuoteId(quoteId: string, userId: string): Promise<LineItem[]> {
     // Verify quote ownership first
@@ -543,6 +858,70 @@ export class DatabaseStorage implements IStorage {
     }
 
     const result = await db.delete(lineItems).where(eq(lineItems.quoteId, quoteId));
+    return result.rowCount !== null && result.rowCount >= 0;
+  }
+
+  // Proposal Line Items
+  async getProposalLineItems(proposalId: string, userId: string): Promise<ProposalLineItem[]> {
+    const proposal = await this.getProposal(proposalId, userId);
+    if (!proposal) {
+      throw new Error("Proposal not found or does not belong to user");
+    }
+
+    return await db
+      .select()
+      .from(proposalLineItems)
+      .where(eq(proposalLineItems.proposalId, proposalId))
+      .orderBy(proposalLineItems.sortOrder);
+  }
+
+  async createProposalLineItem(insertLineItem: InsertProposalLineItem, userId: string): Promise<ProposalLineItem> {
+    const proposal = await this.getProposal(insertLineItem.proposalId, userId);
+    if (!proposal) {
+      throw new Error("Proposal not found or does not belong to user");
+    }
+
+    const [lineItem] = await db.insert(proposalLineItems).values(insertLineItem).returning();
+    return lineItem;
+  }
+
+  async updateProposalLineItem(id: string, updates: Partial<ProposalLineItem>, userId: string): Promise<ProposalLineItem | undefined> {
+    const [existingLineItem] = await db.select().from(proposalLineItems).where(eq(proposalLineItems.id, id));
+    if (!existingLineItem) {
+      return undefined;
+    }
+
+    const proposal = await this.getProposal(existingLineItem.proposalId, userId);
+    if (!proposal) {
+      throw new Error("Line item's proposal not found or does not belong to user");
+    }
+
+    const [updated] = await db.update(proposalLineItems).set(updates).where(eq(proposalLineItems.id, id)).returning();
+    return updated || undefined;
+  }
+
+  async deleteProposalLineItem(id: string, userId: string): Promise<boolean> {
+    const [existingLineItem] = await db.select().from(proposalLineItems).where(eq(proposalLineItems.id, id));
+    if (!existingLineItem) {
+      return false;
+    }
+
+    const proposal = await this.getProposal(existingLineItem.proposalId, userId);
+    if (!proposal) {
+      throw new Error("Line item's proposal not found or does not belong to user");
+    }
+
+    const result = await db.delete(proposalLineItems).where(eq(proposalLineItems.id, id));
+    return result.rowCount !== null && result.rowCount > 0;
+  }
+
+  async deleteProposalLineItemsByProposalId(proposalId: string, userId: string): Promise<boolean> {
+    const proposal = await this.getProposal(proposalId, userId);
+    if (!proposal) {
+      return false;
+    }
+
+    const result = await db.delete(proposalLineItems).where(eq(proposalLineItems.proposalId, proposalId));
     return result.rowCount !== null && result.rowCount >= 0;
   }
 

@@ -3374,6 +3374,348 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // ==========================================
+  // PROPOSAL ROUTES (Separate from Quotes)
+  // ==========================================
+
+  // Get all proposals for user
+  app.get("/api/proposals", requireAuth, async (req, res) => {
+    try {
+      const userId = req.session.userId!;
+      const proposals = await storage.getProposalsByUserId(userId);
+      res.json(proposals);
+    } catch (error) {
+      console.error("Error fetching proposals:", error);
+      res.status(500).json({ message: "Failed to fetch proposals" });
+    }
+  });
+
+  // Get single proposal
+  app.get("/api/proposals/:id", requireAuth, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const userId = req.session.userId!;
+      const proposal = await storage.getProposal(id, userId);
+
+      if (!proposal) {
+        return res.status(404).json({ message: "Proposal not found" });
+      }
+
+      res.json(proposal);
+    } catch (error) {
+      console.error("Error fetching proposal:", error);
+      res.status(500).json({ message: "Failed to fetch proposal" });
+    }
+  });
+
+  // Create proposal
+  app.post("/api/proposals", requireAuth, async (req, res) => {
+    try {
+      const userId = req.session.userId!;
+      const user = await storage.getUser(userId);
+
+      if (!user) {
+        return res.status(401).json({ message: "User not found" });
+      }
+
+      // Check subscription limits
+      if (user.subscriptionTier === 'free') {
+        const proposals = await storage.getProposalsByUserId(userId);
+        if (proposals.length >= 10) {
+          return res.status(403).json({
+            message: "Free tier limit reached (10 proposals/month). Upgrade to create more proposals.",
+            upgradeRequired: true
+          });
+        }
+      }
+
+      const { clientId, title, lineItems: lineItemsData, ...proposalData } = req.body;
+
+      // Get next proposal number
+      const number = await storage.getNextProposalNumber(userId, clientId);
+
+      // Get company data for provider fields
+      const company = await storage.getCompanyByUserId(userId);
+
+      const proposal = await storage.createProposal({
+        userId,
+        clientId,
+        number,
+        title,
+        status: 'draft',
+        companyName: company?.name,
+        companyEmail: company?.email,
+        companyPhone: company?.phone,
+        companyAddress: company?.address,
+        companyTagline: company?.tagline,
+        companyLogo: company?.logo,
+        providerContact: company?.providerSignatureName,
+        ...proposalData,
+      });
+
+      // Create line items if provided
+      if (lineItemsData && Array.isArray(lineItemsData)) {
+        for (const item of lineItemsData) {
+          await storage.createProposalLineItem({
+            proposalId: proposal.id,
+            ...item
+          }, userId);
+        }
+      }
+
+      const fullProposal = await storage.getProposal(proposal.id, userId);
+      res.status(201).json(fullProposal);
+    } catch (error) {
+      console.error("Error creating proposal:", error);
+      res.status(500).json({ message: "Failed to create proposal" });
+    }
+  });
+
+  // Update proposal
+  app.put("/api/proposals/:id", requireAuth, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const userId = req.session.userId!;
+      const { lineItems: lineItemsData, ...proposalData } = req.body;
+
+      const updated = await storage.updateProposal(id, proposalData, userId);
+
+      if (!updated) {
+        return res.status(404).json({ message: "Proposal not found" });
+      }
+
+      // Handle line items if provided
+      if (lineItemsData && Array.isArray(lineItemsData)) {
+        await storage.deleteProposalLineItemsByProposalId(id, userId);
+
+        for (const item of lineItemsData) {
+          await storage.createProposalLineItem({
+            proposalId: id,
+            ...item
+          }, userId);
+        }
+      }
+
+      const fullProposal = await storage.getProposal(id, userId);
+      res.json(fullProposal);
+    } catch (error) {
+      console.error("Error updating proposal:", error);
+      res.status(500).json({ message: "Failed to update proposal" });
+    }
+  });
+
+  // Delete proposal
+  app.delete("/api/proposals/:id", requireAuth, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const userId = req.session.userId!;
+
+      const deleted = await storage.deleteProposal(id, userId);
+
+      if (!deleted) {
+        return res.status(404).json({ message: "Proposal not found" });
+      }
+
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error deleting proposal:", error);
+      res.status(500).json({ message: "Failed to delete proposal" });
+    }
+  });
+
+  // Send proposal - Traffic CRM Integration (Creates task with status "Quote Sent")
+  app.post("/api/proposals/:id/send", requireAuth, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const userId = req.session.userId!;
+
+      const proposal = await storage.getProposal(id, userId);
+      if (!proposal) {
+        return res.status(404).json({ message: "Proposal not found" });
+      }
+
+      // Update proposal status to pending
+      await storage.updateProposal(id, { status: 'pending' }, userId);
+
+      // Traffic CRM Integration - Create task with status "Quote Sent"
+      let trafficTaskId = null;
+      try {
+        const trafficApiKey = process.env.TRAFFIC_API_KEY;
+        const trafficBaseUrl = process.env.TRAFFIC_BASE_URL;
+        const trafficProjectId = process.env.TRAFFIC_PROJECT_ID;
+
+        if (trafficApiKey && trafficBaseUrl && trafficProjectId) {
+          const dueDate = new Date();
+          dueDate.setDate(dueDate.getDate() + 7);
+
+          const clientDisplay = proposal.client.company || proposal.client.name;
+          const taskData = {
+            title: `${clientDisplay} - Quote Sent`,
+            description: `${proposal.projectTitle || proposal.title}\nTotal: $${proposal.total || 0}\nAwaiting client signature`,
+            projectId: parseInt(trafficProjectId),
+            priority: "high",
+            status: "pending",
+            dueOn: dueDate.toISOString(),
+          };
+
+          const cleanBaseUrl = trafficBaseUrl.replace(/\/$/, '');
+          const trafficResponse = await fetch(`${cleanBaseUrl}/api/external/tasks/create-with-key`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${trafficApiKey}`
+            },
+            body: JSON.stringify(taskData)
+          });
+
+          if (trafficResponse.ok) {
+            const trafficResult = await trafficResponse.json();
+            trafficTaskId = trafficResult.task?.id;
+            console.log('Traffic task created for proposal send:', trafficTaskId);
+
+            // Save Traffic task ID to proposal
+            await storage.updateProposal(id, { trafficTaskId }, userId);
+          } else {
+            const errorText = await trafficResponse.text();
+            console.error('Failed to create Traffic task:', errorText);
+          }
+        }
+      } catch (error) {
+        console.error('Error creating Traffic task:', error);
+      }
+
+      // TODO: Send email with PDF (similar to quote send logic)
+
+      res.json({
+        success: true,
+        message: "Proposal sent successfully",
+        trafficTaskId
+      });
+    } catch (error) {
+      console.error("Error sending proposal:", error);
+      res.status(500).json({ message: "Failed to send proposal" });
+    }
+  });
+
+  // Generate signing link for proposal
+  app.post("/api/proposals/:id/generate-signing-link", requireAuth, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const userId = req.session.userId!;
+
+      const proposal = await storage.getProposal(id, userId);
+      if (!proposal) {
+        return res.status(404).json({ message: "Proposal not found" });
+      }
+
+      const token = await storage.generateProposalSigningToken(id, userId);
+      const signingUrl = `${req.protocol}://${req.get('host')}/sign-proposal/${token}`;
+
+      res.json({ signingUrl, token });
+    } catch (error) {
+      console.error("Error generating signing link:", error);
+      res.status(500).json({ message: "Failed to generate signing link" });
+    }
+  });
+
+  // Get proposal by signing token (PUBLIC - no auth required!)
+  app.get("/api/sign-proposal/:token", async (req, res) => {
+    try {
+      const { token } = req.params;
+      const proposal = await storage.getProposalBySigningToken(token);
+
+      if (!proposal) {
+        return res.status(404).json({ message: "Invalid or expired signing link" });
+      }
+
+      if (proposal.signedAt) {
+        return res.status(400).json({ 
+          message: "This proposal has already been signed",
+          signedAt: proposal.signedAt
+        });
+      }
+
+      res.set({
+        'Cache-Control': 'no-cache, no-store, must-revalidate',
+        'Pragma': 'no-cache',
+        'Expires': '0'
+      });
+
+      res.json({ 
+        proposal,
+        alreadySigned: !!proposal.signedAt
+      });
+    } catch (error) {
+      console.error("Error getting proposal by signing token:", error);
+      res.status(500).json({ message: "Failed to load signing page" });
+    }
+  });
+
+  // Submit proposal signature (PUBLIC) - Traffic CRM Integration (Updates status to "Accepted")
+  app.post("/api/sign-proposal/:token", async (req, res) => {
+    try {
+      const { token } = req.params;
+      const { clientName, clientTitle, clientDate, clientSignature } = req.body;
+
+      if (!clientName || !clientTitle || !clientDate || !clientSignature) {
+        return res.status(400).json({ message: "All signature fields are required" });
+      }
+
+      const proposal = await storage.getProposalBySigningToken(token);
+      if (!proposal) {
+        return res.status(404).json({ message: "Invalid or expired signing link" });
+      }
+
+      const success = await storage.submitProposalSignature(token, {
+        clientName,
+        clientTitle,
+        clientDate,
+        clientSignature
+      });
+
+      if (!success) {
+        return res.status(400).json({ message: "Failed to submit signature. Proposal may be invalid or already signed." });
+      }
+
+      // Traffic CRM Integration - Update task status to "Accepted"
+      if (proposal.trafficTaskId) {
+        try {
+          const trafficApiKey = process.env.TRAFFIC_API_KEY;
+          const trafficBaseUrl = process.env.TRAFFIC_BASE_URL;
+
+          if (trafficApiKey && trafficBaseUrl) {
+            const cleanBaseUrl = trafficBaseUrl.replace(/\/$/, '');
+            const updateResponse = await fetch(`${cleanBaseUrl}/api/external/tasks/${proposal.trafficTaskId}/update-with-key`, {
+              method: 'PUT',
+              headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${trafficApiKey}`
+              },
+              body: JSON.stringify({
+                status: "completed",
+                title: `${proposal.client.company || proposal.client.name} - Accepted`
+              })
+            });
+
+            if (updateResponse.ok) {
+              console.log('Traffic task updated to Accepted:', proposal.trafficTaskId);
+            } else {
+              const errorText = await updateResponse.text();
+              console.error('Failed to update Traffic task:', errorText);
+            }
+          }
+        } catch (error) {
+          console.error('Error updating Traffic task:', error);
+        }
+      }
+
+      res.json({ success: true, message: "Proposal signed successfully!" });
+    } catch (error) {
+      console.error("Error submitting proposal signature:", error);
+      res.status(500).json({ message: "Failed to submit signature" });
+    }
+  });
+
+  // ==========================================
   // E-SIGNATURE ROUTES
   // ==========================================
 
