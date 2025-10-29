@@ -6,9 +6,10 @@ import { generateQuotePDF, downloadPDF } from "@/lib/pdf-generator";
 
 interface QuotePreviewProps {
   quote?: QuoteWithDetails;
+  clientSignatureData?: Record<string, string>;
 }
 
-export default function QuotePreview({ quote }: QuotePreviewProps) {
+export default function QuotePreview({ quote, clientSignatureData }: QuotePreviewProps) {
 
   // Debug: Log provider signature fields
   console.log('[QuotePreview] Provider signature data:', {
@@ -507,8 +508,51 @@ export default function QuotePreview({ quote }: QuotePreviewProps) {
                   )}
                 </div>
                 <div>
-                  <div className="font-bold text-sm mb-8">CUSTOMER <span className="font-normal italic">(Signature)</span></div>
-                  <div className="border-b-2 border-gray-800 w-full h-16"></div>
+                  <div className="font-bold text-sm mb-4">CUSTOMER <span className="font-normal italic">(Signature)</span></div>
+                  
+                  {clientSignatureData && clientSignatureData['Signature'] ? (
+                    <div className="space-y-4">
+                      {/* Signature Image */}
+                      <div>
+                        <div className="font-bold text-xs mb-1">SIGNATURE:</div>
+                        <img src={clientSignatureData['Signature']} alt="Client Signature" className="h-16 border-b-2 border-gray-800 w-full object-contain object-left" />
+                      </div>
+                      
+                      {/* Printed Name */}
+                      {clientSignatureData['Printed Name'] && (
+                        <div>
+                          <div className="font-bold text-xs mb-1">Printed Name:</div>
+                          <div className="border-b-2 border-gray-800 text-sm py-2">{clientSignatureData['Printed Name']}</div>
+                        </div>
+                      )}
+                      
+                      {/* Title and Date in two columns */}
+                      <div className="grid grid-cols-2 gap-4">
+                        {clientSignatureData['Title'] && (
+                          <div>
+                            <div className="font-bold text-xs mb-1">Title:</div>
+                            <div className="border-b-2 border-gray-800 text-sm py-2">{clientSignatureData['Title']}</div>
+                          </div>
+                        )}
+                        
+                        {clientSignatureData['Date'] && (
+                          <div>
+                            <div className="font-bold text-xs mb-1">Date:</div>
+                            <div className="border-b-2 border-gray-800 text-sm py-2">{clientSignatureData['Date']}</div>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      <div className="border-b-2 border-gray-800 w-full h-16 mb-4"></div>
+                      <div className="text-xs text-gray-500 italic">Printed Name: ___________________________</div>
+                      <div className="grid grid-cols-2 gap-4 mt-4">
+                        <div className="text-xs text-gray-500 italic">Title: _______________</div>
+                        <div className="text-xs text-gray-500 italic">Date: _______________</div>
+                      </div>
+                    </>
+                  )}
                 </div>
               </div>
             </div>

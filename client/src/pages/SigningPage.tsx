@@ -32,6 +32,8 @@ export default function SigningPage() {
   const [dates, setDates] = useState<Record<string, Date>>({});
   const signatureRefs = useRef<Record<string, SignatureCanvas | null>>({});
   const [submitted, setSubmitted] = useState(false);
+  const [savedForPreview, setSavedForPreview] = useState(false);
+  const [previewData, setPreviewData] = useState<Record<string, string>>({});
 
   // Fetch quote and form fields by signing token (PUBLIC API)
   const { data, isLoading, error } = useQuery<SigningPageData>({
@@ -67,8 +69,53 @@ export default function SigningPage() {
     },
   });
 
+  const handleSaveForPreview = () => {
+    if (!data?.formFields) return;
+
+    // Collect all field values for preview
+    const previewValues: Record<string, string> = {};
+    let hasErrors = false;
+
+    for (const field of data.formFields) {
+      let value = '';
+
+      if (field.fieldType === 'text') {
+        value = fieldValues[field.id] || '';
+      } else if (field.fieldType === 'signature') {
+        const sigCanvas = signatureRefs.current[field.id];
+        if (sigCanvas && !sigCanvas.isEmpty()) {
+          value = sigCanvas.toDataURL();
+        }
+      } else if (field.fieldType === 'date') {
+        if (dates[field.id]) {
+          value = format(dates[field.id], 'PPP');
+        }
+      }
+
+      if (field.required && !value) {
+        hasErrors = true;
+        alert(`Please fill in the required field: ${field.label}`);
+        return;
+      }
+
+      if (value) {
+        previewValues[field.label] = value;
+      }
+    }
+
+    if (!hasErrors) {
+      setPreviewData(previewValues);
+      setSavedForPreview(true);
+    }
+  };
+
   const handleSubmit = () => {
     if (!data?.formFields || !data?.quote) return;
+
+    if (!savedForPreview) {
+      alert('Please save your information first to preview it, then click Sign to finalize.');
+      return;
+    }
 
     // Validate all required fields are filled
     const responses: FieldResponse[] = [];
@@ -213,7 +260,7 @@ export default function SigningPage() {
         {/* Left: Document Preview */}
         <div className="flex-1 overflow-auto bg-gray-50 p-6">
           <div className="max-w-4xl mx-auto">
-            <QuotePreview quote={quote} />
+            <QuotePreview quote={quote} clientSignatureData={savedForPreview ? previewData : undefined} />
           </div>
         </div>
 
@@ -230,6 +277,22 @@ export default function SigningPage() {
           </div>
 
           <div className="flex-1 overflow-auto p-4 space-y-6">
+            {!savedForPreview && (
+              <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-4">
+                <p className="text-sm text-blue-900">
+                  Fill in your information below, then click <strong>"Save & Preview"</strong> to see how it will appear in the document.
+                </p>
+              </div>
+            )}
+            
+            {savedForPreview && (
+              <div className="bg-green-50 border border-green-200 rounded-lg p-3 mb-4">
+                <p className="text-sm text-green-900">
+                  ✓ Your information has been saved. Review the document on the left, then click <strong>"Sign"</strong> at the top to finalize.
+                </p>
+              </div>
+            )}
+
             {formFields.map((field, index) => (
               <div key={field.id} className="space-y-2">
                 <div className="flex items-center gap-2">
@@ -308,6 +371,26 @@ export default function SigningPage() {
                 )}
               </div>
             ))}
+          </div>
+
+          {/* Save & Preview Button */}
+          <div className="p-4 border-t bg-white">
+            <Button
+              className="w-full"
+              size="lg"
+              variant={savedForPreview ? "outline" : "default"}
+              data-testid="button-save-preview"
+              onClick={handleSaveForPreview}
+            >
+              {savedForPreview ? (
+                <>
+                  <CheckCircle2 className="mr-2 h-4 w-4 text-green-600" />
+                  Update Preview
+                </>
+              ) : (
+                'Save & Preview'
+              )}
+            </Button>
           </div>
 
           {/* Bottom sticky submit button for mobile */}
