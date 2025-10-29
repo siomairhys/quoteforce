@@ -45,6 +45,9 @@ export function ESignatureManager({ quoteId }: ESignatureManagerProps) {
       setCopied(false); // Reset copied state for new link
       setShowSigningLinkDialog(true);
       toast({ title: "New signing link generated successfully!" });
+      // Invalidate the quote to reflect new signing token
+      queryClient.invalidateQueries({ queryKey: ["/api/quotes", quoteId] });
+      queryClient.invalidateQueries({ queryKey: ["/api/quotes"] });
     },
     onError: (error: any) => {
       toast({

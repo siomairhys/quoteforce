@@ -59,6 +59,8 @@ export default function SigningPage() {
     },
     onSuccess: () => {
       setSubmitted(true);
+      // Note: We don't need queryClient here since this is a public page
+      // The quote owner's cache will be invalidated by the backend notification system
     },
     onError: (error: any) => {
       alert(error.message || 'Failed to submit signature. Please try again.');
