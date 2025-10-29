@@ -416,7 +416,13 @@ export default function QuotePreview({ quote }: QuotePreviewProps) {
                       </div>
                       <div>
                         <div className="font-bold mb-1">Date:</div>
-                        <div className="border-b border-gray-800 w-full h-6"></div>
+                        {quote.providerSignatureName ? (
+                          <div className="h-6 flex items-center text-sm">
+                            {new Date().toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' })}
+                          </div>
+                        ) : (
+                          <div className="border-b border-gray-800 w-full h-6"></div>
+                        )}
                       </div>
                     </div>
                   </div>
