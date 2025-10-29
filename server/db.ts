@@ -2,6 +2,7 @@ import { Pool, neonConfig } from '@neondatabase/serverless';
 import { drizzle } from 'drizzle-orm/neon-serverless';
 import ws from "ws";
 import * as schema from "@shared/schema";
+import { migrateProposalsToProduction } from './migrations/migrate-proposals';
 
 neonConfig.webSocketConstructor = ws;
 
@@ -232,6 +233,12 @@ export async function initializeDatabase() {
     }
 
     console.log("Database tables created successfully");
+    
+    // Run data migration for proposals (automatic on deployment)
+    // This is idempotent and safe to run multiple times
+    if (process.env.NODE_ENV === 'production' || process.env.DATABASE_URL) {
+      await migrateProposalsToProduction(pool);
+    }
   } catch (error) {
     console.error("Error initializing database:", error);
   }

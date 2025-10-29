@@ -1,58 +1,82 @@
-# Quick Start: Production Migration
+# Quick Start: Automatic Production Migration
 
-## 🚀 5-Minute Migration Guide
+## ✨ It's Automatic!
 
-### Before You Start
-- [ ] Published your app
-- [ ] Created database backup in Replit
-
-### Steps
-
-#### 1. Access Production Database
-```
-Replit → Database Tab → Switch to Production → Open Console
-```
-
-#### 2. Check What Will Be Migrated
-```sql
-SELECT COUNT(*) as proposals_to_migrate 
-FROM quotes 
-WHERE status = 'proposal';
-```
-
-#### 3. Run Migration
-1. Open: `migrations/migrate_proposals_to_production.sql`
-2. Copy entire file contents
-3. Paste into production database console
-4. Press Enter/Execute
-
-#### 4. Look for Success Message
-You should see:
-```
-SUCCESS: All data migrated correctly!
-```
-
-#### 5. Verify in Your App
-- Visit your app's Proposals page
-- Confirm all proposals appear
-- Check they have P-YYYY-XXX numbers
-
-### Done! 🎉
-
-For detailed instructions and rollback procedures, see [README.md](./README.md)
+Your proposal migration runs **automatically** when you publish. No manual steps needed!
 
 ---
 
-### Common Questions
+## What Happens When You Publish
 
-**Q: Is it safe to run while app is live?**  
-A: Yes! The script is designed to run without downtime.
+```
+1. Click "Publish" button
+         ↓
+2. App builds and deploys
+         ↓
+3. Database connects
+         ↓
+4. Migration runs automatically ✓
+         ↓
+5. App starts with migrated data ✓
+```
 
-**Q: Can I run it multiple times?**  
-A: Yes! The script is idempotent (safe to re-run).
+---
 
-**Q: What if something goes wrong?**  
-A: The script creates backup tables. See README.md for rollback steps.
+## What You'll See in Logs
 
-**Q: When should I delete backup tables?**  
-A: Wait 24-48 hours after migration, then uncomment Step 7 in the migration script.
+### ✅ Success (First Time)
+```
+=== MIGRATION COMPLETE ===
+✓ Successfully migrated 5 proposals in 1.23s
+```
+
+### ✅ Success (Already Migrated)
+```
+=== PROPOSAL MIGRATION CHECK ===
+✓ No proposals to migrate. Migration already completed
+```
+
+---
+
+## Verification Checklist
+
+After publishing:
+
+- [ ] Open your published app
+- [ ] Go to **Proposals** page
+- [ ] See all proposals with **P-YYYY-XXX** numbers
+- [ ] Go to **Quotes** page
+- [ ] Confirm only actual quotes appear (no proposals)
+- [ ] Test opening a proposal to verify data
+
+---
+
+## That's It!
+
+No manual SQL scripts to run.  
+No database console needed.  
+No migration commands to execute.  
+
+Just **publish** and everything happens automatically! 🎉
+
+---
+
+## Want Details?
+
+See [README.md](./README.md) for:
+- Technical details
+- Troubleshooting
+- Manual verification queries
+- Safety features
+
+---
+
+## Need Help?
+
+1. Check deployment logs for migration status
+2. Verify proposals appear in app
+3. Run this query in Database tab to check status:
+   ```sql
+   SELECT COUNT(*) FROM quotes WHERE status = 'proposal';
+   ```
+   (Should return 0 after migration)
