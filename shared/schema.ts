@@ -89,7 +89,7 @@ export const quotes = pgTable("quotes", {
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 }, (table) => ({
-  uniqueNumberPerUser: unique().on(table.userId, table.number)
+  uniqueNumberPerClient: unique().on(table.userId, table.clientId, table.number)
 }));
 
 // Proposals table - separate from quotes
@@ -161,7 +161,7 @@ export const proposals = pgTable("proposals", {
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 }, (table) => ({
-  uniqueNumberPerUser: unique().on(table.userId, table.number)
+  uniqueNumberPerClient: unique().on(table.userId, table.clientId, table.number)
 }));
 
 export const lineItems = pgTable("line_items", {
