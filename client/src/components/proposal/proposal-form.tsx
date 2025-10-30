@@ -184,9 +184,11 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
     },
   });
 
-  // Reset form when proposal data changes (after save/update)  
+  // Reset form when proposal data changes (after save/update)
+  // Use JSON.stringify to detect deep changes in the proposal object
   useEffect(() => {
     if (proposal) {
+      console.log("Resetting form with proposal data:", proposal.updatedAt);
       form.reset({
         number: proposal.number || "",
         title: proposal.title || "",
@@ -242,7 +244,7 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
         sortOrder: item.sortOrder || index
       })) || []);
     }
-  }, [proposal]);
+  }, [JSON.stringify(proposal)]);
 
   // Auto-populate company info when component mounts if setting is enabled
   useEffect(() => {
