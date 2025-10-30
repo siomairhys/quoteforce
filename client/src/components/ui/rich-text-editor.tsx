@@ -142,6 +142,15 @@ export function RichTextEditor({ value, onChange, placeholder, className, fieldT
     if (editor && value !== editor.getHTML()) {
       // Decode HTML entities if they exist (handles double-encoded HTML)
       const decodedValue = value.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
+      
+      // Debug logging
+      if (fieldType === 'systemProcess') {
+        console.log('RichTextEditor - systemProcess value:', value.substring(0, 500));
+        console.log('RichTextEditor - Has image tag:', value.includes('<img'));
+        console.log('RichTextEditor - Decoded value:', decodedValue.substring(0, 500));
+        console.log('RichTextEditor - Decoded has image:', decodedValue.includes('<img'));
+      }
+      
       editor.commands.setContent(decodedValue);
     }
   }, [value, editor]);
