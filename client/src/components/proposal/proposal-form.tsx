@@ -449,6 +449,7 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
 
     const proposalData = {
       ...formData,
+      clientId: formData.clientId || undefined, // Don't send empty string
       status: "draft",
       subtotal: subtotal.toFixed(2),
       taxAmount: taxAmount.toFixed(2),
@@ -483,6 +484,7 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
 
     const proposalData = {
       ...formData,
+      clientId: formData.clientId || undefined, // Don't send empty string
       status: "pending",
       subtotal: subtotal.toFixed(2),
       taxAmount: taxAmount.toFixed(2),
