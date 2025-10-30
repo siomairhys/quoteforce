@@ -348,6 +348,195 @@ function generateProposalPDFKit(quote: any, company: any): Promise<Buffer> {
   });
 }
 
+// Generate Quote PDF using PDFKit (separate from proposals)
+function generateQuotePDFKit(quote: any, company: any): Promise<Buffer> {
+  return new Promise((resolve, reject) => {
+    const doc = new PDFDocument({
+      size: [612, 792], // Letter size: 8.5" x 11" (in points)
+      margin: 40
+    });
+
+    const buffers: Buffer[] = [];
+    doc.on('data', buffers.push.bind(buffers));
+    doc.on('end', () => resolve(Buffer.concat(buffers)));
+    doc.on('error', reject);
+
+    try {
+      const pageWidth = 612;
+      const pageHeight = 792;
+      const margin = 40;
+      const contentWidth = pageWidth - (2 * margin);
+
+      // Header with company info
+      doc.font('Helvetica-Bold').fontSize(16);
+      doc.text(company.name || 'Company Name', margin, margin);
+      
+      doc.font('Helvetica').fontSize(10);
+      doc.moveDown(0.3);
+      if (company.address) doc.text(company.address);
+      if (company.phone) doc.text(`Phone: ${company.phone}`);
+      if (company.email) doc.text(`Email: ${company.email}`);
+
+      doc.moveDown(1.5);
+      doc.moveTo(margin, doc.y).lineTo(pageWidth - margin, doc.y).stroke();
+      doc.moveDown(1);
+
+      // Quote Header
+      doc.font('Helvetica-Bold').fontSize(18);
+      doc.text('QUOTE', margin, doc.y, { width: contentWidth, align: 'center' });
+      doc.moveDown(1);
+
+      // Quote Details
+      doc.font('Helvetica').fontSize(10);
+      doc.text(`Quote #: ${quote.number}`, margin, doc.y);
+      doc.text(`Date: ${formatDate(quote.createdAt)}`, margin, doc.y);
+      if (quote.validUntil) {
+        doc.text(`Valid Until: ${formatDate(quote.validUntil)}`, margin, doc.y);
+      }
+
+      doc.moveDown(1.5);
+
+      // Client Information
+      doc.font('Helvetica-Bold').fontSize(12);
+      doc.text('BILL TO:', margin, doc.y);
+      doc.font('Helvetica').fontSize(10);
+      doc.text(quote.client.company || quote.client.name, margin, doc.y);
+      if (quote.client.address) doc.text(quote.client.address, margin, doc.y);
+      if (quote.client.city || quote.client.state || quote.client.postalCode) {
+        const location = [quote.client.city, quote.client.state, quote.client.postalCode]
+          .filter(Boolean)
+          .join(', ');
+        doc.text(location, margin, doc.y);
+      }
+      if (quote.client.email) doc.text(quote.client.email, margin, doc.y);
+      if (quote.client.phone) doc.text(quote.client.phone, margin, doc.y);
+
+      doc.moveDown(2);
+
+      // Quote Title & Description
+      if (quote.title) {
+        doc.font('Helvetica-Bold').fontSize(12);
+        doc.text(quote.title, margin, doc.y);
+        doc.moveDown(0.5);
+      }
+      
+      if (quote.description) {
+        doc.font('Helvetica').fontSize(10);
+        doc.text(quote.description, margin, doc.y, { width: contentWidth });
+        doc.moveDown(1);
+      }
+
+      doc.moveDown(1);
+
+      // Line Items Table
+      if (quote.lineItems && quote.lineItems.length > 0) {
+        const tableTop = doc.y;
+        const colDescWidth = 280;
+        const colQtyWidth = 60;
+        const colPriceWidth = 80;
+        const colTotalWidth = 80;
+
+        // Table Header
+        doc.font('Helvetica-Bold').fontSize(10);
+        doc.text('Description', margin, tableTop);
+        doc.text('Qty', margin + colDescWidth, tableTop, { width: colQtyWidth, align: 'right' });
+        doc.text('Unit Price', margin + colDescWidth + colQtyWidth, tableTop, { width: colPriceWidth, align: 'right' });
+        doc.text('Total', margin + colDescWidth + colQtyWidth + colPriceWidth, tableTop, { width: colTotalWidth, align: 'right' });
+
+        doc.moveDown(0.5);
+        doc.moveTo(margin, doc.y).lineTo(pageWidth - margin, doc.y).stroke();
+        doc.moveDown(0.5);
+
+        // Line Items
+        doc.font('Helvetica').fontSize(10);
+        quote.lineItems.forEach((item: any) => {
+          const itemY = doc.y;
+          
+          // Description (with details on next line if available)
+          doc.text(item.description || '', margin, itemY, { width: colDescWidth - 10 });
+          if (item.details) {
+            doc.fontSize(9);
+            doc.text(`  ${item.details}`, margin, doc.y, { width: colDescWidth - 10 });
+            doc.fontSize(10);
+          }
+
+          // Quantity
+          doc.text(`${item.quantity} ${item.unit || 'ea'}`, margin + colDescWidth, itemY, { width: colQtyWidth, align: 'right' });
+          
+          // Unit Price
+          doc.text(formatCurrency(item.unitPrice), margin + colDescWidth + colQtyWidth, itemY, { width: colPriceWidth, align: 'right' });
+          
+          // Total
+          doc.text(formatCurrency(item.total), margin + colDescWidth + colQtyWidth + colPriceWidth, itemY, { width: colTotalWidth, align: 'right' });
+
+          doc.moveDown(1);
+        });
+
+        doc.moveDown(0.5);
+        doc.moveTo(margin, doc.y).lineTo(pageWidth - margin, doc.y).stroke();
+        doc.moveDown(1);
+      }
+
+      // Pricing Summary
+      const summaryX = pageWidth - margin - 200;
+      doc.font('Helvetica').fontSize(10);
+      
+      doc.text('Subtotal:', summaryX, doc.y);
+      doc.text(formatCurrency(quote.subtotal || 0), summaryX + 100, doc.y, { align: 'right', width: 100 });
+      doc.moveDown(0.5);
+
+      if (parseFloat(quote.discountPercent || 0) > 0) {
+        doc.text(`Discount (${quote.discountPercent}%):`, summaryX, doc.y);
+        doc.text(`-${formatCurrency(quote.discountAmount || 0)}`, summaryX + 100, doc.y, { align: 'right', width: 100 });
+        doc.moveDown(0.5);
+      }
+
+      if (parseFloat(quote.taxRate || 0) > 0) {
+        doc.text(`Tax (${quote.taxRate}%):`, summaryX, doc.y);
+        doc.text(formatCurrency(quote.taxAmount || 0), summaryX + 100, doc.y, { align: 'right', width: 100 });
+        doc.moveDown(0.5);
+      }
+
+      doc.font('Helvetica-Bold').fontSize(12);
+      doc.text('Total:', summaryX, doc.y);
+      doc.text(formatCurrency(quote.total || 0), summaryX + 100, doc.y, { align: 'right', width: 100 });
+
+      doc.moveDown(2);
+
+      // Terms & Conditions
+      if (quote.terms) {
+        if (doc.y > pageHeight - 200) {
+          doc.addPage({ size: [pageWidth, pageHeight], margin });
+        }
+        
+        doc.font('Helvetica-Bold').fontSize(12);
+        doc.text('Terms & Conditions', margin, doc.y);
+        doc.moveDown(0.5);
+        doc.font('Helvetica').fontSize(10);
+        doc.text(quote.terms, margin, doc.y, { width: contentWidth });
+        doc.moveDown(1);
+      }
+
+      // Notes
+      if (quote.notes) {
+        if (doc.y > pageHeight - 150) {
+          doc.addPage({ size: [pageWidth, pageHeight], margin });
+        }
+        
+        doc.font('Helvetica-Bold').fontSize(12);
+        doc.text('Notes', margin, doc.y);
+        doc.moveDown(0.5);
+        doc.font('Helvetica').fontSize(10);
+        doc.text(quote.notes, margin, doc.y, { width: contentWidth });
+      }
+
+      doc.end();
+    } catch (error) {
+      reject(error);
+    }
+  });
+}
+
 function generateProposalHTML(quote: any, company: any): string {
   return `
     <!DOCTYPE html>
@@ -1989,14 +2178,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Company setup required" });
       }
 
-      const isProposal = quote.status === "proposal";
-      
-      // Generate PDF using PDFKit
-      const pdf = await generateProposalPDFKit(quote, company);
+      // Generate Quote PDF using PDFKit
+      const pdf = await generateQuotePDFKit(quote, company);
 
-      const filename = isProposal 
-        ? `Proposal-${quote.title || quote.number}.pdf`
-        : `Quote-${quote.number}.pdf`;
+      const filename = `Quote-${quote.number}.pdf`;
       
       res.setHeader('Content-Type', 'application/pdf');
       res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
@@ -2020,14 +2205,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Company data not found" });
       }
 
-      const isProposal = quote.status === "proposal";
-      
-      // Generate PDF using PDFKit
-      const pdf = await generateProposalPDFKit(quote, company);
+      // Generate Quote PDF using PDFKit
+      const pdf = await generateQuotePDFKit(quote, company);
 
-      const filename = isProposal 
-        ? `Proposal-${quote.title || quote.number}.pdf`
-        : `Quote-${quote.number}.pdf`;
+      const filename = `Quote-${quote.number}.pdf`;
       
       res.setHeader('Content-Type', 'application/pdf');
       res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
@@ -2358,7 +2539,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           // Generate PDF attachment using PDFKit
           let pdfBuffer: Buffer | null = null;
           try {
-            pdfBuffer = await generateProposalPDFKit(quote, company!);
+            pdfBuffer = await generateQuotePDFKit(quote, company!);
             console.log(`PDF generated for email using PDFKit (${pdfBuffer.length} bytes)`);
           } catch (pdfError) {
             console.error('Error generating PDF:', pdfError);
@@ -2861,7 +3042,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             // Generate PDF attachment using PDFKit
             let pdfBuffer: Buffer | null = null;
             try {
-              pdfBuffer = await generateProposalPDFKit(quote, company);
+              pdfBuffer = await generateQuotePDFKit(quote, company);
               console.log(`PDF generated for quote approval email using PDFKit (${pdfBuffer.length} bytes)`);
             } catch (pdfError: any) {
               console.error('Error generating PDF for approval email:', pdfError?.message || pdfError);
