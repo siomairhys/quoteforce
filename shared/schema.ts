@@ -235,6 +235,18 @@ export const systemSettings = pgTable("system_settings", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+export const subscriptionTiers = pgTable("subscription_tiers", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  tier: text("tier").notNull().unique(), // "free", "premium", "vip"
+  name: text("name").notNull(), // Display name: "Free", "Premium", "VIP"
+  price: decimal("price", { precision: 10, scale: 2 }).notNull().default("0"),
+  isEnabled: boolean("is_enabled").notNull().default(true), // Can disable free tier if needed
+  quotesLimit: integer("quotes_limit").notNull().default(10), // -1 for unlimited
+  features: text("features").array().notNull().default(sql`ARRAY[]::text[]`), // Array of feature descriptions
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 export const notifications = pgTable("notifications", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").notNull().references(() => users.id),
@@ -349,6 +361,12 @@ export const insertSystemSettingsSchema = createInsertSchema(systemSettings).omi
   updatedAt: true,
 });
 
+export const insertSubscriptionTierSchema = createInsertSchema(subscriptionTiers).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 export const insertNotificationSchema = createInsertSchema(notifications).omit({
   id: true,
   createdAt: true,
@@ -438,6 +456,9 @@ export type Subscription = typeof subscriptions.$inferSelect;
 
 export type InsertSystemSettings = z.infer<typeof insertSystemSettingsSchema>;
 export type SystemSettings = typeof systemSettings.$inferSelect;
+
+export type InsertSubscriptionTier = z.infer<typeof insertSubscriptionTierSchema>;
+export type SubscriptionTier = typeof subscriptionTiers.$inferSelect;
 
 export type InsertNotification = z.infer<typeof insertNotificationSchema>;
 export type Notification = typeof notifications.$inferSelect;

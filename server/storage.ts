@@ -1,4 +1,4 @@
-import { type User, type InsertUser, type Company, type InsertCompany, type Client, type InsertClient, type Quote, type InsertQuote, type Proposal, type InsertProposal, type ProposalWithDetails, type InsertLineItem, type QuoteWithDetails, type LineItem, type ProposalLineItem, type InsertProposalLineItem, type Subscription, type InsertSubscription, type Notification, type InsertNotification, type ProposalTemplate, type InsertProposalTemplate, type SystemSettings, type QuoteFormField, type InsertQuoteFormField, type QuoteFormResponse, type InsertQuoteFormResponse, users, companies, clients, quotes, proposals, proposalLineItems, lineItems, pricingRules, apiKeys, subscriptions, notifications, proposalTemplates, systemSettings, quoteFormFields, quoteFormResponses } from "@shared/schema";
+import { type User, type InsertUser, type Company, type InsertCompany, type Client, type InsertClient, type Quote, type InsertQuote, type Proposal, type InsertProposal, type ProposalWithDetails, type InsertLineItem, type QuoteWithDetails, type LineItem, type ProposalLineItem, type InsertProposalLineItem, type Subscription, type InsertSubscription, type SubscriptionTier, type InsertSubscriptionTier, type Notification, type InsertNotification, type ProposalTemplate, type InsertProposalTemplate, type SystemSettings, type QuoteFormField, type InsertQuoteFormField, type QuoteFormResponse, type InsertQuoteFormResponse, users, companies, clients, quotes, proposals, proposalLineItems, lineItems, pricingRules, apiKeys, subscriptions, subscriptionTiers, notifications, proposalTemplates, systemSettings, quoteFormFields, quoteFormResponses } from "@shared/schema";
 import { eq, and, desc } from "drizzle-orm";
 import { db } from "./db";
 import { randomUUID } from "crypto";
@@ -109,6 +109,12 @@ export interface IStorage {
   // System Settings
   getSystemSetting(key: string): Promise<SystemSettings | undefined>;
   updateSystemSetting(key: string, value: string, updatedBy: string): Promise<SystemSettings | undefined>;
+
+  // Subscription Tiers Pricing Configuration
+  getAllSubscriptionTiers(): Promise<SubscriptionTier[]>;
+  getSubscriptionTier(tier: string): Promise<SubscriptionTier | undefined>;
+  updateSubscriptionTier(tier: string, data: Partial<InsertSubscriptionTier>): Promise<SubscriptionTier | undefined>;
+  createSubscriptionTier(data: InsertSubscriptionTier): Promise<SubscriptionTier>;
 
   // E-Signature Form Fields (for quotes - legacy, proposals use different system)
   getQuoteFormFields(quoteId: string): Promise<QuoteFormField[]>;
@@ -1158,6 +1164,29 @@ export class DatabaseStorage implements IStorage {
       console.error("Error updating system setting:", error);
       return undefined;
     }
+  }
+
+  // Subscription Tiers Pricing Configuration
+  async getAllSubscriptionTiers(): Promise<SubscriptionTier[]> {
+    return await db.select().from(subscriptionTiers);
+  }
+
+  async getSubscriptionTier(tier: string): Promise<SubscriptionTier | undefined> {
+    const [result] = await db.select().from(subscriptionTiers).where(eq(subscriptionTiers.tier, tier));
+    return result || undefined;
+  }
+
+  async updateSubscriptionTier(tier: string, data: Partial<InsertSubscriptionTier>): Promise<SubscriptionTier | undefined> {
+    const [updated] = await db.update(subscriptionTiers)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(subscriptionTiers.tier, tier))
+      .returning();
+    return updated || undefined;
+  }
+
+  async createSubscriptionTier(data: InsertSubscriptionTier): Promise<SubscriptionTier> {
+    const [created] = await db.insert(subscriptionTiers).values(data).returning();
+    return created;
   }
 
   // E-Signature Form Fields

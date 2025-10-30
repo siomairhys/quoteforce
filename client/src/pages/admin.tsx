@@ -42,6 +42,234 @@ interface PricingRule {
   isActive: boolean;
 }
 
+interface TierConfigCardProps {
+  tier: any;
+  onUpdate: (data: any) => void;
+  isUpdating: boolean;
+}
+
+function TierConfigCard({ tier, onUpdate, isUpdating }: TierConfigCardProps) {
+  const [isEditing, setIsEditing] = useState(false);
+  const [editedTier, setEditedTier] = useState(tier);
+
+  useEffect(() => {
+    setEditedTier(tier);
+  }, [tier]);
+
+  const handleSave = () => {
+    onUpdate({
+      name: editedTier.name,
+      price: editedTier.price,
+      quotesLimit: editedTier.quotesLimit,
+      features: editedTier.features,
+      isEnabled: editedTier.isEnabled,
+    });
+    setIsEditing(false);
+  };
+
+  const handleCancel = () => {
+    setEditedTier(tier);
+    setIsEditing(false);
+  };
+
+  const addFeature = () => {
+    setEditedTier({
+      ...editedTier,
+      features: [...editedTier.features, ""],
+    });
+  };
+
+  const updateFeature = (index: number, value: string) => {
+    const newFeatures = [...editedTier.features];
+    newFeatures[index] = value;
+    setEditedTier({ ...editedTier, features: newFeatures });
+  };
+
+  const removeFeature = (index: number) => {
+    setEditedTier({
+      ...editedTier,
+      features: editedTier.features.filter((_: any, i: number) => i !== index),
+    });
+  };
+
+  const getTierColor = (tierName: string) => {
+    const colors: Record<string, { bg: string; border: string; text: string }> = {
+      free: { bg: "bg-gray-100", border: "border-gray-300", text: "text-gray-800" },
+      premium: { bg: "bg-blue-100", border: "border-blue-300", text: "text-blue-800" },
+      vip: { bg: "bg-purple-100", border: "border-purple-300", text: "text-purple-800" },
+    };
+    return colors[tierName.toLowerCase()] || colors.free;
+  };
+
+  const color = getTierColor(tier.tier);
+
+  return (
+    <Card className={`${isEditing ? 'ring-2 ring-primary' : ''}`}>
+      <CardHeader>
+        <div className="flex items-center justify-between">
+          <Badge className={`${color.bg} ${color.border} ${color.text}`} variant="outline">
+            {tier.name}
+          </Badge>
+          {!isEditing && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setIsEditing(true)}
+              data-testid={`button-edit-tier-${tier.tier}`}
+            >
+              <Edit className="h-4 w-4" />
+            </Button>
+          )}
+        </div>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        {isEditing ? (
+          <>
+            <div>
+              <Label htmlFor={`tier-name-${tier.tier}`} className="text-sm font-medium">
+                Tier Name
+              </Label>
+              <Input
+                id={`tier-name-${tier.tier}`}
+                value={editedTier.name}
+                onChange={(e) => setEditedTier({ ...editedTier, name: e.target.value })}
+                data-testid={`input-tier-name-${tier.tier}`}
+              />
+            </div>
+
+            <div>
+              <Label htmlFor={`tier-price-${tier.tier}`} className="text-sm font-medium">
+                Price ($/month)
+              </Label>
+              <Input
+                id={`tier-price-${tier.tier}`}
+                type="number"
+                step="1"
+                min="0"
+                value={editedTier.price}
+                onChange={(e) => setEditedTier({ ...editedTier, price: e.target.value })}
+                data-testid={`input-tier-price-${tier.tier}`}
+              />
+            </div>
+
+            <div>
+              <Label htmlFor={`tier-quotes-${tier.tier}`} className="text-sm font-medium">
+                Quotes per Month (-1 for unlimited)
+              </Label>
+              <Input
+                id={`tier-quotes-${tier.tier}`}
+                type="number"
+                value={editedTier.quotesLimit}
+                onChange={(e) => setEditedTier({ ...editedTier, quotesLimit: parseInt(e.target.value) })}
+                data-testid={`input-tier-quotes-${tier.tier}`}
+              />
+            </div>
+
+            <div>
+              <Label className="text-sm font-medium mb-2 block">Features</Label>
+              <div className="space-y-2">
+                {editedTier.features.map((feature: string, index: number) => (
+                  <div key={index} className="flex gap-2">
+                    <Input
+                      value={feature}
+                      onChange={(e) => updateFeature(index, e.target.value)}
+                      placeholder="Feature description"
+                      data-testid={`input-tier-feature-${tier.tier}-${index}`}
+                    />
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => removeFeature(index)}
+                      data-testid={`button-remove-feature-${tier.tier}-${index}`}
+                    >
+                      <XCircle className="h-4 w-4 text-destructive" />
+                    </Button>
+                  </div>
+                ))}
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={addFeature}
+                  className="w-full"
+                  data-testid={`button-add-feature-${tier.tier}`}
+                >
+                  Add Feature
+                </Button>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between">
+              <Label htmlFor={`tier-enabled-${tier.tier}`} className="text-sm font-medium">
+                Enabled
+              </Label>
+              <Switch
+                id={`tier-enabled-${tier.tier}`}
+                checked={editedTier.isEnabled}
+                onCheckedChange={(checked) => setEditedTier({ ...editedTier, isEnabled: checked })}
+                data-testid={`switch-tier-enabled-${tier.tier}`}
+              />
+            </div>
+
+            <div className="flex gap-2 pt-4">
+              <Button
+                onClick={handleSave}
+                disabled={isUpdating}
+                className="flex-1 bg-primary hover:bg-primary/90 text-white"
+                data-testid={`button-save-tier-${tier.tier}`}
+              >
+                {isUpdating ? "Saving..." : "Save"}
+              </Button>
+              <Button
+                variant="outline"
+                onClick={handleCancel}
+                disabled={isUpdating}
+                className="flex-1"
+                data-testid={`button-cancel-tier-${tier.tier}`}
+              >
+                Cancel
+              </Button>
+            </div>
+          </>
+        ) : (
+          <>
+            <div>
+              <p className="text-3xl font-bold text-foreground">
+                ${parseFloat(tier.price).toFixed(0)}<span className="text-sm text-muted-foreground">/month</span>
+              </p>
+            </div>
+
+            <div>
+              <p className="text-sm text-muted-foreground">Quotes per Month</p>
+              <p className="font-semibold text-foreground">
+                {tier.quotesLimit === -1 ? "Unlimited" : tier.quotesLimit}
+              </p>
+            </div>
+
+            <div>
+              <p className="text-sm text-muted-foreground mb-2">Features</p>
+              <ul className="space-y-1">
+                {tier.features.map((feature: string, index: number) => (
+                  <li key={index} className="text-sm text-foreground flex items-start gap-2">
+                    <CheckCircle2 className="h-4 w-4 text-primary mt-0.5 flex-shrink-0" />
+                    <span>{feature}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="flex items-center justify-between pt-2">
+              <span className="text-sm text-muted-foreground">Status</span>
+              <Badge variant={tier.isEnabled ? "default" : "secondary"}>
+                {tier.isEnabled ? "Enabled" : "Disabled"}
+              </Badge>
+            </div>
+          </>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
 export default function AdminPanel() {
   const [location] = useLocation();
   const { toast } = useToast();
@@ -103,6 +331,11 @@ export default function AdminPanel() {
     queryKey: ["/api/admin/subscriptions"],
   });
 
+  // Fetch subscription tiers configuration
+  const { data: subscriptionTiersData, isLoading: tiersLoading } = useQuery({
+    queryKey: ["/api/admin/subscription-tiers"],
+  });
+
   // Fetch processing fee setting
   const { data: processingFeeData } = useQuery({
     queryKey: ["/api/admin/settings/processing_fee_percentage"],
@@ -121,6 +354,7 @@ export default function AdminPanel() {
   const apiKeys = (apiKeysData as any)?.apiKeys || [];
   const primaryApiKey = apiKeys.find((key: any) => key.isActive) || apiKeys[0];
   const allSubscriptions = (subscriptionsData as any)?.subscriptions || [];
+  const subscriptionTiers = (subscriptionTiersData as any)?.tiers || [];
 
   const obscureKey = (key: string) => {
     if (!key) return "";
@@ -247,6 +481,25 @@ export default function AdminPanel() {
     onError: (error: any) => {
       toast({
         title: "Error updating processing fee",
+        description: error.message,
+        variant: "destructive"
+      });
+    },
+  });
+
+  // Update subscription tier mutation
+  const updateTierMutation = useMutation({
+    mutationFn: async ({ tier, data }: { tier: string; data: any }) => {
+      const response = await apiRequest("PUT", `/api/admin/subscription-tiers/${tier}`, data);
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({ title: "Subscription tier updated successfully" });
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/subscription-tiers"] });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error updating subscription tier",
         description: error.message,
         variant: "destructive"
       });
@@ -775,6 +1028,31 @@ export default function AdminPanel() {
                 </TableBody>
               </Table>
             )}
+
+            {/* Pricing Configuration Section */}
+            <div className="mt-8 pt-8 border-t border-border">
+              <div className="mb-6">
+                <h3 className="text-xl font-semibold text-foreground mb-2">Subscription Tier Configuration</h3>
+                <p className="text-sm text-muted-foreground">
+                  Configure pricing, features, and limits for each subscription tier
+                </p>
+              </div>
+
+              {tiersLoading ? (
+                <div className="text-center py-8 text-muted-foreground">Loading tiers...</div>
+              ) : (
+                <div className="grid gap-6 md:grid-cols-3">
+                  {subscriptionTiers.map((tier: any) => (
+                    <TierConfigCard
+                      key={tier.tier}
+                      tier={tier}
+                      onUpdate={(data) => updateTierMutation.mutate({ tier: tier.tier, data })}
+                      isUpdating={updateTierMutation.isPending}
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
           </CardContent>
         </Card>
       )}

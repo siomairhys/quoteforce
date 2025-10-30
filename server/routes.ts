@@ -2843,6 +2843,62 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Admin: Get all subscription tiers pricing configuration
+  app.get("/api/admin/subscription-tiers", requireAuth, async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Not authenticated" });
+      }
+
+      const currentUser = await storage.getUser(req.session.userId);
+
+      if (currentUser?.role !== "admin") {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      const tiers = await storage.getAllSubscriptionTiers();
+      res.json({ tiers });
+    } catch (error: any) {
+      console.error("Error fetching subscription tiers:", error);
+      res.status(500).json({ message: error.message || "Failed to fetch subscription tiers" });
+    }
+  });
+
+  // Admin: Update subscription tier pricing configuration
+  app.put("/api/admin/subscription-tiers/:tier", requireAuth, async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Not authenticated" });
+      }
+
+      const currentUser = await storage.getUser(req.session.userId);
+
+      if (currentUser?.role !== "admin") {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      const { tier } = req.params;
+      const { name, price, quotesLimit, features, isEnabled } = req.body;
+
+      const updated = await storage.updateSubscriptionTier(tier, {
+        name,
+        price,
+        quotesLimit,
+        features,
+        isEnabled,
+      });
+
+      if (!updated) {
+        return res.status(404).json({ message: "Tier not found" });
+      }
+
+      res.json({ tier: updated });
+    } catch (error: any) {
+      console.error("Error updating subscription tier:", error);
+      res.status(500).json({ message: error.message || "Failed to update subscription tier" });
+    }
+  });
+
   // Admin: Get system setting (processing fee percentage)
   app.get("/api/admin/settings/:key", requireAuth, async (req, res) => {
     try {

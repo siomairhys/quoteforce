@@ -15,6 +15,60 @@ if (!process.env.DATABASE_URL) {
 export const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 export const db = drizzle({ client: pool, schema });
 
+// Initialize default subscription tiers
+async function initializeSubscriptionTiers() {
+  try {
+    console.log("=== SUBSCRIPTION TIERS INITIALIZATION ===");
+    
+    // Check if tiers already exist
+    const existingTiers = await db.select().from(schema.subscriptionTiers);
+    
+    if (existingTiers.length > 0) {
+      console.log("✓ Subscription tiers already initialized. Skipping.");
+      return;
+    }
+    
+    console.log("Initializing default subscription tiers...");
+    
+    // Create default tiers
+    const defaultTiers = [
+      {
+        tier: "free",
+        name: "Free",
+        price: "0",
+        quotesLimit: 10,
+        features: ["10 quotes per month", "Basic quote management", "Client management", "Email support"],
+        isEnabled: true,
+      },
+      {
+        tier: "premium",
+        name: "Premium",
+        price: "29",
+        quotesLimit: -1, // -1 means unlimited
+        features: ["Unlimited quotes", "API access", "Priority support", "Advanced features"],
+        isEnabled: true,
+      },
+      {
+        tier: "vip",
+        name: "VIP",
+        price: "99",
+        quotesLimit: -1, // -1 means unlimited
+        features: ["Everything in Premium", "Custom templates", "Dedicated account manager", "White-label options"],
+        isEnabled: true,
+      },
+    ];
+    
+    for (const tier of defaultTiers) {
+      await db.insert(schema.subscriptionTiers).values(tier);
+      console.log(`✓ Created ${tier.name} tier: $${tier.price}/month`);
+    }
+    
+    console.log("✓ Subscription tiers initialized successfully!");
+  } catch (error) {
+    console.error("Error initializing subscription tiers:", error);
+  }
+}
+
 // Auto-create tables (for development)
 export async function initializeDatabase() {
   console.log("Initializing database...");
@@ -235,7 +289,24 @@ export async function initializeDatabase() {
       console.log("type column may already exist");
     }
 
+    await db.execute(`
+      CREATE TABLE IF NOT EXISTS subscription_tiers (
+        id VARCHAR PRIMARY KEY DEFAULT gen_random_uuid(),
+        tier TEXT NOT NULL UNIQUE,
+        name TEXT NOT NULL,
+        price DECIMAL(10,2) NOT NULL DEFAULT 0,
+        is_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+        quotes_limit INTEGER NOT NULL DEFAULT 10,
+        features TEXT[] NOT NULL DEFAULT ARRAY[]::text[],
+        created_at TIMESTAMP DEFAULT NOW(),
+        updated_at TIMESTAMP DEFAULT NOW()
+      );
+    `);
+
     console.log("Database tables created successfully");
+    
+    // Initialize default subscription tiers if they don't exist
+    await initializeSubscriptionTiers();
     
     // Run data migration for proposals (automatic on deployment)
     // This is idempotent and safe to run multiple times
