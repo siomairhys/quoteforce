@@ -5,8 +5,8 @@ import { setupVite, serveStatic, log } from "./vite";
 import { initializeDatabase } from "./db";
 
 const app = express();
-app.use(express.json({ limit: '10mb' }));
-app.use(express.urlencoded({ extended: false, limit: '10mb' }));
+app.use(express.json({ limit: '50mb' }));
+app.use(express.urlencoded({ extended: false, limit: '50mb' }));
 
 // HTTPS redirect middleware for production
 if (process.env.NODE_ENV === 'production') {
