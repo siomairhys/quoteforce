@@ -185,8 +185,9 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
   });
 
   // Reset form when proposal data changes (after save/update)
+  // Watch for changes in proposal.updatedAt to detect when data is refreshed
   useEffect(() => {
-    if (proposal) {
+    if (proposal && proposal.updatedAt) {
       form.reset({
         number: proposal.number || "",
         title: proposal.title || "",
@@ -242,7 +243,7 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
         sortOrder: item.sortOrder || index
       })) || []);
     }
-  }, [proposal]);
+  }, [proposal?.updatedAt, proposal?.id]);
 
   // Auto-populate company info when component mounts if setting is enabled
   useEffect(() => {

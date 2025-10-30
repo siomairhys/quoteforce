@@ -118,10 +118,12 @@ export default function ProposalEditor() {
       const response = await apiRequest("PUT", `/api/proposals/${id}`, data);
       return response.json();
     },
-    onSuccess: () => {
+    onSuccess: async () => {
       toast({ title: "Proposal updated successfully" });
+      // Remove cache and force refetch
+      queryClient.removeQueries({ queryKey: ["/api/proposals", id] });
+      await queryClient.refetchQueries({ queryKey: ["/api/proposals", id] });
       queryClient.invalidateQueries({ queryKey: ["/api/proposals"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/proposals", id] });
       // Stay in edit mode after updating, don't navigate away
     },
     onError: (error: any) => {
