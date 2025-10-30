@@ -3460,6 +3460,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const company = await storage.getCompanyByUserId(userId);
 
       const proposal = await storage.createProposal({
+        ...proposalData,
         userId,
         clientId,
         number,
@@ -3471,7 +3472,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         companyAddress: company?.address,
         companyLogo: company?.logo,
         providerContact: company?.providerSignatureName,
-        ...proposalData,
       });
 
       // Create line items if provided

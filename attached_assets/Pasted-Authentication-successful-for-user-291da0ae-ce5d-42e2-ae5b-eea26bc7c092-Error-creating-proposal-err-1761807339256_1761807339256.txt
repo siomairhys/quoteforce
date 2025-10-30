@@ -1,0 +1,64 @@
+Authentication successful for user 291da0ae-ce5d-42e2-ae5b-eea26bc7c092
+Error creating proposal: error: insert or update on table "proposals" violates foreign key constraint "proposals_client_id_fkey"
+    at file:///home/runner/workspace/node_modules/@neondatabase/serverless/index.mjs:1345:74
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async NeonPreparedQuery.execute (/home/runner/workspace/node_modules/src/neon-serverless/session.ts:102:18)
+    at async DatabaseStorage.createProposal (/home/runner/workspace/server/storage.ts:628:24)
+    at async <anonymous> (/home/runner/workspace/server/routes.ts:3462:24) {
+  length: 265,
+  severity: 'ERROR',
+  code: '23503',
+  detail: 'Key (client_id)=() is not present in table "clients".',
+  hint: undefined,
+  position: undefined,
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: 'public',
+  table: 'proposals',
+  column: undefined,
+  dataType: undefined,
+  constraint: 'proposals_client_id_fkey',
+  file: 'ri_triggers.c',
+  line: '2608',
+  routine: 'ri_ReportViolation'
+}
+6:54:41 AM [express] POST /api/proposals 500 in 457ms :: {"message":"Failed to create proposal"}
+Auth check for POST /api/proposals: session exists=true, userId=291da0ae-ce5d-42e2-ae5b-eea26bc7c092, sessionId=v1s4Yovz4TjtFgTxOPWuYVOnyrNhCd5f
+Session data: Session {
+  cookie: {
+    path: '/',
+    _expires: 2025-10-30T05:53:39.522Z,
+    originalMaxAge: 86400000,
+    httpOnly: true,
+    secure: false,
+    sameSite: 'lax'
+  },
+  userId: '291da0ae-ce5d-42e2-ae5b-eea26bc7c092'
+}
+Authentication successful for user 291da0ae-ce5d-42e2-ae5b-eea26bc7c092
+Error creating proposal: error: insert or update on table "proposals" violates foreign key constraint "proposals_client_id_fkey"
+    at file:///home/runner/workspace/node_modules/@neondatabase/serverless/index.mjs:1345:74
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async NeonPreparedQuery.execute (/home/runner/workspace/node_modules/src/neon-serverless/session.ts:102:18)
+    at async DatabaseStorage.createProposal (/home/runner/workspace/server/storage.ts:628:24)
+    at async <anonymous> (/home/runner/workspace/server/routes.ts:3462:24) {
+  length: 265,
+  severity: 'ERROR',
+  code: '23503',
+  detail: 'Key (client_id)=() is not present in table "clients".',
+  hint: undefined,
+  position: undefined,
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: 'public',
+  table: 'proposals',
+  column: undefined,
+  dataType: undefined,
+  constraint: 'proposals_client_id_fkey',
+  file: 'ri_triggers.c',
+  line: '2608',
+  routine: 'ri_ReportViolation'
+}
+6:54:59 AM [express] POST /api/proposals 500 in 372ms :: {"message":"Failed to create proposal"}
