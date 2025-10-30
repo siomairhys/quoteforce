@@ -185,7 +185,7 @@ export default function ProposalEditor() {
   const handleSave = async (proposalData: any, lineItems: any[]) => {
     const dataToSave = {
       ...proposalData,
-      status: "proposal",
+      status: "draft",
       lineItems
     };
 
@@ -207,7 +207,7 @@ export default function ProposalEditor() {
     
     const dataToSend = {
       ...proposalData,
-      status: "proposal",
+      status: "draft",
       lineItems
     };
 
