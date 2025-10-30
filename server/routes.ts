@@ -3428,7 +3428,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       }
 
-      const { clientId, title, lineItems: lineItemsData, ...proposalData } = req.body;
+      // Handle date conversion for validUntil
+      const requestData = { ...req.body };
+      if (requestData.validUntil && typeof requestData.validUntil === 'string') {
+        requestData.validUntil = new Date(requestData.validUntil);
+      }
+
+      let clientId = requestData.clientId || null;
+
+      // If client data is provided but no clientId, create a new client
+      if (!clientId && requestData.clientData && requestData.clientData.name) {
+        const clientData = {
+          ...requestData.clientData,
+          userId: userId
+        };
+
+        const client = await storage.createClient(clientData);
+        clientId = client.id;
+      }
+
+      if (!clientId) {
+        return res.status(400).json({ message: "Client is required" });
+      }
+
+      const { title, lineItems: lineItemsData, ...proposalData } = requestData;
 
       // Get next proposal number
       const number = await storage.getNextProposalNumber(userId, clientId);
