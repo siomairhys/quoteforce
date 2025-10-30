@@ -3469,7 +3469,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         companyEmail: company?.email,
         companyPhone: company?.phone,
         companyAddress: company?.address,
-        companyTagline: company?.tagline,
         companyLogo: company?.logo,
         providerContact: company?.providerSignatureName,
         ...proposalData,
