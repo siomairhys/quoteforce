@@ -176,9 +176,9 @@ export function RichTextEditor({ value, onChange, placeholder, className, fieldT
       return;
     }
 
-    // Check file size (limit to 5MB)
-    if (file.size > 5 * 1024 * 1024) {
-      alert('Image size should be less than 5MB');
+    // Check file size (limit to 2MB to ensure base64 encoded data fits within server limits)
+    if (file.size > 2 * 1024 * 1024) {
+      alert('Image size should be less than 2MB');
       return;
     }
 
