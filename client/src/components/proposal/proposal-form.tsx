@@ -184,6 +184,51 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
     },
   });
 
+  // Reset form when proposal data loads (for edit mode)
+  useEffect(() => {
+    if (proposal) {
+      form.reset({
+        number: proposal.number || "",
+        title: proposal.title || "",
+        description: proposal.description || "",
+        clientId: proposal.clientId || "",
+        clientName: proposal.client?.name || "",
+        clientEmail: proposal.client?.email || "",
+        clientPhone: proposal.client?.phone || "",
+        clientCompany: proposal.client?.company || "",
+        clientAddress: proposal.client?.address || "",
+        companyName: proposal.companyName || "",
+        companyEmail: proposal.companyEmail || "",
+        companyPhone: proposal.companyPhone || "",
+        companyAddress: proposal.companyAddress || "",
+        companyLogo: proposal.companyLogo || "",
+        proposalTitle: proposal.proposalTitle || "",
+        projectTitle: proposal.projectTitle || "",
+        executiveSummary: proposal.executiveSummary || "",
+        scopeOverview: proposal.scopeOverview || "",
+        existingConditions: proposal.existingConditions || "",
+        proposedSolution: proposal.proposedSolution || "",
+        valueProposition: proposal.valueProposition || "",
+        projectLogistics: proposal.projectLogistics || "",
+        projectTimeline: proposal.projectTimeline || "",
+        serviceAgreementTitle: proposal.serviceAgreementTitle || "Roofing Service Agreement: Terms and Conditions",
+        serviceAgreement: proposal.serviceAgreement || "",
+        systemProcessTitle: proposal.systemProcessTitle || "System Process",
+        systemProcess: proposal.systemProcess || "",
+        warrantyInfo: proposal.warrantyInfo || "",
+        validUntil: proposal.validUntil ? new Date(proposal.validUntil).toISOString().split('T')[0] : "",
+        terms: proposal.terms || "",
+        notes: proposal.notes || "",
+        totalQuote: proposal.total || "",
+        laborRate: "50",
+        materialMarkup: "15",
+        taxRate: proposal.taxRate?.toString() || "0",
+        shippingCost: "0",
+        discountPercent: proposal.discountPercent?.toString() || "0",
+      });
+    }
+  }, [proposal, form]);
+
   // Auto-populate company info when component mounts if setting is enabled
   useEffect(() => {
     if (company && company.autoPopulateFromSection && !proposal) {
