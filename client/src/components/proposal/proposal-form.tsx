@@ -184,11 +184,9 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
     },
   });
 
-  // Reset form when proposal data changes (after save/update)
-  // Use JSON.stringify to detect deep changes in the proposal object
+  // Reset form when proposal changes (needed for opening existing proposals)
   useEffect(() => {
     if (proposal) {
-      console.log("Resetting form with proposal data:", proposal.updatedAt);
       form.reset({
         number: proposal.number || "",
         title: proposal.title || "",
@@ -243,8 +241,18 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
         total: item.total || "0",
         sortOrder: item.sortOrder || index
       })) || []);
+      // Also reset line items when proposal changes
+      setLineItems(proposal.lineItems?.map((item, index) => ({
+        ...item,
+        details: item.details || "",
+        category: "Other",
+        materialCost: "0",
+        laborHours: "0",
+        unit: item.unit || "ea",
+        sortOrder: item.sortOrder || index
+      })) || []);
     }
-  }, [JSON.stringify(proposal)]);
+  }, [proposal?.id]); // Only re-run when opening a different proposal
 
   // Auto-populate company info when component mounts if setting is enabled
   useEffect(() => {
