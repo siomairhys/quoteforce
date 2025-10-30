@@ -27,7 +27,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { QuoteWithDetails } from "@shared/schema";
+import { ProposalWithDetails } from "@shared/schema";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { UpgradeModal } from "@/components/upgrade-modal";
@@ -192,7 +192,7 @@ export default function ProposalsPage() {
     },
   });
 
-  const handleDuplicate = (proposal: QuoteWithDetails) => {
+  const handleDuplicate = (proposal: ProposalWithDetails) => {
     if (!quoteLimitData) {
       toast({
         title: "Please wait",
@@ -208,7 +208,7 @@ export default function ProposalsPage() {
     sendProposalMutation.mutate(proposalId);
   };
 
-  const handleDownloadPDF = async (proposal: QuoteWithDetails) => {
+  const handleDownloadPDF = async (proposal: ProposalWithDetails) => {
     try {
       const pdfBlob = await generateQuotePDF(proposal);
       downloadPDF(pdfBlob, `Proposal-${proposal.number}.pdf`);
@@ -226,7 +226,7 @@ export default function ProposalsPage() {
     setDeleteProposalId(proposalId);
   };
 
-  const filteredProposals = proposals.filter((proposal: QuoteWithDetails) => {
+  const filteredProposals = proposals.filter((proposal: ProposalWithDetails) => {
     const matchesSearch =
       proposal.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
       proposal.number.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -265,14 +265,14 @@ export default function ProposalsPage() {
     }
   };
 
-  const calculateTotal = (proposal: QuoteWithDetails) => {
+  const calculateTotal = (proposal: ProposalWithDetails) => {
     const sum = proposal.lineItems.reduce((acc, item) => {
       return acc + parseFloat(item.quantity || "0") * parseFloat(item.unitPrice || "0");
     }, 0);
     return sum.toFixed(2);
   };
 
-  const calculateMargin = (proposal: QuoteWithDetails) => {
+  const calculateMargin = (proposal: ProposalWithDetails) => {
     const total = parseFloat(calculateTotal(proposal));
     if (total === 0) return "0.0";
     const randomMargin = 40 + Math.random() * 30;
@@ -354,7 +354,7 @@ export default function ProposalsPage() {
             <div className="text-xl font-semibold text-foreground">
               {proposals.length > 0
                 ? `${(
-                    proposals.reduce((acc: number, p: QuoteWithDetails) => acc + parseFloat(calculateTotal(p)), 0) /
+                    proposals.reduce((acc: number, p: ProposalWithDetails) => acc + parseFloat(calculateTotal(p)), 0) /
                     proposals.length
                   ).toFixed(1)}`
                 : "0.0"}{" "}
@@ -366,7 +366,7 @@ export default function ProposalsPage() {
             <div className="text-xl font-semibold text-foreground">
               {proposals.length > 0
                 ? `${(
-                    proposals.reduce((acc: number, p: QuoteWithDetails) => acc + parseFloat(calculateMargin(p)), 0) /
+                    proposals.reduce((acc: number, p: ProposalWithDetails) => acc + parseFloat(calculateMargin(p)), 0) /
                     proposals.length
                   ).toFixed(1)}`
                 : "0.0"}{" "}
@@ -377,7 +377,7 @@ export default function ProposalsPage() {
             <div className="text-xs text-muted-foreground mb-1">Sum</div>
             <div className="text-xl font-semibold text-foreground">
               {proposals
-                .reduce((acc: number, p: QuoteWithDetails) => acc + parseFloat(calculateTotal(p)), 0)
+                .reduce((acc: number, p: ProposalWithDetails) => acc + parseFloat(calculateTotal(p)), 0)
                 .toFixed(1)}{" "}
               <span className="text-sm text-muted-foreground">USD</span>
             </div>
@@ -423,7 +423,7 @@ export default function ProposalsPage() {
                 </td>
               </tr>
             ) : (
-              filteredProposals.map((proposal: QuoteWithDetails) => (
+              filteredProposals.map((proposal: ProposalWithDetails) => (
                 <tr key={proposal.id} data-testid={`row-proposal-${proposal.id}`}>
                   <td>
                     <input type="checkbox" className="rounded border-gray-300" />
