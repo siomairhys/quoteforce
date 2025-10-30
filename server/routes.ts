@@ -2464,7 +2464,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         description: `${quote.title || 'New Project'}\nTotal: $${quote.total}\nContact: ${quote.client.email || 'No email'}`,
         projectId: parseInt(process.env.TRAFFIC_PROJECT_ID || "0"),
         priority: "high",
-        status: "pending", // Valid status: quote sent to client, awaiting response
+        status: "quote sent", // Valid status: quote sent to client, awaiting response
         dueOn: dueDate.toISOString(),
       };
 
@@ -3770,7 +3770,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             description: `${proposal.projectTitle || proposal.title}\nTotal: $${proposal.total || 0}\nAwaiting client signature`,
             projectId: parseInt(trafficProjectId),
             priority: "high",
-            status: "pending",
+            status: "quote sent",
             dueOn: dueDate.toISOString(),
           };
 
