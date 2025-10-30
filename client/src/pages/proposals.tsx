@@ -223,8 +223,8 @@ export default function ProposalsPage() {
   };
 
   const handleShareProposal = (proposal: ProposalWithDetails) => {
-    const url = `${window.location.origin}/proposals/${proposal.id}/edit`;
-    navigator.clipboard.writeText(url).then(() => {
+    const publicUrl = `${window.location.origin}/sign-proposal/${proposal.publicToken}`;
+    navigator.clipboard.writeText(publicUrl).then(() => {
       toast({ title: "Proposal link copied to clipboard!" });
     }).catch(() => {
       toast({
