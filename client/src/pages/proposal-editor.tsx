@@ -90,6 +90,8 @@ export default function ProposalEditor() {
   });
 
   const proposal = (proposalData as any)?.proposal as ProposalWithDetails | undefined;
+  
+  console.log("Proposal Editor - isLoading:", isLoading, "proposalData:", proposalData, "proposal:", proposal);
 
   const createProposalMutation = useMutation({
     mutationFn: async (data: any) => {
