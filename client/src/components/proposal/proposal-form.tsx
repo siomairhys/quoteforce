@@ -94,7 +94,7 @@ interface ProposalFormProps {
   onSend: (proposalData: any, lineItems: any[]) => void;
   isLoading?: boolean;
   onPreviewData?: (data: ProposalWithDetails) => void;
-  quoteId?: string;
+  proposalId?: string;
 }
 
 export interface ProposalFormRef {
@@ -103,7 +103,7 @@ export interface ProposalFormRef {
   submitSend: () => void;
 }
 
-const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal, urlPrefilledData, templateData, onSave, onSend, isLoading, onPreviewData, quoteId }, ref) => {
+const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal, urlPrefilledData, templateData, onSave, onSend, isLoading, onPreviewData, proposalId }, ref) => {
   const [signingLink, setSigningLink] = useState<string>("");
   const [isGeneratingLink, setIsGeneratingLink] = useState(false);
   
@@ -345,7 +345,7 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
       discountAmount: discountAmount.toFixed(2),
       shippingCost: formData.shippingCost || "0",
       taxRate: formData.taxRate || "0",
-      status: "proposal",
+      status: "draft",
       createdAt: new Date(),
       updatedAt: new Date(),
       validUntil: formData.validUntil ? new Date(formData.validUntil) : null,
@@ -376,7 +376,7 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
       },
       lineItems: lineItems.map((item, index) => ({
         id: `preview-${index}`,
-        quoteId: "preview",
+        proposalId: "preview",
         description: item.description,
         details: item.details,
         quantity: item.quantity,
@@ -391,7 +391,7 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
   };
 
   const handleGenerateSigningLink = async () => {
-    if (!quoteId) {
+    if (!proposalId) {
       toast({
         title: "Error",
         description: "Please save the proposal first before generating a signing link.",
@@ -402,7 +402,7 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
 
     setIsGeneratingLink(true);
     try {
-      const response = await fetch(`/api/quotes/${quoteId}/generate-signing-link`, {
+      const response = await fetch(`/api/proposals/${proposalId}/generate-signing-link`, {
         method: 'POST',
       });
       
@@ -449,7 +449,7 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
 
     const proposalData = {
       ...formData,
-      status: "proposal",
+      status: "draft",
       subtotal: subtotal.toFixed(2),
       taxAmount: taxAmount.toFixed(2),
       discountAmount: discountAmount.toFixed(2),
@@ -483,7 +483,7 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
 
     const proposalData = {
       ...formData,
-      status: "proposal",
+      status: "pending",
       subtotal: subtotal.toFixed(2),
       taxAmount: taxAmount.toFixed(2),
       discountAmount: discountAmount.toFixed(2),
@@ -1243,7 +1243,7 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
             <div className="px-8 py-6 bg-gray-50">
               <div className="flex justify-end space-x-4">
                 {/* Generate Signing Link - Only shown for existing proposals */}
-                {quoteId && (
+                {proposalId && (
                   <Button
                     type="button"
                     onClick={handleGenerateSigningLink}

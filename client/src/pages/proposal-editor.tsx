@@ -160,8 +160,8 @@ export default function ProposalEditor() {
   };
 
   const sendProposalMutation = useMutation({
-    mutationFn: async (quoteId: string) => {
-      const response = await apiRequest("POST", `/api/proposals/${quoteId}/send`, {});
+    mutationFn: async (proposalId: string) => {
+      const response = await apiRequest("POST", `/api/proposals/${proposalId}/send`, {});
       return response.json();
     },
     onSuccess: (data) => {
@@ -207,7 +207,6 @@ export default function ProposalEditor() {
     
     const dataToSend = {
       ...proposalData,
-      status: "draft",
       lineItems
     };
 
@@ -479,7 +478,7 @@ export default function ProposalEditor() {
             onSend={handleSend}
             isLoading={createProposalMutation.isPending || updateProposalMutation.isPending}
             onPreviewData={setPreviewData as any}
-            quoteId={isEditing && id ? id : undefined}
+            proposalId={isEditing && id ? id : undefined}
           />
         </div>
 
