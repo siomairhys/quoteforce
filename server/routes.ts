@@ -3680,13 +3680,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = req.session.userId!;
       const { lineItems: lineItemsData, ...proposalData } = req.body;
 
+      console.log("=== UPDATING PROPOSAL ===");
+      console.log("Proposal ID:", id);
+      console.log("Data received:", JSON.stringify(proposalData, null, 2));
+
       // Filter out empty clientId to avoid foreign key constraint violations
       const cleanProposalData = { ...proposalData };
       if (!cleanProposalData.clientId || cleanProposalData.clientId === "") {
         delete cleanProposalData.clientId;
       }
 
+      console.log("Clean data to save:", JSON.stringify(cleanProposalData, null, 2));
+
       const updated = await storage.updateProposal(id, cleanProposalData, userId);
+      
+      console.log("Updated proposal:", JSON.stringify(updated, null, 2));
 
       if (!updated) {
         return res.status(404).json({ message: "Proposal not found" });
