@@ -61,15 +61,20 @@ Preferred communication style: Simple, everyday language.
 - **E-Signature Integration**: Prepared for Google Workspace e-signature integration (upcoming feature)
 
 ### PDF Generation and Sharing
-- **PDF Engine**: PDFKit-based PDF generation for pure Node.js server-side rendering (no browser required)
+- **PDF Architecture**: Completely separate PDF generators for quotes and proposals
+  - **Quotes**: Server-side PDFKit generation (`generateQuotePDFKit`) with simple format containing only quote fields (title, description, line items, pricing, terms, notes)
+  - **Proposals**: Client-side browser-based PDF generation (`generateQuotePDF`) with comprehensive format including all proposal-specific fields (projectTitle, proposalTitle, executiveSummary, scopeOverview, etc.)
 - **PDF Format**: Letter paper size (8.5 x 11 inches / 612 x 792 points) with Helvetica font at 10px throughout
-- **PDF Export**: Backend-only PDF generation - Direct PDF download from quotes and proposals list pages and editor pages
-- **Email Attachments**: Automatic PDF attachment when sending quotes/proposals to clients via email using PDFKit
-- **Quote Preview**: HTML-based preview system with print-friendly styling (frontend display only)
+- **PDF Export**: Direct PDF download from quotes and proposals list pages and editor pages
+- **Email Attachments**: Automatic PDF attachment when sending quotes/proposals to clients via email
+  - Quotes use server-side PDFKit generator
+  - Proposals use client-side browser PDF generator
+- **Preview System**: HTML-based preview with print-friendly styling (frontend display only)
 - **File Downloads**: Browser-based download mechanism for generated documents via fetch API
-- **Email Integration**: PDFs automatically attached to emails sent to clients when quotes are sent
-- **Service Agreement**: Customizable section title with editable content, automatically included on separate page with PROVIDER and CUSTOMER signature lines
-- **System Process**: Optional section with customizable title for describing installation/implementation process stages (e.g., PermaBest System) on separate page
+- **Proposal-Only Features**:
+  - **Service Agreement**: Customizable section title with editable content, automatically included on separate page with PROVIDER and CUSTOMER signature lines
+  - **System Process**: Optional section with customizable title for describing installation/implementation process stages (e.g., PermaBest System) on separate page
+  - **E-Signature**: Client e-signature capability with 4-field form (name, title, date, signature)
 
 ### Subscription and Payment System
 - **Tiers**: Free (10 quotes/month), Premium ($29/month - unlimited quotes + API access), VIP ($99/month - all features)
