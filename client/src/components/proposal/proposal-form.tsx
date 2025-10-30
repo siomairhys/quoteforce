@@ -187,6 +187,7 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
   // Reset form when proposal data loads (for edit mode)
   useEffect(() => {
     if (proposal) {
+      console.log("Resetting form with proposal data:", proposal);
       form.reset({
         number: proposal.number || "",
         title: proposal.title || "",
@@ -227,7 +228,7 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
         discountPercent: proposal.discountPercent?.toString() || "0",
       });
     }
-  }, [proposal, form]);
+  }, [proposal]);
 
   // Auto-populate company info when component mounts if setting is enabled
   useEffect(() => {
