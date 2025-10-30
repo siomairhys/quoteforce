@@ -14,7 +14,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { RichTextEditor } from "@/components/ui/rich-text-editor";
-import { QuoteWithDetails, Client } from "@shared/schema";
+import { ProposalWithDetails, Client } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
 
 const proposalFormSchema = z.object({
@@ -79,7 +79,7 @@ interface LineItem {
 }
 
 interface ProposalFormProps {
-  proposal?: QuoteWithDetails;
+  proposal?: ProposalWithDetails;
   urlPrefilledData?: {
     billTo?: string;
     projectTitle?: string;
@@ -93,12 +93,12 @@ interface ProposalFormProps {
   onSave: (proposalData: any, lineItems: any[]) => void;
   onSend: (proposalData: any, lineItems: any[]) => void;
   isLoading?: boolean;
-  onPreviewData?: (data: QuoteWithDetails) => void;
+  onPreviewData?: (data: ProposalWithDetails) => void;
   quoteId?: string;
 }
 
 export interface ProposalFormRef {
-  getCurrentFormData: () => QuoteWithDetails;
+  getCurrentFormData: () => ProposalWithDetails;
   submitSave: () => void;
   submitSend: () => void;
 }
@@ -179,7 +179,7 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
       laborRate: "50",
       materialMarkup: "15",
       taxRate: proposal?.taxRate?.toString() || "0",
-      shippingCost: proposal?.shippingCost?.toString() || "0",
+      shippingCost: "0", // Proposals don't have shipping cost
       discountPercent: proposal?.discountPercent?.toString() || "0",
     },
   });

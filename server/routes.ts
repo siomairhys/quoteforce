@@ -1995,7 +1995,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const pdf = await generateProposalPDFKit(quote, company);
 
       const filename = isProposal 
-        ? `Proposal-${quote.projectTitle || quote.title || quote.number}.pdf`
+        ? `Proposal-${quote.title || quote.number}.pdf`
         : `Quote-${quote.number}.pdf`;
       
       res.setHeader('Content-Type', 'application/pdf');
@@ -2026,7 +2026,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const pdf = await generateProposalPDFKit(quote, company);
 
       const filename = isProposal 
-        ? `Proposal-${quote.projectTitle || quote.title || quote.number}.pdf`
+        ? `Proposal-${quote.title || quote.number}.pdf`
         : `Quote-${quote.number}.pdf`;
       
       res.setHeader('Content-Type', 'application/pdf');
@@ -2176,7 +2176,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const updateData = updateQuoteSchema.parse({
         ...requestData,
         // Set provider contact to user's name if not provided and not already set
-        providerContact: requestData.providerContact || oldQuote?.providerContact || providerContactName,
+        providerContact: requestData.providerContact || (oldQuote as any)?.providerContact || providerContactName,
         // Shipping fields
         hasShipping,
         shippedFromName: hasShipping ? shippingData.shippedFromName : null,
@@ -2280,7 +2280,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const clientDisplay = quote.client.company || quote.client.name;
       const taskData = {
         title: `${clientDisplay} - ${itemType} Sent`,
-        description: `${quote.projectTitle || quote.title || 'New Project'}\nTotal: $${quote.total}\nContact: ${quote.client.email || 'No email'}`,
+        description: `${quote.title || 'New Project'}\nTotal: $${quote.total}\nContact: ${quote.client.email || 'No email'}`,
         projectId: parseInt(process.env.TRAFFIC_PROJECT_ID || "0"),
         priority: "high",
         status: "pending", // Valid status: quote sent to client, awaiting response
@@ -2347,7 +2347,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             <h2>${itemType} for Your Review</h2>
             <p>Dear ${quote.client.name},</p>
             <p>Please find attached ${itemType.toLowerCase()} #${quote.number} for your review.</p>
-            <p><strong>Project:</strong> ${quote.projectTitle || quote.title || 'New Project'}</p>
+            <p><strong>Project:</strong> ${quote.title || 'New Project'}</p>
             <p><strong>Total Amount:</strong> $${totalAmount.toFixed(2)}</p>
             <p>Please review the attached document and let us know if you have any questions.</p>
             <p>Thank you for your business!</p>
@@ -2812,7 +2812,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             const clientDisplay = quote.client.company || quote.client.name;
             const taskData = {
               title: `${clientDisplay} - Approved`,
-              description: `${quote.projectTitle || quote.title || 'Quote'}\nTotal: $${quote.total || 0}\nApproved by admin`,
+              description: `${quote.title || 'Quote'}\nTotal: $${quote.total || 0}\nApproved by admin`,
               projectId: parseInt(trafficProjectId),
               priority: "high",
               status: "completed", // Quote is already approved
@@ -3773,14 +3773,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "Invalid or expired signing link" });
       }
 
-      // Check if already signed
-      if (quote.signedAt) {
-        return res.status(400).json({ 
-          message: "This proposal has already been signed",
-          signedAt: quote.signedAt
-        });
-      }
-
       // Get form fields for this quote
       const formFields = await storage.getQuoteFormFields(quote.id);
 
@@ -3794,7 +3786,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({ 
         quote,
         formFields,
-        alreadySigned: !!quote.signedAt
+        alreadySigned: false
       });
     } catch (error) {
       console.error("Error getting quote by signing token:", error);
