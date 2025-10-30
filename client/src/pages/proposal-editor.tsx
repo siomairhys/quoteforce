@@ -480,7 +480,7 @@ export default function ProposalEditor() {
             </div>
           )}
           {/* Don't render form until we have data when editing */}
-          {isEditing && isLoading ? (
+          {isEditing && (isLoading || !proposal) ? (
             <div className="flex items-center justify-center p-12">
               <p className="text-muted-foreground">Loading proposal...</p>
             </div>
