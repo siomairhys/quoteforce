@@ -89,7 +89,8 @@ export default function ProposalEditor() {
     refetchOnMount: "always",
   });
 
-  const proposal = (proposalData as any)?.proposal as ProposalWithDetails | undefined;
+  // Extract proposal - it comes back as a flat object, not nested
+  const proposal = (proposalData as any) as ProposalWithDetails | undefined;
   
   console.log("Proposal Editor - isLoading:", isLoading, "proposalData:", proposalData, "proposal:", proposal);
 
