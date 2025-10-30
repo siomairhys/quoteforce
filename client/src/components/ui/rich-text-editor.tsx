@@ -52,6 +52,7 @@ export function RichTextEditor({ value, onChange, placeholder, className, fieldT
       }),
       Image.configure({
         inline: true,
+        allowBase64: true,
         HTMLAttributes: {
           class: 'max-w-full h-auto rounded',
         },
