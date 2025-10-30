@@ -110,13 +110,10 @@ export interface IStorage {
   getSystemSetting(key: string): Promise<SystemSettings | undefined>;
   updateSystemSetting(key: string, value: string, updatedBy: string): Promise<SystemSettings | undefined>;
 
-  // E-Signature Form Fields
+  // E-Signature Form Fields (for quotes - legacy, proposals use different system)
   getQuoteFormFields(quoteId: string): Promise<QuoteFormField[]>;
   createQuoteFormField(field: InsertQuoteFormField): Promise<QuoteFormField>;
   deleteQuoteFormField(id: string): Promise<boolean>;
-  generateSigningToken(quoteId: string, userId: string): Promise<string>;
-  getQuoteBySigningToken(token: string): Promise<QuoteWithDetails | undefined>;
-  submitSigningForm(token: string, responses: InsertQuoteFormResponse[]): Promise<boolean>;
   getQuoteFormResponses(quoteId: string): Promise<QuoteFormResponse[]>;
 }
 
@@ -1186,61 +1183,8 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
-  async generateSigningToken(quoteId: string, userId: string): Promise<string> {
-    const token = nanoid(64); // Generate exactly 64 character token
-    await db.update(quotes)
-      .set({ signingToken: token })
-      .where(and(eq(quotes.id, quoteId), eq(quotes.userId, userId)));
-    return token;
-  }
-
-  async getQuoteBySigningToken(token: string): Promise<QuoteWithDetails | undefined> {
-    const [quote] = await db.select()
-      .from(quotes)
-      .where(eq(quotes.signingToken, token));
-    
-    if (!quote) return undefined;
-
-    const [client] = await db.select().from(clients).where(eq(clients.id, quote.clientId));
-    const items = await db.select().from(lineItems).where(eq(lineItems.quoteId, quote.id));
-
-    // Fetch company provider signature data
-    const company = await this.getCompanyByUserId(quote.userId);
-
-    return {
-      ...quote,
-      client,
-      lineItems: items,
-      providerSignature: company?.providerSignature || null,
-      providerSignatureName: company?.providerSignatureName || null,
-      providerSignatureTitle: company?.providerSignatureTitle || null,
-    };
-  }
-
-  async submitSigningForm(token: string, responses: InsertQuoteFormResponse[]): Promise<boolean> {
-    try {
-      const quote = await this.getQuoteBySigningToken(token);
-      if (!quote || quote.signedAt) {
-        return false; // Quote not found or already signed
-      }
-
-      // Insert all responses
-      await db.insert(quoteFormResponses).values(responses);
-
-      // Update quote status to approved and set signed timestamp
-      await db.update(quotes)
-        .set({ 
-          status: 'approved',
-          signedAt: new Date()
-        })
-        .where(eq(quotes.signingToken, token));
-
-      return true;
-    } catch (error) {
-      console.error("Error submitting signing form:", error);
-      return false;
-    }
-  }
+  // Note: E-signature functionality is now only available for proposals, not quotes
+  // Quotes use a simpler approval workflow without token-based e-signatures
 
   async getQuoteFormResponses(quoteId: string): Promise<QuoteFormResponse[]> {
     return await db.select()

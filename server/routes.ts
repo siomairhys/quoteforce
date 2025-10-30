@@ -3738,84 +3738,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // ==========================================
-  // E-SIGNATURE ROUTES
+  // E-SIGNATURE ROUTES (LEGACY - QUOTES)
+  // Note: E-signature functionality is now only available for proposals
+  // Quotes use a simpler approval workflow
   // ==========================================
-
-  // Generate signing link for a quote (Protected)
-  app.post("/api/quotes/:id/generate-signing-link", requireAuth, async (req, res) => {
-    try {
-      const { id } = req.params;
-      const userId = req.session.userId!;
-
-      // Verify quote belongs to user
-      const quote = await storage.getQuote(id, userId);
-      if (!quote) {
-        return res.status(404).json({ message: "Quote not found" });
-      }
-
-      const token = await storage.generateSigningToken(id, userId);
-      const signingUrl = `${req.protocol}://${req.get('host')}/sign/${token}`;
-
-      res.json({ signingUrl, token });
-    } catch (error) {
-      console.error("Error generating signing link:", error);
-      res.status(500).json({ message: "Failed to generate signing link" });
-    }
-  });
-
-  // Get quote by signing token (PUBLIC - no auth required!)
-  app.get("/api/sign/:token", async (req, res) => {
-    try {
-      const { token } = req.params;
-      const quote = await storage.getQuoteBySigningToken(token);
-
-      if (!quote) {
-        return res.status(404).json({ message: "Invalid or expired signing link" });
-      }
-
-      // Get form fields for this quote
-      const formFields = await storage.getQuoteFormFields(quote.id);
-
-      // Prevent caching to ensure fresh data is always fetched
-      res.set({
-        'Cache-Control': 'no-cache, no-store, must-revalidate',
-        'Pragma': 'no-cache',
-        'Expires': '0'
-      });
-
-      res.json({ 
-        quote,
-        formFields,
-        alreadySigned: false
-      });
-    } catch (error) {
-      console.error("Error getting quote by signing token:", error);
-      res.status(500).json({ message: "Failed to load signing page" });
-    }
-  });
-
-  // Submit signing form (PUBLIC - no auth required!)
-  app.post("/api/sign/:token", async (req, res) => {
-    try {
-      const { token } = req.params;
-      const { responses } = req.body;
-
-      if (!responses || !Array.isArray(responses)) {
-        return res.status(400).json({ message: "Invalid form data" });
-      }
-
-      const success = await storage.submitSigningForm(token, responses);
-
-      if (!success) {
-        return res.status(400).json({ message: "Failed to submit signature. Link may be invalid or already used." });
-      }
-
-      res.json({ success: true, message: "Proposal signed successfully!" });
-    } catch (error) {
-      console.error("Error submitting signing form:", error);
-      res.status(500).json({ message: "Failed to submit signature" });
-    }
-  });
 
   // Get form fields for a quote (Protected)
   app.get("/api/quotes/:id/form-fields", requireAuth, async (req, res) => {
