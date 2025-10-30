@@ -3908,7 +3908,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 'Authorization': `Bearer ${trafficApiKey}`
               },
               body: JSON.stringify({
-                status: "completed",
+                status: "accepted",
                 title: `${proposal.client.company || proposal.client.name} - Accepted`
               })
             });
