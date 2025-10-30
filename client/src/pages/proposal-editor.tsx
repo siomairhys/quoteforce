@@ -12,7 +12,7 @@ import ProposalForm, { ProposalFormRef } from "@/components/proposal/proposal-fo
 import QuotePreview from "@/components/quote/quote-preview";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { InsertQuote, QuoteWithDetails, ProposalWithDetails } from "@shared/schema";
+import { ProposalWithDetails } from "@shared/schema";
 import { generateQuotePDF, downloadPDF } from "@/lib/pdf-generator";
 import { UpgradeModal } from "@/components/upgrade-modal";
 
@@ -91,7 +91,7 @@ export default function ProposalEditor() {
   const proposal = (proposalData as any)?.proposal as ProposalWithDetails | undefined;
 
   const createProposalMutation = useMutation({
-    mutationFn: async (data: InsertQuote) => {
+    mutationFn: async (data: any) => {
       const response = await apiRequest("POST", "/api/proposals", data);
       return response.json();
     },

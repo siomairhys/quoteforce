@@ -31,7 +31,6 @@ import { QuoteWithDetails } from "@shared/schema";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { UpgradeModal } from "@/components/upgrade-modal";
-import { generateQuotePDF, downloadPDF } from "@/lib/pdf-generator";
 
 export default function QuotesPage() {
   const [searchTerm, setSearchTerm] = useState("");
@@ -187,8 +186,22 @@ export default function QuotesPage() {
 
   const handleDownloadPDF = async (quote: QuoteWithDetails) => {
     try {
-      const pdfBlob = await generateQuotePDF(quote);
-      downloadPDF(pdfBlob, `Quote-${quote.number}.pdf`);
+      // Call server endpoint to generate PDF using generateQuotePDFKit
+      const response = await fetch(`/api/quotes/${quote.id}/pdf`);
+      if (!response.ok) {
+        throw new Error('Failed to generate PDF');
+      }
+      
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Quote-${quote.number}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+      
       toast({ title: "PDF downloaded successfully" });
     } catch (error: any) {
       toast({
@@ -204,11 +217,6 @@ export default function QuotesPage() {
   };
 
   const filteredQuotes = quotes.filter((quote: QuoteWithDetails) => {
-    // Exclude proposals from the quotes list (they belong in the proposals page)
-    if (quote.status === "proposal") {
-      return false;
-    }
-    
     const matchesSearch =
       quote.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
       quote.number.toLowerCase().includes(searchTerm.toLowerCase()) ||

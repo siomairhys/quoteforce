@@ -12,7 +12,6 @@ import QuotePreview from "@/components/quote/quote-preview";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { InsertQuote, QuoteWithDetails } from "@shared/schema";
-import { generateQuotePDF, downloadPDF } from "@/lib/pdf-generator";
 import { UpgradeModal } from "@/components/upgrade-modal";
 
 export default function QuoteEditor() {
@@ -135,8 +134,22 @@ export default function QuoteEditor() {
 
     setIsGeneratingPDF(true);
     try {
-      const pdfBlob = await generateQuotePDF(quote);
-      downloadPDF(pdfBlob, `Quote-${quote.number}.pdf`);
+      // Call server endpoint to generate PDF using generateQuotePDFKit
+      const response = await fetch(`/api/quotes/${quote.id}/pdf`);
+      if (!response.ok) {
+        throw new Error('Failed to generate PDF');
+      }
+      
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Quote-${quote.number}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+      
       toast({ title: "PDF downloaded successfully" });
     } catch (error: any) {
       toast({
