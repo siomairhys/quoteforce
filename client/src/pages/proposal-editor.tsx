@@ -122,7 +122,7 @@ export default function ProposalEditor() {
       toast({ title: "Proposal updated successfully" });
       queryClient.invalidateQueries({ queryKey: ["/api/proposals"] });
       queryClient.invalidateQueries({ queryKey: ["/api/proposals", id] });
-      navigate("/proposals");
+      // Stay in edit mode after updating, don't navigate away
     },
     onError: (error: any) => {
       toast({ 
@@ -193,9 +193,16 @@ export default function ProposalEditor() {
       updateProposalMutation.mutate(dataToSave);
     } else {
       createProposalMutation.mutate(dataToSave, {
-        onSuccess: () => {
+        onSuccess: (response: any) => {
           toast({ title: "Proposal saved successfully" });
-          navigate("/proposals");
+          const proposalId = response?.proposal?.id;
+          if (proposalId) {
+            // Navigate to edit mode with the new proposal ID
+            navigate(`/proposals/edit/${proposalId}`);
+          } else {
+            // Fallback to proposals list if no ID
+            navigate("/proposals");
+          }
         }
       });
     }
