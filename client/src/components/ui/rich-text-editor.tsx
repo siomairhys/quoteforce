@@ -140,7 +140,9 @@ export function RichTextEditor({ value, onChange, placeholder, className, fieldT
   // Update editor content when value changes externally (e.g., from template selection)
   useEffect(() => {
     if (editor && value !== editor.getHTML()) {
-      editor.commands.setContent(value);
+      // Decode HTML entities if they exist (handles double-encoded HTML)
+      const decodedValue = value.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
+      editor.commands.setContent(decodedValue);
     }
   }, [value, editor]);
 
