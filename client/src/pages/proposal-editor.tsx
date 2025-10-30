@@ -480,7 +480,6 @@ export default function ProposalEditor() {
             </div>
           )}
           <ProposalForm
-            key={proposal?.id || 'new'}
             ref={proposalFormRef}
             proposal={proposal as any}
             urlPrefilledData={!isEditing ? urlPrefilledData : undefined}
