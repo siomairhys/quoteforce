@@ -90,8 +90,6 @@ export default function ProposalEditor() {
   });
 
   const proposal = (proposalData as any)?.proposal as ProposalWithDetails | undefined;
-  
-  console.log("Proposal Editor - isLoading:", isLoading, "proposalData:", proposalData, "proposal:", proposal);
 
   const createProposalMutation = useMutation({
     mutationFn: async (data: any) => {
@@ -482,7 +480,7 @@ export default function ProposalEditor() {
             </div>
           )}
           {/* Don't render form until we have data when editing */}
-          {isEditing && (isLoading || !proposal) ? (
+          {isEditing && isLoading ? (
             <div className="flex items-center justify-center p-12">
               <p className="text-muted-foreground">Loading proposal...</p>
             </div>
