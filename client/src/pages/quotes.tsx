@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Link, useLocation } from "wouter";
-import { Plus, Search, Filter, MoreHorizontal, FileText, Edit2, Copy, Trash2 } from "lucide-react";
+import { Plus, Search, Filter, MoreHorizontal, FileText, Edit2, Copy, Trash2, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -212,6 +212,19 @@ export default function QuotesPage() {
     }
   };
 
+  const handleShareQuote = (quote: QuoteWithDetails) => {
+    // Use publicToken for the public quote view page
+    const publicUrl = `${window.location.origin}/api/quotes/public/${quote.publicToken}`;
+    navigator.clipboard.writeText(publicUrl).then(() => {
+      toast({ title: "Quote link copied to clipboard!" });
+    }).catch(() => {
+      toast({
+        title: "Failed to copy link",
+        variant: "destructive"
+      });
+    });
+  };
+
   const handleDelete = (quoteId: string) => {
     setDeleteQuoteId(quoteId);
   };
@@ -402,6 +415,7 @@ export default function QuotesPage() {
               <th className="text-right">Margin %</th>
               <th>Status</th>
               <th>PDF</th>
+              <th>Share</th>
               <th>Due date</th>
               <th className="w-12"></th>
             </tr>
@@ -409,13 +423,13 @@ export default function QuotesPage() {
           <tbody>
             {isLoading ? (
               <tr>
-                <td colSpan={11} className="text-center py-12 text-muted-foreground">
+                <td colSpan={12} className="text-center py-12 text-muted-foreground">
                   Loading quotes...
                 </td>
               </tr>
             ) : filteredQuotes.length === 0 ? (
               <tr>
-                <td colSpan={11} className="text-center py-12 text-muted-foreground">
+                <td colSpan={12} className="text-center py-12 text-muted-foreground">
                   {quotes.length === 0 ? "No quotes found. Create your first quote!" : "No quotes match your filters."}
                 </td>
               </tr>
@@ -475,6 +489,17 @@ export default function QuotesPage() {
                       data-testid={`button-pdf-${quote.id}`}
                     >
                       <FileText className="h-4 w-4 text-muted-foreground" />
+                    </Button>
+                  </td>
+                  <td>
+                    <Button 
+                      variant="ghost" 
+                      size="sm" 
+                      className="h-7 w-7 p-0" 
+                      onClick={() => handleShareQuote(quote)}
+                      data-testid={`button-share-${quote.id}`}
+                    >
+                      <Share2 className="h-4 w-4 text-muted-foreground" />
                     </Button>
                   </td>
                   <td>

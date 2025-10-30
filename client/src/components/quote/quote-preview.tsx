@@ -1,8 +1,7 @@
 
-import { Download, Share2, Upload } from "lucide-react";
+import { Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { QuoteWithDetails, ProposalWithDetails } from "@shared/schema";
-import { generateQuotePDF, downloadPDF } from "@/lib/pdf-generator";
 
 interface QuotePreviewProps {
   quote?: QuoteWithDetails | ProposalWithDetails;
@@ -29,23 +28,6 @@ export default function QuotePreview({ quote, clientSignatureData }: QuotePrevie
   const discountAmount = parseFloat(quote.discountAmount || "0");
   const taxRate = parseFloat(quote.taxRate || "0");
   const shippingCost = parseFloat((quote as any).shippingCost || "0");
-
-  const handleDownloadPDF = async () => {
-    try {
-      const pdfBlob = await generateQuotePDF(quote);
-      
-      const filename = isProposal 
-        ? `Proposal-${(quote as any).projectTitle || quote.title || quote.number}.pdf`
-        : `Quote-${quote.number}.pdf`;
-      
-      downloadPDF(pdfBlob, filename);
-    } catch (error: any) {
-      console.error('Error downloading PDF:', error);
-      alert(error.message || 'Failed to download PDF. Please try again.');
-    }
-  };
-
-  const isSaved = quote.id && quote.id !== "preview";
 
   // Render Proposal Format
   if (isProposal) {
@@ -531,37 +513,6 @@ export default function QuotePreview({ quote, clientSignatureData }: QuotePrevie
   // Render Standard Quote Format
   return (
     <div className="space-y-6">
-      {/* Action Buttons */}
-      <div className="flex justify-end space-x-2 no-print">
-        <Button 
-          variant="outline" 
-          size="sm" 
-          data-testid="button-download-pdf"
-          onClick={handleDownloadPDF}
-          disabled={!isSaved}
-          title={!isSaved ? "Please save the quote before downloading PDF" : "Download PDF"}
-        >
-          <Download className="mr-2 h-4 w-4" />
-          Download PDF
-        </Button>
-        <Button 
-          variant="outline" 
-          size="sm" 
-          data-testid="button-share-quote"
-          onClick={() => {
-            const url = window.location.href;
-            navigator.clipboard.writeText(url).then(() => {
-              alert('Quote link copied to clipboard!');
-            }).catch(() => {
-              alert('Failed to copy link');
-            });
-          }}
-        >
-          <Share2 className="mr-2 h-4 w-4" />
-          Share Quote
-        </Button>
-      </div>
-
       {/* Quote Document */}
       <div className="bg-white text-black max-w-4xl mx-auto p-12 shadow-lg print:shadow-none" data-testid="quote-preview" data-company-name={(quote as any).companyName || "Company Name"}>
         {/* Header Section */}
