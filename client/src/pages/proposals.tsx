@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Link, useLocation } from "wouter";
-import { Plus, Search, Filter, MoreHorizontal, FileText, Edit2, Copy, Trash2, Send } from "lucide-react";
+import { Plus, Search, Filter, MoreHorizontal, FileText, Edit2, Copy, Trash2, Send, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -222,6 +222,18 @@ export default function ProposalsPage() {
     }
   };
 
+  const handleShareProposal = (proposal: ProposalWithDetails) => {
+    const url = `${window.location.origin}/proposals/${proposal.id}/edit`;
+    navigator.clipboard.writeText(url).then(() => {
+      toast({ title: "Proposal link copied to clipboard!" });
+    }).catch(() => {
+      toast({
+        title: "Failed to copy link",
+        variant: "destructive"
+      });
+    });
+  };
+
   const handleDelete = (proposalId: string) => {
     setDeleteProposalId(proposalId);
   };
@@ -411,6 +423,7 @@ export default function ProposalsPage() {
               <th className="text-right">Margin %</th>
               <th>Status</th>
               <th>PDF</th>
+              <th>Share</th>
               <th>Due date</th>
               <th className="w-12"></th>
             </tr>
@@ -418,13 +431,13 @@ export default function ProposalsPage() {
           <tbody>
             {isLoading ? (
               <tr>
-                <td colSpan={11} className="text-center py-12 text-muted-foreground">
+                <td colSpan={12} className="text-center py-12 text-muted-foreground">
                   Loading proposals...
                 </td>
               </tr>
             ) : filteredProposals.length === 0 ? (
               <tr>
-                <td colSpan={11} className="text-center py-12 text-muted-foreground">
+                <td colSpan={12} className="text-center py-12 text-muted-foreground">
                   {proposals.length === 0 ? "No proposals found. Create your first proposal!" : "No proposals match your filters."}
                 </td>
               </tr>
@@ -484,6 +497,17 @@ export default function ProposalsPage() {
                       data-testid={`button-pdf-${proposal.id}`}
                     >
                       <FileText className="h-4 w-4 text-muted-foreground" />
+                    </Button>
+                  </td>
+                  <td>
+                    <Button 
+                      variant="ghost" 
+                      size="sm" 
+                      className="h-7 w-7 p-0" 
+                      onClick={() => handleShareProposal(proposal)}
+                      data-testid={`button-share-${proposal.id}`}
+                    >
+                      <Share2 className="h-4 w-4 text-muted-foreground" />
                     </Button>
                   </td>
                   <td>

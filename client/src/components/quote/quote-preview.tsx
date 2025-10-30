@@ -51,37 +51,6 @@ export default function QuotePreview({ quote, clientSignatureData }: QuotePrevie
   if (isProposal) {
     return (
       <div className="space-y-6">
-        {/* Action Buttons */}
-        <div className="flex justify-end space-x-2 no-print">
-          <Button 
-            variant="outline" 
-            size="sm" 
-            data-testid="button-download-pdf"
-            onClick={handleDownloadPDF}
-            disabled={!isSaved}
-            title={!isSaved ? "Please save the quote before downloading PDF" : "Download PDF"}
-          >
-            <Download className="mr-2 h-4 w-4" />
-            Download PDF
-          </Button>
-          <Button 
-            variant="outline" 
-            size="sm" 
-            data-testid="button-share-quote"
-            onClick={() => {
-              const url = window.location.href;
-              navigator.clipboard.writeText(url).then(() => {
-                alert('Proposal link copied to clipboard!');
-              }).catch(() => {
-                alert('Failed to copy link');
-              });
-            }}
-          >
-            <Share2 className="mr-2 h-4 w-4" />
-            Share Proposal
-          </Button>
-        </div>
-
         {/* Proposal Document */}
         <style>{`
           @media screen {
