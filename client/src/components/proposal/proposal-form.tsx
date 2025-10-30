@@ -184,9 +184,10 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
     },
   });
 
-  // Reset form when proposal prop changes (when opening existing proposals)
+  // Reset form when proposal ID changes (when opening a different proposal)
   useEffect(() => {
-    if (proposal) {
+    if (proposal?.id) {
+      console.log("Resetting form with proposal:", proposal.id, proposal.title);
       form.reset({
         number: proposal.number || "",
         title: proposal.title || "",
@@ -240,7 +241,7 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
         })));
       }
     }
-  }, [proposal]);
+  }, [proposal?.id, proposal?.title, form]);
 
   // Auto-populate company info when component mounts if setting is enabled
   useEffect(() => {
