@@ -86,6 +86,7 @@ export default function ProposalEditor() {
   const { data: proposalData, isLoading } = useQuery({
     queryKey: ["/api/proposals", id],
     enabled: isEditing,
+    refetchOnMount: "always",
   });
 
   const proposal = (proposalData as any)?.proposal as ProposalWithDetails | undefined;
