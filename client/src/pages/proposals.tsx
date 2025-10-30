@@ -223,8 +223,9 @@ export default function ProposalsPage() {
   };
 
   const handleShareProposal = (proposal: ProposalWithDetails) => {
-    const publicUrl = `${window.location.origin}/sign-proposal/${proposal.publicToken}`;
-    navigator.clipboard.writeText(publicUrl).then(() => {
+    // Use signingToken for the public signing page, not publicToken
+    const signingUrl = `${window.location.origin}/sign-proposal/${proposal.signingToken}`;
+    navigator.clipboard.writeText(signingUrl).then(() => {
       toast({ title: "Proposal link copied to clipboard!" });
     }).catch(() => {
       toast({
