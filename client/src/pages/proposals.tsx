@@ -98,7 +98,7 @@ export default function ProposalsPage() {
         clientId: proposal.clientId,
         title: `${proposal.title} (Copy)`,
         description: proposal.description,
-        status: "proposal",
+        status: "draft",
         subtotal: proposal.subtotal,
         taxRate: proposal.taxRate,
         taxAmount: proposal.taxAmount,
@@ -238,10 +238,16 @@ export default function ProposalsPage() {
 
   const getStatusBadge = (status: string) => {
     switch (status) {
-      case "proposal":
+      case "draft":
         return (
-          <span className="status-badge status-info" data-testid={`status-${status}`}>
-            Proposal
+          <span className="status-badge status-warning" data-testid={`status-${status}`}>
+            Draft
+          </span>
+        );
+      case "pending":
+        return (
+          <span className="status-badge status-pending" data-testid={`status-${status}`}>
+            Pending
           </span>
         );
       case "approved":
