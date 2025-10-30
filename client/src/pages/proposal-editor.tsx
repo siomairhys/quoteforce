@@ -479,17 +479,24 @@ export default function ProposalEditor() {
               </div>
             </div>
           )}
-          <ProposalForm
-            ref={proposalFormRef}
-            proposal={proposal as any}
-            urlPrefilledData={!isEditing ? urlPrefilledData : undefined}
-            templateData={!isEditing ? (loadedTemplateData || (selectedTemplate ? selectedTemplate : undefined)) : undefined}
-            onSave={handleSave}
-            onSend={handleSend}
-            isLoading={createProposalMutation.isPending || updateProposalMutation.isPending}
-            onPreviewData={setPreviewData as any}
-            proposalId={isEditing && id ? id : undefined}
-          />
+          {/* Don't render form until we have data when editing */}
+          {isEditing && isLoading ? (
+            <div className="flex items-center justify-center p-12">
+              <p className="text-muted-foreground">Loading proposal...</p>
+            </div>
+          ) : (
+            <ProposalForm
+              ref={proposalFormRef}
+              proposal={proposal as any}
+              urlPrefilledData={!isEditing ? urlPrefilledData : undefined}
+              templateData={!isEditing ? (loadedTemplateData || (selectedTemplate ? selectedTemplate : undefined)) : undefined}
+              onSave={handleSave}
+              onSend={handleSend}
+              isLoading={createProposalMutation.isPending || updateProposalMutation.isPending}
+              onPreviewData={setPreviewData as any}
+              proposalId={isEditing && id ? id : undefined}
+            />
+          )}
         </div>
 
         <Dialog open={isPreviewOpen} onOpenChange={setIsPreviewOpen}>
