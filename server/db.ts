@@ -153,27 +153,30 @@ export async function initializeDatabase() {
       console.log("shipping_cost column may already exist");
     }
 
-    // Migrate from per-user to per-client quote numbering
+    // Migrate to per-client quote numbering (user_id + client_id + number)
     try {
-      // Drop old per-user unique constraint if it exists
+      // Drop old constraints if they exist
       await db.execute(`
         ALTER TABLE quotes DROP CONSTRAINT IF EXISTS quotes_user_id_number_unique;
       `);
 
-      // Drop simple unique constraint if it exists
       await db.execute(`
         ALTER TABLE quotes DROP CONSTRAINT IF EXISTS quotes_number_unique;
       `);
 
-      // Add new per-client unique constraint if it doesn't exist
+      await db.execute(`
+        ALTER TABLE quotes DROP CONSTRAINT IF EXISTS quotes_client_id_number_unique;
+      `);
+
+      // Add new per-client unique constraint (user_id + client_id + number)
       await db.execute(`
         DO $$ 
         BEGIN
           IF NOT EXISTS (
             SELECT 1 FROM pg_constraint 
-            WHERE conname = 'quotes_client_id_number_unique'
+            WHERE conname = 'quotes_user_id_client_id_number_unique'
           ) THEN
-            ALTER TABLE quotes ADD CONSTRAINT quotes_client_id_number_unique UNIQUE (client_id, number);
+            ALTER TABLE quotes ADD CONSTRAINT quotes_user_id_client_id_number_unique UNIQUE (user_id, client_id, number);
           END IF;
         END $$;
       `);
