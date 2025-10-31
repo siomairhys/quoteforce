@@ -31,7 +31,7 @@ import { ProposalWithDetails } from "@shared/schema";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { UpgradeModal } from "@/components/upgrade-modal";
-import { generateQuotePDF, downloadPDF } from "@/lib/pdf-generator";
+import { generateProposalPDF, downloadPDF } from "@/lib/pdf-generator";
 
 export default function ProposalsPage() {
   const [searchTerm, setSearchTerm] = useState("");
@@ -210,7 +210,7 @@ export default function ProposalsPage() {
 
   const handleDownloadPDF = async (proposal: ProposalWithDetails) => {
     try {
-      const pdfBlob = await generateQuotePDF(proposal);
+      const pdfBlob = await generateProposalPDF(proposal);
       downloadPDF(pdfBlob, `Proposal-${proposal.number}.pdf`);
       toast({ title: "PDF downloaded successfully" });
     } catch (error: any) {

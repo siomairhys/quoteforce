@@ -3674,6 +3674,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Generate Proposal PDF
+  app.get("/api/proposals/:id/pdf", requireAuth, async (req, res) => {
+    try {
+      const proposal = await storage.getProposal(req.params.id, req.session.userId!);
+      if (!proposal) {
+        return res.status(404).json({ message: "Proposal not found" });
+      }
+
+      const company = await storage.getCompanyByUserId(req.session.userId!);
+      if (!company) {
+        return res.status(400).json({ message: "Company setup required" });
+      }
+
+      // Generate Proposal PDF using the same PDFKit function (proposals use same format as quotes)
+      const pdf = await generateQuotePDFKit(proposal, company);
+
+      const filename = `Proposal-${proposal.number}.pdf`;
+      
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+      res.send(pdf);
+    } catch (error: any) {
+      console.error("Generate proposal PDF error:", error);
+      res.status(500).json({ message: error.message || "An error occurred while generating proposal PDF." });
+    }
+  });
+
   // Create proposal
   app.post("/api/proposals", requireAuth, async (req, res) => {
     try {
