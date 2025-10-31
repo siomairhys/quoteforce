@@ -53,12 +53,21 @@ Preferred communication style: Simple, everyday language.
   - Creates task in Traffic CRM with status "pending" (awaiting client response)
   - Notifies quote owner of successful submission
   - No admin approval required - quotes go directly to clients
-- **Client Approval**: When client e-signs the quote:
-  - Quote status updates to "approved"
-  - Updates Traffic CRM task status to "completed" (currently limited by API authentication)
-  - Notifies quote owner of client approval
+- **Two-Step Quote Approval**: Quotes use a two-step process for client acceptance:
+  - **Step 1 - E-Signature**: Client signs the quote via unique signing token (/sign/:token)
+    - 4-field form: name, title, date, signature (DocuSeal-style layout)
+    - Quote status updates to "approved" when signed
+    - Signing page shows "Already Signed" state for previously signed quotes
+  - **Step 2 - Payment**: After signing, client is redirected to payment page (/pay-quote/:token)
+    - Stripe Elements integration for secure card payment
+    - Server-side payment verification checks amount matches quote total and validates payment metadata
+    - Quote marked as paid (paidAt timestamp) only after successful Stripe payment confirmation
+- **Payment Security**: Comprehensive server-side validation prevents payment fraud:
+  - Verifies PaymentIntent status is 'succeeded' with Stripe's API
+  - Validates payment amount matches quote total exactly
+  - Confirms PaymentIntent metadata contains correct quoteId to prevent token swapping
+  - All verification happens server-side before marking quote as paid
 - **Admin Role**: Admins can monitor all quotes and their status but do not approve/reject quotes
-- **E-Signature Integration**: Prepared for Google Workspace e-signature integration (upcoming feature)
 
 ### PDF Generation and Sharing
 - **PDF Architecture**: Completely separate PDF generators for quotes and proposals
