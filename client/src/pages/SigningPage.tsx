@@ -57,7 +57,12 @@ export default function SigningPage() {
     },
     onSuccess: async (responseData) => {
       setSubmitted(true);
-      // Quotes now only require signing - no payment redirect
+      
+      // For quotes, redirect to payment page after signing
+      if (!isProposal && responseData.paymentUrl) {
+        await new Promise(resolve => setTimeout(resolve, 2000)); // Show success message briefly
+        window.location.href = responseData.paymentUrl;
+      }
     },
     onError: (error) => {
       alert(error.message || 'Failed to submit signature. Please try again.');
@@ -181,7 +186,7 @@ export default function SigningPage() {
             <CardDescription>
               {isProposal 
                 ? "Thank you for signing this proposal. A confirmation has been sent to the contractor."
-                : "Thank you for signing this quote. Your signature has been recorded and the contractor has been notified."
+                : "Redirecting you to payment..."
               }
             </CardDescription>
           </CardHeader>
