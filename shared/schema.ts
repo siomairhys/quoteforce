@@ -87,6 +87,7 @@ export const quotes = pgTable("quotes", {
   
   terms: text("terms"),
   notes: text("notes"),
+  paymentSchedule: text("payment_schedule"), // Payment schedule details
   validUntil: timestamp("valid_until"),
   trafficTaskId: integer("traffic_task_id"), // ID of the task created in Traffic CRM
   
