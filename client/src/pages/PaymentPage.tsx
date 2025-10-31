@@ -47,7 +47,7 @@ const CARD_ELEMENT_OPTIONS = {
   },
 };
 
-function CheckoutForm({ quoteId, token, total, clientEmail, onSuccess }: { quoteId: string; token: string; total: string; clientEmail: string; onSuccess: () => void }) {
+function CheckoutForm({ quoteId, token, total, clientEmail, clientSecret, onSuccess }: { quoteId: string; token: string; total: string; clientEmail: string; clientSecret: string; onSuccess: () => void }) {
   const stripe = useStripe();
   const elements = useElements();
   const [isProcessing, setIsProcessing] = useState(false);
@@ -99,17 +99,8 @@ function CheckoutForm({ quoteId, token, total, clientEmail, onSuccess }: { quote
         return;
       }
 
-      // Get client secret from the payment intent we created earlier
-      const paymentIntentClientSecret = (elements as any)._commonOptions?.clientSecret;
-      
-      if (!paymentIntentClientSecret) {
-        setError("Payment setup error. Please refresh the page.");
-        setIsProcessing(false);
-        return;
-      }
-
       const { error: confirmError, paymentIntent } = await stripe.confirmCardPayment(
-        paymentIntentClientSecret,
+        clientSecret,
         {
           payment_method: paymentMethod.id,
         }
@@ -420,17 +411,13 @@ export default function PaymentPage() {
 
           {/* Stripe Payment Form */}
           {stripePromise && clientSecret ? (
-            <Elements
-              stripe={stripePromise}
-              options={{
-                clientSecret,
-              }}
-            >
+            <Elements stripe={stripePromise}>
               <CheckoutForm
                 quoteId={quote.id}
                 token={token!}
                 total={quote.total}
                 clientEmail={quote.client.email}
+                clientSecret={clientSecret}
                 onSuccess={() => setPaymentSuccess(true)}
               />
             </Elements>
