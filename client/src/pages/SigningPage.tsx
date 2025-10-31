@@ -52,10 +52,17 @@ export default function SigningPage() {
         clientSignature,
       };
       const submitEndpoint = isProposal ? `/api/sign-proposal/${token}` : `/api/sign/${token}`;
-      return apiRequest('POST', submitEndpoint, signatureData);
+      const response = await apiRequest('POST', submitEndpoint, signatureData);
+      return response.json();
     },
-    onSuccess: () => {
+    onSuccess: async (responseData: any) => {
       setSubmitted(true);
+      
+      // For proposals, redirect to payment page after signing
+      if (isProposal && responseData.paymentUrl) {
+        await new Promise(resolve => setTimeout(resolve, 2000)); // Show success message briefly
+        window.location.href = responseData.paymentUrl;
+      }
     },
     onError: (error: any) => {
       alert(error.message || 'Failed to submit signature. Please try again.');

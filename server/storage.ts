@@ -51,8 +51,11 @@ export interface IStorage {
   getAllProposals(): Promise<ProposalWithDetails[]>;
   updateProposalStatus(id: string, status: string): Promise<ProposalWithDetails | null>;
   generateProposalSigningToken(proposalId: string, userId: string): Promise<string>;
+  generateProposalPaymentToken(proposalId: string, userId: string): Promise<string>;
   getProposalBySigningToken(token: string): Promise<ProposalWithDetails | undefined>;
+  getProposalByPaymentToken(token: string): Promise<ProposalWithDetails | undefined>;
   submitProposalSignature(token: string, signatureData: { clientName: string; clientTitle: string; clientDate: string; clientSignature: string }): Promise<boolean>;
+  markProposalAsPaid(token: string): Promise<boolean>;
 
   // Line Items
   getLineItemsByQuoteId(quoteId: string, userId: string): Promise<LineItem[]>;
@@ -718,10 +721,40 @@ export class DatabaseStorage implements IStorage {
     return token;
   }
 
+  async generateProposalPaymentToken(proposalId: string, userId: string): Promise<string> {
+    const token = nanoid(64);
+    await db.update(proposals)
+      .set({ paymentToken: token })
+      .where(and(eq(proposals.id, proposalId), eq(proposals.userId, userId)));
+    return token;
+  }
+
   async getProposalBySigningToken(token: string): Promise<ProposalWithDetails | undefined> {
     const [proposal] = await db.select()
       .from(proposals)
       .where(eq(proposals.signingToken, token));
+    
+    if (!proposal) return undefined;
+
+    const [client] = await db.select().from(clients).where(eq(clients.id, proposal.clientId));
+    const items = await db.select().from(proposalLineItems).where(eq(proposalLineItems.proposalId, proposal.id));
+
+    const company = await this.getCompanyByUserId(proposal.userId);
+
+    return {
+      ...proposal,
+      client,
+      lineItems: items,
+      providerSignature: company?.providerSignature || null,
+      providerSignatureName: company?.providerSignatureName || null,
+      providerSignatureTitle: company?.providerSignatureTitle || null,
+    };
+  }
+
+  async getProposalByPaymentToken(token: string): Promise<ProposalWithDetails | undefined> {
+    const [proposal] = await db.select()
+      .from(proposals)
+      .where(eq(proposals.paymentToken, token));
     
     if (!proposal) return undefined;
 
@@ -761,6 +794,26 @@ export class DatabaseStorage implements IStorage {
       return true;
     } catch (error) {
       console.error("Error submitting proposal signature:", error);
+      return false;
+    }
+  }
+
+  async markProposalAsPaid(token: string): Promise<boolean> {
+    try {
+      const proposal = await this.getProposalByPaymentToken(token);
+      if (!proposal) {
+        return false;
+      }
+
+      await db.update(proposals)
+        .set({ 
+          paidAt: new Date(),
+        })
+        .where(eq(proposals.paymentToken, token));
+
+      return true;
+    } catch (error) {
+      console.error("Error marking proposal as paid:", error);
       return false;
     }
   }

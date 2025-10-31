@@ -3881,9 +3881,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const token = await storage.generateProposalSigningToken(id, userId);
+      const paymentToken = await storage.generateProposalPaymentToken(id, userId);
       const signingUrl = `${req.protocol}://${req.get('host')}/sign-proposal/${token}`;
 
-      res.json({ signingUrl, token });
+      res.json({ signingUrl, token, paymentToken });
     } catch (error) {
       console.error("Error generating signing link:", error);
       res.status(500).json({ message: "Failed to generate signing link" });
@@ -3981,10 +3982,109 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       }
 
-      res.json({ success: true, message: "Proposal signed successfully!" });
+      // Get updated proposal with payment token
+      const updatedProposal = await storage.getProposalBySigningToken(token);
+      const paymentUrl = updatedProposal?.paymentToken 
+        ? `${req.protocol}://${req.get('host')}/pay-proposal/${updatedProposal.paymentToken}`
+        : null;
+
+      res.json({ 
+        success: true, 
+        message: "Proposal signed successfully!",
+        paymentUrl,
+        paymentToken: updatedProposal?.paymentToken
+      });
     } catch (error) {
       console.error("Error submitting proposal signature:", error);
       res.status(500).json({ message: "Failed to submit signature" });
+    }
+  });
+
+  // ==========================================
+  // PROPOSAL PAYMENT ROUTES
+  // ==========================================
+
+  // Get proposal by payment token (PUBLIC - no auth required!)
+  app.get("/api/pay-proposal/:token", async (req, res) => {
+    try {
+      const { token } = req.params;
+      const proposal = await storage.getProposalByPaymentToken(token);
+
+      if (!proposal) {
+        return res.status(404).json({ message: "Invalid or expired payment link" });
+      }
+
+      if (proposal.paidAt) {
+        return res.status(400).json({ 
+          message: "This proposal has already been paid",
+          paidAt: proposal.paidAt
+        });
+      }
+
+      if (!proposal.signedAt) {
+        return res.status(400).json({ 
+          message: "This proposal must be signed before payment",
+          requiresSignature: true
+        });
+      }
+
+      res.set({
+        'Cache-Control': 'no-cache, no-store, must-revalidate',
+        'Pragma': 'no-cache',
+        'Expires': '0'
+      });
+
+      res.json({ 
+        proposal,
+        alreadyPaid: !!proposal.paidAt
+      });
+    } catch (error) {
+      console.error("Error getting proposal by payment token:", error);
+      res.status(500).json({ message: "Failed to load payment page" });
+    }
+  });
+
+  // Mark proposal as paid after successful payment (PUBLIC)
+  app.post("/api/pay-proposal/:token/complete", async (req, res) => {
+    try {
+      const { token } = req.params;
+      const { paymentIntentId } = req.body;
+
+      if (!paymentIntentId) {
+        return res.status(400).json({ message: "Payment intent ID is required" });
+      }
+
+      const proposal = await storage.getProposalByPaymentToken(token);
+      if (!proposal) {
+        return res.status(404).json({ message: "Invalid or expired payment link" });
+      }
+
+      if (proposal.paidAt) {
+        return res.status(400).json({ message: "Proposal already paid" });
+      }
+
+      // Verify payment with Stripe
+      const stripe = (await import("stripe")).default;
+      const stripeClient = new stripe(process.env.STRIPE_SECRET_KEY!);
+      const paymentIntent = await stripeClient.paymentIntents.retrieve(paymentIntentId);
+
+      if (paymentIntent.status !== 'succeeded') {
+        return res.status(400).json({ message: "Payment not completed" });
+      }
+
+      const success = await storage.markProposalAsPaid(token);
+
+      if (!success) {
+        return res.status(400).json({ message: "Failed to mark proposal as paid" });
+      }
+
+      res.json({ 
+        success: true, 
+        message: "Payment completed successfully!"
+      });
+    } catch (error) {
+      console.error("Error completing payment:", error);
+      res.status(500).json({ message: "Failed to complete payment" });
     }
   });
 
