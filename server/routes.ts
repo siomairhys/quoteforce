@@ -3881,10 +3881,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const token = await storage.generateProposalSigningToken(id, userId);
-      const paymentToken = await storage.generateProposalPaymentToken(id, userId);
       const signingUrl = `${req.protocol}://${req.get('host')}/sign-proposal/${token}`;
 
-      res.json({ signingUrl, token, paymentToken });
+      res.json({ signingUrl, token });
     } catch (error) {
       console.error("Error generating signing link:", error);
       res.status(500).json({ message: "Failed to generate signing link" });
@@ -3982,17 +3981,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       }
 
-      // Get updated proposal with payment token
-      const updatedProposal = await storage.getProposalBySigningToken(token);
-      const paymentUrl = updatedProposal?.paymentToken 
-        ? `${req.protocol}://${req.get('host')}/pay-proposal/${updatedProposal.paymentToken}`
-        : null;
-
       res.json({ 
         success: true, 
-        message: "Proposal signed successfully!",
-        paymentUrl,
-        paymentToken: updatedProposal?.paymentToken
+        message: "Proposal signed successfully!"
       });
     } catch (error) {
       console.error("Error submitting proposal signature:", error);
@@ -4001,29 +3992,123 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // ==========================================
-  // PROPOSAL PAYMENT ROUTES
+  // QUOTE PAYMENT ROUTES
   // ==========================================
 
-  // Get proposal by payment token (PUBLIC - no auth required!)
-  app.get("/api/pay-proposal/:token", async (req, res) => {
+  // Generate signing and payment link for quote
+  app.post("/api/quotes/:id/generate-signing-link", requireAuth, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const userId = req.session.userId!;
+
+      const quote = await storage.getQuote(id, userId);
+      if (!quote) {
+        return res.status(404).json({ message: "Quote not found" });
+      }
+
+      const token = await storage.generateQuoteSigningToken(id, userId);
+      const paymentToken = await storage.generateQuotePaymentToken(id, userId);
+      const signingUrl = `${req.protocol}://${req.get('host')}/sign/${token}`;
+
+      res.json({ signingUrl, token, paymentToken });
+    } catch (error) {
+      console.error("Error generating signing link:", error);
+      res.status(500).json({ message: "Failed to generate signing link" });
+    }
+  });
+
+  // Get quote by signing token (PUBLIC - no auth required!)
+  app.get("/api/sign/:token", async (req, res) => {
     try {
       const { token } = req.params;
-      const proposal = await storage.getProposalByPaymentToken(token);
+      const quote = await storage.getQuoteBySigningToken(token);
 
-      if (!proposal) {
+      if (!quote) {
+        return res.status(404).json({ message: "Invalid or expired signing link" });
+      }
+
+      res.set({
+        'Cache-Control': 'no-cache, no-store, must-revalidate',
+        'Pragma': 'no-cache',
+        'Expires': '0'
+      });
+
+      // Always return 200 with alreadySigned flag - let client decide how to render
+      res.json({ 
+        quote,
+        alreadySigned: !!quote.signedAt,
+        signedAt: quote.signedAt
+      });
+    } catch (error) {
+      console.error("Error getting quote by signing token:", error);
+      res.status(500).json({ message: "Failed to load signing page" });
+    }
+  });
+
+  // Submit quote signature (PUBLIC)
+  app.post("/api/sign/:token", async (req, res) => {
+    try {
+      const { token } = req.params;
+      const { clientName, clientTitle, clientDate, clientSignature } = req.body;
+
+      if (!clientName || !clientTitle || !clientDate || !clientSignature) {
+        return res.status(400).json({ message: "All signature fields are required" });
+      }
+
+      const quote = await storage.getQuoteBySigningToken(token);
+      if (!quote) {
+        return res.status(404).json({ message: "Invalid or expired signing link" });
+      }
+
+      const success = await storage.submitQuoteSignature(token, {
+        clientName,
+        clientTitle,
+        clientDate,
+        clientSignature
+      });
+
+      if (!success) {
+        return res.status(400).json({ message: "Failed to submit signature. Quote may be invalid or already signed." });
+      }
+
+      // Get updated quote with payment token
+      const updatedQuote = await storage.getQuoteBySigningToken(token);
+      const paymentUrl = updatedQuote?.paymentToken 
+        ? `${req.protocol}://${req.get('host')}/pay-quote/${updatedQuote.paymentToken}`
+        : null;
+
+      res.json({ 
+        success: true, 
+        message: "Quote signed successfully!",
+        paymentUrl,
+        paymentToken: updatedQuote?.paymentToken
+      });
+    } catch (error) {
+      console.error("Error submitting quote signature:", error);
+      res.status(500).json({ message: "Failed to submit signature" });
+    }
+  });
+
+  // Get quote by payment token (PUBLIC - no auth required!)
+  app.get("/api/pay-quote/:token", async (req, res) => {
+    try {
+      const { token } = req.params;
+      const quote = await storage.getQuoteByPaymentToken(token);
+
+      if (!quote) {
         return res.status(404).json({ message: "Invalid or expired payment link" });
       }
 
-      if (proposal.paidAt) {
+      if (quote.paidAt) {
         return res.status(400).json({ 
-          message: "This proposal has already been paid",
-          paidAt: proposal.paidAt
+          message: "This quote has already been paid",
+          paidAt: quote.paidAt
         });
       }
 
-      if (!proposal.signedAt) {
+      if (!quote.signedAt) {
         return res.status(400).json({ 
-          message: "This proposal must be signed before payment",
+          message: "This quote must be signed before payment",
           requiresSignature: true
         });
       }
@@ -4035,17 +4120,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
 
       res.json({ 
-        proposal,
-        alreadyPaid: !!proposal.paidAt
+        quote,
+        alreadyPaid: !!quote.paidAt
       });
     } catch (error) {
-      console.error("Error getting proposal by payment token:", error);
+      console.error("Error getting quote by payment token:", error);
       res.status(500).json({ message: "Failed to load payment page" });
     }
   });
 
-  // Mark proposal as paid after successful payment (PUBLIC)
-  app.post("/api/pay-proposal/:token/complete", async (req, res) => {
+  // Mark quote as paid after successful payment (PUBLIC)
+  app.post("/api/pay-quote/:token/complete", async (req, res) => {
     try {
       const { token } = req.params;
       const { paymentIntentId } = req.body;
@@ -4054,13 +4139,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Payment intent ID is required" });
       }
 
-      const proposal = await storage.getProposalByPaymentToken(token);
-      if (!proposal) {
+      const quote = await storage.getQuoteByPaymentToken(token);
+      if (!quote) {
         return res.status(404).json({ message: "Invalid or expired payment link" });
       }
 
-      if (proposal.paidAt) {
-        return res.status(400).json({ message: "Proposal already paid" });
+      if (quote.paidAt) {
+        return res.status(400).json({ message: "Quote already paid" });
       }
 
       // Verify payment with Stripe
@@ -4072,10 +4157,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Payment not completed" });
       }
 
-      const success = await storage.markProposalAsPaid(token);
+      // Verify the payment amount matches the quote total
+      const expectedAmount = Math.round(parseFloat(quote.total) * 100);
+      if (paymentIntent.amount !== expectedAmount) {
+        console.error(`Payment amount mismatch: expected ${expectedAmount}, got ${paymentIntent.amount}`);
+        return res.status(400).json({ message: "Payment amount does not match quote total" });
+      }
+
+      // Verify the payment metadata contains the correct quote ID
+      const paymentQuoteId = paymentIntent.metadata?.quoteId;
+      if (paymentQuoteId !== quote.id) {
+        console.error(`Payment quote ID mismatch: expected ${quote.id}, got ${paymentQuoteId}`);
+        return res.status(400).json({ message: "Payment does not match this quote" });
+      }
+
+      const success = await storage.markQuoteAsPaid(token);
 
       if (!success) {
-        return res.status(400).json({ message: "Failed to mark proposal as paid" });
+        return res.status(400).json({ message: "Failed to mark quote as paid" });
       }
 
       res.json({ 

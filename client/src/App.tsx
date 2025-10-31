@@ -22,6 +22,7 @@ import ScoroLayout from "@/components/layout/scoro-layout";
 import ApiSettingsPage from "@/pages/api-settings";
 import SettingsPage from "@/pages/settings";
 import SigningPage from "@/pages/SigningPage";
+import PaymentPage from "@/pages/PaymentPage";
 
 function AuthenticatedRouter() {
   const { data: userData } = useQuery({
@@ -98,6 +99,8 @@ function Router() {
       {/* Public signing pages - no authentication required */}
       <Route path="/sign/:token" component={SigningPage} />
       <Route path="/sign-proposal/:token" component={SigningPage} />
+      {/* Public payment page - no authentication required */}
+      <Route path="/pay-quote/:token" component={PaymentPage} />
       <Route>
         <AuthenticatedRoute />
       </Route>
