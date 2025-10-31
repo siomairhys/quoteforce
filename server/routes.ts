@@ -241,10 +241,10 @@ function generateProposalPDFKit(quote: any, company: any): Promise<Buffer> {
       if (quote.executiveSummary) {
         doc.font('Helvetica-Bold').fontSize(10);
         doc.text('Executive Summary', margin, doc.y);
-        doc.moveDown(0.5);
+        doc.moveDown(0.3);
         doc.font('Helvetica').fontSize(10);
         doc.text(stripHtml(quote.executiveSummary), margin, doc.y, { width: contentWidth, align: 'left' });
-        doc.moveDown(1);
+        doc.moveDown(0.5);
       }
 
       // Sections I-VII
@@ -260,73 +260,75 @@ function generateProposalPDFKit(quote: any, company: any): Promise<Buffer> {
       sections.forEach(section => {
         if (quote[section.field]) {
           // Check if we need a new page
-          if (doc.y > pageHeight - 150) addPageWithHeader();
+          if (doc.y > pageHeight - 100) addPageWithHeader();
 
           doc.font('Helvetica-Bold').fontSize(10);
           doc.text(section.title, margin, doc.y);
-          doc.moveDown(0.5);
+          doc.moveDown(0.3);
           doc.font('Helvetica').fontSize(10);
           doc.text(stripHtml(quote[section.field]), margin, doc.y, { width: contentWidth, align: 'left' });
-          doc.moveDown(1);
+          doc.moveDown(0.5);
         }
       });
 
       // Financial Summary (Section VII)
-      if (doc.y > pageHeight - 200) addPageWithHeader();
+      if (doc.y > pageHeight - 100) addPageWithHeader();
       
       doc.font('Helvetica-Bold').fontSize(10);
       doc.text('VII. Financial Summary and Payment Terms', margin, doc.y);
-      doc.moveDown(0.5);
+      doc.moveDown(0.3);
       doc.font('Helvetica-Bold').fontSize(10);
       doc.text(`Total Project Quote: ${formatCurrency(quote.total || 0)}`, margin, doc.y);
-      doc.moveDown(1.5);
+      doc.moveDown(0.5);
 
       // Payment Schedule
       if (quote.paymentSchedule) {
         doc.font('Helvetica-Bold').fontSize(10);
         doc.text('Payment Schedule', margin, doc.y);
-        doc.moveDown(0.5);
+        doc.moveDown(0.3);
         doc.font('Helvetica').fontSize(10);
         doc.text(stripHtml(quote.paymentSchedule), margin, doc.y, { width: contentWidth });
-        doc.moveDown(1.5);
+        doc.moveDown(0.5);
       }
 
       // Terms & Conditions
       if (quote.terms) {
         doc.font('Helvetica-Bold').fontSize(10);
         doc.text('Terms & Conditions', margin, doc.y);
-        doc.moveDown(0.5);
+        doc.moveDown(0.3);
         doc.font('Helvetica').fontSize(10);
         doc.text(stripHtml(quote.terms), margin, doc.y, { width: contentWidth });
-        doc.moveDown(1.5);
+        doc.moveDown(0.5);
       }
 
       // Warranty (Section IX)
       if (quote.warrantyInfo) {
-        if (doc.y > pageHeight - 150) addPageWithHeader();
+        if (doc.y > pageHeight - 100) addPageWithHeader();
         
         doc.font('Helvetica-Bold').fontSize(10);
         doc.text('IX. Product and Workmanship Warranty', margin, doc.y);
-        doc.moveDown(0.5);
+        doc.moveDown(0.3);
         doc.font('Helvetica').fontSize(10);
         doc.text(stripHtml(quote.warrantyInfo), margin, doc.y, { width: contentWidth });
-        doc.moveDown(1);
+        doc.moveDown(0.5);
       }
 
-      // Authorized Agents Signatures - Always start on new page (Page 4)
-      addPageWithHeader();
-
-      doc.moveDown(2);
+      // Authorized Agents Signatures - Start on new page only if near bottom
+      if (doc.y > pageHeight - 250) {
+        addPageWithHeader();
+      } else {
+        doc.moveDown(1);
+      }
       doc.moveTo(margin, doc.y).lineTo(pageWidth - margin, doc.y).stroke();
       doc.moveDown(1);
 
       doc.font('Helvetica-Bold').fontSize(10);
       doc.text('AUTHORIZED AGENTS', margin, doc.y, { width: contentWidth, align: 'center' });
-      doc.moveDown(0.5);
+      doc.moveDown(0.3);
       
       doc.font('Helvetica').fontSize(10);
       doc.text('The undersigned parties, as authorized agents of their respective companies, acknowledge that they have read, understood, and agree to the terms and conditions of this Agreement, including this Proposal with attached Terms and Conditions.', margin, doc.y, { width: contentWidth, align: 'left' });
-      doc.moveDown(1.5);
+      doc.moveDown(0.5);
 
       // Two column layout for signatures
       const colWidth = (contentWidth - 40) / 2;
@@ -494,11 +496,11 @@ function generateProposalPDFKit(quote: any, company: any): Promise<Buffer> {
 
         doc.font('Helvetica-Bold').fontSize(10);
         doc.text(quote.serviceAgreementTitle || 'Roofing Service Agreement: Terms and Conditions', margin, margin);
-        doc.moveDown(1);
+        doc.moveDown(0.5);
 
         doc.font('Helvetica').fontSize(10);
         doc.text(stripHtml(quote.serviceAgreement), margin, doc.y, { width: contentWidth, align: 'left' });
-        doc.moveDown(3);
+        doc.moveDown(1);
 
         // Service Agreement Signature Lines
         const agreementSigY = doc.y;
@@ -542,7 +544,7 @@ function generateProposalPDFKit(quote: any, company: any): Promise<Buffer> {
 
         doc.font('Helvetica-Bold').fontSize(10);
         doc.text(quote.systemProcessTitle || 'System Process', margin, margin, { width: contentWidth, align: 'center' });
-        doc.moveDown(1);
+        doc.moveDown(0.5);
 
         doc.font('Helvetica').fontSize(10);
         doc.text(stripHtml(quote.systemProcess), margin, doc.y, { width: contentWidth, align: 'left' });
