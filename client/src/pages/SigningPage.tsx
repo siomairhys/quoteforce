@@ -34,6 +34,9 @@ export default function SigningPage() {
   const [savedForPreview, setSavedForPreview] = useState(false);
   const [previewData, setPreviewData] = useState<Record<string, string>>({});
   const signatureCanvasRef = useRef<SignatureCanvas | null>(null);
+  
+  // For quotes, only signature is needed
+  const isQuote = !isProposal;
 
   // Fetch quote or proposal by signing token (PUBLIC API)
   const apiEndpoint = isProposal ? `/api/sign-proposal/${token}` : `/api/sign/${token}`;
@@ -70,7 +73,18 @@ export default function SigningPage() {
   });
 
   const handleSaveForPreview = () => {
-    // Validate required fields
+    // For quotes, only signature is required
+    if (isQuote) {
+      if (!clientSignature) {
+        alert('Please add your signature');
+        return;
+      }
+      setPreviewData({ 'Signature': clientSignature });
+      setSavedForPreview(true);
+      return;
+    }
+    
+    // For proposals, all fields are required
     if (!clientName.trim()) {
       alert('Please enter your name');
       return;
@@ -273,7 +287,10 @@ export default function SigningPage() {
             {!savedForPreview && (
               <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-4">
                 <p className="text-sm text-blue-900">
-                  Fill in your information below, then click <strong>"Save & Preview"</strong> to see how it will appear in the document.
+                  {isQuote 
+                    ? "Add your signature below, then click Save & Preview to see how it will appear in the document."
+                    : "Fill in your information below, then click Save & Preview to see how it will appear in the document."
+                  }
                 </p>
               </div>
             )}
@@ -286,87 +303,92 @@ export default function SigningPage() {
               </div>
             )}
 
-            {/* Client Name */}
-            <div className="space-y-2">
-              <div className="flex items-center gap-2">
-                <div className="flex items-center justify-center w-6 h-6 rounded-full bg-purple-100 text-purple-700 text-xs font-semibold">
-                  1
-                </div>
-                <Label htmlFor="client-name" className="text-sm font-medium">
-                  Client Name <span className="text-red-500">*</span>
-                </Label>
-              </div>
-              <Input
-                id="client-name"
-                data-testid="input-client-name"
-                placeholder="Enter your full name"
-                value={clientName}
-                onChange={(e) => setClientName(e.target.value)}
-                className="w-full"
-              />
-            </div>
-
-            {/* Client Title */}
-            <div className="space-y-2">
-              <div className="flex items-center gap-2">
-                <div className="flex items-center justify-center w-6 h-6 rounded-full bg-purple-100 text-purple-700 text-xs font-semibold">
-                  2
-                </div>
-                <Label htmlFor="client-title" className="text-sm font-medium">
-                  Client Title <span className="text-red-500">*</span>
-                </Label>
-              </div>
-              <Input
-                id="client-title"
-                data-testid="input-client-title"
-                placeholder="Enter your title (e.g., CEO, Manager)"
-                value={clientTitle}
-                onChange={(e) => setClientTitle(e.target.value)}
-                className="w-full"
-              />
-            </div>
-
-            {/* Date */}
-            <div className="space-y-2">
-              <div className="flex items-center gap-2">
-                <div className="flex items-center justify-center w-6 h-6 rounded-full bg-purple-100 text-purple-700 text-xs font-semibold">
-                  3
-                </div>
-                <Label className="text-sm font-medium">
-                  Date <span className="text-red-500">*</span>
-                </Label>
-              </div>
-              <Popover>
-                <PopoverTrigger asChild>
-                  <Button
-                    variant="outline"
-                    className="w-full justify-start text-left font-normal"
-                    data-testid="button-date-picker"
-                  >
-                    <CalendarIcon className="mr-2 h-4 w-4" />
-                    {format(clientDate, 'PPP')}
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-auto p-0" align="start">
-                  <Calendar
-                    mode="single"
-                    selected={clientDate}
-                    onSelect={(date) => {
-                      if (date) {
-                        setClientDate(date);
-                      }
-                    }}
-                    initialFocus
+            {/* For proposals, show all fields */}
+            {isProposal && (
+              <>
+                {/* Client Name */}
+                <div className="space-y-2">
+                  <div className="flex items-center gap-2">
+                    <div className="flex items-center justify-center w-6 h-6 rounded-full bg-purple-100 text-purple-700 text-xs font-semibold">
+                      1
+                    </div>
+                    <Label htmlFor="client-name" className="text-sm font-medium">
+                      Client Name <span className="text-red-500">*</span>
+                    </Label>
+                  </div>
+                  <Input
+                    id="client-name"
+                    data-testid="input-client-name"
+                    placeholder="Enter your full name"
+                    value={clientName}
+                    onChange={(e) => setClientName(e.target.value)}
+                    className="w-full"
                   />
-                </PopoverContent>
-              </Popover>
-            </div>
+                </div>
 
-            {/* Client Signature */}
+                {/* Client Title */}
+                <div className="space-y-2">
+                  <div className="flex items-center gap-2">
+                    <div className="flex items-center justify-center w-6 h-6 rounded-full bg-purple-100 text-purple-700 text-xs font-semibold">
+                      2
+                    </div>
+                    <Label htmlFor="client-title" className="text-sm font-medium">
+                      Client Title <span className="text-red-500">*</span>
+                    </Label>
+                  </div>
+                  <Input
+                    id="client-title"
+                    data-testid="input-client-title"
+                    placeholder="Enter your title (e.g., CEO, Manager)"
+                    value={clientTitle}
+                    onChange={(e) => setClientTitle(e.target.value)}
+                    className="w-full"
+                  />
+                </div>
+
+                {/* Date */}
+                <div className="space-y-2">
+                  <div className="flex items-center gap-2">
+                    <div className="flex items-center justify-center w-6 h-6 rounded-full bg-purple-100 text-purple-700 text-xs font-semibold">
+                      3
+                    </div>
+                    <Label className="text-sm font-medium">
+                      Date <span className="text-red-500">*</span>
+                    </Label>
+                  </div>
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        className="w-full justify-start text-left font-normal"
+                        data-testid="button-date-picker"
+                      >
+                        <CalendarIcon className="mr-2 h-4 w-4" />
+                        {format(clientDate, 'PPP')}
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="start">
+                      <Calendar
+                        mode="single"
+                        selected={clientDate}
+                        onSelect={(date) => {
+                          if (date) {
+                            setClientDate(date);
+                          }
+                        }}
+                        initialFocus
+                      />
+                    </PopoverContent>
+                  </Popover>
+                </div>
+              </>
+            )}
+
+            {/* Client Signature - shown for both quotes and proposals */}
             <div className="space-y-2">
               <div className="flex items-center gap-2">
                 <div className="flex items-center justify-center w-6 h-6 rounded-full bg-purple-100 text-purple-700 text-xs font-semibold">
-                  4
+                  {isQuote ? '1' : '4'}
                 </div>
                 <Label className="text-sm font-medium">
                   Client Signature <span className="text-red-500">*</span>
