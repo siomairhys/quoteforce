@@ -202,11 +202,8 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
           clientPhone: proposal.client?.phone || "",
           clientCompany: proposal.client?.company || "",
           clientAddress: proposal.client?.address || "",
-          companyName: proposal.companyName || "",
-          companyEmail: proposal.companyEmail || "",
-          companyPhone: proposal.companyPhone || "",
-          companyAddress: proposal.companyAddress || "",
-          companyLogo: proposal.companyLogo || "",
+          // DO NOT include company fields here - they should always come from current company settings
+          // companyName, companyEmail, companyPhone, companyAddress, companyLogo are set by the auto-populate effect
           proposalTitle: proposal.proposalTitle || "",
           projectTitle: proposal.projectTitle || "",
           executiveSummary: proposal.executiveSummary || "",
