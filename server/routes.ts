@@ -63,6 +63,70 @@ function stripHtml(html: string): string {
     .trim();
 }
 
+// Helper function to render HTML content with images in PDFKit
+function renderHtmlWithImages(doc: any, html: string, x: number, y: number, options: any) {
+  if (!html) return;
+  
+  // Split content by img tags to process text and images separately
+  const parts = html.split(/(<img[^>]*>)/gi);
+  
+  doc.x = x;
+  doc.y = y;
+  
+  for (const part of parts) {
+    // Check if this part is an image tag
+    const imgMatch = part.match(/<img[^>]*src=["']([^"']+)["'][^>]*>/i);
+    
+    if (imgMatch) {
+      const src = imgMatch[1];
+      
+      // Try to render the image
+      try {
+        // Add some spacing before the image
+        if (doc.y > y) { // Only add space if we've already rendered some content
+          doc.moveDown(0.3);
+        }
+        
+        // Calculate image dimensions (max width to fit in content area)
+        const maxWidth = Math.min(options.width || 400, 450); // Limit to reasonable size
+        
+        // Check if we need a new page for the image (leave space for image + text)
+        if (doc.y > 792 - 280) { // If less than 280 points from bottom
+          // Page will be added automatically by PDFKit overflow handling
+          // which will trigger our pageAdded event handler
+          doc.addPage({ size: [612, 792], margin: 40 });
+          doc.y = 80; // Start below header area
+        }
+        
+        // Render the image with proportional scaling
+        if (src.startsWith('data:image') || src.startsWith('http')) {
+          const imageOptions = { 
+            width: maxWidth,
+            fit: [maxWidth, 200] // Max width and height
+          };
+          
+          doc.image(src, x, doc.y, imageOptions);
+          // PDFKit automatically updates doc.y after image
+        }
+        
+        doc.moveDown(0.3);
+      } catch (err) {
+        console.error('Error rendering image in content:', err);
+        // Continue with text if image fails
+      }
+    } else {
+      // This is text content - strip HTML and render
+      const text = stripHtml(part);
+      if (text) {
+        // Save current position
+        const startY = doc.y;
+        doc.text(text, x, doc.y, options);
+        // doc.y is automatically updated by text() method
+      }
+    }
+  }
+}
+
 // Generate PDF using PDFKit
 function generateProposalPDFKit(quote: any, company: any): Promise<Buffer> {
   return new Promise((resolve, reject) => {
@@ -557,7 +621,11 @@ function generateProposalPDFKit(quote: any, company: any): Promise<Buffer> {
         doc.moveDown(0.5);
 
         doc.font('Helvetica').fontSize(10);
-        doc.text(stripHtml(quote.systemProcess), margin, doc.y, { width: contentWidth, align: 'left' });
+        // Use renderHtmlWithImages to preserve images in System Process
+        renderHtmlWithImages(doc, quote.systemProcess, margin, doc.y, { 
+          width: contentWidth, 
+          align: 'left' 
+        });
       }
 
       // Post-render: Add accurate page numbers to all pages 2+
