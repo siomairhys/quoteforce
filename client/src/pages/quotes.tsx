@@ -94,9 +94,18 @@ export default function QuotesPage() {
     onSuccess: (data) => {
       setGeneratedLink(data.signingUrl);
       setShowLinkDialog(true);
-      toast({
-        title: "Signing link generated",
-        description: "Link copied to clipboard",
+      
+      // Automatically copy to clipboard
+      navigator.clipboard.writeText(data.signingUrl).then(() => {
+        toast({
+          title: "Link copied!",
+          description: "The signing link has been copied to your clipboard",
+        });
+      }).catch(() => {
+        toast({
+          title: "Link generated",
+          description: "Click the Copy Link button to copy it to your clipboard",
+        });
       });
     },
     onError: (error: Error) => {
