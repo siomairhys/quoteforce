@@ -54,7 +54,7 @@ export interface IStorage {
   generateQuotePaymentToken(quoteId: string, userId: string): Promise<string>;
   getQuoteBySigningToken(token: string): Promise<QuoteWithDetails | undefined>;
   getQuoteByPaymentToken(token: string): Promise<QuoteWithDetails | undefined>;
-  submitQuoteSignature(token: string, signatureData: { clientName: string; clientTitle: string; clientDate: string; clientSignature: string }): Promise<boolean>;
+  submitQuoteSignature(token: string, signatureData: { clientSignature: string }): Promise<boolean>;
   markQuoteAsPaid(token: string): Promise<boolean>;
   
   generateProposalSigningToken(proposalId: string, userId: string): Promise<string>;
@@ -775,7 +775,7 @@ export class DatabaseStorage implements IStorage {
     };
   }
 
-  async submitQuoteSignature(token: string, signatureData: { clientName: string; clientTitle: string; clientDate: string; clientSignature: string }): Promise<boolean> {
+  async submitQuoteSignature(token: string, signatureData: { clientSignature: string }): Promise<boolean> {
     try {
       const quote = await this.getQuoteBySigningToken(token);
       if (!quote || quote.signedAt) {

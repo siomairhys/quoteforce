@@ -4049,10 +4049,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/sign/:token", async (req, res) => {
     try {
       const { token } = req.params;
-      const { clientName, clientTitle, clientDate, clientSignature } = req.body;
+      const { clientSignature } = req.body;
 
-      if (!clientName || !clientTitle || !clientDate || !clientSignature) {
-        return res.status(400).json({ message: "All signature fields are required" });
+      // For quotes, only signature is required
+      if (!clientSignature) {
+        return res.status(400).json({ message: "Signature is required" });
       }
 
       const quote = await storage.getQuoteBySigningToken(token);
@@ -4061,9 +4062,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const success = await storage.submitQuoteSignature(token, {
-        clientName,
-        clientTitle,
-        clientDate,
         clientSignature
       });
 
@@ -4158,7 +4156,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Verify the payment amount matches the quote total
-      const expectedAmount = Math.round(parseFloat(quote.total) * 100);
+      const expectedAmount = Math.round(parseFloat(quote.total || "0") * 100);
       if (paymentIntent.amount !== expectedAmount) {
         console.error(`Payment amount mismatch: expected ${expectedAmount}, got ${paymentIntent.amount}`);
         return res.status(400).json({ message: "Payment amount does not match quote total" });

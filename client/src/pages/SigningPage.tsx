@@ -48,7 +48,10 @@ export default function SigningPage() {
   // Submit signature mutation
   const submitMutation = useMutation({
     mutationFn: async () => {
-      const signatureData = {
+      // For quotes, only send signature. For proposals, send all fields
+      const signatureData = isQuote ? {
+        clientSignature,
+      } : {
         clientName,
         clientTitle,
         clientDate: clientDate.toISOString(),
