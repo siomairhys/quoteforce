@@ -429,19 +429,7 @@ export default function PaymentPage() {
 
           {/* Stripe Payment Form */}
           {stripePromise && clientSecret ? (
-            <Elements 
-              stripe={stripePromise}
-              options={{
-                clientSecret,
-                appearance: {
-                  theme: 'stripe',
-                  variables: {
-                    colorPrimary: '#7c3aed',
-                    fontFamily: 'system-ui, -apple-system, sans-serif',
-                  },
-                },
-              }}
-            >
+            <Elements stripe={stripePromise}>
               <CheckoutForm
                 quoteId={quote.id}
                 token={token!}
