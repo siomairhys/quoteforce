@@ -2,9 +2,11 @@ import { useState, useEffect } from "react";
 import { useParams } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { loadStripe } from "@stripe/stripe-js";
-import { Elements, PaymentElement, useStripe, useElements } from "@stripe/react-stripe-js";
+import { Elements, CardNumberElement, CardExpiryElement, CardCvcElement, useStripe, useElements } from "@stripe/react-stripe-js";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { CheckCircle2, Loader2, AlertCircle, DollarSign } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 
@@ -28,11 +30,30 @@ interface PaymentPageData {
   requiresSignature?: boolean;
 }
 
-function CheckoutForm({ quoteId, token, total, onSuccess }: { quoteId: string; token: string; total: string; onSuccess: () => void }) {
+const CARD_ELEMENT_OPTIONS = {
+  style: {
+    base: {
+      fontSize: '16px',
+      color: '#1f2937',
+      fontFamily: 'system-ui, -apple-system, sans-serif',
+      '::placeholder': {
+        color: '#9ca3af',
+      },
+    },
+    invalid: {
+      color: '#ef4444',
+      iconColor: '#ef4444',
+    },
+  },
+};
+
+function CheckoutForm({ quoteId, token, total, clientEmail, onSuccess }: { quoteId: string; token: string; total: string; clientEmail: string; onSuccess: () => void }) {
   const stripe = useStripe();
   const elements = useElements();
   const [isProcessing, setIsProcessing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [cardholderName, setCardholderName] = useState("");
+  const [email, setEmail] = useState(clientEmail);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -41,21 +62,58 @@ function CheckoutForm({ quoteId, token, total, onSuccess }: { quoteId: string; t
       return;
     }
 
+    if (!cardholderName.trim()) {
+      setError("Please enter the cardholder name");
+      return;
+    }
+
+    if (!email.trim()) {
+      setError("Please enter your email");
+      return;
+    }
+
     setIsProcessing(true);
     setError(null);
 
     try {
-      const { error: submitError } = await elements.submit();
-      if (submitError) {
-        setError(submitError.message || "An error occurred");
+      const cardNumberElement = elements.getElement(CardNumberElement);
+      
+      if (!cardNumberElement) {
+        setError("Card information is required");
         setIsProcessing(false);
         return;
       }
 
-      const { error: confirmError, paymentIntent } = await stripe.confirmPayment({
-        elements,
-        redirect: "if_required",
+      const { error: paymentMethodError, paymentMethod } = await stripe.createPaymentMethod({
+        type: 'card',
+        card: cardNumberElement,
+        billing_details: {
+          name: cardholderName,
+          email: email,
+        },
       });
+
+      if (paymentMethodError) {
+        setError(paymentMethodError.message || "An error occurred");
+        setIsProcessing(false);
+        return;
+      }
+
+      // Get client secret from the payment intent we created earlier
+      const paymentIntentClientSecret = (elements as any)._commonOptions?.clientSecret;
+      
+      if (!paymentIntentClientSecret) {
+        setError("Payment setup error. Please refresh the page.");
+        setIsProcessing(false);
+        return;
+      }
+
+      const { error: confirmError, paymentIntent } = await stripe.confirmCardPayment(
+        paymentIntentClientSecret,
+        {
+          payment_method: paymentMethod.id,
+        }
+      );
 
       if (confirmError) {
         setError(confirmError.message || "An error occurred");
@@ -83,8 +141,67 @@ function CheckoutForm({ quoteId, token, total, onSuccess }: { quoteId: string; t
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
-      <PaymentElement />
+    <form onSubmit={handleSubmit} className="space-y-4">
+      {/* Cardholder Name */}
+      <div className="space-y-2">
+        <Label htmlFor="cardholder-name" className="text-sm font-medium">
+          Cardholder Name <span className="text-red-500">*</span>
+        </Label>
+        <Input
+          id="cardholder-name"
+          data-testid="input-cardholder-name"
+          placeholder="John Doe"
+          value={cardholderName}
+          onChange={(e) => setCardholderName(e.target.value)}
+          className="w-full"
+        />
+      </div>
+
+      {/* Email */}
+      <div className="space-y-2">
+        <Label htmlFor="email" className="text-sm font-medium">
+          Email <span className="text-red-500">*</span>
+        </Label>
+        <Input
+          id="email"
+          type="email"
+          data-testid="input-email"
+          placeholder="john@example.com"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          className="w-full"
+        />
+      </div>
+
+      {/* Card Number */}
+      <div className="space-y-2">
+        <Label htmlFor="card-number" className="text-sm font-medium">
+          Card Number <span className="text-red-500">*</span>
+        </Label>
+        <div className="border rounded-md px-3 py-2 bg-white" data-testid="stripe-card-number">
+          <CardNumberElement id="card-number" options={CARD_ELEMENT_OPTIONS} />
+        </div>
+      </div>
+
+      {/* Expiry and CVC */}
+      <div className="grid grid-cols-2 gap-4">
+        <div className="space-y-2">
+          <Label htmlFor="card-expiry" className="text-sm font-medium">
+            Expiry Date <span className="text-red-500">*</span>
+          </Label>
+          <div className="border rounded-md px-3 py-2 bg-white" data-testid="stripe-card-expiry">
+            <CardExpiryElement id="card-expiry" options={CARD_ELEMENT_OPTIONS} />
+          </div>
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="card-cvc" className="text-sm font-medium">
+            CVC <span className="text-red-500">*</span>
+          </Label>
+          <div className="border rounded-md px-3 py-2 bg-white" data-testid="stripe-card-cvc">
+            <CardCvcElement id="card-cvc" options={CARD_ELEMENT_OPTIONS} />
+          </div>
+        </div>
+      </div>
       
       {error && (
         <div className="rounded-md bg-destructive/15 p-3 flex items-start gap-2 text-sm text-destructive">
@@ -307,15 +424,13 @@ export default function PaymentPage() {
               stripe={stripePromise}
               options={{
                 clientSecret,
-                appearance: {
-                  theme: 'stripe',
-                },
               }}
             >
               <CheckoutForm
                 quoteId={quote.id}
                 token={token!}
                 total={quote.total}
+                clientEmail={quote.client.email}
                 onSuccess={() => setPaymentSuccess(true)}
               />
             </Elements>
