@@ -254,18 +254,59 @@ function generateProposalPDFKit(quote: any, company: any): Promise<Buffer> {
       doc.text(`Email: ${company.email || '________________'}`, leftCol, leftY, { width: colWidth });
       leftY += 30;
       
-      doc.text('SIGNATURE:', leftCol, leftY, { width: colWidth });
-      doc.moveTo(leftCol, leftY + 15).lineTo(leftCol + colWidth, leftY + 15).stroke();
-      leftY += 35;
+      // Provider Signature - Show actual signature if available
+      if (quote.providerSignature) {
+        doc.text('SIGNATURE:', leftCol, leftY, { width: colWidth });
+        leftY += 15;
+        
+        // Display signature image
+        try {
+          const signatureBuffer = Buffer.from(quote.providerSignature.replace(/^data:image\/\w+;base64,/, ''), 'base64');
+          doc.image(signatureBuffer, leftCol, leftY, { width: colWidth, height: 30, fit: [colWidth, 30] });
+          leftY += 35;
+        } catch (err) {
+          console.error('Error displaying provider signature:', err);
+          doc.moveTo(leftCol, leftY).lineTo(leftCol + colWidth, leftY).stroke();
+          leftY += 35;
+        }
+      } else {
+        doc.text('SIGNATURE:', leftCol, leftY, { width: colWidth });
+        doc.moveTo(leftCol, leftY + 15).lineTo(leftCol + colWidth, leftY + 15).stroke();
+        leftY += 35;
+      }
       
+      // Printed Name - Show actual name if available
       doc.text('Printed Name:', leftCol, leftY, { width: colWidth });
-      doc.moveTo(leftCol, leftY + 15).lineTo(leftCol + colWidth, leftY + 15).stroke();
-      leftY += 35;
+      if (quote.providerSignatureName) {
+        leftY += 15;
+        doc.font('Helvetica-Bold').text(quote.providerSignatureName, leftCol, leftY, { width: colWidth });
+        doc.font('Helvetica');
+        leftY += 20;
+      } else {
+        doc.moveTo(leftCol, leftY + 15).lineTo(leftCol + colWidth, leftY + 15).stroke();
+        leftY += 35;
+      }
       
+      // Title and Date - Show actual values if available
       doc.text('Title:', leftCol, leftY, { width: halfColWidth });
-      doc.moveTo(leftCol, leftY + 15).lineTo(leftCol + halfColWidth, leftY + 15).stroke();
+      if (quote.providerSignatureTitle) {
+        leftY += 15;
+        doc.font('Helvetica-Bold').text(quote.providerSignatureTitle, leftCol, leftY, { width: halfColWidth });
+        doc.font('Helvetica');
+      } else {
+        doc.moveTo(leftCol, leftY + 15).lineTo(leftCol + halfColWidth, leftY + 15).stroke();
+      }
+      
       doc.text('Date:', leftCol + halfColWidth + 20, leftY, { width: halfColWidth });
-      doc.moveTo(leftCol + halfColWidth + 20, leftY + 15).lineTo(leftCol + colWidth, leftY + 15).stroke();
+      if (quote.signedAt) {
+        leftY += 15;
+        doc.font('Helvetica-Bold').text(formatDate(quote.signedAt), leftCol + halfColWidth + 20, leftY, { width: halfColWidth });
+        doc.font('Helvetica');
+        leftY += 20;
+      } else {
+        doc.moveTo(leftCol + halfColWidth + 20, leftY + 15).lineTo(leftCol + colWidth, leftY + 15).stroke();
+        leftY += 35;
+      }
 
       // Customer column (right) - start at same Y position as provider
       let rightY = startY;
