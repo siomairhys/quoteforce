@@ -3687,8 +3687,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Company setup required" });
       }
 
-      // Generate Proposal PDF using the same PDFKit function (proposals use same format as quotes)
-      const pdf = await generateQuotePDFKit(proposal, company);
+      // Generate Proposal PDF using separate ProposalPDFKit function
+      const pdf = await generateProposalPDFKit(proposal, company);
 
       const filename = `Proposal-${proposal.number}.pdf`;
       
