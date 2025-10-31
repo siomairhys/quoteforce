@@ -70,6 +70,7 @@ async function renderHtmlWithImages(doc: any, html: string, x: number, y: number
   // Split content by img tags to process text and images separately
   const parts = html.split(/(<img[^>]*>)/gi);
   
+  // Start at specified position
   doc.x = x;
   doc.y = y;
   
@@ -82,20 +83,20 @@ async function renderHtmlWithImages(doc: any, html: string, x: number, y: number
       
       // Try to render the image
       try {
-        // Add some spacing before the image
-        if (doc.y > y) { // Only add space if we've already rendered some content
-          doc.moveDown(0.3);
+        // Add some spacing before the image if we have prior content
+        if (doc.y > y) {
+          doc.moveDown(0.5);
         }
         
         // Calculate image dimensions (max width to fit in content area)
-        const maxWidth = Math.min(options.width || 400, 450); // Limit to reasonable size
+        const maxWidth = Math.min(options.width || 400, 400); // Reasonable max width
+        const maxHeight = 250; // Max height for images
         
-        // Check if we need a new page for the image (leave space for image + text)
-        if (doc.y > 792 - 280) { // If less than 280 points from bottom
-          // Page will be added automatically by PDFKit overflow handling
-          // which will trigger our pageAdded event handler
+        // Check if we need a new page for the image
+        if (doc.y > 792 - 300) { // If less than 300 points from bottom
           doc.addPage({ size: [612, 792], margin: 40 });
           doc.y = 80; // Start below header area
+          doc.x = x; // Reset x position
         }
         
         let imageBuffer: Buffer | null = null;
@@ -115,12 +116,21 @@ async function renderHtmlWithImages(doc: any, html: string, x: number, y: number
             const protocol = src.startsWith('https://') ? https : http;
             
             imageBuffer = await new Promise<Buffer>((resolve, reject) => {
-              protocol.get(src, (response: any) => {
+              const request = protocol.get(src, (response: any) => {
+                if (response.statusCode !== 200) {
+                  reject(new Error(`HTTP ${response.statusCode}`));
+                  return;
+                }
                 const chunks: Buffer[] = [];
                 response.on('data', (chunk: Buffer) => chunks.push(chunk));
                 response.on('end', () => resolve(Buffer.concat(chunks)));
                 response.on('error', reject);
-              }).on('error', reject);
+              });
+              request.on('error', reject);
+              request.setTimeout(5000, () => {
+                request.destroy();
+                reject(new Error('Timeout'));
+              });
             });
           } catch (fetchErr) {
             console.error('Error fetching remote image:', src, fetchErr);
@@ -130,28 +140,35 @@ async function renderHtmlWithImages(doc: any, html: string, x: number, y: number
         
         // Render the image if we have a buffer
         if (imageBuffer) {
-          const imageOptions = { 
-            width: maxWidth,
-            fit: [maxWidth, 200] // Max width and height
-          };
+          // Store current position
+          const imageY = doc.y;
           
-          doc.image(imageBuffer, x, doc.y, imageOptions);
-          // PDFKit automatically updates doc.y after image
+          // Render image
+          doc.image(imageBuffer, x, imageY, {
+            width: maxWidth,
+            fit: [maxWidth, maxHeight],
+            align: 'left'
+          });
+          
+          // Move cursor below image with padding
+          // Note: doc.y should be updated by PDFKit, but we ensure proper spacing
+          if (doc.y <= imageY + maxHeight) {
+            doc.y = imageY + maxHeight + 15;
+          }
         }
-        
-        doc.moveDown(0.3);
       } catch (err) {
-        console.error('Error rendering image in content:', err);
+        console.error('Error rendering image:', err);
         // Continue with text if image fails
       }
     } else {
       // This is text content - strip HTML and render
       const text = stripHtml(part);
-      if (text) {
-        // Save current position
-        const startY = doc.y;
-        doc.text(text, x, doc.y, options);
-        // doc.y is automatically updated by text() method
+      if (text && text.trim()) {
+        // Ensure we're at the right x position
+        doc.x = x;
+        // Render the text
+        doc.text(text, doc.x, doc.y, options);
+        // doc.y is automatically updated by text()
       }
     }
   }
