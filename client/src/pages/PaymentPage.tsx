@@ -36,6 +36,7 @@ const CARD_ELEMENT_OPTIONS = {
       fontSize: '16px',
       color: '#1f2937',
       fontFamily: 'system-ui, -apple-system, sans-serif',
+      fontSmoothing: 'antialiased',
       '::placeholder': {
         color: '#9ca3af',
       },
@@ -44,7 +45,12 @@ const CARD_ELEMENT_OPTIONS = {
       color: '#ef4444',
       iconColor: '#ef4444',
     },
+    complete: {
+      color: '#10b981',
+      iconColor: '#10b981',
+    },
   },
+  showIcon: true,
 };
 
 function CheckoutForm({ quoteId, token, total, clientEmail, clientSecret, onSuccess }: { quoteId: string; token: string; total: string; clientEmail: string; clientSecret: string; onSuccess: () => void }) {
@@ -169,8 +175,12 @@ function CheckoutForm({ quoteId, token, total, clientEmail, clientSecret, onSucc
         <Label htmlFor="card-number" className="text-sm font-medium">
           Card Number <span className="text-red-500">*</span>
         </Label>
-        <div className="border rounded-md px-3 py-2 bg-white" data-testid="stripe-card-number">
-          <CardNumberElement id="card-number" options={CARD_ELEMENT_OPTIONS} />
+        <div 
+          className="h-11 w-full rounded-md border border-input bg-white px-3 py-2.5 text-sm transition-colors focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2"
+          style={{ position: 'relative', zIndex: 1 }}
+          data-testid="stripe-card-number"
+        >
+          <CardNumberElement options={CARD_ELEMENT_OPTIONS} />
         </div>
       </div>
 
@@ -180,16 +190,24 @@ function CheckoutForm({ quoteId, token, total, clientEmail, clientSecret, onSucc
           <Label htmlFor="card-expiry" className="text-sm font-medium">
             Expiry Date <span className="text-red-500">*</span>
           </Label>
-          <div className="border rounded-md px-3 py-2 bg-white" data-testid="stripe-card-expiry">
-            <CardExpiryElement id="card-expiry" options={CARD_ELEMENT_OPTIONS} />
+          <div 
+            className="h-11 w-full rounded-md border border-input bg-white px-3 py-2.5 text-sm transition-colors focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2"
+            style={{ position: 'relative', zIndex: 1 }}
+            data-testid="stripe-card-expiry"
+          >
+            <CardExpiryElement options={CARD_ELEMENT_OPTIONS} />
           </div>
         </div>
         <div className="space-y-2">
           <Label htmlFor="card-cvc" className="text-sm font-medium">
             CVC <span className="text-red-500">*</span>
           </Label>
-          <div className="border rounded-md px-3 py-2 bg-white" data-testid="stripe-card-cvc">
-            <CardCvcElement id="card-cvc" options={CARD_ELEMENT_OPTIONS} />
+          <div 
+            className="h-11 w-full rounded-md border border-input bg-white px-3 py-2.5 text-sm transition-colors focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2"
+            style={{ position: 'relative', zIndex: 1 }}
+            data-testid="stripe-card-cvc"
+          >
+            <CardCvcElement options={CARD_ELEMENT_OPTIONS} />
           </div>
         </div>
       </div>
@@ -411,7 +429,19 @@ export default function PaymentPage() {
 
           {/* Stripe Payment Form */}
           {stripePromise && clientSecret ? (
-            <Elements stripe={stripePromise}>
+            <Elements 
+              stripe={stripePromise}
+              options={{
+                clientSecret,
+                appearance: {
+                  theme: 'stripe',
+                  variables: {
+                    colorPrimary: '#7c3aed',
+                    fontFamily: 'system-ui, -apple-system, sans-serif',
+                  },
+                },
+              }}
+            >
               <CheckoutForm
                 quoteId={quote.id}
                 token={token!}
