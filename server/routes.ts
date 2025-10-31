@@ -68,7 +68,8 @@ function generateProposalPDFKit(quote: any, company: any): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({
       size: [612, 792], // Letter size: 8.5" x 11" (in points, 72 points = 1 inch)
-      margin: 40
+      margin: 40,
+      autoFirstPage: false // Manual page management for header control
     });
 
     const buffers: Buffer[] = [];
@@ -77,36 +78,107 @@ function generateProposalPDFKit(quote: any, company: any): Promise<Buffer> {
     doc.on('error', reject);
 
     try {
-      // Use Helvetica font (Arial substitute - built into PDFKit)
-      // Helvetica is metrically compatible with Arial and looks nearly identical
-      
+      // Layout constants
       const pageWidth = 612;
       const pageHeight = 792;
       const margin = 40;
       const contentWidth = pageWidth - (2 * margin);
+      const headerHeight = 60; // Reserved space for header on pages 2+
+      
+      let currentPage = 0;
+      const totalPages = 7;
+      
+      // Logo resolution: proposal.companyLogo → company.logo → null
+      const logoSource = quote.companyLogo || company.logo || null;
 
-      // Helper to add new page
-      const addPage = () => {
-        doc.addPage({ size: [pageWidth, pageHeight], margin });
+      // Helper: Render cover header (Page 1 only)
+      const renderCoverHeader = () => {
+        const startY = margin;
+        
+        // Logo on left, company info on right
+        let logoWidth = 0;
+        if (logoSource) {
+          try {
+            // Attempt to render logo
+            if (logoSource.startsWith('data:image') || logoSource.startsWith('http')) {
+              doc.image(logoSource, margin, startY, { width: 100, height: 40, fit: [100, 40] });
+              logoWidth = 110;
+            }
+          } catch (err) {
+            console.error('Error rendering cover logo:', err);
+          }
+        }
+        
+        // Company info on the right side
+        const companyInfoX = pageWidth - margin - 200;
+        doc.font('Helvetica').fontSize(9);
+        let y = startY;
+        
+        if (company.address) {
+          doc.text(company.address, companyInfoX, y, { width: 200, align: 'right' });
+          y = doc.y;
+        }
+        if (company.phone) {
+          doc.text(`Phone: ${company.phone}`, companyInfoX, y, { width: 200, align: 'right' });
+          y = doc.y;
+        }
+        if (company.email) {
+          doc.text(`Email: ${company.email}`, companyInfoX, y, { width: 200, align: 'right' });
+          y = doc.y;
+        }
+        if (company.website) {
+          doc.text(company.website, companyInfoX, y, { width: 200, align: 'right' });
+          y = doc.y;
+        }
+        
+        doc.y = Math.max(doc.y, startY + 50);
+        doc.moveDown(0.5);
+        doc.moveTo(margin, doc.y).lineTo(pageWidth - margin, doc.y).stroke();
+        doc.moveDown(0.5);
       };
 
-      // Header with company info
-      doc.font('Helvetica-Bold').fontSize(10);
-      doc.text(company.name || 'Company Name', margin, margin);
+      // Helper: Render standard header (Pages 2-7)
+      const renderStandardHeader = (pageNum: number) => {
+        const headerY = margin;
+        
+        // Small logo on left
+        if (logoSource) {
+          try {
+            if (logoSource.startsWith('data:image') || logoSource.startsWith('http')) {
+              doc.image(logoSource, margin, headerY - 5, { width: 60, height: 30, fit: [60, 30] });
+            }
+          } catch (err) {
+            console.error('Error rendering header logo:', err);
+          }
+        }
+        
+        // Page number on right
+        doc.font('Helvetica').fontSize(9);
+        doc.text(`Page ${pageNum} of ${totalPages}`, pageWidth - margin - 80, headerY, { width: 80, align: 'right' });
+        
+        // Set content start position below header
+        doc.y = headerY + 35;
+      };
+
+      // Helper: Add page with appropriate header
+      const addPageWithHeader = (isFirstPage = false) => {
+        currentPage++;
+        doc.addPage({ size: [pageWidth, pageHeight], margin });
+        
+        if (isFirstPage) {
+          renderCoverHeader();
+        } else {
+          renderStandardHeader(currentPage);
+        }
+      };
+
+      // ===== PAGE 1: Cover Page with Client Details and Executive Summary =====
+      addPageWithHeader(true);
       
-      doc.font('Helvetica').fontSize(10);
-      if (company.address) doc.text(company.address);
-      if (company.phone) doc.text(`Phone: ${company.phone}`);
-      if (company.email) doc.text(`Email: ${company.email}`);
-
-      doc.moveDown(2);
-      doc.moveTo(margin, doc.y).lineTo(pageWidth - margin, doc.y).stroke();
-      doc.moveDown(1);
-
       // Client & Project Details
       doc.font('Helvetica-Bold').fontSize(10);
       doc.text('CLIENT / OWNER:', margin, doc.y, { continued: true });
-      doc.font('Helvetica').text(` ${quote.client.company || quote.client.name}`, { align: 'left' });
+      doc.font('Helvetica').text(` ${quote.client.company || quote.client.name}`);
 
       if (quote.client.address) {
         doc.font('Helvetica-Bold').text('PROPERTY:', margin, doc.y, { continued: true });
@@ -126,13 +198,13 @@ function generateProposalPDFKit(quote: any, company: any): Promise<Buffer> {
 
       doc.moveDown(1);
       doc.moveTo(margin, doc.y).lineTo(pageWidth - margin, doc.y).stroke();
-      doc.moveDown(2);
+      doc.moveDown(1);
 
       // Proposal Title
       if (quote.proposalTitle) {
         doc.font('Helvetica-Bold').fontSize(10);
         doc.text(quote.proposalTitle, margin, doc.y, { width: contentWidth });
-        doc.moveDown(1.5);
+        doc.moveDown(1);
       }
 
       // Executive Summary
@@ -142,7 +214,7 @@ function generateProposalPDFKit(quote: any, company: any): Promise<Buffer> {
         doc.moveDown(0.5);
         doc.font('Helvetica').fontSize(10);
         doc.text(stripHtml(quote.executiveSummary), margin, doc.y, { width: contentWidth, align: 'left' });
-        doc.moveDown(1.5);
+        doc.moveDown(1);
       }
 
       // Sections I-VII
@@ -158,19 +230,19 @@ function generateProposalPDFKit(quote: any, company: any): Promise<Buffer> {
       sections.forEach(section => {
         if (quote[section.field]) {
           // Check if we need a new page
-          if (doc.y > pageHeight - 150) addPage();
+          if (doc.y > pageHeight - 150) addPageWithHeader();
 
           doc.font('Helvetica-Bold').fontSize(10);
           doc.text(section.title, margin, doc.y);
           doc.moveDown(0.5);
           doc.font('Helvetica').fontSize(10);
           doc.text(stripHtml(quote[section.field]), margin, doc.y, { width: contentWidth, align: 'left' });
-          doc.moveDown(1.5);
+          doc.moveDown(1);
         }
       });
 
       // Financial Summary (Section VII)
-      if (doc.y > pageHeight - 200) addPage();
+      if (doc.y > pageHeight - 200) addPageWithHeader();
       
       doc.font('Helvetica-Bold').fontSize(10);
       doc.text('VII. Financial Summary and Payment Terms', margin, doc.y);
@@ -201,18 +273,18 @@ function generateProposalPDFKit(quote: any, company: any): Promise<Buffer> {
 
       // Warranty (Section IX)
       if (quote.warrantyInfo) {
-        if (doc.y > pageHeight - 150) addPage();
+        if (doc.y > pageHeight - 150) addPageWithHeader();
         
         doc.font('Helvetica-Bold').fontSize(10);
         doc.text('IX. Product and Workmanship Warranty', margin, doc.y);
         doc.moveDown(0.5);
         doc.font('Helvetica').fontSize(10);
         doc.text(stripHtml(quote.warrantyInfo), margin, doc.y, { width: contentWidth });
-        doc.moveDown(1.5);
+        doc.moveDown(1);
       }
 
-      // Authorized Agents Signatures
-      if (doc.y > pageHeight - 300) addPage();
+      // Authorized Agents Signatures - Always start on new page (Page 4)
+      addPageWithHeader();
 
       doc.moveDown(2);
       doc.moveTo(margin, doc.y).lineTo(pageWidth - margin, doc.y).stroke();
@@ -386,9 +458,9 @@ function generateProposalPDFKit(quote: any, company: any): Promise<Buffer> {
       // Move doc.y to the bottom of whichever column is longer
       doc.y = Math.max(leftY, rightY) + 20;
 
-      // Service Agreement - New Page
+      // Service Agreement - New Page (Page 5)
       if (quote.serviceAgreement) {
-        addPage();
+        addPageWithHeader();
 
         doc.font('Helvetica-Bold').fontSize(10);
         doc.text(quote.serviceAgreementTitle || 'Roofing Service Agreement: Terms and Conditions', margin, margin);
@@ -434,9 +506,9 @@ function generateProposalPDFKit(quote: any, company: any): Promise<Buffer> {
         }
       }
 
-      // System Process - New Page
+      // System Process - New Page (Pages 6-7)
       if (quote.systemProcess) {
-        addPage();
+        addPageWithHeader();
 
         doc.font('Helvetica-Bold').fontSize(10);
         doc.text(quote.systemProcessTitle || 'System Process', margin, margin, { width: contentWidth, align: 'center' });
