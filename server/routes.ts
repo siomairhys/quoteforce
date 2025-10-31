@@ -93,8 +93,16 @@ function generateProposalPDFKit(quote: any, company: any): Promise<Buffer> {
     
     // Track auto-created overflow pages to ensure they get headers
     let isManualPageAdd = false;
+    let isFirstPage = true; // Track if we're still on the first page
+    
     doc.on('pageAdded', () => {
-      if (!isManualPageAdd && currentPage > 0) {
+      // Skip the first page (it's handled by addPageWithHeader(true))
+      if (isFirstPage) {
+        isFirstPage = false;
+        return;
+      }
+      
+      if (!isManualPageAdd) {
         // This is an auto-created overflow page - give it a header
         currentPage++;
         const headerY = margin;
@@ -190,13 +198,14 @@ function generateProposalPDFKit(quote: any, company: any): Promise<Buffer> {
       };
 
       // Helper: Add page with appropriate header
-      const addPageWithHeader = (isFirstPage = false) => {
+      const addPageWithHeader = (isFirstPageParam = false) => {
         currentPage++;
         isManualPageAdd = true; // Mark this as manual to prevent pageAdded handler from re-adding headers
         doc.addPage({ size: [pageWidth, pageHeight], margin });
         
-        if (isFirstPage) {
+        if (isFirstPageParam) {
           renderCoverHeader();
+          isFirstPage = false; // Mark that we've created the first page
         } else {
           renderStandardHeader(currentPage);
         }
@@ -495,7 +504,7 @@ function generateProposalPDFKit(quote: any, company: any): Promise<Buffer> {
         addPageWithHeader();
 
         doc.font('Helvetica-Bold').fontSize(10);
-        doc.text(quote.serviceAgreementTitle || 'Roofing Service Agreement: Terms and Conditions', margin, margin);
+        doc.text(quote.serviceAgreementTitle || 'Roofing Service Agreement: Terms and Conditions', margin, doc.y, { width: contentWidth, align: 'left' });
         doc.moveDown(0.5);
 
         doc.font('Helvetica').fontSize(10);
@@ -543,7 +552,7 @@ function generateProposalPDFKit(quote: any, company: any): Promise<Buffer> {
         addPageWithHeader();
 
         doc.font('Helvetica-Bold').fontSize(10);
-        doc.text(quote.systemProcessTitle || 'System Process', margin, margin, { width: contentWidth, align: 'center' });
+        doc.text(quote.systemProcessTitle || 'System Process', margin, doc.y, { width: contentWidth, align: 'center' });
         doc.moveDown(0.5);
 
         doc.font('Helvetica').fontSize(10);
