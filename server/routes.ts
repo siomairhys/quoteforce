@@ -288,18 +288,59 @@ function generateProposalPDFKit(quote: any, company: any): Promise<Buffer> {
       doc.text(`Email: ${quote.client.email || '________________'}`, rightCol, rightY, { width: colWidth });
       rightY += 30;
       
-      doc.text('SIGNATURE:', rightCol, rightY, { width: colWidth });
-      doc.moveTo(rightCol, rightY + 15).lineTo(rightCol + colWidth, rightY + 15).stroke();
-      rightY += 35;
+      // Customer Signature - Show actual signature if proposal is signed
+      if (quote.clientSignature) {
+        doc.text('SIGNATURE:', rightCol, rightY, { width: colWidth });
+        rightY += 15;
+        
+        // Display signature image
+        try {
+          const signatureBuffer = Buffer.from(quote.clientSignature.replace(/^data:image\/\w+;base64,/, ''), 'base64');
+          doc.image(signatureBuffer, rightCol, rightY, { width: colWidth, height: 30, fit: [colWidth, 30] });
+          rightY += 35;
+        } catch (err) {
+          console.error('Error displaying signature:', err);
+          doc.moveTo(rightCol, rightY).lineTo(rightCol + colWidth, rightY).stroke();
+          rightY += 35;
+        }
+      } else {
+        doc.text('SIGNATURE:', rightCol, rightY, { width: colWidth });
+        doc.moveTo(rightCol, rightY + 15).lineTo(rightCol + colWidth, rightY + 15).stroke();
+        rightY += 35;
+      }
       
+      // Printed Name - Show actual name if signed
       doc.text('Printed Name:', rightCol, rightY, { width: colWidth });
-      doc.moveTo(rightCol, rightY + 15).lineTo(rightCol + colWidth, rightY + 15).stroke();
-      rightY += 35;
+      if (quote.clientSignatureName) {
+        rightY += 15;
+        doc.font('Helvetica-Bold').text(quote.clientSignatureName, rightCol, rightY, { width: colWidth });
+        doc.font('Helvetica');
+        rightY += 20;
+      } else {
+        doc.moveTo(rightCol, rightY + 15).lineTo(rightCol + colWidth, rightY + 15).stroke();
+        rightY += 35;
+      }
       
+      // Title and Date - Show actual values if signed
       doc.text('Title:', rightCol, rightY, { width: halfColWidth });
-      doc.moveTo(rightCol, rightY + 15).lineTo(rightCol + halfColWidth, rightY + 15).stroke();
+      if (quote.clientSignatureTitle) {
+        rightY += 15;
+        doc.font('Helvetica-Bold').text(quote.clientSignatureTitle, rightCol, rightY, { width: halfColWidth });
+        doc.font('Helvetica');
+      } else {
+        doc.moveTo(rightCol, rightY + 15).lineTo(rightCol + halfColWidth, rightY + 15).stroke();
+      }
+      
       doc.text('Date:', rightCol + halfColWidth + 20, rightY, { width: halfColWidth });
-      doc.moveTo(rightCol + halfColWidth + 20, rightY + 15).lineTo(rightCol + colWidth, rightY + 15).stroke();
+      if (quote.clientSignatureDate) {
+        rightY += 15;
+        doc.font('Helvetica-Bold').text(formatDate(quote.clientSignatureDate), rightCol + halfColWidth + 20, rightY, { width: halfColWidth });
+        doc.font('Helvetica');
+        rightY += 20;
+      } else {
+        doc.moveTo(rightCol + halfColWidth + 20, rightY + 15).lineTo(rightCol + colWidth, rightY + 15).stroke();
+        rightY += 35;
+      }
       
       // Move doc.y to the bottom of whichever column is longer
       doc.y = Math.max(leftY, rightY) + 20;
