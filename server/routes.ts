@@ -4071,17 +4071,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Failed to submit signature. Quote may be invalid or already signed." });
       }
 
-      // Get updated quote with payment token
-      const updatedQuote = await storage.getQuoteBySigningToken(token);
-      const paymentUrl = updatedQuote?.paymentToken 
-        ? `${req.protocol}://${req.get('host')}/pay-quote/${updatedQuote.paymentToken}`
-        : null;
-
+      // Quotes only require signing - no payment needed
       res.json({ 
         success: true, 
-        message: "Quote signed successfully!",
-        paymentUrl,
-        paymentToken: updatedQuote?.paymentToken
+        message: "Quote signed successfully!"
       });
     } catch (error) {
       console.error("Error submitting quote signature:", error);
