@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { Link, useLocation } from "wouter";
-import { Plus, Search, Filter, MoreHorizontal, FileText, Edit2, Copy, Trash2, Share2 } from "lucide-react";
+import { Link as WouterLink, useLocation } from "wouter";
+import { Plus, Search, Filter, MoreHorizontal, FileText, Edit2, Copy, Trash2, Share2, Link } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -37,6 +37,8 @@ export default function QuotesPage() {
   const [statusFilter, setStatusFilter] = useState("all");
   const [deleteQuoteId, setDeleteQuoteId] = useState<string | null>(null);
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
+  const [generatedLink, setGeneratedLink] = useState<string | null>(null);
+  const [showLinkDialog, setShowLinkDialog] = useState(false);
   const [, navigate] = useLocation();
   const { toast } = useToast();
 
@@ -78,6 +80,28 @@ export default function QuotesPage() {
     onError: (error: any) => {
       toast({
         title: "Error deleting quote",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const generateLinkMutation = useMutation({
+    mutationFn: async (quoteId: string) => {
+      const response = await apiRequest("POST", `/api/quotes/${quoteId}/generate-signing-link`, {});
+      return response.json();
+    },
+    onSuccess: (data) => {
+      setGeneratedLink(data.signingUrl);
+      setShowLinkDialog(true);
+      toast({
+        title: "Signing link generated",
+        description: "Link copied to clipboard",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error generating link",
         description: error.message,
         variant: "destructive",
       });
@@ -227,6 +251,20 @@ export default function QuotesPage() {
 
   const handleDelete = (quoteId: string) => {
     setDeleteQuoteId(quoteId);
+  };
+
+  const handleGenerateLink = (quoteId: string) => {
+    generateLinkMutation.mutate(quoteId);
+  };
+
+  const handleCopyLink = () => {
+    if (generatedLink) {
+      navigator.clipboard.writeText(generatedLink);
+      toast({
+        title: "Link copied!",
+        description: "The signing link has been copied to your clipboard",
+      });
+    }
   };
 
   const filteredQuotes = quotes.filter((quote: QuoteWithDetails) => {
@@ -517,12 +555,16 @@ export default function QuotesPage() {
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
-                        <Link href={`/quotes/${quote.id}/edit`}>
+                        <WouterLink href={`/quotes/${quote.id}/edit`}>
                           <DropdownMenuItem>
                             <Edit2 className="h-4 w-4 mr-2" />
                             Edit
                           </DropdownMenuItem>
-                        </Link>
+                        </WouterLink>
+                        <DropdownMenuItem onClick={() => handleGenerateLink(quote.id)}>
+                          <Link className="h-4 w-4 mr-2" />
+                          Generate Link
+                        </DropdownMenuItem>
                         <DropdownMenuItem onClick={() => handleDuplicate(quote)}>
                           <Copy className="h-4 w-4 mr-2" />
                           Duplicate
@@ -560,6 +602,28 @@ export default function QuotesPage() {
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
               Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Generated Link Dialog */}
+      <AlertDialog open={showLinkDialog} onOpenChange={setShowLinkDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Quote Signing Link Generated</AlertDialogTitle>
+            <AlertDialogDescription>
+              Share this link with your client to sign and pay for the quote.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <div className="my-4 p-3 bg-muted rounded-md">
+            <p className="text-sm font-mono break-all">{generatedLink}</p>
+          </div>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Close</AlertDialogCancel>
+            <AlertDialogAction onClick={handleCopyLink} data-testid="button-copy-link">
+              <Copy className="h-4 w-4 mr-2" />
+              Copy Link
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
