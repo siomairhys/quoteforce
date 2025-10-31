@@ -69,7 +69,8 @@ function generateProposalPDFKit(quote: any, company: any): Promise<Buffer> {
     const doc = new PDFDocument({
       size: [612, 792], // Letter size: 8.5" x 11" (in points, 72 points = 1 inch)
       margin: 40,
-      autoFirstPage: false // Manual page management for header control
+      autoFirstPage: false, // Manual page management for header control
+      bufferPages: true // Required for switchToPage() in post-render numbering
     });
 
     const buffers: Buffer[] = [];
@@ -77,19 +78,48 @@ function generateProposalPDFKit(quote: any, company: any): Promise<Buffer> {
     doc.on('end', () => resolve(Buffer.concat(buffers)));
     doc.on('error', reject);
 
+    // Layout constants (must be before event handlers)
+    const pageWidth = 612;
+    const pageHeight = 792;
+    const margin = 40;
+    const contentWidth = pageWidth - (2 * margin);
+    const headerHeight = 60; // Reserved space for header on pages 2+
+    
+    let currentPage = 0;
+    const pageNumbers: number[] = []; // Track page numbers for later rendering
+    
+    // Logo resolution: proposal.companyLogo → company.logo → null
+    const logoSource = quote.companyLogo || company.logo || null;
+    
+    // Track auto-created overflow pages to ensure they get headers
+    let isManualPageAdd = false;
+    doc.on('pageAdded', () => {
+      if (!isManualPageAdd && currentPage > 0) {
+        // This is an auto-created overflow page - give it a header
+        currentPage++;
+        const headerY = margin;
+        
+        // Render standard header with logo
+        if (logoSource) {
+          try {
+            if (logoSource.startsWith('data:image') || logoSource.startsWith('http')) {
+              doc.image(logoSource, margin, headerY - 5, { width: 60, height: 30, fit: [60, 30] });
+            }
+          } catch (err) {
+            console.error('Error rendering overflow page logo:', err);
+          }
+        }
+        
+        // Track this page for numbering
+        pageNumbers.push(currentPage);
+        
+        // Set content start below header
+        doc.y = headerY + 35;
+      }
+      isManualPageAdd = false;
+    });
+
     try {
-      // Layout constants
-      const pageWidth = 612;
-      const pageHeight = 792;
-      const margin = 40;
-      const contentWidth = pageWidth - (2 * margin);
-      const headerHeight = 60; // Reserved space for header on pages 2+
-      
-      let currentPage = 0;
-      const totalPages = 7;
-      
-      // Logo resolution: proposal.companyLogo → company.logo → null
-      const logoSource = quote.companyLogo || company.logo || null;
 
       // Helper: Render cover header (Page 1 only)
       const renderCoverHeader = () => {
@@ -137,7 +167,7 @@ function generateProposalPDFKit(quote: any, company: any): Promise<Buffer> {
         doc.moveDown(0.5);
       };
 
-      // Helper: Render standard header (Pages 2-7)
+      // Helper: Render standard header (Pages 2+) - Page number added later
       const renderStandardHeader = (pageNum: number) => {
         const headerY = margin;
         
@@ -152,9 +182,8 @@ function generateProposalPDFKit(quote: any, company: any): Promise<Buffer> {
           }
         }
         
-        // Page number on right
-        doc.font('Helvetica').fontSize(9);
-        doc.text(`Page ${pageNum} of ${totalPages}`, pageWidth - margin - 80, headerY, { width: 80, align: 'right' });
+        // Reserve space for page number (will be added at the end)
+        pageNumbers.push(pageNum);
         
         // Set content start position below header
         doc.y = headerY + 35;
@@ -163,6 +192,7 @@ function generateProposalPDFKit(quote: any, company: any): Promise<Buffer> {
       // Helper: Add page with appropriate header
       const addPageWithHeader = (isFirstPage = false) => {
         currentPage++;
+        isManualPageAdd = true; // Mark this as manual to prevent pageAdded handler from re-adding headers
         doc.addPage({ size: [pageWidth, pageHeight], margin });
         
         if (isFirstPage) {
@@ -518,6 +548,27 @@ function generateProposalPDFKit(quote: any, company: any): Promise<Buffer> {
         doc.text(stripHtml(quote.systemProcess), margin, doc.y, { width: contentWidth, align: 'left' });
       }
 
+      // Post-render: Add accurate page numbers to all pages 2+
+      const totalPages = doc.bufferedPageRange().count;
+      
+      // Go back to each page (starting from page 1, which is index 0) and add page numbers
+      for (let i = 0; i < pageNumbers.length; i++) {
+        const pageNum = pageNumbers[i]; // The logical page number (2, 3, 4, etc.)
+        const pageIndex = pageNum - 1; // PDFKit uses 0-based indexing
+        
+        doc.switchToPage(pageIndex);
+        
+        // Add "Page X of Y" in the header area (top right)
+        doc.font('Helvetica').fontSize(9);
+        doc.text(`Page ${pageNum} of ${totalPages}`, pageWidth - margin - 80, margin, { 
+          width: 80, 
+          align: 'right',
+          lineBreak: false 
+        });
+      }
+
+      // Flush buffered pages before ending
+      doc.flushPages();
       doc.end();
     } catch (error) {
       reject(error);
