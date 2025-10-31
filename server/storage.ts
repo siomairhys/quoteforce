@@ -782,9 +782,9 @@ export class DatabaseStorage implements IStorage {
         return false;
       }
 
+      // Keep status as 'pending' after signing - only becomes 'approved' after payment
       await db.update(quotes)
         .set({ 
-          status: 'approved',
           signedAt: new Date(),
         })
         .where(eq(quotes.signingToken, token));
@@ -803,8 +803,10 @@ export class DatabaseStorage implements IStorage {
         return false;
       }
 
+      // Mark as paid AND approve the quote
       await db.update(quotes)
         .set({ 
+          status: 'approved',
           paidAt: new Date(),
         })
         .where(eq(quotes.paymentToken, token));
