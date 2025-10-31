@@ -1704,7 +1704,37 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Create Stripe payment intent
+  // Create Stripe payment intent for quote payments - PUBLIC endpoint (no auth required)
+  app.post("/api/stripe/create-payment-intent", async (req, res) => {
+    try {
+      const { amount, metadata } = req.body;
+      
+      if (!amount || amount <= 0) {
+        return res.status(400).json({ message: "Invalid amount" });
+      }
+
+      // Import Stripe
+      const Stripe = (await import('stripe')).default;
+      const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
+
+      // Create a payment intent
+      const paymentIntent = await stripe.paymentIntents.create({
+        amount,
+        currency: "usd",
+        metadata: metadata || {},
+        automatic_payment_methods: {
+          enabled: true,
+        },
+      });
+
+      res.json({ clientSecret: paymentIntent.client_secret });
+    } catch (error: any) {
+      console.error("Error creating payment intent:", error);
+      res.status(500).json({ message: error.message || "Failed to create payment intent" });
+    }
+  });
+
+  // Create Stripe payment intent for subscriptions
   app.post("/api/subscription/create-payment-intent", requireAuth, async (req, res) => {
     try {
       const { tier, email } = req.body;

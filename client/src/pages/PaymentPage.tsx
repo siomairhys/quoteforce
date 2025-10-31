@@ -267,6 +267,7 @@ export default function PaymentPage() {
   // Create payment intent when quote data is loaded
   useEffect(() => {
     if (data?.quote && !data.alreadyPaid && !clientSecret) {
+      console.log('Creating payment intent for quote:', data.quote.id);
       fetch('/api/stripe/create-payment-intent', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -280,13 +281,26 @@ export default function PaymentPage() {
       })
         .then(res => res.json())
         .then(result => {
+          console.log('Payment intent result:', result);
           if (result.clientSecret) {
+            console.log('Setting clientSecret:', result.clientSecret);
             setClientSecret(result.clientSecret);
+          } else {
+            console.error('No clientSecret in response:', result);
           }
         })
         .catch(err => console.error('Failed to create payment intent:', err));
     }
   }, [data, token, clientSecret]);
+  
+  // Debug render state
+  useEffect(() => {
+    console.log('Payment Page State:', {
+      hasStripePromise: !!stripePromise,
+      hasClientSecret: !!clientSecret,
+      clientSecret: clientSecret?.substring(0, 20) + '...',
+    });
+  }, [stripePromise, clientSecret]);
 
   if (isLoading) {
     return (
