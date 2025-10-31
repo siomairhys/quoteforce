@@ -504,12 +504,12 @@ export default function QuotesPage() {
                     </div>
                   </td>
                   <td>
-                    <Link href={`/quotes/${quote.id}/edit`}>
+                    <WouterLink href={`/quotes/${quote.id}/edit`}>
                       <button className="text-sm text-primary hover:underline flex items-center bg-transparent border-0 cursor-pointer" data-testid={`link-quote-${quote.id}`}>
                         <FileText className="h-3 w-3 mr-1 text-muted-foreground" />
                         {quote.title}
                       </button>
-                    </Link>
+                    </WouterLink>
                   </td>
                   <td className="text-right">
                     <div className="text-sm font-medium" data-testid={`text-total-${quote.id}`}>
