@@ -187,12 +187,22 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
 
   // Reset form when proposal data loads (for edit mode)
   useEffect(() => {
-    if (proposal) {
+    if (proposal && company) {
       console.log("Resetting form with proposal data:", proposal);
       console.log("Client data:", proposal.client);
+      console.log("Company data:", company);
       
       // Use setTimeout to ensure the form is ready
       setTimeout(() => {
+        // Build company address from current settings
+        const currentCompanyAddress = [
+          company.address,
+          company.city,
+          company.state,
+          company.postalCode,
+          company.country
+        ].filter(Boolean).join(', ');
+
         form.reset({
           number: proposal.number || "",
           title: proposal.title || "",
@@ -203,8 +213,12 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
           clientPhone: proposal.client?.phone || "",
           clientCompany: proposal.client?.company || "",
           clientAddress: proposal.client?.address || "",
-          // DO NOT include company fields here - they should always come from current company settings
-          // companyName, companyEmail, companyPhone, companyAddress, companyLogo are set by the auto-populate effect
+          // Use CURRENT company settings, not saved proposal data
+          companyName: company.autoPopulateFromSection ? (company.name || '') : '',
+          companyEmail: company.autoPopulateFromSection ? (company.email || '') : '',
+          companyPhone: company.autoPopulateFromSection ? (company.phone || '') : '',
+          companyAddress: company.autoPopulateFromSection ? currentCompanyAddress : '',
+          companyLogo: company.autoPopulateFromSection ? (company.logo || '') : '',
           proposalTitle: proposal.proposalTitle || "",
           projectTitle: proposal.projectTitle || "",
           executiveSummary: proposal.executiveSummary || "",
@@ -229,10 +243,10 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
           shippingCost: "0",
           discountPercent: proposal.discountPercent?.toString() || "0",
         });
-        console.log("Form reset complete, values:", form.getValues());
+        console.log("Form reset complete with current company data, values:", form.getValues());
       }, 0);
     }
-  }, [proposal]);
+  }, [proposal, company]);
 
   // Auto-populate company info when component mounts if setting is enabled
   // Also update company info for existing proposals to reflect latest settings
