@@ -1709,7 +1709,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { amount, metadata } = req.body;
       
-      if (!amount || amount <= 0) {
+      if (amount === undefined || amount === null || amount < 0) {
         return res.status(400).json({ message: "Invalid amount" });
       }
 
@@ -1717,7 +1717,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const Stripe = (await import('stripe')).default;
       const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
 
-      // Create a payment intent
+      // Create a payment intent (Stripe allows $0 for testing)
       const paymentIntent = await stripe.paymentIntents.create({
         amount,
         currency: "usd",
