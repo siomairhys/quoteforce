@@ -64,7 +64,7 @@ function stripHtml(html: string): string {
 }
 
 // Helper function to render HTML content with images in PDFKit
-function renderHtmlWithImages(doc: any, html: string, x: number, y: number, options: any) {
+async function renderHtmlWithImages(doc: any, html: string, x: number, y: number, options: any) {
   if (!html) return;
   
   // Split content by img tags to process text and images separately
@@ -98,14 +98,44 @@ function renderHtmlWithImages(doc: any, html: string, x: number, y: number, opti
           doc.y = 80; // Start below header area
         }
         
-        // Render the image with proportional scaling
-        if (src.startsWith('data:image') || src.startsWith('http')) {
+        let imageBuffer: Buffer | null = null;
+        
+        // Convert image source to Buffer for PDFKit
+        if (src.startsWith('data:image')) {
+          // Extract base64 data from data URL
+          const base64Match = src.match(/^data:image\/[^;]+;base64,(.+)$/);
+          if (base64Match) {
+            imageBuffer = Buffer.from(base64Match[1], 'base64');
+          }
+        } else if (src.startsWith('http://') || src.startsWith('https://')) {
+          // Fetch remote image
+          try {
+            const https = require('https');
+            const http = require('http');
+            const protocol = src.startsWith('https://') ? https : http;
+            
+            imageBuffer = await new Promise<Buffer>((resolve, reject) => {
+              protocol.get(src, (response: any) => {
+                const chunks: Buffer[] = [];
+                response.on('data', (chunk: Buffer) => chunks.push(chunk));
+                response.on('end', () => resolve(Buffer.concat(chunks)));
+                response.on('error', reject);
+              }).on('error', reject);
+            });
+          } catch (fetchErr) {
+            console.error('Error fetching remote image:', src, fetchErr);
+            imageBuffer = null;
+          }
+        }
+        
+        // Render the image if we have a buffer
+        if (imageBuffer) {
           const imageOptions = { 
             width: maxWidth,
             fit: [maxWidth, 200] // Max width and height
           };
           
-          doc.image(src, x, doc.y, imageOptions);
+          doc.image(imageBuffer, x, doc.y, imageOptions);
           // PDFKit automatically updates doc.y after image
         }
         
@@ -129,7 +159,7 @@ function renderHtmlWithImages(doc: any, html: string, x: number, y: number, opti
 
 // Generate PDF using PDFKit
 function generateProposalPDFKit(quote: any, company: any): Promise<Buffer> {
-  return new Promise((resolve, reject) => {
+  return new Promise(async (resolve, reject) => {
     const doc = new PDFDocument({
       size: [612, 792], // Letter size: 8.5" x 11" (in points, 72 points = 1 inch)
       margin: 40,
@@ -622,7 +652,7 @@ function generateProposalPDFKit(quote: any, company: any): Promise<Buffer> {
 
         doc.font('Helvetica').fontSize(10);
         // Use renderHtmlWithImages to preserve images in System Process
-        renderHtmlWithImages(doc, quote.systemProcess, margin, doc.y, { 
+        await renderHtmlWithImages(doc, quote.systemProcess, margin, doc.y, { 
           width: contentWidth, 
           align: 'left' 
         });
