@@ -237,8 +237,9 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
   }, [proposal]);
 
   // Auto-populate company info when component mounts if setting is enabled
+  // Also update company info for existing proposals to reflect latest settings
   useEffect(() => {
-    if (company && company.autoPopulateFromSection && !proposal) {
+    if (company && company.autoPopulateFromSection) {
       form.setValue('companyName', company.name || '');
       form.setValue('companyEmail', company.email || '');
       form.setValue('companyPhone', company.phone || '');
@@ -252,7 +253,7 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
       ].filter(Boolean).join(', ');
       form.setValue('companyAddress', fullAddress || '');
     }
-  }, [company, proposal, form]);
+  }, [company, form]);
 
   // Apply template data when template is selected or clear when deselected
   useEffect(() => {
