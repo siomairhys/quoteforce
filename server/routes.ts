@@ -99,6 +99,7 @@ function generateProposalPDFKit(quote: any, company: any): Promise<Buffer> {
       // Skip the first page (it's handled by addPageWithHeader(true))
       if (isFirstPage) {
         isFirstPage = false;
+        isManualPageAdd = false; // CRITICAL: Reset flag even when skipping first page
         return;
       }
       
