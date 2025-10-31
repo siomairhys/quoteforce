@@ -175,11 +175,12 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, urlPrefille
       clientPhone: quote?.client?.phone || urlPrefilledData?.clientPhone || "",
       clientCompany: urlPrefilledData?.clientCompany || "",
       clientAddress: quote?.client?.address || urlPrefilledData?.clientAddress || "",
-      companyName: quote?.companyName || "",
-      companyEmail: quote?.companyEmail || "",
-      companyPhone: quote?.companyPhone || "",
-      companyAddress: quote?.companyAddress || "",
-      companyLogo: quote?.companyLogo || "",
+      // Company fields should always come from current company settings, not from saved quote data
+      companyName: "",
+      companyEmail: "",
+      companyPhone: "",
+      companyAddress: "",
+      companyLogo: "",
       serviceType: urlPrefilledData?.serviceType ? "Custom" : "",
       customServiceType: urlPrefilledData?.serviceType || "",
       projectLocation: "",
@@ -198,8 +199,9 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, urlPrefille
   });
 
   // Auto-populate company info when component mounts if setting is enabled
+  // Also update company info for existing quotes to reflect latest settings
   useEffect(() => {
-    if (company && company.autoPopulateFromSection && !quote) {
+    if (company && company.autoPopulateFromSection) {
       form.setValue('companyName', company.name || '');
       form.setValue('companyEmail', company.email || '');
       form.setValue('companyPhone', company.phone || '');
@@ -213,7 +215,7 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, urlPrefille
       ].filter(Boolean).join(', ');
       form.setValue('companyAddress', fullAddress || '');
     }
-  }, [company, quote, form]);
+  }, [company, form]);
 
   // Load URL prefilled data (from ProspectIQ)
   useEffect(() => {
