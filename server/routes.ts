@@ -404,11 +404,34 @@ function generateProposalPDFKit(quote: any, company: any): Promise<Buffer> {
         // Provider signature
         doc.font('Helvetica-Bold').fontSize(10);
         doc.text('PROVIDER (Signature)', leftCol, agreementSigY, { width: colWidth });
-        doc.moveTo(leftCol, agreementSigY + 50).lineTo(leftCol + colWidth, agreementSigY + 50).stroke();
+        
+        if (quote.providerSignature) {
+          try {
+            const providerSigBuffer = Buffer.from(quote.providerSignature.replace(/^data:image\/\w+;base64,/, ''), 'base64');
+            doc.image(providerSigBuffer, leftCol, agreementSigY + 15, { width: colWidth, height: 35, fit: [colWidth, 35] });
+          } catch (err) {
+            console.error('Error displaying provider signature in service agreement:', err);
+            doc.moveTo(leftCol, agreementSigY + 50).lineTo(leftCol + colWidth, agreementSigY + 50).stroke();
+          }
+        } else {
+          doc.moveTo(leftCol, agreementSigY + 50).lineTo(leftCol + colWidth, agreementSigY + 50).stroke();
+        }
 
         // Customer signature
+        doc.font('Helvetica-Bold').fontSize(10);
         doc.text('CUSTOMER (Signature)', rightCol, agreementSigY, { width: colWidth });
-        doc.moveTo(rightCol, agreementSigY + 50).lineTo(rightCol + colWidth, agreementSigY + 50).stroke();
+        
+        if (quote.clientSignature) {
+          try {
+            const clientSigBuffer = Buffer.from(quote.clientSignature.replace(/^data:image\/\w+;base64,/, ''), 'base64');
+            doc.image(clientSigBuffer, rightCol, agreementSigY + 15, { width: colWidth, height: 35, fit: [colWidth, 35] });
+          } catch (err) {
+            console.error('Error displaying client signature in service agreement:', err);
+            doc.moveTo(rightCol, agreementSigY + 50).lineTo(rightCol + colWidth, agreementSigY + 50).stroke();
+          }
+        } else {
+          doc.moveTo(rightCol, agreementSigY + 50).lineTo(rightCol + colWidth, agreementSigY + 50).stroke();
+        }
       }
 
       // System Process - New Page
