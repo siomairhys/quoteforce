@@ -721,7 +721,17 @@ export default function QuotePreview({ quote, clientSignatureData }: QuotePrevie
         {/* Signature Line */}
         <div className="flex justify-end mt-16">
           <div className="w-64">
-            <div className="border-b border-gray-400 mb-2"></div>
+            {clientSignatureData && clientSignatureData['Signature'] ? (
+              <div className="mb-2">
+                <img 
+                  src={clientSignatureData['Signature']} 
+                  alt="Customer Signature" 
+                  className="max-h-16 max-w-full object-contain mx-auto"
+                />
+              </div>
+            ) : (
+              <div className="border-b border-gray-400 mb-2"></div>
+            )}
             <div className="text-center text-sm text-gray-600">Customer Signature</div>
           </div>
         </div>
