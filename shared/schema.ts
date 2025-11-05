@@ -73,6 +73,7 @@ export const quotes = pgTable("quotes", {
   paymentToken: varchar("payment_token", { length: 64 }).unique(), // Unique token for payment links
   signedAt: timestamp("signed_at"), // When the quote was signed
   paidAt: timestamp("paid_at"), // When the quote was paid
+  proposalId: varchar("proposal_id"), // Links to proposals.id if converted from proposal
   title: text("title").notNull(),
   description: text("description"),
   status: text("status").notNull().default("draft"), // "draft", "pending", "approved", "rejected"
@@ -106,6 +107,7 @@ export const proposals = pgTable("proposals", {
   publicToken: varchar("public_token").unique().default(sql`gen_random_uuid()`),
   signingToken: varchar("signing_token", { length: 64 }).unique(), // Unique token for e-signature links
   signedAt: timestamp("signed_at"), // When the proposal was signed
+  quoteId: varchar("quote_id"), // Links to quotes.id if converted from quote
   title: text("title").notNull(),
   description: text("description"),
   status: text("status").notNull().default("draft"), // "draft", "pending", "approved", "rejected"
