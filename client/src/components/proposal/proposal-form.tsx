@@ -589,7 +589,7 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
       queryClient.invalidateQueries({ queryKey: ["/api/quotes"] });
       queryClient.invalidateQueries({ queryKey: ["/api/proposals"] });
       // Redirect to the new quote
-      window.location.href = `/quotes/${data.quoteId}`;
+      window.location.href = `/quotes/${data.quoteId}/edit`;
     },
     onError: (error: Error) => {
       toast({
@@ -604,7 +604,7 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
     if (proposal?.id) {
       if (proposal?.quoteId) {
         // Already has a linked quote - just navigate to it
-        window.location.href = `/quotes/${proposal.quoteId}`;
+        window.location.href = `/quotes/${proposal.quoteId}/edit`;
       } else {
         setShowGenerateQuoteDialog(true);
       }
