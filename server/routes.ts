@@ -4283,22 +4283,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "Invalid or expired signing link" });
       }
 
-      if (proposal.signedAt) {
-        return res.status(400).json({ 
-          message: "This proposal has already been signed",
-          signedAt: proposal.signedAt
-        });
-      }
-
       res.set({
         'Cache-Control': 'no-cache, no-store, must-revalidate',
         'Pragma': 'no-cache',
         'Expires': '0'
       });
 
+      // Always return 200 with alreadySigned flag - let client decide how to render
       res.json({ 
         proposal,
-        alreadySigned: !!proposal.signedAt
+        alreadySigned: !!proposal.signedAt,
+        signedAt: proposal.signedAt
       });
     } catch (error) {
       console.error("Error getting proposal by signing token:", error);
