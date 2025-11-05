@@ -4306,6 +4306,41 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Download proposal PDF by signing token (PUBLIC - no auth required!)
+  app.get("/api/sign-proposal/:token/pdf", async (req, res) => {
+    try {
+      const { token } = req.params;
+      const basicProposal = await storage.getProposalBySigningToken(token);
+
+      if (!basicProposal) {
+        return res.status(404).json({ message: "Invalid or expired signing link" });
+      }
+
+      // Fetch full proposal with all joined data (client, line items, etc.)
+      const proposal = await storage.getProposal(basicProposal.id, basicProposal.userId);
+      if (!proposal) {
+        return res.status(404).json({ message: "Proposal not found" });
+      }
+
+      const company = await storage.getCompanyByUserId(basicProposal.userId);
+      if (!company) {
+        return res.status(400).json({ message: "Company setup required" });
+      }
+
+      // Generate Proposal PDF using separate ProposalPDFKit function
+      const pdf = await generateProposalPDFKit(proposal, company);
+
+      const filename = `Proposal-${proposal.number}.pdf`;
+      
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+      res.send(pdf);
+    } catch (error: any) {
+      console.error("Generate proposal PDF error:", error);
+      res.status(500).json({ message: error.message || "An error occurred while generating proposal PDF." });
+    }
+  });
+
   // Submit proposal signature (PUBLIC) - Traffic CRM Integration (Updates status to "Accepted")
   app.post("/api/sign-proposal/:token", async (req, res) => {
     try {
@@ -4425,6 +4460,41 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error getting quote by signing token:", error);
       res.status(500).json({ message: "Failed to load signing page" });
+    }
+  });
+
+  // Download quote PDF by signing token (PUBLIC - no auth required!)
+  app.get("/api/sign/:token/pdf", async (req, res) => {
+    try {
+      const { token } = req.params;
+      const basicQuote = await storage.getQuoteBySigningToken(token);
+
+      if (!basicQuote) {
+        return res.status(404).json({ message: "Invalid or expired signing link" });
+      }
+
+      // Fetch full quote with all joined data (client, line items, etc.)
+      const quote = await storage.getQuote(basicQuote.id, basicQuote.userId);
+      if (!quote) {
+        return res.status(404).json({ message: "Quote not found" });
+      }
+
+      const company = await storage.getCompanyByUserId(basicQuote.userId);
+      if (!company) {
+        return res.status(400).json({ message: "Company setup required" });
+      }
+
+      // Generate Quote PDF using PDFKit
+      const pdf = await generateQuotePDFKit(quote, company);
+
+      const filename = `Quote-${quote.number}.pdf`;
+      
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+      res.send(pdf);
+    } catch (error: any) {
+      console.error("Generate quote PDF error:", error);
+      res.status(500).json({ message: error.message || "An error occurred while generating quote PDF." });
     }
   });
 

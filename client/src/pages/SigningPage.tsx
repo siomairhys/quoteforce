@@ -9,7 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { CalendarIcon, CheckCircle2, Loader2, FileText, PenTool, Upload } from "lucide-react";
+import { CalendarIcon, CheckCircle2, Loader2, FileText, PenTool, Upload, Download } from "lucide-react";
 import { format } from "date-fns";
 import QuotePreview from "@/components/quote/quote-preview";
 import { apiRequest } from "@/lib/queryClient";
@@ -171,8 +171,32 @@ export default function SigningPage() {
   }
 
   if (data.alreadySigned) {
-    const signedDocument = isProposal ? data.proposal : data.quote;
-    const signedAt = signedDocument?.signedAt;
+    const signedDoc = isProposal ? data.proposal : data.quote;
+    const signedAt = signedDoc?.signedAt;
+    
+    const handleDownloadPDF = async () => {
+      if (!token) return;
+      
+      try {
+        // Use public token-based PDF endpoint
+        const endpoint = isProposal ? `/api/sign-proposal/${token}/pdf` : `/api/sign/${token}/pdf`;
+        const response = await fetch(endpoint);
+        
+        if (!response.ok) throw new Error('Failed to download PDF');
+        
+        const blob = await response.blob();
+        const url = window.URL.createObjectURL(blob);
+        const downloadLink = window.document.createElement('a');
+        downloadLink.href = url;
+        downloadLink.download = `${isProposal ? 'Proposal' : 'Quote'}-${signedDoc?.number || 'document'}.pdf`;
+        window.document.body.appendChild(downloadLink);
+        downloadLink.click();
+        window.document.body.removeChild(downloadLink);
+        window.URL.revokeObjectURL(url);
+      } catch (error) {
+        alert('Failed to download PDF. Please try again.');
+      }
+    };
     
     return (
       <div className="flex items-center justify-center min-h-screen p-4">
@@ -180,18 +204,55 @@ export default function SigningPage() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <CheckCircle2 className="h-6 w-6 text-green-600" />
-              Already Signed
+              Document Already Signed
             </CardTitle>
             <CardDescription>
-              This {isProposal ? 'proposal' : 'quote'} has already been signed on {signedAt ? format(new Date(signedAt), 'PPP') : 'a previous date'}.
+              This {isProposal ? 'proposal' : 'quote'} was signed on {signedAt ? format(new Date(signedAt), 'PPP') : 'a previous date'}.
             </CardDescription>
           </CardHeader>
+          <CardContent>
+            <Button 
+              onClick={handleDownloadPDF}
+              className="w-full"
+              size="lg"
+              data-testid="button-download-pdf"
+            >
+              <Download className="mr-2 h-4 w-4" />
+              Download PDF
+            </Button>
+          </CardContent>
         </Card>
       </div>
     );
   }
 
   if (submitted) {
+    const signedDoc = isProposal ? data.proposal : data.quote;
+    
+    const handleDownloadPDF = async () => {
+      if (!token) return;
+      
+      try {
+        // Use public token-based PDF endpoint
+        const endpoint = isProposal ? `/api/sign-proposal/${token}/pdf` : `/api/sign/${token}/pdf`;
+        const response = await fetch(endpoint);
+        
+        if (!response.ok) throw new Error('Failed to download PDF');
+        
+        const blob = await response.blob();
+        const url = window.URL.createObjectURL(blob);
+        const downloadLink = window.document.createElement('a');
+        downloadLink.href = url;
+        downloadLink.download = `${isProposal ? 'Proposal' : 'Quote'}-${signedDoc?.number || 'document'}.pdf`;
+        window.document.body.appendChild(downloadLink);
+        downloadLink.click();
+        window.document.body.removeChild(downloadLink);
+        window.URL.revokeObjectURL(url);
+      } catch (error) {
+        alert('Failed to download PDF. Please try again.');
+      }
+    };
+    
     return (
       <div className="flex items-center justify-center min-h-screen p-4">
         <Card className="max-w-md w-full">
@@ -207,13 +268,26 @@ export default function SigningPage() {
               }
             </CardDescription>
           </CardHeader>
+          {isProposal && (
+            <CardContent>
+              <Button 
+                onClick={handleDownloadPDF}
+                className="w-full"
+                size="lg"
+                data-testid="button-download-pdf-success"
+              >
+                <Download className="mr-2 h-4 w-4" />
+                Download Signed Proposal
+              </Button>
+            </CardContent>
+          )}
         </Card>
       </div>
     );
   }
 
-  const document = isProposal ? data.proposal : data.quote;
-  if (!document) {
+  const documentData = isProposal ? data.proposal : data.quote;
+  if (!documentData) {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <Card className="max-w-md w-full">
@@ -237,7 +311,7 @@ export default function SigningPage() {
           <FileText className="h-6 w-6 text-gray-700" />
           <div>
             <h1 className="text-lg font-semibold text-gray-900">
-              {document.title || (isProposal ? 'Proposal' : 'Quote')}
+              {documentData.title || (isProposal ? 'Proposal' : 'Quote')}
             </h1>
             <p className="text-sm text-gray-500">
               Review and sign this {isProposal ? 'proposal' : 'quote'}
@@ -270,7 +344,7 @@ export default function SigningPage() {
         {/* Left: Document Preview */}
         <div className="flex-1 overflow-auto bg-gray-50 p-6">
           <div className="max-w-4xl mx-auto">
-            <QuotePreview quote={document} clientSignatureData={savedForPreview ? previewData : undefined} />
+            <QuotePreview quote={documentData} clientSignatureData={savedForPreview ? previewData : undefined} />
           </div>
         </div>
 
