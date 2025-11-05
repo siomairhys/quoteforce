@@ -259,7 +259,7 @@ export default function SigningPage() {
           ) : (
             <>
               <PenTool className="mr-2 h-4 w-4" />
-              Sign
+              Sign Document
             </>
           )}
         </Button>
@@ -301,7 +301,7 @@ export default function SigningPage() {
             {savedForPreview && (
               <div className="bg-green-50 border border-green-200 rounded-lg p-3 mb-4">
                 <p className="text-sm text-green-900">
-                  ✓ Your information has been saved. Review the document on the left, then click <strong>"Sign"</strong> at the top to finalize.
+                  ✓ Your information has been saved. Review the document on the left, then click <strong>"Sign Document"</strong> at the top to finalize.
                 </p>
               </div>
             )}
