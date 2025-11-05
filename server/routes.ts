@@ -515,20 +515,20 @@ function generateProposalPDFKit(quote: any, company: any): Promise<Buffer> {
       // Title and Date - Show actual values if available
       // Render both labels on the same line first
       const titleDateY = leftY;
-      doc.text('Title:', leftCol, titleDateY, { width: halfColWidth });
-      doc.text('Date:', leftCol + halfColWidth + 20, titleDateY, { width: halfColWidth });
+      doc.text('Title:', leftCol, titleDateY, { width: halfColWidth, lineBreak: false });
+      doc.text('Date:', leftCol + halfColWidth + 20, titleDateY, { width: halfColWidth, lineBreak: false });
       
       // Then render both values on the next line
       const valuesY = titleDateY + 15;
       if (quote.providerSignatureTitle) {
-        doc.font('Helvetica-Bold').text(quote.providerSignatureTitle, leftCol, valuesY, { width: halfColWidth });
+        doc.font('Helvetica-Bold').text(quote.providerSignatureTitle, leftCol, valuesY, { width: halfColWidth, lineBreak: false });
         doc.font('Helvetica');
       } else {
         doc.moveTo(leftCol, valuesY).lineTo(leftCol + halfColWidth, valuesY).stroke();
       }
       
       if (quote.signedAt) {
-        doc.font('Helvetica-Bold').text(formatDate(quote.signedAt), leftCol + halfColWidth + 20, valuesY, { width: halfColWidth });
+        doc.font('Helvetica-Bold').text(formatDate(quote.signedAt), leftCol + halfColWidth + 20, valuesY, { width: halfColWidth, lineBreak: false });
         doc.font('Helvetica');
       } else {
         doc.moveTo(leftCol + halfColWidth + 20, valuesY).lineTo(leftCol + colWidth, valuesY).stroke();
@@ -592,20 +592,20 @@ function generateProposalPDFKit(quote: any, company: any): Promise<Buffer> {
       // Title and Date - Show actual values if signed
       // Render both labels on the same line first
       const clientTitleDateY = rightY;
-      doc.text('Title:', rightCol, clientTitleDateY, { width: halfColWidth });
-      doc.text('Date:', rightCol + halfColWidth + 20, clientTitleDateY, { width: halfColWidth });
+      doc.text('Title:', rightCol, clientTitleDateY, { width: halfColWidth, lineBreak: false });
+      doc.text('Date:', rightCol + halfColWidth + 20, clientTitleDateY, { width: halfColWidth, lineBreak: false });
       
       // Then render both values on the next line
       const clientValuesY = clientTitleDateY + 15;
       if (quote.clientSignatureTitle) {
-        doc.font('Helvetica-Bold').text(quote.clientSignatureTitle, rightCol, clientValuesY, { width: halfColWidth });
+        doc.font('Helvetica-Bold').text(quote.clientSignatureTitle, rightCol, clientValuesY, { width: halfColWidth, lineBreak: false });
         doc.font('Helvetica');
       } else {
         doc.moveTo(rightCol, clientValuesY).lineTo(rightCol + halfColWidth, clientValuesY).stroke();
       }
       
       if (quote.clientSignatureDate) {
-        doc.font('Helvetica-Bold').text(formatDate(quote.clientSignatureDate), rightCol + halfColWidth + 20, clientValuesY, { width: halfColWidth });
+        doc.font('Helvetica-Bold').text(formatDate(quote.clientSignatureDate), rightCol + halfColWidth + 20, clientValuesY, { width: halfColWidth, lineBreak: false });
         doc.font('Helvetica');
       } else {
         doc.moveTo(rightCol + halfColWidth + 20, clientValuesY).lineTo(rightCol + colWidth, clientValuesY).stroke();
