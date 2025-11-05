@@ -434,8 +434,9 @@ function generateProposalPDFKit(quote: any, company: any): Promise<Buffer> {
         doc.moveDown(0.5);
       }
 
-      // Authorized Agents Signatures - Start on new page only if near bottom
-      if (doc.y > pageHeight - 250) {
+      // Authorized Agents Signatures - Ensure enough space on page (need ~400pt for full signature block)
+      const signatureBlockHeight = 400;
+      if (doc.y > pageHeight - signatureBlockHeight) {
         addPageWithHeader();
       } else {
         doc.moveDown(1);
@@ -512,28 +513,11 @@ function generateProposalPDFKit(quote: any, company: any): Promise<Buffer> {
         leftY += 35;
       }
       
-      // Title and Date - Show actual values if available
-      // Render both labels on the same line first
-      const titleDateY = leftY;
-      doc.text('Title:', leftCol, titleDateY, { width: halfColWidth, lineBreak: false });
-      doc.text('Date:', leftCol + halfColWidth + 20, titleDateY, { width: halfColWidth, lineBreak: false });
-      
-      // Then render both values on the next line
-      const valuesY = titleDateY + 15;
-      if (quote.providerSignatureTitle) {
-        doc.font('Helvetica-Bold').text(quote.providerSignatureTitle, leftCol, valuesY, { width: halfColWidth, lineBreak: false });
-        doc.font('Helvetica');
-      } else {
-        doc.moveTo(leftCol, valuesY).lineTo(leftCol + halfColWidth, valuesY).stroke();
-      }
-      
-      if (quote.signedAt) {
-        doc.font('Helvetica-Bold').text(formatDate(quote.signedAt), leftCol + halfColWidth + 20, valuesY, { width: halfColWidth, lineBreak: false });
-        doc.font('Helvetica');
-      } else {
-        doc.moveTo(leftCol + halfColWidth + 20, valuesY).lineTo(leftCol + colWidth, valuesY).stroke();
-      }
-      leftY = valuesY + 20;
+      // Title and Date - Render inline on same line with column width
+      const titleText = quote.providerSignatureTitle || '________________';
+      const dateText = quote.signedAt ? formatDate(quote.signedAt) : '________________';
+      doc.text(`Title: ${titleText}     Date: ${dateText}`, leftCol, leftY, { width: colWidth });
+      leftY = doc.y + 10;
 
       // Customer column (right) - start at same Y position as provider
       let rightY = startY;
@@ -589,28 +573,11 @@ function generateProposalPDFKit(quote: any, company: any): Promise<Buffer> {
         rightY += 35;
       }
       
-      // Title and Date - Show actual values if signed
-      // Render both labels on the same line first
-      const clientTitleDateY = rightY;
-      doc.text('Title:', rightCol, clientTitleDateY, { width: halfColWidth, lineBreak: false });
-      doc.text('Date:', rightCol + halfColWidth + 20, clientTitleDateY, { width: halfColWidth, lineBreak: false });
-      
-      // Then render both values on the next line
-      const clientValuesY = clientTitleDateY + 15;
-      if (quote.clientSignatureTitle) {
-        doc.font('Helvetica-Bold').text(quote.clientSignatureTitle, rightCol, clientValuesY, { width: halfColWidth, lineBreak: false });
-        doc.font('Helvetica');
-      } else {
-        doc.moveTo(rightCol, clientValuesY).lineTo(rightCol + halfColWidth, clientValuesY).stroke();
-      }
-      
-      if (quote.clientSignatureDate) {
-        doc.font('Helvetica-Bold').text(formatDate(quote.clientSignatureDate), rightCol + halfColWidth + 20, clientValuesY, { width: halfColWidth, lineBreak: false });
-        doc.font('Helvetica');
-      } else {
-        doc.moveTo(rightCol + halfColWidth + 20, clientValuesY).lineTo(rightCol + colWidth, clientValuesY).stroke();
-      }
-      rightY = clientValuesY + 20;
+      // Title and Date - Render inline on same line with column width
+      const clientTitleText = quote.clientSignatureTitle || '________________';
+      const clientDateText = quote.clientSignatureDate ? formatDate(quote.clientSignatureDate) : '________________';
+      doc.text(`Title: ${clientTitleText}     Date: ${clientDateText}`, rightCol, rightY, { width: colWidth });
+      rightY = doc.y + 10;
       
       // Move doc.y to the bottom of whichever column is longer
       doc.y = Math.max(leftY, rightY) + 20;
