@@ -61,6 +61,10 @@ export interface IStorage {
   getProposalBySigningToken(token: string): Promise<ProposalWithDetails | undefined>;
   submitProposalSignature(token: string, signatureData: { clientName: string; clientTitle: string; clientDate: string; clientSignature: string }): Promise<boolean>;
 
+  // Quote/Proposal Conversion
+  generateProposalFromQuote(quoteId: string, userId: string): Promise<Proposal>;
+  generateQuoteFromProposal(proposalId: string, userId: string): Promise<Quote>;
+
   // Line Items
   getLineItemsByQuoteId(quoteId: string, userId: string): Promise<LineItem[]>;
   createLineItem(lineItem: InsertLineItem, userId: string): Promise<LineItem>;
@@ -863,6 +867,131 @@ export class DatabaseStorage implements IStorage {
       console.error("Error submitting proposal signature:", error);
       return false;
     }
+  }
+
+  // Quote/Proposal Conversion Methods
+  async generateProposalFromQuote(quoteId: string, userId: string): Promise<Proposal> {
+    // Get the source quote with all details
+    const sourceQuote = await this.getQuote(quoteId, userId);
+    if (!sourceQuote) {
+      throw new Error("Quote not found");
+    }
+
+    // Generate new proposal number
+    const newNumber = await this.getNextProposalNumber(userId, sourceQuote.clientId);
+    
+    // Generate signing token
+    const signingToken = nanoid(64);
+
+    // Create new proposal with copied data
+    const newProposalData: InsertProposal = {
+      userId,
+      clientId: sourceQuote.clientId,
+      number: newNumber,
+      signingToken,
+      quoteId: sourceQuote.id, // Link back to original quote
+      title: sourceQuote.title,
+      description: sourceQuote.description || '',
+      status: 'draft',
+      projectTitle: sourceQuote.title,
+      proposalTitle: sourceQuote.title,
+      executiveSummary: '',
+      scopeOverview: '',
+      existingConditions: '',
+      proposedSolution: '',
+      valueProposition: '',
+      projectLogistics: '',
+      projectTimeline: '',
+      warrantyInfo: '',
+      paymentSchedule: sourceQuote.paymentSchedule || null,
+      terms: sourceQuote.terms || '',
+      notes: sourceQuote.notes || '',
+      subtotal: sourceQuote.subtotal,
+      taxRate: sourceQuote.taxRate,
+      taxAmount: sourceQuote.taxAmount,
+      discountPercent: sourceQuote.discountPercent,
+      discountAmount: sourceQuote.discountAmount,
+      total: sourceQuote.total,
+    };
+
+    // Create the proposal
+    const [newProposal] = await db.insert(proposals).values(newProposalData).returning();
+
+    // Copy line items
+    for (const item of sourceQuote.lineItems) {
+      await db.insert(proposalLineItems).values({
+        proposalId: newProposal.id,
+        description: item.description,
+        quantity: item.quantity,
+        unitPrice: item.unitPrice,
+        amount: item.amount,
+      });
+    }
+
+    // Update the quote to link to this proposal
+    await db.update(quotes)
+      .set({ proposalId: newProposal.id })
+      .where(eq(quotes.id, quoteId));
+
+    return newProposal;
+  }
+
+  async generateQuoteFromProposal(proposalId: string, userId: string): Promise<Quote> {
+    // Get the source proposal with all details
+    const sourceProposal = await this.getProposal(proposalId, userId);
+    if (!sourceProposal) {
+      throw new Error("Proposal not found");
+    }
+
+    // Generate new quote number
+    const newNumber = await this.getNextQuoteNumber(userId, sourceProposal.clientId);
+    
+    // Generate signing and payment tokens
+    const signingToken = nanoid(64);
+    const paymentToken = nanoid(64);
+
+    // Create new quote with copied data
+    const newQuoteData: InsertQuote = {
+      userId,
+      clientId: sourceProposal.clientId,
+      number: newNumber,
+      signingToken,
+      paymentToken,
+      proposalId: sourceProposal.id, // Link back to original proposal
+      title: sourceProposal.title,
+      description: sourceProposal.description || '',
+      status: 'draft',
+      subtotal: sourceProposal.subtotal,
+      taxRate: sourceProposal.taxRate,
+      taxAmount: sourceProposal.taxAmount,
+      discountPercent: sourceProposal.discountPercent,
+      discountAmount: sourceProposal.discountAmount,
+      total: sourceProposal.total,
+      terms: sourceProposal.terms || '',
+      notes: sourceProposal.notes || '',
+      paymentSchedule: sourceProposal.paymentSchedule || null,
+    };
+
+    // Create the quote
+    const [newQuote] = await db.insert(quotes).values(newQuoteData).returning();
+
+    // Copy line items
+    for (const item of sourceProposal.lineItems) {
+      await db.insert(lineItems).values({
+        quoteId: newQuote.id,
+        description: item.description,
+        quantity: item.quantity,
+        unitPrice: item.unitPrice,
+        amount: item.amount,
+      });
+    }
+
+    // Update the proposal to link to this quote
+    await db.update(proposals)
+      .set({ quoteId: newQuote.id })
+      .where(eq(proposals.id, proposalId));
+
+    return newQuote;
   }
 
   private async getProposalById(id: string): Promise<ProposalWithDetails | null> {
