@@ -2,7 +2,7 @@ import { useState, useEffect, forwardRef, useImperativeHandle } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { Plus, Calendar, Calculator, Building2, Trash2, FileText, Mail, Save, Link2, Copy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,6 +16,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { RichTextEditor } from "@/components/ui/rich-text-editor";
 import { ProposalWithDetails, Client } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 
 const proposalFormSchema = z.object({
   number: z.string().optional().or(z.literal("")),
@@ -106,6 +108,7 @@ export interface ProposalFormRef {
 const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal, urlPrefilledData, templateData, onSave, onSend, isLoading, onPreviewData, proposalId }, ref) => {
   const [signingLink, setSigningLink] = useState<string>("");
   const [isGeneratingLink, setIsGeneratingLink] = useState(false);
+  const [showGenerateQuoteDialog, setShowGenerateQuoteDialog] = useState(false);
   
   const [lineItems, setLineItems] = useState<LineItem[]>(proposal?.lineItems?.map(item => ({
     ...item,
@@ -570,6 +573,55 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
       } : null,
     };
     onSend(proposalData, lineItems);
+  };
+
+  // Generate quote from proposal mutation
+  const generateQuoteMutation = useMutation({
+    mutationFn: async (proposalId: string) => {
+      const response = await apiRequest("POST", `/api/proposals/${proposalId}/generate-quote`, {});
+      return response.json();
+    },
+    onSuccess: (data) => {
+      toast({
+        title: "Quote created!",
+        description: `Quote ${data.quoteNumber} has been created from this proposal`,
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/quotes"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/proposals"] });
+      // Redirect to the new quote
+      window.location.href = `/quotes/${data.quoteId}`;
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error generating quote",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleGenerateQuote = () => {
+    if (proposal?.id) {
+      if (proposal?.quoteId) {
+        // Already has a linked quote - just navigate to it
+        window.location.href = `/quotes/${proposal.quoteId}`;
+      } else {
+        setShowGenerateQuoteDialog(true);
+      }
+    } else {
+      toast({
+        title: "Save proposal first",
+        description: "Please save the proposal before generating a quote",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const confirmGenerateQuote = () => {
+    if (proposal?.id) {
+      generateQuoteMutation.mutate(proposal.id);
+      setShowGenerateQuoteDialog(false);
+    }
   };
 
   return (
@@ -1358,6 +1410,28 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
 
                 <Button
                   type="button"
+                  onClick={handleGenerateQuote}
+                  disabled={generateQuoteMutation.isPending}
+                  variant="outline"
+                  size="lg"
+                  className="border-blue-300 hover:border-blue-600 text-blue-700"
+                  data-testid="button-generate-quote"
+                >
+                  {generateQuoteMutation.isPending ? (
+                    <>
+                      <div className="h-4 w-4 animate-spin rounded-full border-2 border-blue-400 border-t-transparent mr-2" />
+                      Generating...
+                    </>
+                  ) : (
+                    <>
+                      <FileText className="h-4 w-4 mr-2" />
+                      {proposal?.quoteId ? 'View Quote' : 'Generate Quote'}
+                    </>
+                  )}
+                </Button>
+
+                <Button
+                  type="button"
                   onClick={() => form.handleSubmit(handleSend)()}
                   disabled={isLoading}
                   size="lg"
@@ -1372,6 +1446,35 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
           </div>
         </div>
       </Form>
+
+      {/* Generate Quote Confirmation Dialog */}
+      <AlertDialog open={showGenerateQuoteDialog} onOpenChange={setShowGenerateQuoteDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Generate Quote from Proposal?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will create a new quote with the same client, line items, and pricing as this proposal.
+              The quote will be simpler and ready for client signature and payment.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <div className="my-4 p-4 bg-muted rounded-md">
+            <p className="text-sm font-semibold mb-2">What will be copied:</p>
+            <ul className="text-sm space-y-1 list-disc list-inside">
+              <li>Client information</li>
+              <li>All line items and pricing</li>
+              <li>Terms and payment schedule</li>
+              <li>Notes</li>
+            </ul>
+          </div>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmGenerateQuote} data-testid="button-confirm-generate-quote">
+              <FileText className="h-4 w-4 mr-2" />
+              Generate Quote
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 });
