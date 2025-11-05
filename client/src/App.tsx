@@ -1,6 +1,6 @@
 import React from "react";
 import { useEffect } from "react";
-import { Switch, Route, useLocation } from "wouter";
+import { Switch, Route, useLocation, useParams, Redirect } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
@@ -23,6 +23,17 @@ import ApiSettingsPage from "@/pages/api-settings";
 import SettingsPage from "@/pages/settings";
 import SigningPage from "@/pages/SigningPage";
 import PaymentPage from "@/pages/PaymentPage";
+
+// Redirect components to handle legacy URLs
+function QuoteRedirect() {
+  const params = useParams();
+  return <Redirect to={`/quotes/${params.id}/edit`} />;
+}
+
+function ProposalRedirect() {
+  const params = useParams();
+  return <Redirect to={`/proposals/${params.id}/edit`} />;
+}
 
 function AuthenticatedRouter() {
   const { data: userData } = useQuery({
@@ -60,6 +71,7 @@ function AuthenticatedRouter() {
       <Route path="/quotes/new">
         <ScoroLayout><QuoteEditor /></ScoroLayout>
       </Route>
+      <Route path="/quotes/:id" component={QuoteRedirect} />
       <Route path="/quotes/:id/edit">
         <ScoroLayout><QuoteEditor /></ScoroLayout>
       </Route>
@@ -69,6 +81,7 @@ function AuthenticatedRouter() {
       <Route path="/proposals/new">
         <ScoroLayout><ProposalEditor /></ScoroLayout>
       </Route>
+      <Route path="/proposals/:id" component={ProposalRedirect} />
       <Route path="/proposals/:id/edit">
         <ScoroLayout><ProposalEditor /></ScoroLayout>
       </Route>
