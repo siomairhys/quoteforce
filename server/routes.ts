@@ -4405,6 +4405,50 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // ==========================================
+  // QUOTE/PROPOSAL CONVERSION ROUTES
+  // ==========================================
+
+  // Generate proposal from quote
+  app.post("/api/quotes/:id/generate-proposal", requireAuth, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const userId = req.session.userId!;
+
+      const newProposal = await storage.generateProposalFromQuote(id, userId);
+      
+      res.json({ 
+        success: true,
+        proposalId: newProposal.id,
+        proposalNumber: newProposal.number,
+        message: `Proposal ${newProposal.number} created successfully!`
+      });
+    } catch (error: any) {
+      console.error("Error generating proposal from quote:", error);
+      res.status(500).json({ message: error.message || "Failed to generate proposal" });
+    }
+  });
+
+  // Generate quote from proposal
+  app.post("/api/proposals/:id/generate-quote", requireAuth, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const userId = req.session.userId!;
+
+      const newQuote = await storage.generateQuoteFromProposal(id, userId);
+      
+      res.json({ 
+        success: true,
+        quoteId: newQuote.id,
+        quoteNumber: newQuote.number,
+        message: `Quote ${newQuote.number} created successfully!`
+      });
+    } catch (error: any) {
+      console.error("Error generating quote from proposal:", error);
+      res.status(500).json({ message: error.message || "Failed to generate quote" });
+    }
+  });
+
+  // ==========================================
   // QUOTE PAYMENT ROUTES
   // ==========================================
 

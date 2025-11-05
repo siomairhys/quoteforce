@@ -924,7 +924,7 @@ export class DatabaseStorage implements IStorage {
         description: item.description,
         quantity: item.quantity,
         unitPrice: item.unitPrice,
-        amount: item.amount,
+        total: item.total,
       });
     }
 
@@ -982,7 +982,7 @@ export class DatabaseStorage implements IStorage {
         description: item.description,
         quantity: item.quantity,
         unitPrice: item.unitPrice,
-        amount: item.amount,
+        total: item.total,
       });
     }
 
