@@ -922,9 +922,12 @@ export class DatabaseStorage implements IStorage {
       await db.insert(proposalLineItems).values({
         proposalId: newProposal.id,
         description: item.description,
+        details: item.details || '',
         quantity: item.quantity,
         unitPrice: item.unitPrice,
         total: item.total,
+        unit: item.unit || 'ea',
+        sortOrder: item.sortOrder || 0,
       });
     }
 
@@ -980,9 +983,12 @@ export class DatabaseStorage implements IStorage {
       await db.insert(lineItems).values({
         quoteId: newQuote.id,
         description: item.description,
+        details: item.details || '',
         quantity: item.quantity,
         unitPrice: item.unitPrice,
         total: item.total,
+        unit: item.unit || 'ea',
+        sortOrder: item.sortOrder || 0,
       });
     }
 
