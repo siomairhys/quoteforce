@@ -155,6 +155,7 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, urlPrefille
   const { toast } = useToast();
   const [generatedLink, setGeneratedLink] = useState<string | null>(null);
   const [showLinkDialog, setShowLinkDialog] = useState(false);
+  const [showGenerateProposalDialog, setShowGenerateProposalDialog] = useState(false);
 
   // AI project context for rich text editors
   const [aiProjectContext, setAiProjectContext] = useState<{
@@ -278,6 +279,55 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, urlPrefille
       });
     },
   });
+
+  // Generate proposal from quote mutation
+  const generateProposalMutation = useMutation({
+    mutationFn: async (quoteId: string) => {
+      const response = await apiRequest("POST", `/api/quotes/${quoteId}/generate-proposal`, {});
+      return response.json();
+    },
+    onSuccess: (data) => {
+      toast({
+        title: "Proposal created!",
+        description: `Proposal ${data.proposalNumber} has been created from this quote`,
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/quotes"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/proposals"] });
+      // Redirect to the new proposal
+      window.location.href = `/proposals/${data.proposalId}`;
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error generating proposal",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleGenerateProposal = () => {
+    if (quote?.id) {
+      if (quote?.proposalId) {
+        // Already has a linked proposal - just navigate to it
+        window.location.href = `/proposals/${quote.proposalId}`;
+      } else {
+        setShowGenerateProposalDialog(true);
+      }
+    } else {
+      toast({
+        title: "Save quote first",
+        description: "Please save the quote before generating a proposal",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const confirmGenerateProposal = () => {
+    if (quote?.id) {
+      generateProposalMutation.mutate(quote.id);
+      setShowGenerateProposalDialog(false);
+    }
+  };
 
   const handleGenerateLink = () => {
     if (quote?.id) {
@@ -1430,6 +1480,28 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, urlPrefille
 
                 <Button
                   type="button"
+                  onClick={handleGenerateProposal}
+                  disabled={generateProposalMutation.isPending}
+                  variant="outline"
+                  size="lg"
+                  className="border-green-300 hover:border-green-600 text-green-700"
+                  data-testid="button-generate-proposal"
+                >
+                  {generateProposalMutation.isPending ? (
+                    <>
+                      <div className="h-4 w-4 animate-spin rounded-full border-2 border-green-400 border-t-transparent mr-2" />
+                      Generating...
+                    </>
+                  ) : (
+                    <>
+                      <FileText className="h-4 w-4 mr-2" />
+                      {quote?.proposalId ? 'View Proposal' : 'Generate Proposal'}
+                    </>
+                  )}
+                </Button>
+
+                <Button
+                  type="button"
                   onClick={() => {
                     console.log("=== SEND BUTTON CLICKED ===");
                     console.log("Form values:", form.getValues());
@@ -1476,6 +1548,35 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, urlPrefille
             <AlertDialogAction onClick={handleCopyLink} data-testid="button-copy-link">
               <Copy className="h-4 w-4 mr-2" />
               Copy Link
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Generate Proposal Confirmation Dialog */}
+      <AlertDialog open={showGenerateProposalDialog} onOpenChange={setShowGenerateProposalDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Generate Proposal from Quote?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will create a new proposal with the same client, line items, and pricing as this quote.
+              You can then add detailed project information to the proposal.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <div className="my-4 p-4 bg-muted rounded-md">
+            <p className="text-sm font-semibold mb-2">What will be copied:</p>
+            <ul className="text-sm space-y-1 list-disc list-inside">
+              <li>Client information</li>
+              <li>All line items and pricing</li>
+              <li>Terms and payment schedule</li>
+              <li>Notes</li>
+            </ul>
+          </div>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmGenerateProposal} data-testid="button-confirm-generate-proposal">
+              <FileText className="h-4 w-4 mr-2" />
+              Generate Proposal
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
