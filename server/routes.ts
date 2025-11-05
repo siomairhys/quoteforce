@@ -513,25 +513,27 @@ function generateProposalPDFKit(quote: any, company: any): Promise<Buffer> {
       }
       
       // Title and Date - Show actual values if available
-      doc.text('Title:', leftCol, leftY, { width: halfColWidth });
+      // Render both labels on the same line first
+      const titleDateY = leftY;
+      doc.text('Title:', leftCol, titleDateY, { width: halfColWidth });
+      doc.text('Date:', leftCol + halfColWidth + 20, titleDateY, { width: halfColWidth });
+      
+      // Then render both values on the next line
+      const valuesY = titleDateY + 15;
       if (quote.providerSignatureTitle) {
-        leftY += 15;
-        doc.font('Helvetica-Bold').text(quote.providerSignatureTitle, leftCol, leftY, { width: halfColWidth });
+        doc.font('Helvetica-Bold').text(quote.providerSignatureTitle, leftCol, valuesY, { width: halfColWidth });
         doc.font('Helvetica');
       } else {
-        doc.moveTo(leftCol, leftY + 15).lineTo(leftCol + halfColWidth, leftY + 15).stroke();
+        doc.moveTo(leftCol, valuesY).lineTo(leftCol + halfColWidth, valuesY).stroke();
       }
       
-      doc.text('Date:', leftCol + halfColWidth + 20, leftY, { width: halfColWidth });
       if (quote.signedAt) {
-        leftY += 15;
-        doc.font('Helvetica-Bold').text(formatDate(quote.signedAt), leftCol + halfColWidth + 20, leftY, { width: halfColWidth });
+        doc.font('Helvetica-Bold').text(formatDate(quote.signedAt), leftCol + halfColWidth + 20, valuesY, { width: halfColWidth });
         doc.font('Helvetica');
-        leftY += 20;
       } else {
-        doc.moveTo(leftCol + halfColWidth + 20, leftY + 15).lineTo(leftCol + colWidth, leftY + 15).stroke();
-        leftY += 35;
+        doc.moveTo(leftCol + halfColWidth + 20, valuesY).lineTo(leftCol + colWidth, valuesY).stroke();
       }
+      leftY = valuesY + 20;
 
       // Customer column (right) - start at same Y position as provider
       let rightY = startY;
@@ -588,25 +590,27 @@ function generateProposalPDFKit(quote: any, company: any): Promise<Buffer> {
       }
       
       // Title and Date - Show actual values if signed
-      doc.text('Title:', rightCol, rightY, { width: halfColWidth });
+      // Render both labels on the same line first
+      const clientTitleDateY = rightY;
+      doc.text('Title:', rightCol, clientTitleDateY, { width: halfColWidth });
+      doc.text('Date:', rightCol + halfColWidth + 20, clientTitleDateY, { width: halfColWidth });
+      
+      // Then render both values on the next line
+      const clientValuesY = clientTitleDateY + 15;
       if (quote.clientSignatureTitle) {
-        rightY += 15;
-        doc.font('Helvetica-Bold').text(quote.clientSignatureTitle, rightCol, rightY, { width: halfColWidth });
+        doc.font('Helvetica-Bold').text(quote.clientSignatureTitle, rightCol, clientValuesY, { width: halfColWidth });
         doc.font('Helvetica');
       } else {
-        doc.moveTo(rightCol, rightY + 15).lineTo(rightCol + halfColWidth, rightY + 15).stroke();
+        doc.moveTo(rightCol, clientValuesY).lineTo(rightCol + halfColWidth, clientValuesY).stroke();
       }
       
-      doc.text('Date:', rightCol + halfColWidth + 20, rightY, { width: halfColWidth });
       if (quote.clientSignatureDate) {
-        rightY += 15;
-        doc.font('Helvetica-Bold').text(formatDate(quote.clientSignatureDate), rightCol + halfColWidth + 20, rightY, { width: halfColWidth });
+        doc.font('Helvetica-Bold').text(formatDate(quote.clientSignatureDate), rightCol + halfColWidth + 20, clientValuesY, { width: halfColWidth });
         doc.font('Helvetica');
-        rightY += 20;
       } else {
-        doc.moveTo(rightCol + halfColWidth + 20, rightY + 15).lineTo(rightCol + colWidth, rightY + 15).stroke();
-        rightY += 35;
+        doc.moveTo(rightCol + halfColWidth + 20, clientValuesY).lineTo(rightCol + colWidth, clientValuesY).stroke();
       }
+      rightY = clientValuesY + 20;
       
       // Move doc.y to the bottom of whichever column is longer
       doc.y = Math.max(leftY, rightY) + 20;
