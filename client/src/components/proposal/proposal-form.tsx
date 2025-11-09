@@ -120,6 +120,20 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
     sortOrder: item.sortOrder || 0
   })) || []);
 
+  useEffect(() => {
+    if (proposal?.lineItems && proposal.lineItems.length > 0) {
+      setLineItems(proposal.lineItems.map(item => ({
+        ...item,
+        details: item.details || "",
+        category: "Other",
+        materialCost: "0",
+        laborHours: "0",
+        unit: item.unit || "ea",
+        sortOrder: item.sortOrder || 0
+      })));
+    }
+  }, [proposal?.id]);
+
   const { data: clientsData } = useQuery({
     queryKey: ["/api/clients"],
   });
