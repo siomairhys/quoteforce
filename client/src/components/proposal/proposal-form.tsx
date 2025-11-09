@@ -431,7 +431,9 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
       warrantyInfo: formData.warrantyInfo || "",
       subtotal: subtotal.toFixed(2),
       taxAmount: taxAmount.toFixed(2),
-      total: formData.totalQuote || "0",
+      total: formData.totalQuote && formData.totalQuote.trim() !== "" 
+        ? parseFloat(formData.totalQuote).toFixed(2)
+        : total.toFixed(2),
       discountPercent: formData.discountPercent || "0",
       discountAmount: discountAmount.toFixed(2),
       shippingCost: formData.shippingCost || "0",
@@ -538,6 +540,10 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
       return;
     }
 
+    const manualTotal = formData.totalQuote && formData.totalQuote.trim() !== "" 
+      ? parseFloat(formData.totalQuote).toFixed(2)
+      : total.toFixed(2);
+
     const proposalData = {
       ...formData,
       clientId: formData.clientId || undefined, // Don't send empty string
@@ -545,7 +551,7 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
       subtotal: subtotal.toFixed(2),
       taxAmount: taxAmount.toFixed(2),
       discountAmount: discountAmount.toFixed(2),
-      total: total.toFixed(2),
+      total: manualTotal,
       validUntil: formData.validUntil ? new Date(formData.validUntil) : undefined,
       companyName: formData.companyName || "",
       companyEmail: formData.companyEmail || "",
@@ -573,6 +579,10 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
       return;
     }
 
+    const manualTotal = formData.totalQuote && formData.totalQuote.trim() !== "" 
+      ? parseFloat(formData.totalQuote).toFixed(2)
+      : total.toFixed(2);
+
     const proposalData = {
       ...formData,
       clientId: formData.clientId || undefined, // Don't send empty string
@@ -580,7 +590,7 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
       subtotal: subtotal.toFixed(2),
       taxAmount: taxAmount.toFixed(2),
       discountAmount: discountAmount.toFixed(2),
-      total: total.toFixed(2),
+      total: manualTotal,
       validUntil: formData.validUntil ? new Date(formData.validUntil) : undefined,
       companyName: formData.companyName || "",
       companyEmail: formData.companyEmail || "",
