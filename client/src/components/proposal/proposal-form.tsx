@@ -122,7 +122,10 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
 
   useEffect(() => {
     if (proposal?.lineItems && proposal.lineItems.length > 0) {
-      setLineItems(proposal.lineItems.map(item => ({
+      console.log("=== REHYDRATING LINE ITEMS ===");
+      console.log("Proposal ID:", proposal.id);
+      console.log("Line items from proposal:", proposal.lineItems);
+      const rehydratedItems = proposal.lineItems.map(item => ({
         ...item,
         details: item.details || "",
         category: "Other",
@@ -130,7 +133,13 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
         laborHours: "0",
         unit: item.unit || "ea",
         sortOrder: item.sortOrder || 0
-      })));
+      }));
+      console.log("Rehydrated line items:", rehydratedItems);
+      setLineItems(rehydratedItems);
+    } else if (proposal) {
+      console.log("=== NO LINE ITEMS TO REHYDRATE ===");
+      console.log("Proposal ID:", proposal.id);
+      console.log("Line items:", proposal.lineItems);
     }
   }, [proposal?.id]);
 
