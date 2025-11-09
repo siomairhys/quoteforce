@@ -204,7 +204,7 @@ export default function ProposalEditor() {
           const proposalId = response?.proposal?.id;
           if (proposalId) {
             // Navigate to edit mode with the new proposal ID
-            navigate(`/proposals/edit/${proposalId}`);
+            navigate(`/proposals/${proposalId}/edit`);
           } else {
             // Fallback to proposals list if no ID
             navigate("/proposals");
