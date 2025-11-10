@@ -18,6 +18,7 @@ import { ProposalWithDetails, Client } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { apiRequest, queryClient } from "@/lib/queryClient";
+import { formatCurrency } from "@/lib/utils";
 
 const proposalFormSchema = z.object({
   number: z.string().optional().or(z.literal("")),
@@ -1235,22 +1236,48 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
                 <FormField
                   control={form.control}
                   name="totalQuote"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Total Project Quote ($)</FormLabel>
-                      <FormControl>
-                        <Input
-                          type="number"
-                          step="0.01"
-                          placeholder="Enter total project amount (e.g., 15000.00)"
-                          {...field}
-                          className="max-w-md border-gray-300 focus:border-primary"
-                          data-testid="input-total-quote"
-                        />
-                      </FormControl>
-                      <p className="text-xs text-gray-500 mt-1">Enter the total project cost that will appear in the proposal</p>
-                    </FormItem>
-                  )}
+                  render={({ field }) => {
+                    const [isFocused, setIsFocused] = useState(false);
+                    
+                    const displayValue = isFocused 
+                      ? field.value || ''
+                      : field.value && field.value !== '' 
+                        ? formatCurrency(parseFloat(field.value.replace(/,/g, ''))) 
+                        : '';
+
+                    const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+                      const inputValue = e.target.value;
+                      const numericValue = inputValue.replace(/[^0-9.]/g, '');
+                      const parts = numericValue.split('.');
+                      const sanitized = parts.length > 2 
+                        ? parts[0] + '.' + parts.slice(1).join('') 
+                        : numericValue;
+                      field.onChange(sanitized);
+                    };
+
+                    return (
+                      <FormItem>
+                        <FormLabel>Total Project Quote ($)</FormLabel>
+                        <FormControl>
+                          <Input
+                            type="text"
+                            placeholder="Enter total project amount (e.g., 15,000.00)"
+                            value={displayValue}
+                            onChange={handleChange}
+                            onFocus={() => setIsFocused(true)}
+                            onBlur={() => {
+                              setIsFocused(false);
+                              field.onBlur();
+                            }}
+                            name={field.name}
+                            className="max-w-md border-gray-300 focus:border-primary"
+                            data-testid="input-total-quote"
+                          />
+                        </FormControl>
+                        <p className="text-xs text-gray-500 mt-1">Enter the total project cost that will appear in the proposal</p>
+                      </FormItem>
+                    );
+                  }}
                 />
 
                 <FormField
