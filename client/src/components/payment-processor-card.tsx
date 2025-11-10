@@ -1,0 +1,155 @@
+import { useState, useEffect } from "react";
+import { CreditCard, Building2, CheckCircle2, AlertCircle, Info } from "lucide-react";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Switch } from "@/components/ui/switch";
+import { Badge } from "@/components/ui/badge";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { Button } from "@/components/ui/button";
+
+interface PaymentProcessorCardProps {
+  processor: "stripe" | "quickbooks";
+  enabled: boolean;
+  available: boolean;
+  onToggle: (enabled: boolean) => Promise<void>;
+  warning?: string | null;
+}
+
+const PROCESSOR_CONFIG = {
+  stripe: {
+    name: "Stripe",
+    icon: CreditCard,
+    description: "Accept credit and debit card payments",
+    helpText: "Stripe is already configured for subscription payments. Enable to allow clients to pay quotes via card.",
+    setupHelpText: "Stripe requires API keys to be configured by your administrator. Contact support for assistance.",
+  },
+  quickbooks: {
+    name: "QuickBooks",
+    icon: Building2,
+    description: "Accept bank transfers, PayPal, Venmo, and eCheck",
+    helpText: "QuickBooks Payments allows clients to pay via ACH, PayPal, Venmo, or eCheck.",
+    setupHelpText: "QuickBooks requires API credentials to be configured by your administrator. Contact support to enable this payment method.",
+  },
+};
+
+export function PaymentProcessorCard({
+  processor,
+  enabled,
+  available,
+  onToggle,
+  warning,
+}: PaymentProcessorCardProps) {
+  const [isUpdating, setIsUpdating] = useState(false);
+  const [localEnabled, setLocalEnabled] = useState(enabled);
+  const [displayWarning, setDisplayWarning] = useState(warning);
+
+  // Sync local state with props when they change
+  useEffect(() => {
+    setLocalEnabled(enabled);
+  }, [enabled]);
+
+  useEffect(() => {
+    setDisplayWarning(warning);
+  }, [warning]);
+
+  const config = PROCESSOR_CONFIG[processor];
+  const Icon = config.icon;
+
+  const handleToggle = async (checked: boolean) => {
+    setIsUpdating(true);
+    setLocalEnabled(checked);
+    setDisplayWarning(null);
+
+    try {
+      await onToggle(checked);
+    } catch (error: any) {
+      // Revert on error
+      setLocalEnabled(!checked);
+      setDisplayWarning(error.message || "Failed to update processor settings");
+    } finally {
+      setIsUpdating(false);
+    }
+  };
+
+  const showSetupBadge = !available;
+  const showActiveBadge = available && localEnabled;
+
+  return (
+    <Card className={`${!available ? "opacity-60" : ""}`}>
+      <CardHeader>
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className={`rounded-lg p-3 ${processor === "stripe" ? "bg-primary/10" : "bg-green-100"}`}>
+              <Icon className={`h-6 w-6 ${processor === "stripe" ? "text-primary" : "text-green-600"}`} />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <CardTitle className="text-lg">{config.name}</CardTitle>
+                {showActiveBadge && (
+                  <Badge variant="default" className="bg-green-600 flex items-center gap-1" data-testid={`badge-${processor}-active`}>
+                    <CheckCircle2 className="h-3 w-3" />
+                    Active
+                  </Badge>
+                )}
+                {showSetupBadge && (
+                  <Badge variant="secondary" className="text-muted-foreground" data-testid={`badge-${processor}-setup-required`}>
+                    Setup Required
+                  </Badge>
+                )}
+              </div>
+              <CardDescription className="flex items-center gap-2 mt-1">
+                {config.description}
+                <TooltipProvider>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Info className="h-4 w-4 text-muted-foreground cursor-help" />
+                    </TooltipTrigger>
+                    <TooltipContent className="max-w-xs">
+                      <p className="text-sm">{available ? config.helpText : config.setupHelpText}</p>
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+              </CardDescription>
+            </div>
+          </div>
+        </div>
+      </CardHeader>
+
+      {displayWarning && (
+        <div className="px-6 pb-4">
+          <Alert variant="destructive">
+            <AlertCircle className="h-4 w-4" />
+            <AlertDescription>{displayWarning}</AlertDescription>
+          </Alert>
+        </div>
+      )}
+
+      {!available && (
+        <CardContent>
+          <div className="text-sm text-muted-foreground">
+            {config.setupHelpText}{" "}
+            <Button
+              variant="link"
+              className="p-0 h-auto text-primary"
+              asChild
+            >
+              <a href="mailto:support@example.com">Contact your administrator</a>
+            </Button>
+          </div>
+        </CardContent>
+      )}
+
+      <CardFooter className="flex items-center justify-between border-t pt-6">
+        <div className="text-sm font-medium">
+          {localEnabled ? "Enabled" : "Disabled"}
+        </div>
+        <Switch
+          checked={localEnabled}
+          onCheckedChange={handleToggle}
+          disabled={!available || isUpdating}
+          data-testid={`switch-${processor}-enabled`}
+        />
+      </CardFooter>
+    </Card>
+  );
+}

@@ -25,7 +25,8 @@ import {
   Crown,
   X,
   PenTool,
-  Loader2
+  Loader2,
+  CreditCard
 } from "lucide-react";
 import { CheckoutModal } from "@/components/checkout-modal";
 import { Button } from "@/components/ui/button";
@@ -40,6 +41,7 @@ import { Separator } from "@/components/ui/separator";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { PaymentProcessorCard } from "@/components/payment-processor-card";
 
 
 // API Key Display Component
@@ -467,6 +469,114 @@ type UserProfileFormData = z.infer<typeof userProfileSchema>;
 type PasswordChangeFormData = z.infer<typeof passwordChangeSchema>;
 type CompanyInfoFormData = z.infer<typeof companyInfoSchema>;
 
+// Payment Processors Tab Component
+function PaymentProcessorsTab() {
+  const { toast } = useToast();
+
+  // Fetch payment settings
+  const { data: settingsData, isLoading } = useQuery<{
+    settings: { stripeEnabled: boolean; quickbooksEnabled: boolean };
+    availability: { stripe: boolean; quickbooks: boolean };
+  }>({
+    queryKey: ["/api/payment-settings"],
+  });
+
+  // Mutation for updating payment settings
+  const updateSettingsMutation = useMutation({
+    mutationFn: async ({ processor, enabled }: { processor: string; enabled: boolean }) => {
+      const payload = {
+        stripeEnabled: processor === "stripe" ? enabled : undefined,
+        quickbooksEnabled: processor === "quickbooks" ? enabled : undefined,
+      };
+      
+      const res = await apiRequest<{
+        settings: { stripeEnabled: boolean; quickbooksEnabled: boolean };
+        warnings?: { stripe?: string | null; quickbooks?: string | null };
+      }>("/api/payment-settings", {
+        method: "PUT",
+        body: JSON.stringify(payload),
+        headers: { "Content-Type": "application/json" },
+      });
+      
+      return { res, processor, enabled };
+    },
+    onSuccess: ({ res, processor, enabled }) => {
+      // Check for warnings
+      const warnings = res.warnings;
+      const processorWarning = warnings?.[processor as keyof typeof warnings];
+      
+      if (processorWarning) {
+        toast({
+          title: "Configuration Required",
+          description: processorWarning,
+          variant: "destructive",
+        });
+      } else {
+        toast({
+          title: "Settings Updated",
+          description: `${processor.charAt(0).toUpperCase() + processor.slice(1)} has been ${enabled ? "enabled" : "disabled"}.`,
+        });
+      }
+      
+      // Invalidate query to refetch
+      queryClient.invalidateQueries({ queryKey: ["/api/payment-settings"] });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to update payment settings",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleToggle = async (processor: "stripe" | "quickbooks", enabled: boolean) => {
+    await updateSettingsMutation.mutateAsync({ processor, enabled });
+  };
+
+  if (isLoading) {
+    return (
+      <Card>
+        <CardContent className="flex items-center justify-center p-8">
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        </CardContent>
+      </Card>
+    );
+  }
+
+  const settings = settingsData?.settings || { stripeEnabled: false, quickbooksEnabled: false };
+  const availability = settingsData?.availability || { stripe: false, quickbooks: false };
+
+  return (
+    <div className="space-y-6">
+      <Card>
+        <CardHeader>
+          <CardTitle>Payment Processors</CardTitle>
+          <CardDescription>
+            Configure which payment methods are available for your clients when paying quotes
+          </CardDescription>
+        </CardHeader>
+      </Card>
+
+      <PaymentProcessorCard
+        processor="stripe"
+        enabled={settings.stripeEnabled}
+        available={availability.stripe}
+        onToggle={(enabled) => handleToggle("stripe", enabled)}
+        warning={null}
+      />
+
+      <PaymentProcessorCard
+        processor="quickbooks"
+        enabled={settings.quickbooksEnabled}
+        available={availability.quickbooks}
+        onToggle={(enabled) => handleToggle("quickbooks", enabled)}
+        warning={null}
+      />
+    </div>
+  );
+}
+
 export default function SettingsPage() {
   const [activeTab, setActiveTab] = useState("profile");
   const [isEmailTemplateModalOpen, setIsEmailTemplateModalOpen] = useState(false);
@@ -799,7 +909,7 @@ Date: ___________________`
 
         {/* Settings Tabs */}
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-          <TabsList className="grid w-full grid-cols-4 lg:w-auto">
+          <TabsList className="grid w-full grid-cols-5 lg:w-auto">
             <TabsTrigger value="profile" className="flex items-center gap-2">
               <User className="h-4 w-4" />
               <span className="hidden sm:inline">Profile</span>
@@ -807,6 +917,10 @@ Date: ___________________`
             <TabsTrigger value="company" className="flex items-center gap-2">
               <Building2 className="h-4 w-4" />
               <span className="hidden sm:inline">Company</span>
+            </TabsTrigger>
+            <TabsTrigger value="processors" className="flex items-center gap-2">
+              <CreditCard className="h-4 w-4" />
+              <span className="hidden sm:inline">Payments</span>
             </TabsTrigger>
             <TabsTrigger value="notifications" className="flex items-center gap-2">
               <Bell className="h-4 w-4" />
@@ -1304,6 +1418,11 @@ Date: ___________________`
                 </Form>
               </CardContent>
             </Card>
+          </TabsContent>
+
+          {/* Payment Processors Tab */}
+          <TabsContent value="processors" className="space-y-6">
+            <PaymentProcessorsTab />
           </TabsContent>
 
           {/* Notifications Tab */}
