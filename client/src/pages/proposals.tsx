@@ -32,6 +32,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { UpgradeModal } from "@/components/upgrade-modal";
 import { generateProposalPDF, downloadPDF } from "@/lib/pdf-generator";
+import { formatCurrency } from "@/lib/utils";
 
 export default function ProposalsPage() {
   const [searchTerm, setSearchTerm] = useState("");
@@ -284,17 +285,22 @@ export default function ProposalsPage() {
     }
   };
 
-  const calculateTotal = (proposal: ProposalWithDetails) => {
+  // Numeric helpers - return raw numbers for calculations
+  const getProposalTotalValue = (proposal: ProposalWithDetails): number => {
     // Use the proposal's total field (Financial Summary) which can be manually entered
     // or calculated from line items. This respects user-entered totals.
-    return parseFloat(proposal.total || "0").toFixed(2);
+    return parseFloat(proposal.total || "0");
   };
 
-  const calculateMargin = (proposal: ProposalWithDetails) => {
-    const total = parseFloat(calculateTotal(proposal));
-    if (total === 0) return "0.0";
+  const getProposalMarginPercent = (proposal: ProposalWithDetails): number => {
+    const total = getProposalTotalValue(proposal);
+    if (total === 0) return 0;
     const randomMargin = 40 + Math.random() * 30;
-    return randomMargin.toFixed(1);
+    return randomMargin;
+  };
+
+  const getProposalMarginValue = (proposal: ProposalWithDetails): number => {
+    return getProposalTotalValue(proposal) * (getProposalMarginPercent(proposal) / 100);
   };
 
   return (
@@ -371,11 +377,11 @@ export default function ProposalsPage() {
             <div className="text-xs text-muted-foreground mb-1">Average proposal</div>
             <div className="text-xl font-semibold text-foreground">
               {proposals.length > 0
-                ? `${(
-                    proposals.reduce((acc: number, p: ProposalWithDetails) => acc + parseFloat(calculateTotal(p)), 0) /
+                ? formatCurrency(
+                    proposals.reduce((acc: number, p: ProposalWithDetails) => acc + getProposalTotalValue(p), 0) /
                     proposals.length
-                  ).toFixed(1)}`
-                : "0.0"}{" "}
+                  )
+                : "0.00"}{" "}
               <span className="text-sm text-muted-foreground">USD</span>
             </div>
           </div>
@@ -383,10 +389,10 @@ export default function ProposalsPage() {
             <div className="text-xs text-muted-foreground mb-1">Average margin</div>
             <div className="text-xl font-semibold text-foreground">
               {proposals.length > 0
-                ? `${(
-                    proposals.reduce((acc: number, p: ProposalWithDetails) => acc + parseFloat(calculateMargin(p)), 0) /
+                ? (
+                    proposals.reduce((acc: number, p: ProposalWithDetails) => acc + getProposalMarginPercent(p), 0) /
                     proposals.length
-                  ).toFixed(1)}`
+                  ).toFixed(1)
                 : "0.0"}{" "}
               <span className="text-sm text-muted-foreground">%</span>
             </div>
@@ -394,9 +400,9 @@ export default function ProposalsPage() {
           <div>
             <div className="text-xs text-muted-foreground mb-1">Sum</div>
             <div className="text-xl font-semibold text-foreground">
-              {proposals
-                .reduce((acc: number, p: ProposalWithDetails) => acc + parseFloat(calculateTotal(p)), 0)
-                .toFixed(1)}{" "}
+              {formatCurrency(
+                proposals.reduce((acc: number, p: ProposalWithDetails) => acc + getProposalTotalValue(p), 0)
+              )}{" "}
               <span className="text-sm text-muted-foreground">USD</span>
             </div>
           </div>
@@ -474,17 +480,17 @@ export default function ProposalsPage() {
                   </td>
                   <td className="text-right">
                     <div className="text-sm font-medium" data-testid={`text-total-${proposal.id}`}>
-                      {calculateTotal(proposal)}
+                      {formatCurrency(getProposalTotalValue(proposal))}
                     </div>
                   </td>
                   <td className="text-right">
                     <div className="text-sm" data-testid={`text-margin-value-${proposal.id}`}>
-                      {(parseFloat(calculateTotal(proposal)) * (parseFloat(calculateMargin(proposal)) / 100)).toFixed(2)}
+                      {formatCurrency(getProposalMarginValue(proposal))}
                     </div>
                   </td>
                   <td className="text-right">
                     <div className="text-sm" data-testid={`text-margin-percent-${proposal.id}`}>
-                      {calculateMargin(proposal)} %
+                      {getProposalMarginPercent(proposal).toFixed(1)} %
                     </div>
                   </td>
                   <td>{getStatusBadge(proposal.status)}</td>
