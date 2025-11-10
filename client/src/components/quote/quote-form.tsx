@@ -20,6 +20,7 @@ import { RichTextEditor } from "@/components/ui/rich-text-editor";
 import { QuoteWithDetails, Client } from "@shared/schema";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { formatCurrency } from "@/lib/utils";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -1278,7 +1279,7 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, urlPrefille
 
                       <div className="col-span-2">
                         <div className="text-lg font-bold text-center py-2 text-gray-900">
-                          ${parseFloat(item.total || "0").toFixed(2)}
+                          ${formatCurrency(item.total || "0")}
                         </div>
                       </div>
 
@@ -1307,30 +1308,30 @@ const QuoteForm = forwardRef<QuoteFormRef, QuoteFormProps>(({ quote, urlPrefille
                     <div className="space-y-4">
                       <div className="flex justify-between text-gray-700">
                         <span className="font-medium">Subtotal:</span>
-                        <span className="font-semibold">${subtotal.toFixed(2)}</span>
+                        <span className="font-semibold">${formatCurrency(subtotal)}</span>
                       </div>
                       {discountAmount > 0 && (
                         <div className="flex justify-between text-red-600">
                           <span className="font-medium">Discount ({(discountPercent * 100).toFixed(1)}%):</span>
-                          <span className="font-semibold">-${discountAmount.toFixed(2)}</span>
+                          <span className="font-semibold">-${formatCurrency(discountAmount)}</span>
                         </div>
                       )}
                       {taxAmount > 0 && (
                         <div className="flex justify-between text-gray-700">
                           <span className="font-medium">Tax ({(taxRate * 100).toFixed(1)}%):</span>
-                          <span className="font-semibold">${taxAmount.toFixed(2)}</span>
+                          <span className="font-semibold">${formatCurrency(taxAmount)}</span>
                         </div>
                       )}
                       {shippingCost > 0 && (
                         <div className="flex justify-between text-gray-700">
                           <span className="font-medium">Shipping:</span>
-                          <span className="font-semibold">${shippingCost.toFixed(2)}</span>
+                          <span className="font-semibold">${formatCurrency(shippingCost)}</span>
                         </div>
                       )}
                       <div className="border-t-2 border-primary pt-4">
                         <div className="flex justify-between text-xl font-bold text-primary">
                           <span>Total:</span>
-                          <span>${total.toFixed(2)}</span>
+                          <span>${formatCurrency(total)}</span>
                         </div>
                       </div>
                     </div>
