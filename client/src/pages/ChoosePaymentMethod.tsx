@@ -52,7 +52,12 @@ export default function ChoosePaymentMethod() {
   }
 
   const { stripe_enabled, quickbooks_enabled } = data;
-  const processorCount = (stripe_enabled ? 1 : 0) + (quickbooks_enabled ? 1 : 0);
+  
+  // TODO: Remove this filter when QuickBooks payment endpoints are implemented (Task 9)
+  // For now, filter out QuickBooks to prevent dead-end payment flow
+  const quickbooks_available = false; // quickbooks_enabled;
+  
+  const processorCount = (stripe_enabled ? 1 : 0) + (quickbooks_available ? 1 : 0);
 
   // If no processors enabled, show error
   if (processorCount === 0) {
@@ -81,6 +86,8 @@ export default function ChoosePaymentMethod() {
     navigate(`/pay-quote/${token}?processor=${processor}`);
     return null;
   }
+  
+  // Note: With QuickBooks disabled, this section will only show Stripe until Task 9 is complete
 
   // Both processors enabled - show choice
   return (
@@ -121,7 +128,7 @@ export default function ChoosePaymentMethod() {
           )}
 
           {/* QuickBooks Option */}
-          {quickbooks_enabled && (
+          {quickbooks_available && (
             <Button
               onClick={() => navigate(`/pay-quote/${token}?processor=quickbooks`)}
               variant="outline"

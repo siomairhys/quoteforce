@@ -22,13 +22,15 @@ const PROCESSOR_CONFIG = {
     description: "Accept credit and debit card payments",
     helpText: "Stripe is already configured for subscription payments. Enable to allow clients to pay quotes via card.",
     setupHelpText: "Stripe requires API keys to be configured by your administrator. Contact support for assistance.",
+    comingSoon: false,
   },
   quickbooks: {
     name: "QuickBooks",
     icon: Building2,
     description: "Accept bank transfers, PayPal, Venmo, and eCheck",
     helpText: "QuickBooks Payments allows clients to pay via ACH, PayPal, Venmo, or eCheck.",
-    setupHelpText: "QuickBooks requires API credentials to be configured by your administrator. Contact support to enable this payment method.",
+    setupHelpText: "QuickBooks payment integration is currently being configured. This feature will be available soon.",
+    comingSoon: true, // TODO: Set to false when Task 9 (QuickBooks endpoints) is complete
   },
 };
 
@@ -71,11 +73,12 @@ export function PaymentProcessorCard({
     }
   };
 
-  const showSetupBadge = !available;
+  const showSetupBadge = !available && !config.comingSoon;
   const showActiveBadge = available && localEnabled;
+  const showComingSoonBadge = config.comingSoon;
 
   return (
-    <Card className={`${!available ? "opacity-60" : ""}`}>
+    <Card className={`${!available || config.comingSoon ? "opacity-60" : ""}`}>
       <CardHeader>
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -89,6 +92,11 @@ export function PaymentProcessorCard({
                   <Badge variant="default" className="bg-green-600 flex items-center gap-1" data-testid={`badge-${processor}-active`}>
                     <CheckCircle2 className="h-3 w-3" />
                     Active
+                  </Badge>
+                )}
+                {showComingSoonBadge && (
+                  <Badge variant="secondary" className="bg-blue-100 text-blue-700" data-testid={`badge-${processor}-coming-soon`}>
+                    Coming Soon
                   </Badge>
                 )}
                 {showSetupBadge && (
@@ -146,7 +154,7 @@ export function PaymentProcessorCard({
         <Switch
           checked={localEnabled}
           onCheckedChange={handleToggle}
-          disabled={!available || isUpdating}
+          disabled={!available || isUpdating || config.comingSoon}
           data-testid={`switch-${processor}-enabled`}
         />
       </CardFooter>

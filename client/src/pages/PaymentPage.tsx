@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useParams } from "wouter";
+import { useParams, useLocation } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { loadStripe } from "@stripe/stripe-js";
 import { Elements, CardNumberElement, CardExpiryElement, CardCvcElement, useStripe, useElements } from "@stripe/react-stripe-js";
@@ -244,19 +244,26 @@ function CheckoutForm({ quoteId, token, total, clientEmail, clientSecret, onSucc
 
 export default function PaymentPage() {
   const { token } = useParams();
+  const [location] = useLocation();
   const [stripePromise, setStripePromise] = useState<Promise<any> | null>(null);
   const [clientSecret, setClientSecret] = useState<string | null>(null);
   const [paymentSuccess, setPaymentSuccess] = useState(false);
 
-  // Fetch Stripe public key
+  // Read processor query parameter
+  const searchParams = new URLSearchParams(location.split('?')[1] || '');
+  const processor = searchParams.get('processor') || 'stripe'; // Default to stripe for backward compatibility
+
+  // Fetch Stripe public key only if using Stripe
   useEffect(() => {
-    fetch('/api/stripe/public-key')
-      .then(res => res.json())
-      .then(data => {
-        setStripePromise(loadStripe(data.publicKey));
-      })
-      .catch(err => console.error('Failed to load Stripe key:', err));
-  }, []);
+    if (processor === 'stripe') {
+      fetch('/api/stripe/public-key')
+        .then(res => res.json())
+        .then(data => {
+          setStripePromise(loadStripe(data.publicKey));
+        })
+        .catch(err => console.error('Failed to load Stripe key:', err));
+    }
+  }, [processor]);
 
   // Fetch quote by payment token
   const { data, isLoading, error } = useQuery<PaymentPageData>({
@@ -264,9 +271,9 @@ export default function PaymentPage() {
     retry: false,
   });
 
-  // Create payment intent when quote data is loaded
+  // Create payment intent when quote data is loaded (Stripe only)
   useEffect(() => {
-    if (data?.quote && !data.alreadyPaid && !clientSecret) {
+    if (processor === 'stripe' && data?.quote && !data.alreadyPaid && !clientSecret) {
       console.log('Creating payment intent for quote:', data.quote.id);
       fetch('/api/stripe/create-payment-intent', {
         method: 'POST',
@@ -291,7 +298,7 @@ export default function PaymentPage() {
         })
         .catch(err => console.error('Failed to create payment intent:', err));
     }
-  }, [data, token, clientSecret]);
+  }, [processor, data, token, clientSecret]);
   
   // Debug render state
   useEffect(() => {
@@ -441,8 +448,8 @@ export default function PaymentPage() {
             </div>
           </div>
 
-          {/* Stripe Payment Form */}
-          {stripePromise && clientSecret ? (
+          {/* Payment Form - Switch based on processor */}
+          {processor === 'stripe' && stripePromise && clientSecret ? (
             <Elements stripe={stripePromise}>
               <CheckoutForm
                 quoteId={quote.id}
@@ -453,9 +460,29 @@ export default function PaymentPage() {
                 onSuccess={() => setPaymentSuccess(true)}
               />
             </Elements>
-          ) : (
+          ) : processor === 'stripe' ? (
             <div className="flex items-center justify-center py-8">
               <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            </div>
+          ) : processor === 'quickbooks' ? (
+            <div className="rounded-md bg-yellow-50 border border-yellow-200 p-4 flex items-start gap-3">
+              <AlertCircle className="h-5 w-5 text-yellow-600 mt-0.5 flex-shrink-0" />
+              <div>
+                <p className="font-medium text-yellow-900">QuickBooks Payments Coming Soon</p>
+                <p className="text-sm text-yellow-700 mt-1">
+                  QuickBooks payment integration is currently being configured. Please contact support or choose an alternative payment method.
+                </p>
+              </div>
+            </div>
+          ) : (
+            <div className="rounded-md bg-destructive/15 p-4 flex items-start gap-3">
+              <AlertCircle className="h-5 w-5 text-destructive mt-0.5 flex-shrink-0" />
+              <div>
+                <p className="font-medium text-destructive">Unknown Payment Method</p>
+                <p className="text-sm text-destructive/80 mt-1">
+                  The selected payment method is not recognized. Please contact support.
+                </p>
+              </div>
             </div>
           )}
         </CardContent>

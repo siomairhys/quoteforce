@@ -489,20 +489,14 @@ function PaymentProcessorsTab() {
         quickbooksEnabled: processor === "quickbooks" ? enabled : undefined,
       };
       
-      const res = await apiRequest<{
-        settings: { stripeEnabled: boolean; quickbooksEnabled: boolean };
-        warnings?: { stripe?: string | null; quickbooks?: string | null };
-      }>("/api/payment-settings", {
-        method: "PUT",
-        body: JSON.stringify(payload),
-        headers: { "Content-Type": "application/json" },
-      });
+      const response = await apiRequest("PUT", "/api/payment-settings", payload);
+      const data = await response.json();
       
-      return { res, processor, enabled };
+      return { data, processor, enabled };
     },
-    onSuccess: ({ res, processor, enabled }) => {
+    onSuccess: ({ data, processor, enabled }) => {
       // Check for warnings
-      const warnings = res.warnings;
+      const warnings = data.warnings;
       const processorWarning = warnings?.[processor as keyof typeof warnings];
       
       if (processorWarning) {

@@ -4659,7 +4659,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Get updated quote with payment token
       const updatedQuote = await storage.getQuoteBySigningToken(token);
       const paymentUrl = updatedQuote?.paymentToken 
-        ? `${req.protocol}://${req.get('host')}/pay-quote/${updatedQuote.paymentToken}`
+        ? `${req.protocol}://${req.get('host')}/choose-payment/${updatedQuote.paymentToken}`
         : null;
 
       res.json({ 
