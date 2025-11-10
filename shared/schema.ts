@@ -210,13 +210,18 @@ export const pricingRules = pgTable("pricing_rules", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
-// Payment processor settings - stores only enable/disable flags per user
-// Actual API keys are stored securely in environment variables
+// Payment processor settings - stores enable/disable flags and OAuth tokens per user
+// Stripe API keys are stored in environment variables (STRIPE_SECRET_KEY, VITE_STRIPE_PUBLIC_KEY)
+// QuickBooks uses OAuth tokens stored here (access token refreshed automatically before expiration)
 export const paymentSettings = pgTable("payment_settings", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").notNull().unique().references(() => users.id),
   stripeEnabled: boolean("stripe_enabled").default(true), // Enable/disable Stripe for this user
   quickbooksEnabled: boolean("quickbooks_enabled").default(false), // Enable/disable QuickBooks for this user
+  quickbooksAccessToken: text("quickbooks_access_token"), // OAuth access token (expires in ~1 hour)
+  quickbooksRefreshToken: text("quickbooks_refresh_token"), // OAuth refresh token (expires in 100 days)
+  quickbooksRealmId: text("quickbooks_realm_id"), // QuickBooks company ID
+  quickbooksTokenExpiresAt: timestamp("quickbooks_token_expires_at"), // When the access token expires
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });

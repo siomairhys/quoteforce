@@ -93,7 +93,14 @@ export interface IStorage {
 
   // Payment Settings
   getPaymentSettings(userId: string): Promise<any | undefined>;
-  updatePaymentSettings(userId: string, settings: { stripeEnabled?: boolean; quickbooksEnabled?: boolean }): Promise<any>;
+  updatePaymentSettings(userId: string, settings: { 
+    stripeEnabled?: boolean; 
+    quickbooksEnabled?: boolean;
+    quickbooksAccessToken?: string | null;
+    quickbooksRefreshToken?: string | null;
+    quickbooksRealmId?: string | null;
+    quickbooksTokenExpiresAt?: Date | null;
+  }): Promise<any>;
 
   // Subscriptions
   createSubscription(subscription: InsertSubscription): Promise<Subscription>;

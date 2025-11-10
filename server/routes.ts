@@ -9,6 +9,8 @@ import connectPgSimple from "connect-pg-simple";
 import { pool } from "./db";
 import path from "path";
 import { fileURLToPath } from "url";
+import OAuthClient from "intuit-oauth";
+import { z } from "zod";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -2229,20 +2231,167 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Get payment settings for the quote owner
       const settings = await storage.getPaymentSettings(quote.userId);
       
-      // Check if credentials are actually available in environment
+      // Check if credentials are actually available
       const hasStripeKeys = !!process.env.STRIPE_SECRET_KEY && !!process.env.VITE_STRIPE_PUBLIC_KEY;
-      const hasQuickBooksKeys = !!process.env.QUICKBOOKS_CLIENT_ID && !!process.env.QUICKBOOKS_CLIENT_SECRET;
+      const hasQuickBooksOAuth = !!(
+        settings?.quickbooksAccessToken && 
+        settings?.quickbooksRefreshToken && 
+        settings?.quickbooksRealmId
+      );
       
-      // Only report as enabled if BOTH the user enabled it AND credentials exist
+      // Only report as enabled if BOTH the user enabled it AND credentials/tokens exist
       res.json({
         stripe_enabled: (settings?.stripeEnabled || false) && hasStripeKeys,
-        quickbooks_enabled: (settings?.quickbooksEnabled || false) && hasQuickBooksKeys,
+        quickbooks_enabled: (settings?.quickbooksEnabled || false) && hasQuickBooksOAuth,
       });
     } catch (error) {
       console.error("Error checking payment processor availability:", error);
       res.status(500).json({ message: "Failed to check payment processors" });
     }
   });
+
+  // QuickBooks OAuth routes
+  function createQuickBooksOAuthClient() {
+    const clientId = process.env.QUICKBOOKS_CLIENT_ID;
+    const clientSecret = process.env.QUICKBOOKS_CLIENT_SECRET;
+    const environment = process.env.QUICKBOOKS_ENVIRONMENT || 'sandbox';
+    const redirectUri = process.env.QUICKBOOKS_REDIRECT_URI || `${process.env.REPLIT_DEV_DOMAIN || 'http://localhost:5000'}/api/quickbooks/callback`;
+    
+    if (!clientId || !clientSecret) {
+      throw new Error('QuickBooks OAuth credentials not configured');
+    }
+    
+    return new OAuthClient({
+      clientId,
+      clientSecret,
+      environment,
+      redirectUri,
+    });
+  }
+
+  app.get("/api/quickbooks/connect", requireAuth, async (req, res) => {
+    try {
+      const oauthClient = createQuickBooksOAuthClient();
+      
+      // Generate authorization URL with payment scope
+      const authUri = oauthClient.authorizeUri({
+        scope: [OAuthClient.scopes.Payment],
+        state: req.session.userId, // Use userId as state for verification in callback
+      });
+      
+      res.json({ authUrl: authUri });
+    } catch (error) {
+      console.error("Error initiating QuickBooks OAuth:", error);
+      res.status(500).json({ message: "Failed to initiate QuickBooks connection" });
+    }
+  });
+
+  app.get("/api/quickbooks/callback", async (req, res) => {
+    try {
+      const oauthClient = createQuickBooksOAuthClient();
+      const parseRedirect = req.url;
+      
+      // Exchange authorization code for tokens
+      const authResponse = await oauthClient.createToken(parseRedirect);
+      const tokenData = authResponse.getJson();
+      const realmId = oauthClient.getToken().realmId;
+      
+      // Get userId from state parameter
+      const userId = req.query.state as string;
+      if (!userId) {
+        return res.status(400).send('Invalid OAuth callback: missing user ID');
+      }
+      
+      // Calculate token expiration time (access tokens expire in ~1 hour)
+      const expiresAt = new Date(Date.now() + (tokenData.expires_in * 1000));
+      
+      // Store tokens in database
+      await storage.updatePaymentSettings(userId, {
+        quickbooksEnabled: true,
+        quickbooksAccessToken: tokenData.access_token,
+        quickbooksRefreshToken: tokenData.refresh_token,
+        quickbooksRealmId: realmId,
+        quickbooksTokenExpiresAt: expiresAt,
+      });
+      
+      // Redirect to settings page with success message
+      res.send(`
+        <html>
+          <body>
+            <h1>QuickBooks Connected Successfully!</h1>
+            <p>You can now close this window and return to your application.</p>
+            <script>
+              window.opener?.postMessage({ type: 'quickbooks-connected' }, '*');
+              setTimeout(() => window.close(), 2000);
+            </script>
+          </body>
+        </html>
+      `);
+    } catch (error) {
+      console.error("Error in QuickBooks OAuth callback:", error);
+      res.status(500).send('Failed to complete QuickBooks connection');
+    }
+  });
+
+  app.post("/api/quickbooks/disconnect", requireAuth, async (req, res) => {
+    try {
+      // Clear QuickBooks tokens from database
+      await storage.updatePaymentSettings(req.session.userId!, {
+        quickbooksEnabled: false,
+        quickbooksAccessToken: null,
+        quickbooksRefreshToken: null,
+        quickbooksRealmId: null,
+        quickbooksTokenExpiresAt: null,
+      });
+      
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error disconnecting QuickBooks:", error);
+      res.status(500).json({ message: "Failed to disconnect QuickBooks" });
+    }
+  });
+
+  // Helper function to ensure valid QuickBooks token (refreshes if needed)
+  async function ensureValidQuickBooksToken(userId: string): Promise<string> {
+    const settings = await storage.getPaymentSettings(userId);
+    
+    if (!settings?.quickbooksAccessToken || !settings?.quickbooksRefreshToken) {
+      throw new Error('QuickBooks not connected');
+    }
+    
+    // Check if token is expired or expiring soon (within 5 minutes)
+    const expiresAt = settings.quickbooksTokenExpiresAt;
+    const now = new Date();
+    const fiveMinutesFromNow = new Date(now.getTime() + 5 * 60 * 1000);
+    
+    if (expiresAt && expiresAt > fiveMinutesFromNow) {
+      // Token is still valid
+      return settings.quickbooksAccessToken;
+    }
+    
+    // Token expired or expiring soon, refresh it
+    const oauthClient = createQuickBooksOAuthClient();
+    oauthClient.setToken({
+      access_token: settings.quickbooksAccessToken,
+      refresh_token: settings.quickbooksRefreshToken,
+      expires_in: 3600,
+      x_refresh_token_expires_in: 8726400,
+      token_type: 'bearer',
+    });
+    
+    const authResponse = await oauthClient.refresh();
+    const tokenData = authResponse.getJson();
+    const newExpiresAt = new Date(Date.now() + (tokenData.expires_in * 1000));
+    
+    // Update tokens in database
+    await storage.updatePaymentSettings(userId, {
+      quickbooksAccessToken: tokenData.access_token,
+      quickbooksRefreshToken: tokenData.refresh_token,
+      quickbooksTokenExpiresAt: newExpiresAt,
+    });
+    
+    return tokenData.access_token;
+  }
 
   // Notification routes
   app.get("/api/notifications", requireAuth, async (req, res) => {
