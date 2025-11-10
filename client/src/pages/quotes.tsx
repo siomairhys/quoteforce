@@ -31,6 +31,7 @@ import { QuoteWithDetails } from "@shared/schema";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { UpgradeModal } from "@/components/upgrade-modal";
+import { formatCurrency } from "@/lib/utils";
 
 export default function QuotesPage() {
   const [searchTerm, setSearchTerm] = useState("");
@@ -321,18 +322,22 @@ export default function QuotesPage() {
     }
   };
 
-  const calculateTotal = (quote: QuoteWithDetails) => {
-    const sum = quote.lineItems.reduce((acc, item) => {
+  // Numeric helpers - return raw numbers for calculations
+  const getQuoteTotalValue = (quote: QuoteWithDetails): number => {
+    return quote.lineItems.reduce((acc, item) => {
       return acc + parseFloat(item.quantity || "0") * parseFloat(item.unitPrice || "0");
     }, 0);
-    return sum.toFixed(2);
   };
 
-  const calculateMargin = (quote: QuoteWithDetails) => {
-    const total = parseFloat(calculateTotal(quote));
-    if (total === 0) return "0.0";
+  const getQuoteMarginPercent = (quote: QuoteWithDetails): number => {
+    const total = getQuoteTotalValue(quote);
+    if (total === 0) return 0;
     const randomMargin = 40 + Math.random() * 30;
-    return randomMargin.toFixed(1);
+    return randomMargin;
+  };
+
+  const getQuoteMarginValue = (quote: QuoteWithDetails): number => {
+    return getQuoteTotalValue(quote) * (getQuoteMarginPercent(quote) / 100);
   };
 
   return (
@@ -410,11 +415,11 @@ export default function QuotesPage() {
             <div className="text-xs text-muted-foreground mb-1">Average quote</div>
             <div className="text-xl font-semibold text-foreground">
               {quotes.length > 0
-                ? `${(
-                    quotes.reduce((acc: number, q: QuoteWithDetails) => acc + parseFloat(calculateTotal(q)), 0) /
+                ? formatCurrency(
+                    quotes.reduce((acc: number, q: QuoteWithDetails) => acc + getQuoteTotalValue(q), 0) /
                     quotes.length
-                  ).toFixed(1)}`
-                : "0.0"}{" "}
+                  )
+                : "0.00"}{" "}
               <span className="text-sm text-muted-foreground">USD</span>
             </div>
           </div>
@@ -422,10 +427,10 @@ export default function QuotesPage() {
             <div className="text-xs text-muted-foreground mb-1">Average margin</div>
             <div className="text-xl font-semibold text-foreground">
               {quotes.length > 0
-                ? `${(
-                    quotes.reduce((acc: number, q: QuoteWithDetails) => acc + parseFloat(calculateMargin(q)), 0) /
+                ? (
+                    quotes.reduce((acc: number, q: QuoteWithDetails) => acc + getQuoteMarginPercent(q), 0) /
                     quotes.length
-                  ).toFixed(1)}`
+                  ).toFixed(1)
                 : "0.0"}{" "}
               <span className="text-sm text-muted-foreground">%</span>
             </div>
@@ -433,9 +438,9 @@ export default function QuotesPage() {
           <div>
             <div className="text-xs text-muted-foreground mb-1">Sum</div>
             <div className="text-xl font-semibold text-foreground">
-              {quotes
-                .reduce((acc: number, q: QuoteWithDetails) => acc + parseFloat(calculateTotal(q)), 0)
-                .toFixed(1)}{" "}
+              {formatCurrency(
+                quotes.reduce((acc: number, q: QuoteWithDetails) => acc + getQuoteTotalValue(q), 0)
+              )}{" "}
               <span className="text-sm text-muted-foreground">USD</span>
             </div>
           </div>
@@ -481,7 +486,13 @@ export default function QuotesPage() {
                 </td>
               </tr>
             ) : (
-              filteredQuotes.map((quote: QuoteWithDetails) => (
+              filteredQuotes.map((quote: QuoteWithDetails) => {
+                // Compute values once per row to ensure consistency
+                const totalValue = getQuoteTotalValue(quote);
+                const marginPercent = getQuoteMarginPercent(quote);
+                const marginValue = totalValue * (marginPercent / 100);
+                
+                return (
                 <tr key={quote.id} data-testid={`row-quote-${quote.id}`}>
                   <td>
                     <input type="checkbox" className="rounded border-gray-300" />
@@ -513,17 +524,17 @@ export default function QuotesPage() {
                   </td>
                   <td className="text-right">
                     <div className="text-sm font-medium" data-testid={`text-total-${quote.id}`}>
-                      {calculateTotal(quote)}
+                      {formatCurrency(totalValue)}
                     </div>
                   </td>
                   <td className="text-right">
                     <div className="text-sm" data-testid={`text-margin-value-${quote.id}`}>
-                      {(parseFloat(calculateTotal(quote)) * (parseFloat(calculateMargin(quote)) / 100)).toFixed(2)}
+                      {formatCurrency(marginValue)}
                     </div>
                   </td>
                   <td className="text-right">
                     <div className="text-sm" data-testid={`text-margin-percent-${quote.id}`}>
-                      {calculateMargin(quote)} %
+                      {marginPercent.toFixed(1)} %
                     </div>
                   </td>
                   <td>{getStatusBadge(quote.status)}</td>
@@ -589,7 +600,8 @@ export default function QuotesPage() {
                     </DropdownMenu>
                   </td>
                 </tr>
-              ))
+                );
+              })
             )}
           </tbody>
         </table>

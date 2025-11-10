@@ -448,7 +448,13 @@ export default function ProposalsPage() {
                 </td>
               </tr>
             ) : (
-              filteredProposals.map((proposal: ProposalWithDetails) => (
+              filteredProposals.map((proposal: ProposalWithDetails) => {
+                // Compute values once per row to ensure consistency
+                const totalValue = getProposalTotalValue(proposal);
+                const marginPercent = getProposalMarginPercent(proposal);
+                const marginValue = totalValue * (marginPercent / 100);
+                
+                return (
                 <tr key={proposal.id} data-testid={`row-proposal-${proposal.id}`}>
                   <td>
                     <input type="checkbox" className="rounded border-gray-300" />
@@ -480,17 +486,17 @@ export default function ProposalsPage() {
                   </td>
                   <td className="text-right">
                     <div className="text-sm font-medium" data-testid={`text-total-${proposal.id}`}>
-                      {formatCurrency(getProposalTotalValue(proposal))}
+                      {formatCurrency(totalValue)}
                     </div>
                   </td>
                   <td className="text-right">
                     <div className="text-sm" data-testid={`text-margin-value-${proposal.id}`}>
-                      {formatCurrency(getProposalMarginValue(proposal))}
+                      {formatCurrency(marginValue)}
                     </div>
                   </td>
                   <td className="text-right">
                     <div className="text-sm" data-testid={`text-margin-percent-${proposal.id}`}>
-                      {getProposalMarginPercent(proposal).toFixed(1)} %
+                      {marginPercent.toFixed(1)} %
                     </div>
                   </td>
                   <td>{getStatusBadge(proposal.status)}</td>
@@ -559,7 +565,8 @@ export default function ProposalsPage() {
                     </DropdownMenu>
                   </td>
                 </tr>
-              ))
+                );
+              })
             )}
           </tbody>
         </table>
