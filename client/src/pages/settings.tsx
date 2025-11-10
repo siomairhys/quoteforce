@@ -528,6 +528,114 @@ function PaymentProcessorsTab() {
     await updateSettingsMutation.mutateAsync({ processor, enabled });
   };
 
+  const handleQuickBooksConnect = async () => {
+    try {
+      // Call backend to get OAuth URL
+      const response = await apiRequest("GET", "/api/quickbooks/connect");
+      const data = await response.json();
+      
+      if (!data.authUrl) {
+        throw new Error("Failed to get QuickBooks authorization URL");
+      }
+      
+      // Open OAuth popup
+      const popup = window.open(
+        data.authUrl,
+        "QuickBooks Connection",
+        "width=600,height=700,left=100,top=100"
+      );
+      
+      // Check if popup was blocked
+      if (!popup || popup.closed || typeof popup.closed === "undefined") {
+        toast({
+          title: "Popup Blocked",
+          description: "Please allow popups for this site to connect to QuickBooks.",
+          variant: "destructive",
+        });
+        return;
+      }
+      
+      // Listen for postMessage from callback
+      const handleMessage = (event: MessageEvent) => {
+        // Validate origin - must be from our own domain
+        if (event.origin !== window.location.origin) {
+          return;
+        }
+        
+        // Validate source - must be the popup window
+        if (event.source !== popup) {
+          return;
+        }
+        
+        // Handle success
+        if (event.data?.type === "quickbooks-connected" && event.data?.success) {
+          // Refresh payment settings
+          queryClient.invalidateQueries({ queryKey: ["/api/payment-settings"] });
+          
+          toast({
+            title: "QuickBooks Connected",
+            description: "QuickBooks has been connected successfully. You can now enable it to accept payments.",
+          });
+          
+          // Close popup
+          popup?.close();
+          
+          // Remove listener
+          window.removeEventListener("message", handleMessage);
+        }
+        // Handle error
+        else if (event.data?.type === "quickbooks-connected" && !event.data?.success) {
+          toast({
+            title: "Connection Failed",
+            description: event.data?.error || "Failed to connect QuickBooks",
+            variant: "destructive",
+          });
+          
+          // Close popup
+          popup?.close();
+          
+          // Remove listener
+          window.removeEventListener("message", handleMessage);
+        }
+      };
+      
+      window.addEventListener("message", handleMessage);
+      
+      // Cleanup listener after 5 minutes
+      setTimeout(() => {
+        window.removeEventListener("message", handleMessage);
+      }, 5 * 60 * 1000);
+    } catch (error: any) {
+      toast({
+        title: "Connection Failed",
+        description: error.message || "Failed to connect QuickBooks",
+        variant: "destructive",
+      });
+      throw error;
+    }
+  };
+
+  const handleQuickBooksDisconnect = async () => {
+    try {
+      await apiRequest("POST", "/api/quickbooks/disconnect");
+      
+      // Refresh payment settings
+      queryClient.invalidateQueries({ queryKey: ["/api/payment-settings"] });
+      
+      toast({
+        title: "QuickBooks Disconnected",
+        description: "QuickBooks has been disconnected. OAuth tokens have been cleared.",
+      });
+    } catch (error: any) {
+      toast({
+        title: "Disconnection Failed",
+        description: error.message || "Failed to disconnect QuickBooks",
+        variant: "destructive",
+      });
+      throw error;
+    }
+  };
+
   if (isLoading) {
     return (
       <Card>
@@ -565,6 +673,8 @@ function PaymentProcessorsTab() {
         enabled={settings.quickbooksEnabled}
         available={availability.quickbooks}
         onToggle={(enabled) => handleToggle("quickbooks", enabled)}
+        onConnect={handleQuickBooksConnect}
+        onDisconnect={handleQuickBooksDisconnect}
         warning={null}
       />
     </div>

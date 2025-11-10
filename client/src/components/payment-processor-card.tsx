@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { CreditCard, Building2, CheckCircle2, AlertCircle, Info } from "lucide-react";
+import { CreditCard, Building2, CheckCircle2, AlertCircle, Info, Loader2 } from "lucide-react";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
@@ -12,6 +12,8 @@ interface PaymentProcessorCardProps {
   enabled: boolean;
   available: boolean;
   onToggle: (enabled: boolean) => Promise<void>;
+  onConnect?: () => Promise<void>;
+  onDisconnect?: () => Promise<void>;
   warning?: string | null;
 }
 
@@ -27,10 +29,10 @@ const PROCESSOR_CONFIG = {
   quickbooks: {
     name: "QuickBooks",
     icon: Building2,
-    description: "Accept bank transfers, PayPal, Venmo, and eCheck",
-    helpText: "QuickBooks Payments allows clients to pay via ACH, PayPal, Venmo, or eCheck.",
-    setupHelpText: "QuickBooks payment integration is currently being configured. This feature will be available soon.",
-    comingSoon: true, // TODO: Set to false when Task 9 (QuickBooks endpoints) is complete
+    description: "Accept credit card payments via QuickBooks",
+    helpText: "QuickBooks Payments allows clients to pay with credit and debit cards through QuickBooks.",
+    setupHelpText: "Connect your QuickBooks account to start accepting payments. You'll need QuickBooks Payments enabled in your QuickBooks account.",
+    comingSoon: false,
   },
 };
 
@@ -39,6 +41,8 @@ export function PaymentProcessorCard({
   enabled,
   available,
   onToggle,
+  onConnect,
+  onDisconnect,
   warning,
 }: PaymentProcessorCardProps) {
   const [isUpdating, setIsUpdating] = useState(false);
@@ -68,6 +72,34 @@ export function PaymentProcessorCard({
       // Revert on error
       setLocalEnabled(!checked);
       setDisplayWarning(error.message || "Failed to update processor settings");
+    } finally {
+      setIsUpdating(false);
+    }
+  };
+
+  const handleConnect = async () => {
+    if (!onConnect) return;
+    setIsUpdating(true);
+    setDisplayWarning(null);
+
+    try {
+      await onConnect();
+    } catch (error: any) {
+      setDisplayWarning(error.message || "Failed to connect processor");
+    } finally {
+      setIsUpdating(false);
+    }
+  };
+
+  const handleDisconnect = async () => {
+    if (!onDisconnect) return;
+    setIsUpdating(true);
+    setDisplayWarning(null);
+
+    try {
+      await onDisconnect();
+    } catch (error: any) {
+      setDisplayWarning(error.message || "Failed to disconnect processor");
     } finally {
       setIsUpdating(false);
     }
@@ -134,16 +166,39 @@ export function PaymentProcessorCard({
 
       {!available && (
         <CardContent>
-          <div className="text-sm text-muted-foreground">
-            {config.setupHelpText}{" "}
-            <Button
-              variant="link"
-              className="p-0 h-auto text-primary"
-              asChild
-            >
-              <a href="mailto:support@example.com">Contact your administrator</a>
-            </Button>
-          </div>
+          {processor === 'quickbooks' && onConnect ? (
+            <div className="space-y-3">
+              <div className="text-sm text-muted-foreground">
+                {config.setupHelpText}
+              </div>
+              <Button
+                onClick={handleConnect}
+                disabled={isUpdating}
+                className="w-full"
+                data-testid="button-connect-quickbooks"
+              >
+                {isUpdating ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Connecting...
+                  </>
+                ) : (
+                  "Connect QuickBooks"
+                )}
+              </Button>
+            </div>
+          ) : (
+            <div className="text-sm text-muted-foreground">
+              {config.setupHelpText}{" "}
+              <Button
+                variant="link"
+                className="p-0 h-auto text-primary"
+                asChild
+              >
+                <a href="mailto:support@example.com">Contact your administrator</a>
+              </Button>
+            </div>
+          )}
         </CardContent>
       )}
 

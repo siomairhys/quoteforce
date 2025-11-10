@@ -9,6 +9,7 @@ import connectPgSimple from "connect-pg-simple";
 import { pool } from "./db";
 import path from "path";
 import { fileURLToPath } from "url";
+// @ts-expect-error - intuit-oauth doesn't have TypeScript declarations
 import OAuthClient from "intuit-oauth";
 import { z } from "zod";
 
@@ -2392,6 +2393,178 @@ export async function registerRoutes(app: Express): Promise<Server> {
     
     return tokenData.access_token;
   }
+
+  // QuickBooks Payments API endpoints
+  app.post("/api/quickbooks/create-token", async (req, res) => {
+    try {
+      const schema = z.object({
+        paymentToken: z.string(), // Quote payment token to identify the owner
+        card: z.object({
+          name: z.string(),
+          number: z.string(),
+          expMonth: z.string(),
+          expYear: z.string(),
+          cvc: z.string(),
+          address: z.object({
+            streetAddress: z.string(),
+            city: z.string(),
+            region: z.string(),
+            postalCode: z.string(),
+            country: z.string(),
+          }),
+        }),
+      });
+      
+      const validation = schema.safeParse(req.body);
+      if (!validation.success) {
+        return res.status(400).json({ message: "Invalid card data", errors: validation.error.errors });
+      }
+      
+      const { paymentToken, card } = validation.data;
+      
+      // Get quote by payment token to find the owner
+      const quote = await storage.getQuoteByPaymentToken(paymentToken);
+      if (!quote) {
+        return res.status(404).json({ message: "Invalid payment link" });
+      }
+      
+      // Get valid QuickBooks access token for quote owner
+      const accessToken = await ensureValidQuickBooksToken(quote.userId);
+      
+      // Get QuickBooks API environment
+      const environment = process.env.QUICKBOOKS_ENVIRONMENT || 'sandbox';
+      const baseUrl = environment === 'sandbox' 
+        ? 'https://sandbox.api.intuit.com' 
+        : 'https://api.intuit.com';
+      
+      // Generate unique request ID for idempotency
+      const requestId = `token-${quote.id}-${Date.now()}`;
+      
+      // Tokenize card with QuickBooks (requires OAuth bearer token)
+      const tokenResponse = await fetch(`${baseUrl}/quickbooks/v4/payments/tokens`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${accessToken}`,
+          'Content-Type': 'application/json',
+          'Request-Id': requestId,
+        },
+        body: JSON.stringify({ card }),
+      });
+      
+      if (!tokenResponse.ok) {
+        const errorData = await tokenResponse.json().catch(() => null);
+        console.error('QuickBooks tokenization error:', errorData);
+        return res.status(500).json({ message: 'Failed to tokenize card' });
+      }
+      
+      const tokenData = await tokenResponse.json();
+      res.json({ token: tokenData.value });
+    } catch (error) {
+      console.error("Error tokenizing card with QuickBooks:", error);
+      res.status(500).json({ message: "Failed to tokenize card" });
+    }
+  });
+
+  app.post("/api/quickbooks/create-charge", async (req, res) => {
+    try {
+      const schema = z.object({
+        paymentToken: z.string(), // Quote payment token
+        cardToken: z.string(), // QuickBooks card token from tokenization
+        amount: z.string(),
+      });
+      
+      const validation = schema.safeParse(req.body);
+      if (!validation.success) {
+        return res.status(400).json({ message: "Invalid request", errors: validation.error.errors });
+      }
+      
+      const { paymentToken, cardToken, amount } = validation.data;
+      
+      // Get quote by payment token
+      const quote = await storage.getQuoteByPaymentToken(paymentToken);
+      if (!quote) {
+        return res.status(404).json({ message: "Invalid payment link" });
+      }
+      
+      // Check if quote is already paid
+      if (quote.paidAt) {
+        return res.status(400).json({ message: "Quote already paid" });
+      }
+      
+      // Verify amount matches quote total
+      const quoteTotal = parseFloat(quote.total?.toString() || '0');
+      const paymentAmount = parseFloat(amount);
+      
+      if (Math.abs(quoteTotal - paymentAmount) > 0.01) {
+        return res.status(400).json({ message: "Payment amount mismatch" });
+      }
+      
+      // Get valid QuickBooks access token for quote owner
+      const accessToken = await ensureValidQuickBooksToken(quote.userId);
+      
+      // Get QuickBooks settings for realmId
+      const settings = await storage.getPaymentSettings(quote.userId);
+      if (!settings?.quickbooksRealmId) {
+        return res.status(500).json({ message: "QuickBooks not configured" });
+      }
+      
+      // Get QuickBooks API environment
+      const environment = process.env.QUICKBOOKS_ENVIRONMENT || 'sandbox';
+      const baseUrl = environment === 'sandbox' 
+        ? 'https://sandbox.api.intuit.com' 
+        : 'https://api.intuit.com';
+      
+      // Generate unique request ID for idempotency
+      const requestId = `${quote.id}-${Date.now()}`;
+      
+      // Create charge with QuickBooks
+      const chargeResponse = await fetch(`${baseUrl}/quickbooks/v4/payments/charges`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${accessToken}`,
+          'Content-Type': 'application/json',
+          'Request-Id': requestId,
+        },
+        body: JSON.stringify({
+          amount: amount,
+          currency: 'USD',
+          token: cardToken,
+          context: {
+            mobile: false,
+            isEcommerce: true,
+          },
+        }),
+      });
+      
+      if (!chargeResponse.ok) {
+        const errorData = await chargeResponse.json().catch(() => null);
+        console.error('QuickBooks charge error:', errorData);
+        return res.status(500).json({ message: 'Payment failed' });
+      }
+      
+      const chargeData = await chargeResponse.json();
+      
+      // Verify charge was captured
+      if (chargeData.status !== 'CAPTURED') {
+        return res.status(500).json({ message: 'Payment not captured' });
+      }
+      
+      // Update quote with payment info
+      await storage.updateQuote(quote.id, quote.userId, {
+        paidAt: new Date(),
+        paymentProcessor: 'quickbooks',
+        quickbooksTransactionId: chargeData.id,
+      });
+      
+      res.json({ 
+        success: true,
+        chargeId: chargeData.id,
+      });
+    } catch (error) {
+      console.error("Error creating QuickBooks charge:", error);
+      res.status(500).json({ message: "Payment processing failed" });
+    }
+  });
 
   // Notification routes
   app.get("/api/notifications", requireAuth, async (req, res) => {

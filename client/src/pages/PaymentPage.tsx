@@ -242,6 +242,220 @@ function CheckoutForm({ quoteId, token, total, clientEmail, clientSecret, onSucc
   );
 }
 
+function QuickBooksCheckoutForm({ token, total, clientName, clientEmail, onSuccess }: { token: string; total: string; clientName: string; clientEmail: string; onSuccess: () => void }) {
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [formData, setFormData] = useState({
+    cardholderName: clientName || "",
+    cardNumber: "",
+    expMonth: "",
+    expYear: "",
+    cvc: "",
+    address: "",
+    city: "",
+    state: "",
+    zip: "",
+  });
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsProcessing(true);
+    setError(null);
+
+    try {
+      // Step 1: Tokenize card with QuickBooks
+      const tokenResponse = await apiRequest('POST', '/api/quickbooks/create-token', {
+        paymentToken: token,
+        card: {
+          name: formData.cardholderName,
+          number: formData.cardNumber.replace(/\s/g, ''),
+          expMonth: formData.expMonth,
+          expYear: formData.expYear,
+          cvc: formData.cvc,
+          address: {
+            streetAddress: formData.address,
+            city: formData.city,
+            region: formData.state,
+            postalCode: formData.zip,
+            country: 'US',
+          },
+        },
+      });
+
+      const tokenData = await tokenResponse.json();
+      if (!tokenData.token) {
+        throw new Error('Failed to tokenize card');
+      }
+
+      // Step 2: Create charge with QuickBooks
+      const chargeResponse = await apiRequest('POST', '/api/quickbooks/create-charge', {
+        paymentToken: token,
+        cardToken: tokenData.token,
+        amount: parseFloat(total).toFixed(2),
+      });
+
+      const chargeData = await chargeResponse.json();
+      if (chargeData.success) {
+        onSuccess();
+      } else {
+        throw new Error('Payment failed');
+      }
+    } catch (err: any) {
+      setError(err.message || 'Payment failed. Please check your card details and try again.');
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-4">
+      <div>
+        <Label htmlFor="qb-cardholder-name">Cardholder Name</Label>
+        <Input
+          id="qb-cardholder-name"
+          value={formData.cardholderName}
+          onChange={(e) => setFormData({ ...formData, cardholderName: e.target.value })}
+          placeholder="John Doe"
+          required
+          data-testid="input-cardholder-name"
+        />
+      </div>
+
+      <div>
+        <Label htmlFor="qb-card-number">Card Number</Label>
+        <Input
+          id="qb-card-number"
+          value={formData.cardNumber}
+          onChange={(e) => {
+            const value = e.target.value.replace(/\D/g, '').replace(/(.{4})/g, '$1 ').trim();
+            setFormData({ ...formData, cardNumber: value });
+          }}
+          placeholder="4111 1111 1111 1111"
+          maxLength={19}
+          required
+          data-testid="input-card-number"
+        />
+      </div>
+
+      <div className="grid grid-cols-3 gap-4">
+        <div>
+          <Label htmlFor="qb-exp-month">Month</Label>
+          <Input
+            id="qb-exp-month"
+            value={formData.expMonth}
+            onChange={(e) => setFormData({ ...formData, expMonth: e.target.value })}
+            placeholder="12"
+            maxLength={2}
+            required
+            data-testid="input-exp-month"
+          />
+        </div>
+        <div>
+          <Label htmlFor="qb-exp-year">Year</Label>
+          <Input
+            id="qb-exp-year"
+            value={formData.expYear}
+            onChange={(e) => setFormData({ ...formData, expYear: e.target.value })}
+            placeholder="2025"
+            maxLength={4}
+            required
+            data-testid="input-exp-year"
+          />
+        </div>
+        <div>
+          <Label htmlFor="qb-cvc">CVC</Label>
+          <Input
+            id="qb-cvc"
+            value={formData.cvc}
+            onChange={(e) => setFormData({ ...formData, cvc: e.target.value })}
+            placeholder="123"
+            maxLength={4}
+            required
+            data-testid="input-cvc"
+          />
+        </div>
+      </div>
+
+      <div>
+        <Label htmlFor="qb-address">Billing Address</Label>
+        <Input
+          id="qb-address"
+          value={formData.address}
+          onChange={(e) => setFormData({ ...formData, address: e.target.value })}
+          placeholder="123 Main St"
+          required
+          data-testid="input-address"
+        />
+      </div>
+
+      <div className="grid grid-cols-3 gap-4">
+        <div className="col-span-1">
+          <Label htmlFor="qb-city">City</Label>
+          <Input
+            id="qb-city"
+            value={formData.city}
+            onChange={(e) => setFormData({ ...formData, city: e.target.value })}
+            placeholder="San Francisco"
+            required
+            data-testid="input-city"
+          />
+        </div>
+        <div>
+          <Label htmlFor="qb-state">State</Label>
+          <Input
+            id="qb-state"
+            value={formData.state}
+            onChange={(e) => setFormData({ ...formData, state: e.target.value })}
+            placeholder="CA"
+            maxLength={2}
+            required
+            data-testid="input-state"
+          />
+        </div>
+        <div>
+          <Label htmlFor="qb-zip">ZIP</Label>
+          <Input
+            id="qb-zip"
+            value={formData.zip}
+            onChange={(e) => setFormData({ ...formData, zip: e.target.value })}
+            placeholder="94102"
+            maxLength={10}
+            required
+            data-testid="input-zip"
+          />
+        </div>
+      </div>
+
+      {error && (
+        <div className="rounded-md bg-destructive/15 p-3 flex items-start gap-2 text-sm text-destructive">
+          <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
+          <p>{error}</p>
+        </div>
+      )}
+
+      <Button
+        type="submit"
+        disabled={isProcessing}
+        className="w-full"
+        size="lg"
+        data-testid="button-submit-payment-quickbooks"
+      >
+        {isProcessing ? (
+          <>
+            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            Processing...
+          </>
+        ) : (
+          <>
+            <DollarSign className="mr-2 h-4 w-4" />
+            Pay ${parseFloat(total).toFixed(2)}
+          </>
+        )}
+      </Button>
+    </form>
+  );
+}
+
 export default function PaymentPage() {
   const { token } = useParams();
   const [location] = useLocation();
@@ -465,15 +679,13 @@ export default function PaymentPage() {
               <Loader2 className="h-8 w-8 animate-spin text-primary" />
             </div>
           ) : processor === 'quickbooks' ? (
-            <div className="rounded-md bg-yellow-50 border border-yellow-200 p-4 flex items-start gap-3">
-              <AlertCircle className="h-5 w-5 text-yellow-600 mt-0.5 flex-shrink-0" />
-              <div>
-                <p className="font-medium text-yellow-900">QuickBooks Payments Coming Soon</p>
-                <p className="text-sm text-yellow-700 mt-1">
-                  QuickBooks payment integration is currently being configured. Please contact support or choose an alternative payment method.
-                </p>
-              </div>
-            </div>
+            <QuickBooksCheckoutForm
+              token={token!}
+              total={quote.total}
+              clientName={quote.client.name}
+              clientEmail={quote.client.email}
+              onSuccess={() => setPaymentSuccess(true)}
+            />
           ) : (
             <div className="rounded-md bg-destructive/15 p-4 flex items-start gap-3">
               <AlertCircle className="h-5 w-5 text-destructive mt-0.5 flex-shrink-0" />

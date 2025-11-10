@@ -1248,7 +1248,14 @@ export class DatabaseStorage implements IStorage {
     return settings;
   }
 
-  async updatePaymentSettings(userId: string, settings: { stripeEnabled?: boolean; quickbooksEnabled?: boolean }): Promise<PaymentSettings> {
+  async updatePaymentSettings(userId: string, settings: { 
+    stripeEnabled?: boolean; 
+    quickbooksEnabled?: boolean;
+    quickbooksAccessToken?: string | null;
+    quickbooksRefreshToken?: string | null;
+    quickbooksRealmId?: string | null;
+    quickbooksTokenExpiresAt?: Date | null;
+  }): Promise<PaymentSettings> {
     // First, get or create the settings
     const existing = await this.getPaymentSettings(userId);
     
