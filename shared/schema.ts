@@ -73,6 +73,9 @@ export const quotes = pgTable("quotes", {
   paymentToken: varchar("payment_token", { length: 64 }).unique(), // Unique token for payment links
   signedAt: timestamp("signed_at"), // When the quote was signed
   paidAt: timestamp("paid_at"), // When the quote was paid
+  paymentProcessor: text("payment_processor"), // Which processor was used: "stripe" or "quickbooks"
+  stripePaymentIntentId: text("stripe_payment_intent_id"), // Stripe payment intent ID
+  quickbooksChargeId: text("quickbooks_charge_id"), // QuickBooks charge/transaction ID
   proposalId: varchar("proposal_id"), // Links to proposals.id if converted from proposal
   title: text("title").notNull(),
   description: text("description"),
@@ -203,6 +206,17 @@ export const pricingRules = pgTable("pricing_rules", {
   basePrice: decimal("base_price", { precision: 10, scale: 2 }).notNull(),
   markup: decimal("markup", { precision: 5, scale: 2 }).notNull(),
   isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Payment processor settings - stores only enable/disable flags per user
+// Actual API keys are stored securely in environment variables
+export const paymentSettings = pgTable("payment_settings", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().unique().references(() => users.id),
+  stripeEnabled: boolean("stripe_enabled").default(true), // Enable/disable Stripe for this user
+  quickbooksEnabled: boolean("quickbooks_enabled").default(false), // Enable/disable QuickBooks for this user
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -357,6 +371,12 @@ export const insertApiKeySchema = createInsertSchema(apiKeys).omit({
   lastUsedAt: true,
 });
 
+export const insertPaymentSettingsSchema = createInsertSchema(paymentSettings).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 export const insertSubscriptionSchema = createInsertSchema(subscriptions).omit({
   id: true,
   createdAt: true,
@@ -457,6 +477,9 @@ export type PricingRule = typeof pricingRules.$inferSelect;
 
 export type InsertApiKey = z.infer<typeof insertApiKeySchema>;
 export type ApiKey = typeof apiKeys.$inferSelect;
+
+export type InsertPaymentSettings = z.infer<typeof insertPaymentSettingsSchema>;
+export type PaymentSettings = typeof paymentSettings.$inferSelect;
 
 export type InsertSubscription = z.infer<typeof insertSubscriptionSchema>;
 export type Subscription = typeof subscriptions.$inferSelect;
