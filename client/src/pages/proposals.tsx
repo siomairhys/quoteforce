@@ -285,10 +285,9 @@ export default function ProposalsPage() {
   };
 
   const calculateTotal = (proposal: ProposalWithDetails) => {
-    const sum = proposal.lineItems.reduce((acc, item) => {
-      return acc + parseFloat(item.quantity || "0") * parseFloat(item.unitPrice || "0");
-    }, 0);
-    return sum.toFixed(2);
+    // Use the proposal's total field (Financial Summary) which can be manually entered
+    // or calculated from line items. This respects user-entered totals.
+    return parseFloat(proposal.total || "0").toFixed(2);
   };
 
   const calculateMargin = (proposal: ProposalWithDetails) => {
