@@ -23,6 +23,7 @@ import ApiSettingsPage from "@/pages/api-settings";
 import SettingsPage from "@/pages/settings";
 import SigningPage from "@/pages/SigningPage";
 import PaymentPage from "@/pages/PaymentPage";
+import ChoosePaymentMethod from "@/pages/ChoosePaymentMethod";
 
 // Redirect components to handle legacy URLs
 function QuoteRedirect() {
@@ -112,7 +113,8 @@ function Router() {
       {/* Public signing pages - no authentication required */}
       <Route path="/sign/:token" component={SigningPage} />
       <Route path="/sign-proposal/:token" component={SigningPage} />
-      {/* Public payment page - no authentication required */}
+      {/* Public payment pages - no authentication required */}
+      <Route path="/choose-payment/:token" component={ChoosePaymentMethod} />
       <Route path="/pay-quote/:token" component={PaymentPage} />
       <Route>
         <AuthenticatedRoute />

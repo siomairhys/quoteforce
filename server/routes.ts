@@ -2149,6 +2149,101 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Payment Settings routes
+  app.get("/api/payment-settings", requireAuth, async (req, res) => {
+    try {
+      const settings = await storage.getPaymentSettings(req.session.userId!);
+      
+      // Also check if environment variables are configured
+      const hasStripeKeys = !!process.env.STRIPE_SECRET_KEY && !!process.env.VITE_STRIPE_PUBLIC_KEY;
+      const hasQuickBooksKeys = !!process.env.QUICKBOOKS_CLIENT_ID && !!process.env.QUICKBOOKS_CLIENT_SECRET;
+      
+      res.json({
+        settings,
+        availability: {
+          stripe: hasStripeKeys,
+          quickbooks: hasQuickBooksKeys,
+        }
+      });
+    } catch (error) {
+      console.error("Error fetching payment settings:", error);
+      res.status(500).json({ message: "Failed to fetch payment settings" });
+    }
+  });
+
+  app.put("/api/payment-settings", requireAuth, async (req, res) => {
+    try {
+      // Validate request body
+      const paymentSettingsSchema = z.object({
+        stripeEnabled: z.boolean().optional(),
+        quickbooksEnabled: z.boolean().optional(),
+      });
+      
+      const validation = paymentSettingsSchema.safeParse(req.body);
+      if (!validation.success) {
+        return res.status(400).json({ message: "Invalid request body", errors: validation.error.errors });
+      }
+      
+      const { stripeEnabled, quickbooksEnabled } = validation.data;
+      
+      // Check if credentials are available in environment before allowing enable
+      const hasStripeKeys = !!process.env.STRIPE_SECRET_KEY && !!process.env.VITE_STRIPE_PUBLIC_KEY;
+      const hasQuickBooksKeys = !!process.env.QUICKBOOKS_CLIENT_ID && !!process.env.QUICKBOOKS_CLIENT_SECRET;
+      
+      // Force disable if trying to enable without credentials
+      const finalSettings = {
+        stripeEnabled: stripeEnabled !== undefined 
+          ? (stripeEnabled && hasStripeKeys ? true : false) 
+          : undefined,
+        quickbooksEnabled: quickbooksEnabled !== undefined 
+          ? (quickbooksEnabled && hasQuickBooksKeys ? true : false) 
+          : undefined,
+      };
+      
+      const updated = await storage.updatePaymentSettings(req.session.userId!, finalSettings);
+      
+      res.json({ 
+        settings: updated,
+        warnings: {
+          stripe: stripeEnabled && !hasStripeKeys ? "Stripe credentials not configured" : null,
+          quickbooks: quickbooksEnabled && !hasQuickBooksKeys ? "QuickBooks credentials not configured" : null,
+        }
+      });
+    } catch (error) {
+      console.error("Error updating payment settings:", error);
+      res.status(500).json({ message: "Failed to update payment settings" });
+    }
+  });
+
+  // Check which payment processors are enabled for a specific payment token (PUBLIC endpoint)
+  app.get("/api/payment-settings/enabled/:token", async (req, res) => {
+    try {
+      const { token } = req.params;
+      
+      // Get quote by payment token to find the owner
+      const quote = await storage.getQuoteByPaymentToken(token);
+      if (!quote) {
+        return res.status(404).json({ message: "Invalid payment link" });
+      }
+      
+      // Get payment settings for the quote owner
+      const settings = await storage.getPaymentSettings(quote.userId);
+      
+      // Check if credentials are actually available in environment
+      const hasStripeKeys = !!process.env.STRIPE_SECRET_KEY && !!process.env.VITE_STRIPE_PUBLIC_KEY;
+      const hasQuickBooksKeys = !!process.env.QUICKBOOKS_CLIENT_ID && !!process.env.QUICKBOOKS_CLIENT_SECRET;
+      
+      // Only report as enabled if BOTH the user enabled it AND credentials exist
+      res.json({
+        stripe_enabled: (settings?.stripeEnabled || false) && hasStripeKeys,
+        quickbooks_enabled: (settings?.quickbooksEnabled || false) && hasQuickBooksKeys,
+      });
+    } catch (error) {
+      console.error("Error checking payment processor availability:", error);
+      res.status(500).json({ message: "Failed to check payment processors" });
+    }
+  });
+
   // Notification routes
   app.get("/api/notifications", requireAuth, async (req, res) => {
     try {
