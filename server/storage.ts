@@ -1,4 +1,4 @@
-import { type User, type InsertUser, type Company, type InsertCompany, type Client, type InsertClient, type Quote, type InsertQuote, type Proposal, type InsertProposal, type ProposalWithDetails, type InsertLineItem, type QuoteWithDetails, type LineItem, type ProposalLineItem, type InsertProposalLineItem, type Subscription, type InsertSubscription, type SubscriptionTier, type InsertSubscriptionTier, type Notification, type InsertNotification, type ProposalTemplate, type InsertProposalTemplate, type SystemSettings, type QuoteFormField, type InsertQuoteFormField, type QuoteFormResponse, type InsertQuoteFormResponse, users, companies, clients, quotes, proposals, proposalLineItems, lineItems, pricingRules, apiKeys, subscriptions, subscriptionTiers, notifications, proposalTemplates, systemSettings, quoteFormFields, quoteFormResponses } from "@shared/schema";
+import { type User, type InsertUser, type Company, type InsertCompany, type Client, type InsertClient, type Quote, type InsertQuote, type Proposal, type InsertProposal, type ProposalWithDetails, type InsertLineItem, type QuoteWithDetails, type LineItem, type ProposalLineItem, type InsertProposalLineItem, type Subscription, type InsertSubscription, type SubscriptionTier, type InsertSubscriptionTier, type Notification, type InsertNotification, type ProposalTemplate, type InsertProposalTemplate, type SystemSettings, type QuoteFormField, type InsertQuoteFormField, type QuoteFormResponse, type InsertQuoteFormResponse, type PaymentSettings, type InsertPaymentSettings, users, companies, clients, quotes, proposals, proposalLineItems, lineItems, pricingRules, apiKeys, paymentSettings, subscriptions, subscriptionTiers, notifications, proposalTemplates, systemSettings, quoteFormFields, quoteFormResponses } from "@shared/schema";
 import { eq, and, desc } from "drizzle-orm";
 import { db } from "./db";
 import { randomUUID } from "crypto";
@@ -90,6 +90,10 @@ export interface IStorage {
   getApiKeyByKey(key: string): Promise<any | undefined>;
   updateApiKeyLastUsed(keyId: string): Promise<void>;
   deleteApiKey(id: string, userId: string): Promise<boolean>;
+
+  // Payment Settings
+  getPaymentSettings(userId: string): Promise<any | undefined>;
+  updatePaymentSettings(userId: string, settings: { stripeEnabled?: boolean; quickbooksEnabled?: boolean }): Promise<any>;
 
   // Subscriptions
   createSubscription(subscription: InsertSubscription): Promise<Subscription>;
@@ -1218,6 +1222,48 @@ export class DatabaseStorage implements IStorage {
       and(eq(apiKeys.id, id), eq(apiKeys.userId, userId))
     );
     return true;
+  }
+
+  // Payment Settings
+  async getPaymentSettings(userId: string): Promise<PaymentSettings | undefined> {
+    const [settings] = await db.select().from(paymentSettings).where(eq(paymentSettings.userId, userId));
+    
+    // If no settings exist, create default settings
+    if (!settings) {
+      const [newSettings] = await db.insert(paymentSettings).values({
+        userId,
+        stripeEnabled: true, // Default to Stripe enabled
+        quickbooksEnabled: false, // Default to QuickBooks disabled
+      }).returning();
+      return newSettings;
+    }
+    
+    return settings;
+  }
+
+  async updatePaymentSettings(userId: string, settings: { stripeEnabled?: boolean; quickbooksEnabled?: boolean }): Promise<PaymentSettings> {
+    // First, get or create the settings
+    const existing = await this.getPaymentSettings(userId);
+    
+    if (!existing) {
+      // This shouldn't happen due to getPaymentSettings creating default settings
+      const [newSettings] = await db.insert(paymentSettings).values({
+        userId,
+        ...settings,
+      }).returning();
+      return newSettings;
+    }
+    
+    // Update existing settings
+    const [updated] = await db.update(paymentSettings)
+      .set({
+        ...settings,
+        updatedAt: new Date(),
+      })
+      .where(eq(paymentSettings.userId, userId))
+      .returning();
+    
+    return updated;
   }
 
   // Subscriptions
