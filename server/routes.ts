@@ -2333,7 +2333,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
     
     const environment = process.env.QUICKBOOKS_ENVIRONMENT || 'sandbox';
-    const redirectUri = process.env.QUICKBOOKS_REDIRECT_URI || `${process.env.REPLIT_DEV_DOMAIN || 'http://localhost:5000'}/api/quickbooks/callback`;
+    const redirectUri = process.env.QUICKBOOKS_REDIRECT_URI || 
+      (process.env.REPLIT_DEV_DOMAIN 
+        ? `https://${process.env.REPLIT_DEV_DOMAIN}/api/quickbooks/callback`
+        : 'http://localhost:5000/api/quickbooks/callback');
     
     if (!clientId || !clientSecret) {
       throw new Error('QuickBooks OAuth credentials not configured');
