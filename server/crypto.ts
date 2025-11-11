@@ -5,7 +5,12 @@ import { createCipheriv, createDecipheriv, randomBytes } from 'crypto';
 if (!process.env.ENCRYPTION_KEY) {
   throw new Error('ENCRYPTION_KEY environment variable is required for encrypting sensitive data. Generate one with: openssl rand -hex 32');
 }
-const ENCRYPTION_KEY = process.env.ENCRYPTION_KEY;
+
+// Parse the hex-encoded encryption key and validate it's exactly 32 bytes (256 bits)
+const ENCRYPTION_KEY_BUFFER = Buffer.from(process.env.ENCRYPTION_KEY, 'hex');
+if (ENCRYPTION_KEY_BUFFER.length !== 32) {
+  throw new Error(`ENCRYPTION_KEY must be exactly 32 bytes (64 hex characters). Current length: ${ENCRYPTION_KEY_BUFFER.length} bytes. Generate a valid key with: openssl rand -hex 32`);
+}
 
 // Encrypt sensitive data before storing in database
 export function encrypt(text: string): string {
@@ -13,7 +18,7 @@ export function encrypt(text: string): string {
   
   try {
     const iv = randomBytes(16);
-    const cipher = createCipheriv('aes-256-cbc', Buffer.from(ENCRYPTION_KEY.padEnd(32).slice(0, 32)), iv);
+    const cipher = createCipheriv('aes-256-cbc', ENCRYPTION_KEY_BUFFER, iv);
     let encrypted = cipher.update(text, 'utf8', 'hex');
     encrypted += cipher.final('hex');
     
@@ -38,7 +43,7 @@ export function decrypt(encryptedText: string): string {
     const iv = Buffer.from(parts[0], 'hex');
     const encrypted = parts[1];
     
-    const decipher = createDecipheriv('aes-256-cbc', Buffer.from(ENCRYPTION_KEY.padEnd(32).slice(0, 32)), iv);
+    const decipher = createDecipheriv('aes-256-cbc', ENCRYPTION_KEY_BUFFER, iv);
     let decrypted = decipher.update(encrypted, 'hex', 'utf8');
     decrypted += decipher.final('utf8');
     

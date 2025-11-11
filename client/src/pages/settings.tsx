@@ -42,6 +42,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { PaymentProcessorCard } from "@/components/payment-processor-card";
+import { ApiKeysConfigModal } from "@/components/api-keys-config-modal";
 
 
 // API Key Display Component
@@ -472,11 +473,15 @@ type CompanyInfoFormData = z.infer<typeof companyInfoSchema>;
 // Payment Processors Tab Component
 function PaymentProcessorsTab() {
   const { toast } = useToast();
+  const [configModalOpen, setConfigModalOpen] = useState(false);
+  const [configModalProcessor, setConfigModalProcessor] = useState<"stripe" | "quickbooks">("stripe");
 
   // Fetch payment settings
   const { data: settingsData, isLoading } = useQuery<{
     settings: { stripeEnabled: boolean; quickbooksEnabled: boolean };
     availability: { stripe: boolean; quickbooks: boolean };
+    hasStripeKeys: boolean;
+    hasQuickbooksKeys: boolean;
   }>({
     queryKey: ["/api/payment-settings"],
   });
@@ -648,6 +653,17 @@ function PaymentProcessorsTab() {
 
   const settings = settingsData?.settings || { stripeEnabled: false, quickbooksEnabled: false };
   const availability = settingsData?.availability || { stripe: false, quickbooks: false };
+  const hasStripeKeys = settingsData?.hasStripeKeys || false;
+  const hasQuickbooksKeys = settingsData?.hasQuickbooksKeys || false;
+
+  const handleConfigureKeys = (processor: "stripe" | "quickbooks") => {
+    setConfigModalProcessor(processor);
+    setConfigModalOpen(true);
+  };
+
+  const handleKeysConfigSuccess = () => {
+    queryClient.invalidateQueries({ queryKey: ["/api/payment-settings"] });
+  };
 
   return (
     <div className="space-y-6">
@@ -664,7 +680,9 @@ function PaymentProcessorsTab() {
         processor="stripe"
         enabled={settings.stripeEnabled}
         available={availability.stripe}
+        hasKeys={hasStripeKeys}
         onToggle={(enabled) => handleToggle("stripe", enabled)}
+        onConfigureKeys={() => handleConfigureKeys("stripe")}
         warning={null}
       />
 
@@ -672,10 +690,19 @@ function PaymentProcessorsTab() {
         processor="quickbooks"
         enabled={settings.quickbooksEnabled}
         available={availability.quickbooks}
+        hasKeys={hasQuickbooksKeys}
         onToggle={(enabled) => handleToggle("quickbooks", enabled)}
         onConnect={handleQuickBooksConnect}
         onDisconnect={handleQuickBooksDisconnect}
+        onConfigureKeys={() => handleConfigureKeys("quickbooks")}
         warning={null}
+      />
+
+      <ApiKeysConfigModal
+        open={configModalOpen}
+        onOpenChange={setConfigModalOpen}
+        processor={configModalProcessor}
+        onSuccess={handleKeysConfigSuccess}
       />
     </div>
   );

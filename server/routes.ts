@@ -2168,7 +2168,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         availability: {
           stripe: hasStripeKeys,
           quickbooks: hasQuickBooksKeys,
-        }
+        },
+        hasStripeKeys,
+        hasQuickbooksKeys: hasQuickBooksKeys,
       });
     } catch (error) {
       console.error("Error fetching payment settings:", error);
@@ -2232,6 +2234,41 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error updating payment settings:", error);
       res.status(500).json({ message: "Failed to update payment settings" });
+    }
+  });
+
+  // Endpoint to save/update payment API keys
+  app.post("/api/payment-keys", requireAuth, async (req, res) => {
+    try {
+      const paymentKeysSchema = z.object({
+        stripeSecretKey: z.string().nullable().optional(),
+        stripePublishableKey: z.string().nullable().optional(),
+        quickbooksClientId: z.string().nullable().optional(),
+        quickbooksClientSecret: z.string().nullable().optional(),
+      });
+
+      const validation = paymentKeysSchema.safeParse(req.body);
+      if (!validation.success) {
+        return res.status(400).json({ message: "Invalid request body", errors: validation.error.errors });
+      }
+
+      const { stripeSecretKey, stripePublishableKey, quickbooksClientId, quickbooksClientSecret } = validation.data;
+
+      // Update the payment settings with encrypted keys
+      const updated = await storage.updatePaymentSettings(req.session.userId!, {
+        stripeSecretKey: stripeSecretKey || undefined,
+        stripePublishableKey: stripePublishableKey || undefined,
+        quickbooksClientId: quickbooksClientId || undefined,
+        quickbooksClientSecret: quickbooksClientSecret || undefined,
+      });
+
+      res.json({ 
+        success: true,
+        message: "API keys saved successfully",
+      });
+    } catch (error) {
+      console.error("Error saving payment keys:", error);
+      res.status(500).json({ message: "Failed to save payment keys" });
     }
   });
 

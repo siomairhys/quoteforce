@@ -168,43 +168,75 @@ export function PaymentProcessorCard({
         </div>
       )}
 
-      {!available && (
-        <CardContent>
-          {processor === 'quickbooks' && onConnect ? (
-            <div className="space-y-3">
-              <div className="text-sm text-muted-foreground">
-                {config.setupHelpText}
+      <CardContent className="space-y-4">
+        {!hasKeys && (
+          <div className="rounded-lg border border-yellow-200 bg-yellow-50 p-4">
+            <div className="flex items-start gap-3">
+              <AlertCircle className="h-5 w-5 text-yellow-600 mt-0.5" />
+              <div className="flex-1">
+                <p className="text-sm font-medium text-yellow-800">API Keys Required</p>
+                <p className="text-sm text-yellow-700 mt-1">
+                  {processor === "stripe" 
+                    ? "Enter your Stripe API keys to enable credit card payments."
+                    : "Enter your QuickBooks OAuth credentials to enable QuickBooks payments."}
+                </p>
               </div>
-              <Button
-                onClick={handleConnect}
-                disabled={isUpdating}
-                className="w-full"
-                data-testid="button-connect-quickbooks"
-              >
-                {isUpdating ? (
-                  <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Connecting...
-                  </>
-                ) : (
-                  "Connect QuickBooks"
-                )}
-              </Button>
             </div>
-          ) : (
-            <div className="text-sm text-muted-foreground">
-              {config.setupHelpText}{" "}
-              <Button
-                variant="link"
-                className="p-0 h-auto text-primary"
-                asChild
-              >
-                <a href="mailto:support@example.com">Contact your administrator</a>
-              </Button>
-            </div>
+          </div>
+        )}
+
+        <div className="flex items-center gap-3">
+          {onConfigureKeys && (
+            <Button
+              onClick={onConfigureKeys}
+              variant={hasKeys ? "outline" : "default"}
+              className="flex-1"
+              data-testid={`button-configure-${processor}-keys`}
+            >
+              <Key className="mr-2 h-4 w-4" />
+              {hasKeys ? "Update API Keys" : "Configure API Keys"}
+            </Button>
           )}
-        </CardContent>
-      )}
+
+          {processor === 'quickbooks' && onConnect && hasKeys && !available && (
+            <Button
+              onClick={handleConnect}
+              disabled={isUpdating}
+              variant="default"
+              className="flex-1"
+              data-testid="button-connect-quickbooks"
+            >
+              {isUpdating ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Connecting...
+                </>
+              ) : (
+                "Connect QuickBooks"
+              )}
+            </Button>
+          )}
+
+          {processor === 'quickbooks' && onDisconnect && available && (
+            <Button
+              onClick={handleDisconnect}
+              disabled={isUpdating}
+              variant="outline"
+              className="flex-1"
+              data-testid="button-disconnect-quickbooks"
+            >
+              {isUpdating ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Disconnecting...
+                </>
+              ) : (
+                "Disconnect QuickBooks"
+              )}
+            </Button>
+          )}
+        </div>
+      </CardContent>
 
       <CardFooter className="flex items-center justify-between border-t pt-6">
         <div className="text-sm font-medium">
