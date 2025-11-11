@@ -21,7 +21,11 @@ import {
   ImageIcon,
   Table as TableIcon,
   Plus,
-  Minus
+  Minus,
+  AlignLeft,
+  AlignCenter,
+  AlignRight,
+  MoveHorizontal
 } from 'lucide-react';
 import { Button } from './button';
 import { AIContentDialog } from './ai-content-dialog';
@@ -57,8 +61,36 @@ export function RichTextEditor({ value, onChange, placeholder, className, fieldT
           class: 'text-primary underline',
         },
       }),
-      ImageResize.configure({
-        inline: true,
+      ImageResize.extend({
+        addAttributes() {
+          // Get parent attributes from ImageResize extension
+          const parentAttributes = (ImageResize as any).config.addAttributes?.() || {};
+          
+          return {
+            ...parentAttributes,
+            'data-align': {
+              default: 'center',
+              parseHTML: (element: HTMLElement) => element.getAttribute('data-align') || 'center',
+              renderHTML: (attributes: Record<string, any>) => {
+                return {
+                  'data-align': attributes['data-align'],
+                };
+              },
+            },
+            'data-float': {
+              default: null,
+              parseHTML: (element: HTMLElement) => element.getAttribute('data-float'),
+              renderHTML: (attributes: Record<string, any>) => {
+                if (!attributes['data-float']) return {};
+                return {
+                  'data-float': attributes['data-float'],
+                };
+              },
+            },
+          };
+        },
+      }).configure({
+        inline: false,
         allowBase64: true,
       }),
       Table.configure({
@@ -312,6 +344,66 @@ export function RichTextEditor({ value, onChange, placeholder, className, fieldT
         >
           <ImageIcon className="h-4 w-4" />
         </Button>
+        
+        {/* Image Alignment Controls - shown when image is selected */}
+        {editor.isActive('image') && (
+          <>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => editor.chain().focus().updateAttributes('image', { 'data-align': 'left', 'data-float': null }).run()}
+              title="Align Left"
+              data-testid="button-align-image-left"
+            >
+              <AlignLeft className="h-4 w-4" />
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => editor.chain().focus().updateAttributes('image', { 'data-align': 'center', 'data-float': null }).run()}
+              title="Align Center"
+              data-testid="button-align-image-center"
+            >
+              <AlignCenter className="h-4 w-4" />
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => editor.chain().focus().updateAttributes('image', { 'data-align': 'right', 'data-float': null }).run()}
+              title="Align Right"
+              data-testid="button-align-image-right"
+            >
+              <AlignRight className="h-4 w-4" />
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => editor.chain().focus().updateAttributes('image', { 'data-float': 'left', 'data-align': null }).run()}
+              title="Float Left (text wraps right)"
+              className="text-blue-600"
+              data-testid="button-float-image-left"
+            >
+              <MoveHorizontal className="h-4 w-4" />
+              ←
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => editor.chain().focus().updateAttributes('image', { 'data-float': 'right', 'data-align': null }).run()}
+              title="Float Right (text wraps left)"
+              className="text-blue-600"
+              data-testid="button-float-image-right"
+            >
+              →
+              <MoveHorizontal className="h-4 w-4" />
+            </Button>
+          </>
+        )}
         
         <div className="w-px h-6 bg-gray-300 mx-1" />
         
