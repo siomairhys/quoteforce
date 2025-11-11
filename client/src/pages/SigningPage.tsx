@@ -174,6 +174,16 @@ export default function SigningPage() {
     const signedDoc = isProposal ? data.proposal : data.quote;
     const signedAt = signedDoc?.signedAt;
     
+    // For quotes: If signed but not paid, redirect to payment page
+    if (!isProposal && signedDoc && !signedDoc.paidAt && signedDoc.paymentToken) {
+      window.location.href = `/pay-quote/${signedDoc.paymentToken}`;
+      return (
+        <div className="flex items-center justify-center min-h-screen">
+          <Loader2 className="h-8 w-8 animate-spin" />
+        </div>
+      );
+    }
+    
     const handleDownloadPDF = async () => {
       if (!token) return;
       
