@@ -542,7 +542,9 @@ export function RichTextEditor({ value, onChange, placeholder, className, fieldT
           </>
         )}
       </div>
-      <EditorContent editor={editor} placeholder={placeholder} />
+      <div className="editor-content-wrapper">
+        <EditorContent editor={editor} placeholder={placeholder} />
+      </div>
 
       {/* AI Content Dialog */}
       {fieldType && (

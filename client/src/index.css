@@ -260,6 +260,12 @@
     cursor: col-resize;
   }
   
+  /* TipTap EditorContent wrapper - ensure it expands with content */
+  .editor-content-wrapper {
+    display: flow-root;
+    min-height: 120px;
+  }
+  
   /* TipTap editor content area - ensure it can grow with content */
   .ProseMirror {
     min-height: 120px;
