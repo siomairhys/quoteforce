@@ -2318,9 +2318,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // QuickBooks OAuth routes
-  function createQuickBooksOAuthClient() {
-    const clientId = process.env.QUICKBOOKS_CLIENT_ID;
-    const clientSecret = process.env.QUICKBOOKS_CLIENT_SECRET;
+  async function createQuickBooksOAuthClient(userId: string) {
+    // Get user's payment settings to retrieve encrypted QuickBooks credentials
+    const settings = await storage.getPaymentSettings(userId);
+    
+    // Try database credentials first, fall back to environment variables
+    let clientId = settings?.quickbooksClientId;
+    let clientSecret = settings?.quickbooksClientSecret;
+    
+    // Fallback to environment variables if not in database
+    if (!clientId || !clientSecret) {
+      clientId = process.env.QUICKBOOKS_CLIENT_ID;
+      clientSecret = process.env.QUICKBOOKS_CLIENT_SECRET;
+    }
+    
     const environment = process.env.QUICKBOOKS_ENVIRONMENT || 'sandbox';
     const redirectUri = process.env.QUICKBOOKS_REDIRECT_URI || `${process.env.REPLIT_DEV_DOMAIN || 'http://localhost:5000'}/api/quickbooks/callback`;
     
@@ -2338,7 +2349,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get("/api/quickbooks/connect", requireAuth, async (req, res) => {
     try {
-      const oauthClient = createQuickBooksOAuthClient();
+      const oauthClient = await createQuickBooksOAuthClient(req.session.userId!);
       
       // Generate authorization URL with payment scope
       const authUri = oauthClient.authorizeUri({
@@ -2355,19 +2366,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get("/api/quickbooks/callback", async (req, res) => {
     try {
-      const oauthClient = createQuickBooksOAuthClient();
+      // Get userId from state parameter
+      const userId = req.query.state as string;
+      if (!userId) {
+        return res.status(400).send('Invalid OAuth callback: missing user ID');
+      }
+      
+      const oauthClient = await createQuickBooksOAuthClient(userId);
       const parseRedirect = req.url;
       
       // Exchange authorization code for tokens
       const authResponse = await oauthClient.createToken(parseRedirect);
       const tokenData = authResponse.getJson();
       const realmId = oauthClient.getToken().realmId;
-      
-      // Get userId from state parameter
-      const userId = req.query.state as string;
-      if (!userId) {
-        return res.status(400).send('Invalid OAuth callback: missing user ID');
-      }
       
       // Calculate token expiration time (access tokens expire in ~1 hour)
       const expiresAt = new Date(Date.now() + (tokenData.expires_in * 1000));
@@ -2437,7 +2448,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
     
     // Token expired or expiring soon, refresh it
-    const oauthClient = createQuickBooksOAuthClient();
+    const oauthClient = await createQuickBooksOAuthClient(userId);
     oauthClient.setToken({
       access_token: settings.quickbooksAccessToken,
       refresh_token: settings.quickbooksRefreshToken,
