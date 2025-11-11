@@ -462,6 +462,7 @@ export default function PaymentPage() {
   const [stripePromise, setStripePromise] = useState<Promise<any> | null>(null);
   const [clientSecret, setClientSecret] = useState<string | null>(null);
   const [paymentSuccess, setPaymentSuccess] = useState(false);
+  const [paymentError, setPaymentError] = useState<string | null>(null);
 
   // Read processor query parameter
   const searchParams = new URLSearchParams(location.split('?')[1] || '');
@@ -475,7 +476,10 @@ export default function PaymentPage() {
         .then(data => {
           setStripePromise(loadStripe(data.publicKey));
         })
-        .catch(err => console.error('Failed to load Stripe key:', err));
+        .catch(err => {
+          console.error('Failed to load Stripe key:', err);
+          setPaymentError('Failed to initialize payment system. Please try again later.');
+        });
     }
   }, [processor]);
 
@@ -487,7 +491,7 @@ export default function PaymentPage() {
 
   // Create payment intent when quote data is loaded (Stripe only)
   useEffect(() => {
-    if (processor === 'stripe' && data?.quote && !data.alreadyPaid && !clientSecret) {
+    if (processor === 'stripe' && data?.quote && !data.alreadyPaid && !clientSecret && !paymentError) {
       console.log('Creating payment intent for quote:', data.quote.id);
       fetch('/api/stripe/create-payment-intent', {
         method: 'POST',
@@ -500,19 +504,28 @@ export default function PaymentPage() {
           }
         })
       })
-        .then(res => res.json())
+        .then(async res => {
+          const result = await res.json();
+          if (!res.ok) {
+            throw new Error(result.message || 'Failed to create payment');
+          }
+          return result;
+        })
         .then(result => {
           console.log('Payment intent result:', result);
           if (result.clientSecret) {
             console.log('Setting clientSecret:', result.clientSecret);
             setClientSecret(result.clientSecret);
           } else {
-            console.error('No clientSecret in response:', result);
+            setPaymentError('Failed to initialize payment. Please contact support.');
           }
         })
-        .catch(err => console.error('Failed to create payment intent:', err));
+        .catch(err => {
+          console.error('Failed to create payment intent:', err);
+          setPaymentError(err.message || 'Failed to initialize payment. Please try again later.');
+        });
     }
-  }, [processor, data, token, clientSecret]);
+  }, [processor, data, token, clientSecret, paymentError]);
   
   // Debug render state
   useEffect(() => {
@@ -520,8 +533,9 @@ export default function PaymentPage() {
       hasStripePromise: !!stripePromise,
       hasClientSecret: !!clientSecret,
       clientSecret: clientSecret?.substring(0, 20) + '...',
+      paymentError,
     });
-  }, [stripePromise, clientSecret]);
+  }, [stripePromise, clientSecret, paymentError]);
 
   if (isLoading) {
     return (
@@ -594,6 +608,32 @@ export default function PaymentPage() {
               This quote must be signed before payment can be made.
             </CardDescription>
           </CardHeader>
+        </Card>
+      </div>
+    );
+  }
+
+  // Payment initialization error
+  if (paymentError) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
+        <Card className="w-full max-w-md">
+          <CardHeader>
+            <div className="flex items-center justify-center mb-4">
+              <div className="rounded-full bg-destructive/10 p-3">
+                <AlertCircle className="h-8 w-8 text-destructive" />
+              </div>
+            </div>
+            <CardTitle className="text-center">Payment Error</CardTitle>
+            <CardDescription className="text-center">
+              {paymentError}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <p className="text-sm text-muted-foreground text-center">
+              Please contact support for assistance.
+            </p>
+          </CardContent>
         </Card>
       </div>
     );
