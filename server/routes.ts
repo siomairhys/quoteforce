@@ -2157,9 +2157,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const settings = await storage.getPaymentSettings(req.session.userId!);
       
-      // Also check if environment variables are configured
-      const hasStripeKeys = !!process.env.STRIPE_SECRET_KEY && !!process.env.VITE_STRIPE_PUBLIC_KEY;
-      const hasQuickBooksKeys = !!process.env.QUICKBOOKS_CLIENT_ID && !!process.env.QUICKBOOKS_CLIENT_SECRET;
+      // Check if API keys are configured in database (or fall back to environment variables for backwards compatibility)
+      const hasStripeKeys = !!(settings?.stripeSecretKey && settings?.stripePublishableKey) || 
+                           !!(process.env.STRIPE_SECRET_KEY && process.env.VITE_STRIPE_PUBLIC_KEY);
+      const hasQuickBooksKeys = !!(settings?.quickbooksClientId && settings?.quickbooksClientSecret) ||
+                               !!(process.env.QUICKBOOKS_CLIENT_ID && process.env.QUICKBOOKS_CLIENT_SECRET);
       
       res.json({
         settings,
@@ -2179,7 +2181,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Validate request body
       const paymentSettingsSchema = z.object({
         stripeEnabled: z.boolean().optional(),
+        stripeSecretKey: z.string().nullable().optional(),
+        stripePublishableKey: z.string().nullable().optional(),
         quickbooksEnabled: z.boolean().optional(),
+        quickbooksClientId: z.string().nullable().optional(),
+        quickbooksClientSecret: z.string().nullable().optional(),
       });
       
       const validation = paymentSettingsSchema.safeParse(req.body);
@@ -2187,20 +2193,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Invalid request body", errors: validation.error.errors });
       }
       
-      const { stripeEnabled, quickbooksEnabled } = validation.data;
+      const { stripeEnabled, stripeSecretKey, stripePublishableKey, quickbooksEnabled, quickbooksClientId, quickbooksClientSecret } = validation.data;
       
-      // Check if credentials are available in environment before allowing enable
-      const hasStripeKeys = !!process.env.STRIPE_SECRET_KEY && !!process.env.VITE_STRIPE_PUBLIC_KEY;
-      const hasQuickBooksKeys = !!process.env.QUICKBOOKS_CLIENT_ID && !!process.env.QUICKBOOKS_CLIENT_SECRET;
+      // Get current settings to check existing keys
+      const currentSettings = await storage.getPaymentSettings(req.session.userId!);
+      
+      // Determine if keys are available (database keys take priority, fall back to environment)
+      const hasStripeKeys = !!(stripeSecretKey && stripePublishableKey) ||
+                           !!(currentSettings?.stripeSecretKey && currentSettings?.stripePublishableKey) ||
+                           !!(process.env.STRIPE_SECRET_KEY && process.env.VITE_STRIPE_PUBLIC_KEY);
+      const hasQuickBooksKeys = !!(quickbooksClientId && quickbooksClientSecret) ||
+                               !!(currentSettings?.quickbooksClientId && currentSettings?.quickbooksClientSecret) ||
+                               !!(process.env.QUICKBOOKS_CLIENT_ID && process.env.QUICKBOOKS_CLIENT_SECRET);
       
       // Force disable if trying to enable without credentials
       const finalSettings = {
         stripeEnabled: stripeEnabled !== undefined 
           ? (stripeEnabled && hasStripeKeys ? true : false) 
           : undefined,
+        stripeSecretKey,
+        stripePublishableKey,
         quickbooksEnabled: quickbooksEnabled !== undefined 
           ? (quickbooksEnabled && hasQuickBooksKeys ? true : false) 
           : undefined,
+        quickbooksClientId,
+        quickbooksClientSecret,
       };
       
       const updated = await storage.updatePaymentSettings(req.session.userId!, finalSettings);

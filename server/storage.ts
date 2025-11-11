@@ -95,7 +95,11 @@ export interface IStorage {
   getPaymentSettings(userId: string): Promise<any | undefined>;
   updatePaymentSettings(userId: string, settings: { 
     stripeEnabled?: boolean; 
+    stripeSecretKey?: string | null;
+    stripePublishableKey?: string | null;
     quickbooksEnabled?: boolean;
+    quickbooksClientId?: string | null;
+    quickbooksClientSecret?: string | null;
     quickbooksAccessToken?: string | null;
     quickbooksRefreshToken?: string | null;
     quickbooksRealmId?: string | null;
@@ -1250,7 +1254,11 @@ export class DatabaseStorage implements IStorage {
 
   async updatePaymentSettings(userId: string, settings: { 
     stripeEnabled?: boolean; 
+    stripeSecretKey?: string | null;
+    stripePublishableKey?: string | null;
     quickbooksEnabled?: boolean;
+    quickbooksClientId?: string | null;
+    quickbooksClientSecret?: string | null;
     quickbooksAccessToken?: string | null;
     quickbooksRefreshToken?: string | null;
     quickbooksRealmId?: string | null;
