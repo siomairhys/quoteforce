@@ -260,6 +260,12 @@
     cursor: col-resize;
   }
   
+  /* TipTap editor content area - ensure it can grow with content */
+  .ProseMirror {
+    min-height: 120px;
+    outline: none;
+  }
+  
   /* Image resize and alignment styles */
   .prose img {
     max-width: 100%;
