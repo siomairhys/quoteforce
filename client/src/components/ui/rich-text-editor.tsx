@@ -264,7 +264,7 @@ export function RichTextEditor({ value, onChange, placeholder, className, fieldT
   };
 
   return (
-    <div className={`border rounded-md ${className}`}>
+    <div className={`border rounded-md overflow-hidden ${className}`}>
       <div className="flex flex-wrap gap-1 p-2 border-b bg-gray-50">
         {/* Text Formatting */}
         <Button

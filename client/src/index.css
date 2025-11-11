@@ -315,7 +315,7 @@
     display: inline-block;
     vertical-align: middle;
     margin: 0 8px 8px 0;
-    max-width: 48%;
+    max-width: calc(50% - 8px);
   }
   
   /* Block display mode */
