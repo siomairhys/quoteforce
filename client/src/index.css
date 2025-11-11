@@ -266,6 +266,13 @@
     outline: none;
   }
   
+  /* Clearfix to ensure container expands with floated/inline images */
+  .ProseMirror::after {
+    content: "";
+    display: block;
+    clear: both;
+  }
+  
   /* Image resize and alignment styles */
   .prose img {
     max-width: 100%;
