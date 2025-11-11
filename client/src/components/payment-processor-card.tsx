@@ -14,7 +14,9 @@ interface PaymentProcessorCardProps {
   onToggle: (enabled: boolean) => Promise<void>;
   onConnect?: () => Promise<void>;
   onDisconnect?: () => Promise<void>;
+  onConfigureKeys?: () => void;
   warning?: string | null;
+  hasKeys: boolean;
 }
 
 const PROCESSOR_CONFIG = {
@@ -43,6 +45,8 @@ export function PaymentProcessorCard({
   onToggle,
   onConnect,
   onDisconnect,
+  onConfigureKeys,
+  hasKeys,
   warning,
 }: PaymentProcessorCardProps) {
   const [isUpdating, setIsUpdating] = useState(false);
