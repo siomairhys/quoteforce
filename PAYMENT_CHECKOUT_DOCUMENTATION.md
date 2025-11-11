@@ -622,17 +622,20 @@ SCA Required: 4000 0025 0000 3155
 ### QuickBooks Integration
 
 **Supported Features**:
-- Credit/debit card processing
-- Card tokenization
+- Credit/debit card processing via custom form
+- Card tokenization (server-side with QuickBooks Payments API)
 - OAuth 2.0 authentication
 - Automatic token refresh
 
 **Payment Methods (Via API)**:
-- ✅ Credit cards
+- ✅ Credit cards (Visa, Mastercard, Amex, Discover)
 - ✅ Debit cards
-- ❌ ACH (requires invoice workflow)
-- ❌ PayPal (requires invoice workflow)
-- ❌ Venmo (requires invoice workflow)
+- ❌ ACH bank transfers (NOT available via Payments API - requires invoice email workflow)
+- ❌ PayPal (NOT available via Payments API - requires invoice email workflow)
+- ❌ Venmo (NOT available via Payments API - requires invoice email workflow)
+- ❌ eCheck (NOT available via Payments API - requires invoice email workflow)
+
+**Important Limitation**: Despite the QuickBooks Payments branding suggesting multiple payment methods, the QuickBooks Payments API only supports credit/debit card processing. ACH, PayPal, Venmo, and eCheck are only available when customers receive invoice emails directly from QuickBooks Online and pay through the QuickBooks-hosted payment page (not via API)
 
 **API Limitations**:
 - US merchants only

@@ -138,7 +138,7 @@ export default function ChoosePaymentMethod() {
                 <div className="flex-1 text-left">
                   <div className="font-semibold text-lg">QuickBooks Payments</div>
                   <div className="text-sm text-muted-foreground mt-1">
-                    Pay with Bank Account (ACH), PayPal, Venmo, or eCheck
+                    Pay with credit or debit card via QuickBooks
                   </div>
                 </div>
               </div>
