@@ -210,18 +210,26 @@ export const pricingRules = pgTable("pricing_rules", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
-// Payment processor settings - stores enable/disable flags and OAuth tokens per user
-// Stripe API keys are stored in environment variables (STRIPE_SECRET_KEY, VITE_STRIPE_PUBLIC_KEY)
-// QuickBooks uses OAuth tokens stored here (access token refreshed automatically before expiration)
+// Payment processor settings - stores API keys, enable/disable flags, and OAuth tokens per user
+// All API keys are now stored in database (user-configurable in Settings)
 export const paymentSettings = pgTable("payment_settings", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").notNull().unique().references(() => users.id),
+  
+  // Stripe settings
   stripeEnabled: boolean("stripe_enabled").default(true), // Enable/disable Stripe for this user
+  stripeSecretKey: text("stripe_secret_key"), // Stripe secret key (starts with sk_)
+  stripePublishableKey: text("stripe_publishable_key"), // Stripe publishable key (starts with pk_)
+  
+  // QuickBooks settings
   quickbooksEnabled: boolean("quickbooks_enabled").default(false), // Enable/disable QuickBooks for this user
+  quickbooksClientId: text("quickbooks_client_id"), // QuickBooks OAuth app client ID
+  quickbooksClientSecret: text("quickbooks_client_secret"), // QuickBooks OAuth app client secret
   quickbooksAccessToken: text("quickbooks_access_token"), // OAuth access token (expires in ~1 hour)
   quickbooksRefreshToken: text("quickbooks_refresh_token"), // OAuth refresh token (expires in 100 days)
   quickbooksRealmId: text("quickbooks_realm_id"), // QuickBooks company ID
   quickbooksTokenExpiresAt: timestamp("quickbooks_token_expires_at"), // When the access token expires
+  
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
