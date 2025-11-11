@@ -96,6 +96,27 @@ Preferred communication style: Simple, everyday language.
 - **API Protection**: Tier-based feature restrictions enforced on quote creation and API access
 - **Production Deployment**: Runtime Stripe key fetching via `/api/stripe/public-key` endpoint to avoid VITE_ build-time dependency issues in published deployments
 
+### Payment Processor API Key Management
+- **Database-Stored Credentials**: Each user can configure their own Stripe and QuickBooks API credentials stored securely in the database
+- **Encryption at Rest**: All API keys encrypted using AES-256-CBC with per-record random IVs
+  - Encryption key: 64-character hex string (32 bytes) stored in ENCRYPTION_KEY environment variable
+  - Key derivation: Properly parses hex to full 256-bit key (no padding/truncation)
+  - Implementation: `server/crypto.ts` with encrypt/decrypt utilities
+- **Encrypted Fields in payment_settings table**:
+  - `stripeSecretKey`: Encrypted Stripe secret key (sk_)
+  - `stripePublishableKey`: Encrypted Stripe publishable key (pk_)
+  - `quickbooksClientId`: Encrypted QuickBooks OAuth client ID
+  - `quickbooksClientSecret`: Encrypted QuickBooks OAuth client secret
+- **API Endpoints**:
+  - `POST /api/payment-keys`: Save/update encrypted API keys for payment processors
+  - `GET /api/payment-settings`: Returns hasStripeKeys/hasQuickbooksKeys boolean flags (no secrets exposed)
+  - `PUT /api/payment-settings`: Update processor enable/disable status
+- **UI Components**:
+  - `ApiKeysConfigModal`: Secure modal for entering API keys with password visibility toggles
+  - `PaymentProcessorCard`: Shows configuration status, warning banners, and "Configure API Keys" button
+  - Settings page integration with QuickBooks OAuth connect/disconnect flows
+- **Backward Compatibility**: Falls back to environment variables (STRIPE_SECRET_KEY, QUICKBOOKS_CLIENT_ID, etc.) if database keys not configured
+
 ## External Dependencies
 
 ### Core Framework Dependencies
