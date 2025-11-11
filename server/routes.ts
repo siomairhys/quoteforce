@@ -2163,11 +2163,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const hasQuickBooksKeys = !!(settings?.quickbooksClientId && settings?.quickbooksClientSecret) ||
                                !!(process.env.QUICKBOOKS_CLIENT_ID && process.env.QUICKBOOKS_CLIENT_SECRET);
       
+      // QuickBooks is "available" only when OAuth tokens exist (not just Client ID/Secret)
+      const hasQuickBooksOAuth = !!(
+        settings?.quickbooksAccessToken && 
+        settings?.quickbooksRefreshToken && 
+        settings?.quickbooksRealmId
+      );
+      
       res.json({
         settings,
         availability: {
           stripe: hasStripeKeys,
-          quickbooks: hasQuickBooksKeys,
+          quickbooks: hasQuickBooksOAuth, // Only available when OAuth is complete
         },
         hasStripeKeys,
         hasQuickbooksKeys: hasQuickBooksKeys,
@@ -2612,7 +2619,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       await storage.updateQuote(quote.id, quote.userId, {
         paidAt: new Date(),
         paymentProcessor: 'quickbooks',
-        quickbooksTransactionId: chargeData.id,
       });
       
       res.json({ 
