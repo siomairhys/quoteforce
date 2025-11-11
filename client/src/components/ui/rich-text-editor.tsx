@@ -25,7 +25,8 @@ import {
   AlignLeft,
   AlignCenter,
   AlignRight,
-  MoveHorizontal
+  MoveHorizontal,
+  GripHorizontal
 } from 'lucide-react';
 import { Button } from './button';
 import { AIContentDialog } from './ai-content-dialog';
@@ -68,6 +69,15 @@ export function RichTextEditor({ value, onChange, placeholder, className, fieldT
           
           return {
             ...parentAttributes,
+            'data-display': {
+              default: 'inline',
+              parseHTML: (element: HTMLElement) => element.getAttribute('data-display') || 'inline',
+              renderHTML: (attributes: Record<string, any>) => {
+                return {
+                  'data-display': attributes['data-display'],
+                };
+              },
+            },
             'data-align': {
               default: 'center',
               parseHTML: (element: HTMLElement) => element.getAttribute('data-align') || 'center',
@@ -90,7 +100,7 @@ export function RichTextEditor({ value, onChange, placeholder, className, fieldT
           };
         },
       }).configure({
-        inline: false,
+        inline: true,
         allowBase64: true,
       }),
       Table.configure({
@@ -352,7 +362,18 @@ export function RichTextEditor({ value, onChange, placeholder, className, fieldT
               type="button"
               variant="ghost"
               size="sm"
-              onClick={() => editor.chain().focus().updateAttributes('image', { 'data-align': 'left', 'data-float': null }).run()}
+              onClick={() => editor.chain().focus().updateAttributes('image', { 'data-display': 'inline', 'data-align': null, 'data-float': null }).run()}
+              title="Inline (side-by-side)"
+              className="text-green-600"
+              data-testid="button-image-inline"
+            >
+              <GripHorizontal className="h-4 w-4" />
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => editor.chain().focus().updateAttributes('image', { 'data-display': 'block', 'data-align': 'left', 'data-float': null }).run()}
               title="Align Left"
               data-testid="button-align-image-left"
             >
@@ -362,7 +383,7 @@ export function RichTextEditor({ value, onChange, placeholder, className, fieldT
               type="button"
               variant="ghost"
               size="sm"
-              onClick={() => editor.chain().focus().updateAttributes('image', { 'data-align': 'center', 'data-float': null }).run()}
+              onClick={() => editor.chain().focus().updateAttributes('image', { 'data-display': 'block', 'data-align': 'center', 'data-float': null }).run()}
               title="Align Center"
               data-testid="button-align-image-center"
             >
@@ -372,7 +393,7 @@ export function RichTextEditor({ value, onChange, placeholder, className, fieldT
               type="button"
               variant="ghost"
               size="sm"
-              onClick={() => editor.chain().focus().updateAttributes('image', { 'data-align': 'right', 'data-float': null }).run()}
+              onClick={() => editor.chain().focus().updateAttributes('image', { 'data-display': 'block', 'data-align': 'right', 'data-float': null }).run()}
               title="Align Right"
               data-testid="button-align-image-right"
             >
@@ -382,7 +403,7 @@ export function RichTextEditor({ value, onChange, placeholder, className, fieldT
               type="button"
               variant="ghost"
               size="sm"
-              onClick={() => editor.chain().focus().updateAttributes('image', { 'data-float': 'left', 'data-align': null }).run()}
+              onClick={() => editor.chain().focus().updateAttributes('image', { 'data-display': 'block', 'data-float': 'left', 'data-align': null }).run()}
               title="Float Left (text wraps right)"
               className="text-blue-600"
               data-testid="button-float-image-left"
@@ -394,7 +415,7 @@ export function RichTextEditor({ value, onChange, placeholder, className, fieldT
               type="button"
               variant="ghost"
               size="sm"
-              onClick={() => editor.chain().focus().updateAttributes('image', { 'data-float': 'right', 'data-align': null }).run()}
+              onClick={() => editor.chain().focus().updateAttributes('image', { 'data-display': 'block', 'data-float': 'right', 'data-align': null }).run()}
               title="Float Right (text wraps left)"
               className="text-blue-600"
               data-testid="button-float-image-right"

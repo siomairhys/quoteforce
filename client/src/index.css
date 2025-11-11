@@ -313,6 +313,18 @@
     clear: both;
   }
   
+  /* Inline display mode for side-by-side images (like Word's "In Line with Text") */
+  .prose img[data-display="inline"] {
+    display: inline-block;
+    vertical-align: middle;
+    margin: 0 8px 8px 0;
+  }
+  
+  /* Block display mode */
+  .prose img[data-display="block"] {
+    display: block;
+  }
+  
   /* Status badges with lighter colors */
   .status-badge {
     @apply inline-flex items-center px-2.5 py-0.5 rounded text-xs font-medium;
