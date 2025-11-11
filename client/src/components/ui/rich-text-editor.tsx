@@ -63,8 +63,8 @@ export function RichTextEditor({ value, onChange, placeholder, className, fieldT
       }),
       ImageResize.extend({
         addAttributes() {
-          // Get parent attributes from ImageResize extension
-          const parentAttributes = (ImageResize as any).config.addAttributes?.() || {};
+          // Get parent attributes from ImageResize extension using proper TipTap pattern
+          const parentAttributes = this.parent?.() || {};
           
           return {
             ...parentAttributes,
