@@ -174,9 +174,9 @@ export default function SigningPage() {
     const signedDoc = isProposal ? data.proposal : data.quote;
     const signedAt = signedDoc?.signedAt;
     
-    // For quotes: If signed but not paid, redirect to payment page
-    if (!isProposal && signedDoc && !signedDoc.paidAt && signedDoc.paymentToken) {
-      window.location.href = `/pay-quote/${signedDoc.paymentToken}`;
+    // For quotes: If signed but not paid, redirect to payment method selection page
+    if (!isProposal && data.quote && !data.quote.paidAt && data.quote.paymentToken) {
+      window.location.href = `/choose-payment/${data.quote.paymentToken}`;
       return (
         <div className="flex items-center justify-center min-h-screen">
           <Loader2 className="h-8 w-8 animate-spin" />
