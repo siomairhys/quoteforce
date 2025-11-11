@@ -67,7 +67,14 @@ function stripHtml(html: string): string {
 }
 
 // Helper function to render HTML content with images in PDFKit
-async function renderHtmlWithImages(doc: any, html: string, x: number, y: number, options: any) {
+async function renderHtmlWithImages(
+  doc: any, 
+  html: string, 
+  x: number, 
+  y: number, 
+  options: any,
+  pageOverflowCallback?: () => void
+) {
   if (!html) return;
   
   // Split content by img tags to process text and images separately
@@ -174,9 +181,42 @@ async function renderHtmlWithImages(doc: any, html: string, x: number, y: number
             currentRowY = doc.y;
           }
           
+          // Check if we need a new page before rendering image
+          const estimatedHeight = isInline ? maxHeight : maxHeight + 30;
+          if (pageOverflowCallback && doc.y > 792 - estimatedHeight - 100) {
+            pageOverflowCallback();
+            doc.x = x; // Reset x position after page break
+            currentRowHeight = 0;
+            currentRowY = doc.y;
+          }
+          
           // Store current position
           const imageX = doc.x;
           const imageY = doc.y;
+          
+          // Get image dimensions to calculate actual rendered size
+          let actualRenderedHeight = maxHeight; // Default fallback
+          try {
+            // Create a temporary image info object to get dimensions
+            const imgInfo = doc.openImage(imageBuffer);
+            const imgWidth = imgInfo.width;
+            const imgHeight = imgInfo.height;
+            const aspectRatio = imgHeight / imgWidth;
+            
+            // Calculate fitted dimensions
+            let fittedWidth = maxWidth;
+            let fittedHeight = maxWidth * aspectRatio;
+            
+            if (fittedHeight > maxHeight) {
+              // Height constraint is limiting
+              fittedHeight = maxHeight;
+              fittedWidth = maxHeight / aspectRatio;
+            }
+            
+            actualRenderedHeight = fittedHeight;
+          } catch (err) {
+            console.error('Error calculating image dimensions:', err);
+          }
           
           // Render image
           doc.image(imageBuffer, imageX, imageY, {
@@ -186,13 +226,14 @@ async function renderHtmlWithImages(doc: any, html: string, x: number, y: number
           });
           
           if (isInline) {
-            // Track row height for inline images
-            if (doc.y === currentRowY) {
-              currentRowHeight = Math.max(currentRowHeight, maxHeight);
+            // Track row height for inline images using actual height
+            if (doc.y === currentRowY || Math.abs(doc.y - currentRowY) < 5) {
+              // Still on same row (within 5pt tolerance for PDFKit rounding)
+              currentRowHeight = Math.max(currentRowHeight, actualRenderedHeight);
             } else {
               // New row started
               currentRowY = imageY;
-              currentRowHeight = maxHeight;
+              currentRowHeight = actualRenderedHeight;
             }
             
             // For inline images: move cursor to the right for next image
@@ -206,10 +247,8 @@ async function renderHtmlWithImages(doc: any, html: string, x: number, y: number
               currentRowHeight = 0;
             }
             
-            // Move cursor below image with padding
-            if (doc.y <= imageY + maxHeight) {
-              doc.y = imageY + maxHeight + 15;
-            }
+            // Move cursor below image with padding (use actual rendered position)
+            doc.y = imageY + actualRenderedHeight + 15;
             // Reset X position and row tracking for block images
             doc.x = x;
             currentRowY = doc.y;
@@ -230,6 +269,13 @@ async function renderHtmlWithImages(doc: any, html: string, x: number, y: number
           currentRowHeight = 0;
           currentRowY = doc.y;
         }
+        
+        // Check if we need a new page before rendering text
+        if (pageOverflowCallback && doc.y > 792 - 100) {
+          pageOverflowCallback();
+          doc.x = x; // Reset x position after page break
+        }
+        
         // Render the text
         doc.text(text, x, doc.y, options);
         // doc.y is automatically updated by text()
@@ -436,7 +482,7 @@ function generateProposalPDFKit(quote: any, company: any): Promise<Buffer> {
         doc.text('Executive Summary', margin, doc.y);
         doc.moveDown(0.3);
         doc.font('Helvetica').fontSize(10);
-        doc.text(stripHtml(quote.executiveSummary), margin, doc.y, { width: contentWidth, align: 'left' });
+        await renderHtmlWithImages(doc, quote.executiveSummary, margin, doc.y, { width: contentWidth, align: 'left' }, () => addPageWithHeader());
         doc.moveDown(0.5);
       }
 
@@ -450,7 +496,7 @@ function generateProposalPDFKit(quote: any, company: any): Promise<Buffer> {
         { field: 'projectTimeline', title: 'VI. Project Timeline and Completion' }
       ];
 
-      sections.forEach(section => {
+      for (const section of sections) {
         if (quote[section.field]) {
           // Check if we need a new page
           if (doc.y > pageHeight - 100) addPageWithHeader();
@@ -459,10 +505,10 @@ function generateProposalPDFKit(quote: any, company: any): Promise<Buffer> {
           doc.text(section.title, margin, doc.y);
           doc.moveDown(0.3);
           doc.font('Helvetica').fontSize(10);
-          doc.text(stripHtml(quote[section.field]), margin, doc.y, { width: contentWidth, align: 'left' });
+          await renderHtmlWithImages(doc, quote[section.field], margin, doc.y, { width: contentWidth, align: 'left' }, () => addPageWithHeader());
           doc.moveDown(0.5);
         }
-      });
+      }
 
       // Financial Summary (Section VII)
       if (doc.y > pageHeight - 100) addPageWithHeader();
@@ -480,7 +526,7 @@ function generateProposalPDFKit(quote: any, company: any): Promise<Buffer> {
         doc.text('Payment Schedule', margin, doc.y);
         doc.moveDown(0.3);
         doc.font('Helvetica').fontSize(10);
-        doc.text(stripHtml(quote.paymentSchedule), margin, doc.y, { width: contentWidth });
+        await renderHtmlWithImages(doc, quote.paymentSchedule, margin, doc.y, { width: contentWidth }, () => addPageWithHeader());
         doc.moveDown(0.5);
       }
 
@@ -490,7 +536,7 @@ function generateProposalPDFKit(quote: any, company: any): Promise<Buffer> {
         doc.text('Terms & Conditions', margin, doc.y);
         doc.moveDown(0.3);
         doc.font('Helvetica').fontSize(10);
-        doc.text(stripHtml(quote.terms), margin, doc.y, { width: contentWidth });
+        await renderHtmlWithImages(doc, quote.terms, margin, doc.y, { width: contentWidth }, () => addPageWithHeader());
         doc.moveDown(0.5);
       }
 
@@ -502,7 +548,7 @@ function generateProposalPDFKit(quote: any, company: any): Promise<Buffer> {
         doc.text('IX. Product and Workmanship Warranty', margin, doc.y);
         doc.moveDown(0.3);
         doc.font('Helvetica').fontSize(10);
-        doc.text(stripHtml(quote.warrantyInfo), margin, doc.y, { width: contentWidth });
+        await renderHtmlWithImages(doc, quote.warrantyInfo, margin, doc.y, { width: contentWidth }, () => addPageWithHeader());
         doc.moveDown(0.5);
       }
 
@@ -663,7 +709,7 @@ function generateProposalPDFKit(quote: any, company: any): Promise<Buffer> {
         doc.moveDown(0.5);
 
         doc.font('Helvetica').fontSize(10);
-        doc.text(stripHtml(quote.serviceAgreement), margin, doc.y, { width: contentWidth, align: 'left' });
+        await renderHtmlWithImages(doc, quote.serviceAgreement, margin, doc.y, { width: contentWidth, align: 'left' }, () => addPageWithHeader());
         doc.moveDown(1);
 
         // Service Agreement Signature Lines
@@ -715,7 +761,7 @@ function generateProposalPDFKit(quote: any, company: any): Promise<Buffer> {
         await renderHtmlWithImages(doc, quote.systemProcess, margin, doc.y, { 
           width: contentWidth, 
           align: 'left' 
-        });
+        }, () => addPageWithHeader());
       }
 
       // Post-render: Add accurate page numbers to all pages 2+
