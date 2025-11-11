@@ -287,21 +287,18 @@
     max-width: 50%;
   }
   
-  /* Block alignment (no float) */
-  .prose img[data-align="center"]:not([data-float]) {
-    display: block;
+  /* Block alignment (no float) - only applies when data-display is "block" */
+  .prose img[data-display="block"][data-align="center"]:not([data-float]) {
     margin-left: auto;
     margin-right: auto;
   }
   
-  .prose img[data-align="left"]:not([data-float]) {
-    display: block;
+  .prose img[data-display="block"][data-align="left"]:not([data-float]) {
     margin-left: 0;
     margin-right: auto;
   }
   
-  .prose img[data-align="right"]:not([data-float]) {
-    display: block;
+  .prose img[data-display="block"][data-align="right"]:not([data-float]) {
     margin-left: auto;
     margin-right: 0;
   }

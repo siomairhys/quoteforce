@@ -79,9 +79,10 @@ export function RichTextEditor({ value, onChange, placeholder, className, fieldT
               },
             },
             'data-align': {
-              default: 'center',
-              parseHTML: (element: HTMLElement) => element.getAttribute('data-align') || 'center',
+              default: null,
+              parseHTML: (element: HTMLElement) => element.getAttribute('data-align'),
               renderHTML: (attributes: Record<string, any>) => {
+                if (!attributes['data-align']) return {};
                 return {
                   'data-align': attributes['data-align'],
                 };
