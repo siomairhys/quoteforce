@@ -77,6 +77,14 @@ async function renderHtmlWithImages(doc: any, html: string, x: number, y: number
   doc.x = x;
   doc.y = y;
   
+  // Track content width for wrapping inline images
+  const contentWidth = options.width || 400;
+  const rightEdge = x + contentWidth;
+  
+  // Track the height of the current inline row
+  let currentRowHeight = 0;
+  let currentRowY = doc.y;
+  
   for (const part of parts) {
     // Check if this part is an image tag
     const imgMatch = part.match(/<img[^>]*src=["']([^"']+)["'][^>]*>/i);
@@ -84,16 +92,28 @@ async function renderHtmlWithImages(doc: any, html: string, x: number, y: number
     if (imgMatch) {
       const src = imgMatch[1];
       
+      // Parse image attributes for display mode
+      const displayMatch = part.match(/data-display=["']([^"']+)["']/i);
+      const displayMode = displayMatch ? displayMatch[1] : 'block';
+      const isInline = displayMode === 'inline';
+      
       // Try to render the image
       try {
-        // Add some spacing before the image if we have prior content
-        if (doc.y > y) {
-          doc.moveDown(0.5);
+        // Calculate image dimensions based on display mode
+        let maxWidth, maxHeight;
+        if (isInline) {
+          // Inline images are smaller for side-by-side display
+          maxWidth = Math.min(200, contentWidth / 2);
+          maxHeight = 150;
+        } else {
+          // Block images use full width
+          maxWidth = Math.min(contentWidth, 400);
+          maxHeight = 250;
+          // Add spacing before block images if we have prior content
+          if (doc.y > y) {
+            doc.moveDown(0.5);
+          }
         }
-        
-        // Calculate image dimensions (max width to fit in content area)
-        const maxWidth = Math.min(options.width || 400, 400); // Reasonable max width
-        const maxHeight = 250; // Max height for images
         
         // Check if we need a new page for the image
         if (doc.y > 792 - 300) { // If less than 300 points from bottom
@@ -143,20 +163,56 @@ async function renderHtmlWithImages(doc: any, html: string, x: number, y: number
         
         // Render the image if we have a buffer
         if (imageBuffer) {
+          // For inline images, check if we need to wrap to next line
+          if (isInline && doc.x + maxWidth > rightEdge) {
+            // Finish current inline row: move down by row height
+            if (currentRowHeight > 0) {
+              doc.y = currentRowY + currentRowHeight + 15; // 15pt padding
+            }
+            doc.x = x;
+            currentRowHeight = 0;
+            currentRowY = doc.y;
+          }
+          
           // Store current position
+          const imageX = doc.x;
           const imageY = doc.y;
           
           // Render image
-          doc.image(imageBuffer, x, imageY, {
+          doc.image(imageBuffer, imageX, imageY, {
             width: maxWidth,
             fit: [maxWidth, maxHeight],
             align: 'left'
           });
           
-          // Move cursor below image with padding
-          // Note: doc.y should be updated by PDFKit, but we ensure proper spacing
-          if (doc.y <= imageY + maxHeight) {
-            doc.y = imageY + maxHeight + 15;
+          if (isInline) {
+            // Track row height for inline images
+            if (doc.y === currentRowY) {
+              currentRowHeight = Math.max(currentRowHeight, maxHeight);
+            } else {
+              // New row started
+              currentRowY = imageY;
+              currentRowHeight = maxHeight;
+            }
+            
+            // For inline images: move cursor to the right for next image
+            doc.x = imageX + maxWidth + 10; // 10pt gap between images
+            // Keep Y position the same for side-by-side layout
+            doc.y = imageY;
+          } else {
+            // For block images: finish any inline row first
+            if (currentRowHeight > 0) {
+              doc.y = currentRowY + currentRowHeight + 15;
+              currentRowHeight = 0;
+            }
+            
+            // Move cursor below image with padding
+            if (doc.y <= imageY + maxHeight) {
+              doc.y = imageY + maxHeight + 15;
+            }
+            // Reset X position and row tracking for block images
+            doc.x = x;
+            currentRowY = doc.y;
           }
         }
       } catch (err) {
@@ -167,13 +223,26 @@ async function renderHtmlWithImages(doc: any, html: string, x: number, y: number
       // This is text content - strip HTML and render
       const text = stripHtml(part);
       if (text && text.trim()) {
-        // Ensure we're at the right x position
-        doc.x = x;
+        // Finish current inline row before text
+        if (currentRowHeight > 0) {
+          doc.y = currentRowY + currentRowHeight + 15;
+          doc.x = x;
+          currentRowHeight = 0;
+          currentRowY = doc.y;
+        }
         // Render the text
-        doc.text(text, doc.x, doc.y, options);
+        doc.text(text, x, doc.y, options);
         // doc.y is automatically updated by text()
+        doc.x = x; // Reset x for next element
+        currentRowY = doc.y; // Update row tracking
       }
     }
+  }
+  
+  // After processing all parts, finish any remaining inline row
+  if (currentRowHeight > 0) {
+    doc.y = currentRowY + currentRowHeight + 15;
+    doc.x = x;
   }
 }
 
