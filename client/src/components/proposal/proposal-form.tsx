@@ -662,7 +662,7 @@ const ProposalForm = forwardRef<ProposalFormRef, ProposalFormProps>(({ proposal,
     <div className="min-h-screen bg-gray-50">
       <Form {...form}>
         <div className="max-w-5xl mx-auto p-6">
-          <div className="bg-white shadow-xl border border-gray-200 rounded-lg overflow-hidden">
+          <div className="bg-white shadow-xl border border-gray-200 rounded-lg">
 
             {/* Proposal Header */}
             <div className="border-b-4 border-primary bg-white px-8 py-6">
