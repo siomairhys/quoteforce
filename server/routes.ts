@@ -2286,8 +2286,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Get payment settings for the quote owner
       const settings = await storage.getPaymentSettings(quote.userId);
       
-      // Check if credentials are actually available
-      const hasStripeKeys = !!process.env.STRIPE_SECRET_KEY && !!process.env.VITE_STRIPE_PUBLIC_KEY;
+      // Check if Stripe credentials are available (DB encrypted keys OR environment variables)
+      const hasStripeKeys = !!(
+        (settings?.stripeSecretKey && settings?.stripePublishableKey) ||
+        (process.env.STRIPE_SECRET_KEY && process.env.VITE_STRIPE_PUBLIC_KEY)
+      );
+      
+      // Check if QuickBooks OAuth tokens are available
       const hasQuickBooksOAuth = !!(
         settings?.quickbooksAccessToken && 
         settings?.quickbooksRefreshToken && 
