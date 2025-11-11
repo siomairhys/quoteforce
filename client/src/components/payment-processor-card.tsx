@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { CreditCard, Building2, CheckCircle2, AlertCircle, Info, Loader2 } from "lucide-react";
+import { CreditCard, Building2, CheckCircle2, AlertCircle, Info, Loader2, Key } from "lucide-react";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
