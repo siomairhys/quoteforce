@@ -2402,7 +2402,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             <h1>QuickBooks Connected Successfully!</h1>
             <p>You can now close this window and return to your application.</p>
             <script>
-              window.opener?.postMessage({ type: 'quickbooks-connected' }, '*');
+              window.opener?.postMessage({ type: 'quickbooks-connected', success: true }, '*');
               setTimeout(() => window.close(), 2000);
             </script>
           </body>
