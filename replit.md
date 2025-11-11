@@ -117,6 +117,26 @@ Preferred communication style: Simple, everyday language.
   - Settings page integration with QuickBooks OAuth connect/disconnect flows
 - **Backward Compatibility**: Falls back to environment variables (STRIPE_SECRET_KEY, QUICKBOOKS_CLIENT_ID, etc.) if database keys not configured
 
+### Public Payment Link Checkout System
+- **Complete Documentation**: See `PAYMENT_CHECKOUT_DOCUMENTATION.md` for comprehensive implementation details
+- **Dual Processor Support**: Stripe and QuickBooks payment options with automatic processor detection
+- **Payment Flow**: Sign quote → Choose payment method → Complete payment (tokenized public links)
+- **Payment Method Selection**: Intelligent routing based on enabled processors:
+  - Both enabled: Shows choice screen with Stripe (cards) and QuickBooks (cards via API) options
+  - Single processor: Auto-redirects to that processor's payment page
+  - None enabled: Shows "Payment Not Available" error
+- **Stripe Integration**: Full Stripe Elements support for credit/debit card payments with PCI compliance
+- **QuickBooks Integration**: 
+  - OAuth 2.0 authentication with automatic token refresh
+  - Card tokenization and charging via QuickBooks Payments API
+  - Limited to card payments (ACH/PayPal/Venmo only available via QuickBooks invoice workflow)
+- **Security Features**:
+  - Cryptographically secure payment tokens (64 bytes base64url)
+  - Server-side payment verification with amount and metadata validation
+  - Encrypted API key storage with AES-256-CBC
+  - HTTPS enforcement for all payment pages
+- **Error Handling**: Comprehensive error messages for payment failures, amount limits, and configuration issues
+
 ## External Dependencies
 
 ### Core Framework Dependencies
