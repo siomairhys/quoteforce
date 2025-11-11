@@ -3,7 +3,11 @@ import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Link from '@tiptap/extension-link';
 import Underline from '@tiptap/extension-underline';
-import Image from '@tiptap/extension-image';
+import ImageResize from 'tiptap-extension-resize-image';
+import { Table } from '@tiptap/extension-table';
+import { TableRow } from '@tiptap/extension-table-row';
+import { TableHeader } from '@tiptap/extension-table-header';
+import { TableCell } from '@tiptap/extension-table-cell';
 import { 
   Bold, 
   Italic, 
@@ -12,10 +16,12 @@ import {
   List, 
   ListOrdered, 
   Link as LinkIcon,
-  Code,
   Quote,
   Sparkles,
-  ImageIcon
+  ImageIcon,
+  Table as TableIcon,
+  Plus,
+  Minus
 } from 'lucide-react';
 import { Button } from './button';
 import { AIContentDialog } from './ai-content-dialog';
@@ -42,6 +48,7 @@ export function RichTextEditor({ value, onChange, placeholder, className, fieldT
     extensions: [
       StarterKit.configure({
         heading: false,
+        codeBlock: false, // Disable code blocks
       }),
       Underline,
       Link.configure({
@@ -50,11 +57,25 @@ export function RichTextEditor({ value, onChange, placeholder, className, fieldT
           class: 'text-primary underline',
         },
       }),
-      Image.configure({
+      ImageResize.configure({
         inline: true,
         allowBase64: true,
+      }),
+      Table.configure({
+        resizable: true,
         HTMLAttributes: {
-          class: 'max-w-full h-auto rounded',
+          class: 'border-collapse table-fixed w-full my-4',
+        },
+      }),
+      TableRow,
+      TableHeader.configure({
+        HTMLAttributes: {
+          class: 'border-2 border-gray-300 bg-gray-100 font-bold p-2',
+        },
+      }),
+      TableCell.configure({
+        HTMLAttributes: {
+          class: 'border-2 border-gray-300 p-2 min-w-[100px]',
         },
       }),
     ],
@@ -202,6 +223,7 @@ export function RichTextEditor({ value, onChange, placeholder, className, fieldT
   return (
     <div className={`border rounded-md ${className}`}>
       <div className="flex flex-wrap gap-1 p-2 border-b bg-gray-50">
+        {/* Text Formatting */}
         <Button
           type="button"
           variant="ghost"
@@ -242,7 +264,10 @@ export function RichTextEditor({ value, onChange, placeholder, className, fieldT
         >
           <Strikethrough className="h-4 w-4" />
         </Button>
+        
         <div className="w-px h-6 bg-gray-300 mx-1" />
+        
+        {/* Lists */}
         <Button
           type="button"
           variant="ghost"
@@ -263,7 +288,10 @@ export function RichTextEditor({ value, onChange, placeholder, className, fieldT
         >
           <ListOrdered className="h-4 w-4" />
         </Button>
+        
         <div className="w-px h-6 bg-gray-300 mx-1" />
+        
+        {/* Link and Image */}
         <Button
           type="button"
           variant="ghost"
@@ -284,16 +312,84 @@ export function RichTextEditor({ value, onChange, placeholder, className, fieldT
         >
           <ImageIcon className="h-4 w-4" />
         </Button>
+        
+        <div className="w-px h-6 bg-gray-300 mx-1" />
+        
+        {/* Table Controls */}
         <Button
           type="button"
           variant="ghost"
           size="sm"
-          onClick={() => editor.chain().focus().toggleCodeBlock().run()}
-          className={editor.isActive('codeBlock') ? 'bg-gray-200' : ''}
-          data-testid="button-code"
+          onClick={() => editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()}
+          className={editor.isActive('table') ? 'bg-gray-200' : ''}
+          data-testid="button-insert-table"
+          title="Insert Table"
         >
-          <Code className="h-4 w-4" />
+          <TableIcon className="h-4 w-4" />
         </Button>
+        {editor.isActive('table') && (
+          <>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => editor.chain().focus().addRowBefore().run()}
+              data-testid="button-add-row"
+              title="Add Row Above"
+            >
+              <Plus className="h-3 w-3" />
+              Row
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => editor.chain().focus().addColumnBefore().run()}
+              data-testid="button-add-column"
+              title="Add Column Left"
+            >
+              <Plus className="h-3 w-3" />
+              Col
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => editor.chain().focus().deleteRow().run()}
+              data-testid="button-delete-row"
+              title="Delete Row"
+            >
+              <Minus className="h-3 w-3" />
+              Row
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => editor.chain().focus().deleteColumn().run()}
+              data-testid="button-delete-column"
+              title="Delete Column"
+            >
+              <Minus className="h-3 w-3" />
+              Col
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => editor.chain().focus().deleteTable().run()}
+              data-testid="button-delete-table"
+              title="Delete Table"
+              className="text-destructive"
+            >
+              Delete Table
+            </Button>
+          </>
+        )}
+        
+        <div className="w-px h-6 bg-gray-300 mx-1" />
+        
+        {/* Quote */}
         <Button
           type="button"
           variant="ghost"
