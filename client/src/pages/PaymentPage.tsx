@@ -470,25 +470,23 @@ export default function PaymentPage() {
   const processorParam = searchParams.get('processor');
   const processor = processorParam || 'stripe';
   
+  // Fetch quote by payment token (always run this hook)
+  const { data, isLoading, error } = useQuery<PaymentPageData>({
+    queryKey: [`/api/pay-quote/${token}`],
+    retry: false,
+    enabled: !!processorParam, // Only fetch if processor param exists
+  });
+  
   // If no processor parameter provided, redirect to ChoosePaymentMethod
   useEffect(() => {
     if (!processorParam) {
       navigate(`/choose-payment/${token}`);
     }
   }, [processorParam, token, navigate]);
-  
-  // Return early with loading spinner if redirecting
-  if (!processorParam) {
-    return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
-    );
-  }
 
   // Fetch Stripe public key only if using Stripe
   useEffect(() => {
-    if (processor === 'stripe') {
+    if (processor === 'stripe' && processorParam) {
       fetch('/api/stripe/public-key')
         .then(res => res.json())
         .then(data => {
@@ -499,13 +497,16 @@ export default function PaymentPage() {
           setPaymentError('Failed to initialize payment system. Please try again later.');
         });
     }
-  }, [processor]);
-
-  // Fetch quote by payment token
-  const { data, isLoading, error } = useQuery<PaymentPageData>({
-    queryKey: [`/api/pay-quote/${token}`],
-    retry: false,
-  });
+  }, [processor, processorParam]);
+  
+  // Return early with loading spinner if redirecting
+  if (!processorParam) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
 
   // Create payment intent when quote data is loaded (Stripe only)
   useEffect(() => {
