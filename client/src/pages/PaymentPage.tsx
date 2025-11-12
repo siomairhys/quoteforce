@@ -370,8 +370,7 @@ function QuickBooksCheckoutForm({ token, total, clientName, clientEmail, onSucce
       </div>
 
       {/* Card Payment Fields */}
-      {paymentMethod === 'card' && (
-        <div key="card-fields">
+      <div className={paymentMethod === 'card' ? 'space-y-4' : 'hidden'}>
           <div>
             <Label htmlFor="qb-cardholder-name">Cardholder Name</Label>
             <Input
@@ -488,12 +487,10 @@ function QuickBooksCheckoutForm({ token, total, clientName, clientEmail, onSucce
               />
             </div>
           </div>
-        </div>
-      )}
+      </div>
 
       {/* ACH Payment Fields */}
-      {paymentMethod === 'ach' && (
-        <div key="ach-fields">
+      <div className={paymentMethod === 'ach' ? 'space-y-4' : 'hidden'}>
           <div>
             <Label htmlFor="qb-account-holder-name">Account Holder Name</Label>
             <Input
@@ -557,8 +554,7 @@ function QuickBooksCheckoutForm({ token, total, clientName, clientEmail, onSucce
               data-testid="input-phone"
             />
           </div>
-        </div>
-      )}
+      </div>
 
       {error && (
         <div className="rounded-md bg-destructive/15 p-3 flex items-start gap-2 text-sm text-destructive">
