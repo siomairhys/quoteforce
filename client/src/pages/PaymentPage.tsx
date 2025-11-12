@@ -301,6 +301,7 @@ function QuickBooksCheckoutForm({ token, total, clientName, clientEmail, onSucce
         throw new Error('Payment failed');
       }
     } catch (err: any) {
+      console.error('QuickBooks payment error:', err);
       setError(err.message || 'Payment failed. Please check your card details and try again.');
     } finally {
       setIsProcessing(false);
