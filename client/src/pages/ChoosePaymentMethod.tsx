@@ -104,10 +104,7 @@ export default function ChoosePaymentMethod() {
           {/* Stripe Option */}
           {stripe_enabled && (
             <Button
-              onClick={() => {
-                console.log('Stripe button clicked, navigating to:', `/pay-quote/${token}?processor=stripe`);
-                navigate(`/pay-quote/${token}?processor=stripe`);
-              }}
+              onClick={() => navigate(`/pay-quote/${token}?processor=stripe`)}
               variant="outline"
               className="w-full h-auto p-6 flex flex-col items-start hover:border-primary hover:bg-muted transition-all"
               data-testid="button-choose-stripe"
@@ -129,10 +126,7 @@ export default function ChoosePaymentMethod() {
           {/* QuickBooks Option */}
           {quickbooks_enabled && (
             <Button
-              onClick={() => {
-                console.log('QuickBooks button clicked, navigating to:', `/pay-quote/${token}?processor=quickbooks`);
-                navigate(`/pay-quote/${token}?processor=quickbooks`);
-              }}
+              onClick={() => navigate(`/pay-quote/${token}?processor=quickbooks`)}
               variant="outline"
               className="w-full h-auto p-6 flex flex-col items-start hover:border-primary hover:bg-muted transition-all"
               data-testid="button-choose-quickbooks"
