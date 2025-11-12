@@ -459,15 +459,26 @@ function QuickBooksCheckoutForm({ token, total, clientName, clientEmail, onSucce
 
 export default function PaymentPage() {
   const { token } = useParams();
-  const [location] = useLocation();
+  const [location, navigate] = useLocation();
   const [stripePromise, setStripePromise] = useState<Promise<any> | null>(null);
   const [clientSecret, setClientSecret] = useState<string | null>(null);
   const [paymentSuccess, setPaymentSuccess] = useState(false);
   const [paymentError, setPaymentError] = useState<string | null>(null);
+  const [processorChecked, setProcessorChecked] = useState(false);
 
   // Read processor query parameter
   const searchParams = new URLSearchParams(location.split('?')[1] || '');
-  const processor = searchParams.get('processor') || 'stripe'; // Default to stripe for backward compatibility
+  const processorParam = searchParams.get('processor');
+  const processor = processorParam || 'stripe'; // Default to stripe for backward compatibility
+  
+  // If no processor parameter provided, check payment settings and redirect to ChoosePaymentMethod
+  useEffect(() => {
+    if (!processorParam && !processorChecked) {
+      setProcessorChecked(true);
+      // Redirect to ChoosePaymentMethod to properly select processor
+      navigate(`/choose-payment/${token}`);
+    }
+  }, [processorParam, processorChecked, token, navigate]);
 
   // Fetch Stripe public key only if using Stripe
   useEffect(() => {
