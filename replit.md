@@ -129,7 +129,11 @@ Preferred communication style: Simple, everyday language.
 - **QuickBooks Integration**: 
   - OAuth 2.0 authentication with automatic token refresh
   - Card tokenization and charging via QuickBooks Payments API
-  - Limited to card payments (ACH/PayPal/Venmo only available via QuickBooks invoice workflow)
+  - ACH bank payment support with direct API integration (no micro-deposit verification required)
+  - Payment method selector allows clients to choose between Card or ACH payment
+  - ACH-specific UX messaging: "Payment Initiated" with 2-5 business day settlement notice
+  - Card payments show instant "Payment Successful" confirmation
+  - Supports both checking and savings accounts for ACH transfers
 - **Security Features**:
   - Cryptographically secure payment tokens (64 bytes base64url)
   - Server-side payment verification with amount and metadata validation
