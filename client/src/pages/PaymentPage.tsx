@@ -459,15 +459,20 @@ function QuickBooksCheckoutForm({ token, total, clientName, clientEmail, onSucce
 
 export default function PaymentPage() {
   const { token } = useParams();
-  const [location] = useLocation();
   const [stripePromise, setStripePromise] = useState<Promise<any> | null>(null);
   const [clientSecret, setClientSecret] = useState<string | null>(null);
   const [paymentSuccess, setPaymentSuccess] = useState(false);
   const [paymentError, setPaymentError] = useState<string | null>(null);
 
-  // Read processor query parameter
-  const searchParams = new URLSearchParams(location.split('?')[1] || '');
+  // Read processor query parameter from window.location.search (wouter's location doesn't include query params)
+  const searchParams = new URLSearchParams(window.location.search);
   const processor = searchParams.get('processor') || 'stripe'; // Default to stripe for backward compatibility
+  
+  console.log('🔍 Payment Page Debug:', {
+    windowSearch: window.location.search,
+    processor,
+    searchParams: Object.fromEntries(searchParams.entries())
+  });
 
   // Fetch Stripe public key only if using Stripe
   useEffect(() => {
