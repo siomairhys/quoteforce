@@ -459,7 +459,7 @@ function QuickBooksCheckoutForm({ token, total, clientName, clientEmail, onSucce
 
 export default function PaymentPage() {
   const { token } = useParams();
-  const [location, navigate] = useLocation();
+  const [location] = useLocation();
   const [stripePromise, setStripePromise] = useState<Promise<any> | null>(null);
   const [clientSecret, setClientSecret] = useState<string | null>(null);
   const [paymentSuccess, setPaymentSuccess] = useState(false);
@@ -467,26 +467,11 @@ export default function PaymentPage() {
 
   // Read processor query parameter
   const searchParams = new URLSearchParams(location.split('?')[1] || '');
-  const processorParam = searchParams.get('processor');
-  const processor = processorParam || 'stripe';
-  
-  // Fetch quote by payment token (always run this hook)
-  const { data, isLoading, error } = useQuery<PaymentPageData>({
-    queryKey: [`/api/pay-quote/${token}`],
-    retry: false,
-    enabled: !!processorParam, // Only fetch if processor param exists
-  });
-  
-  // If no processor parameter provided, redirect to ChoosePaymentMethod
-  useEffect(() => {
-    if (!processorParam) {
-      navigate(`/choose-payment/${token}`);
-    }
-  }, [processorParam, token, navigate]);
+  const processor = searchParams.get('processor') || 'stripe'; // Default to stripe for backward compatibility
 
   // Fetch Stripe public key only if using Stripe
   useEffect(() => {
-    if (processor === 'stripe' && processorParam) {
+    if (processor === 'stripe') {
       fetch('/api/stripe/public-key')
         .then(res => res.json())
         .then(data => {
@@ -497,16 +482,13 @@ export default function PaymentPage() {
           setPaymentError('Failed to initialize payment system. Please try again later.');
         });
     }
-  }, [processor, processorParam]);
-  
-  // Return early with loading spinner if redirecting
-  if (!processorParam) {
-    return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
-    );
-  }
+  }, [processor]);
+
+  // Fetch quote by payment token
+  const { data, isLoading, error } = useQuery<PaymentPageData>({
+    queryKey: [`/api/pay-quote/${token}`],
+    retry: false,
+  });
 
   // Create payment intent when quote data is loaded (Stripe only)
   useEffect(() => {
