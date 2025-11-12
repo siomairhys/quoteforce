@@ -379,7 +379,7 @@ function QuickBooksCheckoutForm({ token, total, clientName, clientEmail, onSucce
               value={cardData.cardholderName}
               onChange={(e) => setCardData({ ...cardData, cardholderName: e.target.value })}
               placeholder="John Doe"
-              required
+              required={paymentMethod === 'card'}
               data-testid="input-cardholder-name"
             />
           </div>
@@ -395,7 +395,7 @@ function QuickBooksCheckoutForm({ token, total, clientName, clientEmail, onSucce
               }}
               placeholder="4111 1111 1111 1111"
               maxLength={19}
-              required
+              required={paymentMethod === 'card'}
               data-testid="input-card-number"
             />
           </div>
@@ -409,7 +409,7 @@ function QuickBooksCheckoutForm({ token, total, clientName, clientEmail, onSucce
                 onChange={(e) => setCardData({ ...cardData, expMonth: e.target.value })}
                 placeholder="12"
                 maxLength={2}
-                required
+                required={paymentMethod === 'card'}
                 data-testid="input-exp-month"
               />
             </div>
@@ -421,7 +421,7 @@ function QuickBooksCheckoutForm({ token, total, clientName, clientEmail, onSucce
                 onChange={(e) => setCardData({ ...cardData, expYear: e.target.value })}
                 placeholder="2025"
                 maxLength={4}
-                required
+                required={paymentMethod === 'card'}
                 data-testid="input-exp-year"
               />
             </div>
@@ -433,7 +433,7 @@ function QuickBooksCheckoutForm({ token, total, clientName, clientEmail, onSucce
                 onChange={(e) => setCardData({ ...cardData, cvc: e.target.value })}
                 placeholder="123"
                 maxLength={4}
-                required
+                required={paymentMethod === 'card'}
                 data-testid="input-cvc"
               />
             </div>
@@ -446,7 +446,7 @@ function QuickBooksCheckoutForm({ token, total, clientName, clientEmail, onSucce
               value={cardData.address}
               onChange={(e) => setCardData({ ...cardData, address: e.target.value })}
               placeholder="123 Main St"
-              required
+              required={paymentMethod === 'card'}
               data-testid="input-address"
             />
           </div>
@@ -459,7 +459,7 @@ function QuickBooksCheckoutForm({ token, total, clientName, clientEmail, onSucce
                 value={cardData.city}
                 onChange={(e) => setCardData({ ...cardData, city: e.target.value })}
                 placeholder="San Francisco"
-                required
+                required={paymentMethod === 'card'}
                 data-testid="input-city"
               />
             </div>
@@ -471,7 +471,7 @@ function QuickBooksCheckoutForm({ token, total, clientName, clientEmail, onSucce
                 onChange={(e) => setCardData({ ...cardData, state: e.target.value })}
                 placeholder="CA"
                 maxLength={2}
-                required
+                required={paymentMethod === 'card'}
                 data-testid="input-state"
               />
             </div>
@@ -483,7 +483,7 @@ function QuickBooksCheckoutForm({ token, total, clientName, clientEmail, onSucce
                 onChange={(e) => setCardData({ ...cardData, zip: e.target.value })}
                 placeholder="94102"
                 maxLength={10}
-                required
+                required={paymentMethod === 'card'}
                 data-testid="input-zip"
               />
             </div>
@@ -501,7 +501,7 @@ function QuickBooksCheckoutForm({ token, total, clientName, clientEmail, onSucce
               value={achData.accountHolderName}
               onChange={(e) => setAchData({ ...achData, accountHolderName: e.target.value })}
               placeholder="John Doe"
-              required
+              required={paymentMethod === 'ach'}
               data-testid="input-account-holder-name"
             />
           </div>
@@ -513,7 +513,7 @@ function QuickBooksCheckoutForm({ token, total, clientName, clientEmail, onSucce
               value={achData.accountNumber}
               onChange={(e) => setAchData({ ...achData, accountNumber: e.target.value.replace(/\D/g, '') })}
               placeholder="1234567890"
-              required
+              required={paymentMethod === 'ach'}
               data-testid="input-account-number"
             />
           </div>
@@ -526,7 +526,7 @@ function QuickBooksCheckoutForm({ token, total, clientName, clientEmail, onSucce
               onChange={(e) => setAchData({ ...achData, routingNumber: e.target.value.replace(/\D/g, '') })}
               placeholder="021000021"
               maxLength={9}
-              required
+              required={paymentMethod === 'ach'}
               data-testid="input-routing-number"
             />
           </div>
@@ -553,7 +553,7 @@ function QuickBooksCheckoutForm({ token, total, clientName, clientEmail, onSucce
               value={achData.phone}
               onChange={(e) => setAchData({ ...achData, phone: e.target.value })}
               placeholder="555-123-4567"
-              required
+              required={paymentMethod === 'ach'}
               data-testid="input-phone"
             />
           </div>
