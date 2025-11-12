@@ -2760,6 +2760,116 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.post("/api/quickbooks/create-ach-charge", async (req, res) => {
+    try {
+      const schema = z.object({
+        paymentToken: z.string(),
+        bankAccount: z.object({
+          name: z.string(),
+          accountNumber: z.string(),
+          routingNumber: z.string(),
+          accountType: z.string(),
+          phone: z.string(),
+        }),
+        amount: z.string(),
+      });
+      
+      const validation = schema.safeParse(req.body);
+      if (!validation.success) {
+        return res.status(400).json({ message: "Invalid request", errors: validation.error.errors });
+      }
+      
+      const { paymentToken, bankAccount, amount } = validation.data;
+      
+      // Get quote by payment token
+      const quote = await storage.getQuoteByPaymentToken(paymentToken);
+      if (!quote) {
+        return res.status(404).json({ message: "Invalid payment link" });
+      }
+      
+      // Check if quote is already paid
+      if (quote.paidAt) {
+        return res.status(400).json({ message: "Quote already paid" });
+      }
+      
+      // Verify amount matches quote total
+      const quoteTotal = parseFloat(quote.total?.toString() || '0');
+      const paymentAmount = parseFloat(amount);
+      
+      if (Math.abs(quoteTotal - paymentAmount) > 0.01) {
+        return res.status(400).json({ message: "Payment amount mismatch" });
+      }
+      
+      // Get valid QuickBooks access token for quote owner
+      const accessToken = await ensureValidQuickBooksToken(quote.userId);
+      
+      // Get QuickBooks settings for realmId
+      const settings = await storage.getPaymentSettings(quote.userId);
+      if (!settings?.quickbooksRealmId) {
+        return res.status(500).json({ message: "QuickBooks not configured" });
+      }
+      
+      // Get QuickBooks API environment
+      const environment = process.env.QUICKBOOKS_ENVIRONMENT || 'sandbox';
+      const baseUrl = environment === 'sandbox' 
+        ? 'https://sandbox.api.intuit.com' 
+        : 'https://api.intuit.com';
+      
+      // Generate unique request ID for idempotency
+      const requestId = `ach-${quote.id}-${Date.now()}`;
+      
+      // Create ACH charge with QuickBooks (ACH charges are asynchronous, expect PROCESSING status)
+      const chargeResponse = await fetch(`${baseUrl}/quickbooks/v4/payments/charges`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${accessToken}`,
+          'Content-Type': 'application/json',
+          'Request-Id': requestId,
+        },
+        body: JSON.stringify({
+          amount: amount,
+          currency: 'USD',
+          bankAccount: {
+            name: bankAccount.name,
+            accountNumber: bankAccount.accountNumber,
+            routingNumber: bankAccount.routingNumber,
+            accountType: bankAccount.accountType,
+            phone: bankAccount.phone,
+          },
+          context: {
+            mobile: false,
+            isEcommerce: true,
+          },
+        }),
+      });
+      
+      if (!chargeResponse.ok) {
+        const errorData = await chargeResponse.json().catch(() => null);
+        console.error('QuickBooks ACH charge error:', errorData);
+        return res.status(500).json({ message: 'ACH payment failed', error: errorData });
+      }
+      
+      const chargeData = await chargeResponse.json();
+      
+      // ACH payments are asynchronous - status will be PROCESSING or PENDING, not CAPTURED
+      // Mark quote as paid since ACH was successfully initiated (payment will settle in 2-5 days)
+      await storage.updateQuote(quote.id, quote.userId, {
+        paidAt: new Date(),
+        paymentProcessor: 'quickbooks_ach',
+      });
+      
+      res.json({ 
+        success: true,
+        chargeId: chargeData.id,
+        status: chargeData.status,
+        message: 'ACH payment initiated successfully. Funds will be transferred in 2-5 business days.',
+      });
+    } catch (error) {
+      console.error("Error creating QuickBooks ACH charge:", error);
+      res.status(500).json({ message: "ACH payment processing failed" });
+    }
+  });
+
   // Notification routes
   app.get("/api/notifications", requireAuth, async (req, res) => {
     try {
