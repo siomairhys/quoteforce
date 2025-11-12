@@ -7,7 +7,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { CheckCircle2, Loader2, AlertCircle, DollarSign } from "lucide-react";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { CheckCircle2, Loader2, AlertCircle, DollarSign, CreditCard, Building2 } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 
 interface QuoteWithDetails {
@@ -245,7 +247,10 @@ function CheckoutForm({ quoteId, token, total, clientEmail, clientSecret, onSucc
 function QuickBooksCheckoutForm({ token, total, clientName, clientEmail, onSuccess }: { token: string; total: string; clientName: string; clientEmail: string; onSuccess: () => void }) {
   const [isProcessing, setIsProcessing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [formData, setFormData] = useState({
+  const [paymentMethod, setPaymentMethod] = useState<'card' | 'ach'>('card');
+  
+  // Card payment form data
+  const [cardData, setCardData] = useState({
     cardholderName: clientName || "",
     cardNumber: "",
     expMonth: "",
@@ -257,52 +262,82 @@ function QuickBooksCheckoutForm({ token, total, clientName, clientEmail, onSucce
     zip: "",
   });
 
+  // ACH payment form data
+  const [achData, setAchData] = useState({
+    accountHolderName: clientName || "",
+    accountNumber: "",
+    routingNumber: "",
+    accountType: "PERSONAL_CHECKING",
+    phone: "",
+  });
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsProcessing(true);
     setError(null);
 
     try {
-      // Step 1: Tokenize card with QuickBooks
-      const tokenResponse = await apiRequest('POST', '/api/quickbooks/create-token', {
-        paymentToken: token,
-        card: {
-          name: formData.cardholderName,
-          number: formData.cardNumber.replace(/\s/g, ''),
-          expMonth: formData.expMonth,
-          expYear: formData.expYear,
-          cvc: formData.cvc,
-          address: {
-            streetAddress: formData.address,
-            city: formData.city,
-            region: formData.state,
-            postalCode: formData.zip,
-            country: 'US',
+      if (paymentMethod === 'card') {
+        // Card payment flow
+        const tokenResponse = await apiRequest('POST', '/api/quickbooks/create-token', {
+          paymentToken: token,
+          card: {
+            name: cardData.cardholderName,
+            number: cardData.cardNumber.replace(/\s/g, ''),
+            expMonth: cardData.expMonth,
+            expYear: cardData.expYear,
+            cvc: cardData.cvc,
+            address: {
+              streetAddress: cardData.address,
+              city: cardData.city,
+              region: cardData.state,
+              postalCode: cardData.zip,
+              country: 'US',
+            },
           },
-        },
-      });
+        });
 
-      const tokenData = await tokenResponse.json();
-      if (!tokenData.token) {
-        throw new Error('Failed to tokenize card');
-      }
+        const tokenData = await tokenResponse.json();
+        if (!tokenData.token) {
+          throw new Error('Failed to tokenize card');
+        }
 
-      // Step 2: Create charge with QuickBooks
-      const chargeResponse = await apiRequest('POST', '/api/quickbooks/create-charge', {
-        paymentToken: token,
-        cardToken: tokenData.token,
-        amount: parseFloat(total).toFixed(2),
-      });
+        const chargeResponse = await apiRequest('POST', '/api/quickbooks/create-charge', {
+          paymentToken: token,
+          cardToken: tokenData.token,
+          amount: parseFloat(total).toFixed(2),
+        });
 
-      const chargeData = await chargeResponse.json();
-      if (chargeData.success) {
-        onSuccess();
+        const chargeData = await chargeResponse.json();
+        if (chargeData.success) {
+          onSuccess();
+        } else {
+          throw new Error('Payment failed');
+        }
       } else {
-        throw new Error('Payment failed');
+        // ACH payment flow
+        const achResponse = await apiRequest('POST', '/api/quickbooks/create-ach-charge', {
+          paymentToken: token,
+          bankAccount: {
+            name: achData.accountHolderName,
+            accountNumber: achData.accountNumber,
+            routingNumber: achData.routingNumber,
+            accountType: achData.accountType,
+            phone: achData.phone,
+          },
+          amount: parseFloat(total).toFixed(2),
+        });
+
+        const achResult = await achResponse.json();
+        if (achResult.success) {
+          onSuccess();
+        } else {
+          throw new Error(achResult.message || 'ACH payment failed');
+        }
       }
     } catch (err: any) {
       console.error('QuickBooks payment error:', err);
-      setError(err.message || 'Payment failed. Please check your card details and try again.');
+      setError(err.message || 'Payment failed. Please check your payment details and try again.');
     } finally {
       setIsProcessing(false);
     }
@@ -310,122 +345,220 @@ function QuickBooksCheckoutForm({ token, total, clientName, clientEmail, onSucce
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      <div>
-        <Label htmlFor="qb-cardholder-name">Cardholder Name</Label>
-        <Input
-          id="qb-cardholder-name"
-          value={formData.cardholderName}
-          onChange={(e) => setFormData({ ...formData, cardholderName: e.target.value })}
-          placeholder="John Doe"
-          required
-          data-testid="input-cardholder-name"
-        />
+      {/* Payment Method Selector */}
+      <div className="space-y-3">
+        <Label>Payment Method</Label>
+        <RadioGroup value={paymentMethod} onValueChange={(value) => setPaymentMethod(value as 'card' | 'ach')}>
+          <div className="flex items-center space-x-2 border rounded-lg p-3 cursor-pointer hover:bg-muted" onClick={() => setPaymentMethod('card')}>
+            <RadioGroupItem value="card" id="payment-card" />
+            <Label htmlFor="payment-card" className="flex items-center gap-2 cursor-pointer flex-1">
+              <CreditCard className="h-4 w-4" />
+              <span>Credit or Debit Card</span>
+            </Label>
+          </div>
+          <div className="flex items-center space-x-2 border rounded-lg p-3 cursor-pointer hover:bg-muted" onClick={() => setPaymentMethod('ach')}>
+            <RadioGroupItem value="ach" id="payment-ach" />
+            <Label htmlFor="payment-ach" className="flex items-center gap-2 cursor-pointer flex-1">
+              <Building2 className="h-4 w-4" />
+              <div className="flex-1">
+                <div>Bank Account (ACH)</div>
+                <div className="text-xs text-muted-foreground font-normal">Processing time: 2-5 business days</div>
+              </div>
+            </Label>
+          </div>
+        </RadioGroup>
       </div>
 
-      <div>
-        <Label htmlFor="qb-card-number">Card Number</Label>
-        <Input
-          id="qb-card-number"
-          value={formData.cardNumber}
-          onChange={(e) => {
-            const value = e.target.value.replace(/\D/g, '').replace(/(.{4})/g, '$1 ').trim();
-            setFormData({ ...formData, cardNumber: value });
-          }}
-          placeholder="4111 1111 1111 1111"
-          maxLength={19}
-          required
-          data-testid="input-card-number"
-        />
-      </div>
+      {/* Card Payment Fields */}
+      {paymentMethod === 'card' && (
+        <>
+          <div>
+            <Label htmlFor="qb-cardholder-name">Cardholder Name</Label>
+            <Input
+              id="qb-cardholder-name"
+              value={cardData.cardholderName}
+              onChange={(e) => setCardData({ ...cardData, cardholderName: e.target.value })}
+              placeholder="John Doe"
+              required
+              data-testid="input-cardholder-name"
+            />
+          </div>
 
-      <div className="grid grid-cols-3 gap-4">
-        <div>
-          <Label htmlFor="qb-exp-month">Month</Label>
-          <Input
-            id="qb-exp-month"
-            value={formData.expMonth}
-            onChange={(e) => setFormData({ ...formData, expMonth: e.target.value })}
-            placeholder="12"
-            maxLength={2}
-            required
-            data-testid="input-exp-month"
-          />
-        </div>
-        <div>
-          <Label htmlFor="qb-exp-year">Year</Label>
-          <Input
-            id="qb-exp-year"
-            value={formData.expYear}
-            onChange={(e) => setFormData({ ...formData, expYear: e.target.value })}
-            placeholder="2025"
-            maxLength={4}
-            required
-            data-testid="input-exp-year"
-          />
-        </div>
-        <div>
-          <Label htmlFor="qb-cvc">CVC</Label>
-          <Input
-            id="qb-cvc"
-            value={formData.cvc}
-            onChange={(e) => setFormData({ ...formData, cvc: e.target.value })}
-            placeholder="123"
-            maxLength={4}
-            required
-            data-testid="input-cvc"
-          />
-        </div>
-      </div>
+          <div>
+            <Label htmlFor="qb-card-number">Card Number</Label>
+            <Input
+              id="qb-card-number"
+              value={cardData.cardNumber}
+              onChange={(e) => {
+                const value = e.target.value.replace(/\D/g, '').replace(/(.{4})/g, '$1 ').trim();
+                setCardData({ ...cardData, cardNumber: value });
+              }}
+              placeholder="4111 1111 1111 1111"
+              maxLength={19}
+              required
+              data-testid="input-card-number"
+            />
+          </div>
 
-      <div>
-        <Label htmlFor="qb-address">Billing Address</Label>
-        <Input
-          id="qb-address"
-          value={formData.address}
-          onChange={(e) => setFormData({ ...formData, address: e.target.value })}
-          placeholder="123 Main St"
-          required
-          data-testid="input-address"
-        />
-      </div>
+          <div className="grid grid-cols-3 gap-4">
+            <div>
+              <Label htmlFor="qb-exp-month">Month</Label>
+              <Input
+                id="qb-exp-month"
+                value={cardData.expMonth}
+                onChange={(e) => setCardData({ ...cardData, expMonth: e.target.value })}
+                placeholder="12"
+                maxLength={2}
+                required
+                data-testid="input-exp-month"
+              />
+            </div>
+            <div>
+              <Label htmlFor="qb-exp-year">Year</Label>
+              <Input
+                id="qb-exp-year"
+                value={cardData.expYear}
+                onChange={(e) => setCardData({ ...cardData, expYear: e.target.value })}
+                placeholder="2025"
+                maxLength={4}
+                required
+                data-testid="input-exp-year"
+              />
+            </div>
+            <div>
+              <Label htmlFor="qb-cvc">CVC</Label>
+              <Input
+                id="qb-cvc"
+                value={cardData.cvc}
+                onChange={(e) => setCardData({ ...cardData, cvc: e.target.value })}
+                placeholder="123"
+                maxLength={4}
+                required
+                data-testid="input-cvc"
+              />
+            </div>
+          </div>
 
-      <div className="grid grid-cols-3 gap-4">
-        <div className="col-span-1">
-          <Label htmlFor="qb-city">City</Label>
-          <Input
-            id="qb-city"
-            value={formData.city}
-            onChange={(e) => setFormData({ ...formData, city: e.target.value })}
-            placeholder="San Francisco"
-            required
-            data-testid="input-city"
-          />
-        </div>
-        <div>
-          <Label htmlFor="qb-state">State</Label>
-          <Input
-            id="qb-state"
-            value={formData.state}
-            onChange={(e) => setFormData({ ...formData, state: e.target.value })}
-            placeholder="CA"
-            maxLength={2}
-            required
-            data-testid="input-state"
-          />
-        </div>
-        <div>
-          <Label htmlFor="qb-zip">ZIP</Label>
-          <Input
-            id="qb-zip"
-            value={formData.zip}
-            onChange={(e) => setFormData({ ...formData, zip: e.target.value })}
-            placeholder="94102"
-            maxLength={10}
-            required
-            data-testid="input-zip"
-          />
-        </div>
-      </div>
+          <div>
+            <Label htmlFor="qb-address">Billing Address</Label>
+            <Input
+              id="qb-address"
+              value={cardData.address}
+              onChange={(e) => setCardData({ ...cardData, address: e.target.value })}
+              placeholder="123 Main St"
+              required
+              data-testid="input-address"
+            />
+          </div>
+
+          <div className="grid grid-cols-3 gap-4">
+            <div className="col-span-1">
+              <Label htmlFor="qb-city">City</Label>
+              <Input
+                id="qb-city"
+                value={cardData.city}
+                onChange={(e) => setCardData({ ...cardData, city: e.target.value })}
+                placeholder="San Francisco"
+                required
+                data-testid="input-city"
+              />
+            </div>
+            <div>
+              <Label htmlFor="qb-state">State</Label>
+              <Input
+                id="qb-state"
+                value={cardData.state}
+                onChange={(e) => setCardData({ ...cardData, state: e.target.value })}
+                placeholder="CA"
+                maxLength={2}
+                required
+                data-testid="input-state"
+              />
+            </div>
+            <div>
+              <Label htmlFor="qb-zip">ZIP</Label>
+              <Input
+                id="qb-zip"
+                value={cardData.zip}
+                onChange={(e) => setCardData({ ...cardData, zip: e.target.value })}
+                placeholder="94102"
+                maxLength={10}
+                required
+                data-testid="input-zip"
+              />
+            </div>
+          </div>
+        </>
+      )}
+
+      {/* ACH Payment Fields */}
+      {paymentMethod === 'ach' && (
+        <>
+          <div>
+            <Label htmlFor="qb-account-holder-name">Account Holder Name</Label>
+            <Input
+              id="qb-account-holder-name"
+              value={achData.accountHolderName}
+              onChange={(e) => setAchData({ ...achData, accountHolderName: e.target.value })}
+              placeholder="John Doe"
+              required
+              data-testid="input-account-holder-name"
+            />
+          </div>
+
+          <div>
+            <Label htmlFor="qb-account-number">Bank Account Number</Label>
+            <Input
+              id="qb-account-number"
+              value={achData.accountNumber}
+              onChange={(e) => setAchData({ ...achData, accountNumber: e.target.value.replace(/\D/g, '') })}
+              placeholder="1234567890"
+              required
+              data-testid="input-account-number"
+            />
+          </div>
+
+          <div>
+            <Label htmlFor="qb-routing-number">Routing Number</Label>
+            <Input
+              id="qb-routing-number"
+              value={achData.routingNumber}
+              onChange={(e) => setAchData({ ...achData, routingNumber: e.target.value.replace(/\D/g, '') })}
+              placeholder="021000021"
+              maxLength={9}
+              required
+              data-testid="input-routing-number"
+            />
+          </div>
+
+          <div>
+            <Label htmlFor="qb-account-type">Account Type</Label>
+            <Select value={achData.accountType} onValueChange={(value) => setAchData({ ...achData, accountType: value })}>
+              <SelectTrigger id="qb-account-type" data-testid="select-account-type">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="PERSONAL_CHECKING">Personal Checking</SelectItem>
+                <SelectItem value="PERSONAL_SAVINGS">Personal Savings</SelectItem>
+                <SelectItem value="BUSINESS_CHECKING">Business Checking</SelectItem>
+                <SelectItem value="BUSINESS_SAVINGS">Business Savings</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div>
+            <Label htmlFor="qb-phone">Phone Number</Label>
+            <Input
+              id="qb-phone"
+              value={achData.phone}
+              onChange={(e) => setAchData({ ...achData, phone: e.target.value })}
+              placeholder="555-123-4567"
+              required
+              data-testid="input-phone"
+            />
+          </div>
+        </>
+      )}
 
       {error && (
         <div className="rounded-md bg-destructive/15 p-3 flex items-start gap-2 text-sm text-destructive">
