@@ -2745,10 +2745,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       // Update quote with payment info
-      await storage.updateQuote(quote.id, quote.userId, {
+      await storage.updateQuote(quote.id, {
         paidAt: new Date(),
         paymentProcessor: 'quickbooks',
-      });
+      }, quote.userId);
       
       res.json({ 
         success: true,
@@ -2853,10 +2853,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // ACH payments are asynchronous - status will be PROCESSING or PENDING, not CAPTURED
       // Mark quote as paid since ACH was successfully initiated (payment will settle in 2-5 days)
-      await storage.updateQuote(quote.id, quote.userId, {
+      await storage.updateQuote(quote.id, {
         paidAt: new Date(),
         paymentProcessor: 'quickbooks_ach',
-      });
+      }, quote.userId);
       
       res.json({ 
         success: true,

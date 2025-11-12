@@ -244,7 +244,7 @@ function CheckoutForm({ quoteId, token, total, clientEmail, clientSecret, onSucc
   );
 }
 
-function QuickBooksCheckoutForm({ token, total, clientName, clientEmail, onSuccess }: { token: string; total: string; clientName: string; clientEmail: string; onSuccess: () => void }) {
+function QuickBooksCheckoutForm({ token, total, clientName, clientEmail, onSuccess }: { token: string; total: string; clientName: string; clientEmail: string; onSuccess: (isAch?: boolean) => void }) {
   const [isProcessing, setIsProcessing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [paymentMethod, setPaymentMethod] = useState<'card' | 'ach'>('card');
@@ -310,7 +310,7 @@ function QuickBooksCheckoutForm({ token, total, clientName, clientEmail, onSucce
 
         const chargeData = await chargeResponse.json();
         if (chargeData.success) {
-          onSuccess();
+          onSuccess(false); // Card payment
         } else {
           throw new Error('Payment failed');
         }
@@ -330,7 +330,7 @@ function QuickBooksCheckoutForm({ token, total, clientName, clientEmail, onSucce
 
         const achResult = await achResponse.json();
         if (achResult.success) {
-          onSuccess();
+          onSuccess(true); // ACH payment (pending settlement)
         } else {
           throw new Error(achResult.message || 'ACH payment failed');
         }
@@ -596,6 +596,7 @@ export default function PaymentPage() {
   const [clientSecret, setClientSecret] = useState<string | null>(null);
   const [paymentSuccess, setPaymentSuccess] = useState(false);
   const [paymentError, setPaymentError] = useState<string | null>(null);
+  const [achPending, setAchPending] = useState(false); // Track if payment is ACH (pending settlement)
 
   // Read processor query parameter from window.location.search (wouter's location doesn't include query params)
   const searchParams = new URLSearchParams(window.location.search);
@@ -783,9 +784,13 @@ export default function PaymentPage() {
                 <CheckCircle2 className="h-12 w-12 text-green-600" />
               </div>
             </div>
-            <CardTitle className="text-center text-2xl">Payment Successful!</CardTitle>
+            <CardTitle className="text-center text-2xl">
+              {achPending ? 'Payment Initiated!' : 'Payment Successful!'}
+            </CardTitle>
             <CardDescription className="text-center text-base mt-2">
-              Thank you for your payment. Your quote has been marked as paid.
+              {achPending 
+                ? 'Your ACH payment has been initiated. Funds will be transferred in 2-5 business days. You will receive a confirmation once the payment has been processed.' 
+                : 'Thank you for your payment. Your quote has been marked as paid.'}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -857,7 +862,10 @@ export default function PaymentPage() {
               total={quote.total}
               clientName={quote.client.name}
               clientEmail={quote.client.email}
-              onSuccess={() => setPaymentSuccess(true)}
+              onSuccess={(isAch) => {
+                setPaymentSuccess(true);
+                setAchPending(isAch || false);
+              }}
             />
           ) : (
             <div className="rounded-md bg-destructive/15 p-4 flex items-start gap-3">
