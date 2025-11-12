@@ -464,21 +464,27 @@ export default function PaymentPage() {
   const [clientSecret, setClientSecret] = useState<string | null>(null);
   const [paymentSuccess, setPaymentSuccess] = useState(false);
   const [paymentError, setPaymentError] = useState<string | null>(null);
-  const [processorChecked, setProcessorChecked] = useState(false);
 
   // Read processor query parameter
   const searchParams = new URLSearchParams(location.split('?')[1] || '');
   const processorParam = searchParams.get('processor');
-  const processor = processorParam || 'stripe'; // Default to stripe for backward compatibility
+  const processor = processorParam || 'stripe';
   
-  // If no processor parameter provided, check payment settings and redirect to ChoosePaymentMethod
+  // If no processor parameter provided, redirect to ChoosePaymentMethod
   useEffect(() => {
-    if (!processorParam && !processorChecked) {
-      setProcessorChecked(true);
-      // Redirect to ChoosePaymentMethod to properly select processor
+    if (!processorParam) {
       navigate(`/choose-payment/${token}`);
     }
-  }, [processorParam, processorChecked, token, navigate]);
+  }, [processorParam, token, navigate]);
+  
+  // Return early with loading spinner if redirecting
+  if (!processorParam) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
 
   // Fetch Stripe public key only if using Stripe
   useEffect(() => {
