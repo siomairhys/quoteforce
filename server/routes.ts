@@ -2714,12 +2714,42 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
     }
 
-    // Create new service item
+    // Need to create new service item - first get an income account
+    let incomeAccountId = settings?.quickbooksIncomeAccountId;
+    
+    if (!incomeAccountId) {
+      // Query for an active income account
+      const accountQueryUrl = `${baseUrl}/v3/company/${realmId}/query?query=${encodeURIComponent(
+        `SELECT Id, Name, AccountType FROM Account WHERE AccountType IN ('Income','OtherIncome') AND Active = true ORDER BY IsSubAccount ASC, Name ASC MAXRESULTS 1`
+      )}`;
+      
+      const accountResponse = await fetch(accountQueryUrl, {
+        headers: {
+          'Authorization': `Bearer ${accessToken}`,
+          'Accept': 'application/json',
+        },
+      });
+      
+      if (accountResponse.ok) {
+        const accountData = await accountResponse.json();
+        if (accountData.QueryResponse?.Account?.length > 0) {
+          incomeAccountId = accountData.QueryResponse.Account[0].Id;
+          // Cache the income account ID
+          await storage.updatePaymentSettings(userId, { quickbooksIncomeAccountId: incomeAccountId });
+        }
+      }
+      
+      if (!incomeAccountId) {
+        throw new Error('No income account found in QuickBooks. Please create an income account in QuickBooks Online first.');
+      }
+    }
+
+    // Create new service item with the found income account
     const itemData = {
       Name: 'Quote Payment',
       Type: 'Service',
       IncomeAccountRef: {
-        value: '1', // Default income account (usually "Services" or similar)
+        value: incomeAccountId,
       },
       UnitPrice: 0, // Will be set per transaction
       TrackQtyOnHand: false,
@@ -2737,8 +2767,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
     if (!createResponse.ok) {
       const errorData = await createResponse.json().catch(() => null);
-      console.error('QuickBooks Item creation error:', errorData);
-      throw new Error('Failed to create QuickBooks item');
+      const errorMessage = errorData?.Fault?.Error?.[0]?.Message || 'Unknown error';
+      const errorDetail = errorData?.Fault?.Error?.[0]?.Detail || '';
+      console.error('QuickBooks Item creation error:', {
+        message: errorMessage,
+        detail: errorDetail,
+        fullError: JSON.stringify(errorData, null, 2)
+      });
+      throw new Error(`Failed to create QuickBooks item: ${errorMessage}`);
     }
 
     const createData = await createResponse.json();

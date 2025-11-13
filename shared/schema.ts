@@ -234,6 +234,7 @@ export const paymentSettings = pgTable("payment_settings", {
   quickbooksRealmId: text("quickbooks_realm_id"), // QuickBooks company ID
   quickbooksTokenExpiresAt: timestamp("quickbooks_token_expires_at"), // When the access token expires
   quickbooksDefaultItemId: text("quickbooks_default_item_id"), // Default QuickBooks Item ID for quote payments
+  quickbooksIncomeAccountId: text("quickbooks_income_account_id"), // Default QuickBooks Income Account ID for items
   
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
