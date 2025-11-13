@@ -12,6 +12,7 @@ import { fileURLToPath } from "url";
 // @ts-expect-error - intuit-oauth doesn't have TypeScript declarations
 import OAuthClient from "intuit-oauth";
 import { z } from "zod";
+import { nanoid } from "nanoid";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -2632,8 +2633,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ? 'https://sandbox.api.intuit.com' 
         : 'https://api.intuit.com';
       
-      // Generate unique request ID for idempotency
-      const requestId = `token-${quote.id}-${Date.now()}`;
+      // Generate unique request ID for idempotency (max 50 chars per QuickBooks API)
+      const requestId = `tok-${Date.now()}-${nanoid(20)}`;
       
       // Tokenize card with QuickBooks (requires OAuth bearer token)
       const tokenResponse = await fetch(`${baseUrl}/quickbooks/v4/payments/tokens`, {
