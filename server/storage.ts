@@ -105,6 +105,10 @@ export interface IStorage {
     quickbooksRealmId?: string | null;
     quickbooksTokenExpiresAt?: Date | null;
     quickbooksDefaultItemId?: string | null;
+    quickbooksIncomeAccountId?: string | null;
+    paypalEnabled?: boolean;
+    paypalClientId?: string | null;
+    paypalClientSecret?: string | null;
   }): Promise<any>;
 
   // Subscriptions
@@ -1246,6 +1250,7 @@ export class DatabaseStorage implements IStorage {
         userId,
         stripeEnabled: true, // Default to Stripe enabled
         quickbooksEnabled: false, // Default to QuickBooks disabled
+        paypalEnabled: false, // Default to PayPal disabled
       }).returning();
       return newSettings;
     }
@@ -1265,6 +1270,10 @@ export class DatabaseStorage implements IStorage {
     quickbooksRealmId?: string | null;
     quickbooksTokenExpiresAt?: Date | null;
     quickbooksDefaultItemId?: string | null;
+    quickbooksIncomeAccountId?: string | null;
+    paypalEnabled?: boolean;
+    paypalClientId?: string | null;
+    paypalClientSecret?: string | null;
   }): Promise<PaymentSettings> {
     // First, get or create the settings
     const existing = await this.getPaymentSettings(userId);
