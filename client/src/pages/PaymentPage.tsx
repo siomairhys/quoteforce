@@ -349,14 +349,14 @@ function QuickBooksCheckoutForm({ token, total, clientName, clientEmail, onSucce
       <div className="space-y-3">
         <Label>Payment Method</Label>
         <RadioGroup value={paymentMethod} onValueChange={(value) => setPaymentMethod(value as 'card' | 'ach')}>
-          <div className="flex items-center space-x-2 border rounded-lg p-3 cursor-pointer hover:bg-muted" onClick={() => setPaymentMethod('card')}>
+          <div className="flex items-center space-x-2 border rounded-lg p-3 hover:bg-muted">
             <RadioGroupItem value="card" id="payment-card" />
             <Label htmlFor="payment-card" className="flex items-center gap-2 cursor-pointer flex-1">
               <CreditCard className="h-4 w-4" />
               <span>Credit or Debit Card</span>
             </Label>
           </div>
-          <div className="flex items-center space-x-2 border rounded-lg p-3 cursor-pointer hover:bg-muted" onClick={() => setPaymentMethod('ach')}>
+          <div className="flex items-center space-x-2 border rounded-lg p-3 hover:bg-muted">
             <RadioGroupItem value="ach" id="payment-ach" />
             <Label htmlFor="payment-ach" className="flex items-center gap-2 cursor-pointer flex-1">
               <Building2 className="h-4 w-4" />
