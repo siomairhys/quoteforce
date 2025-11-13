@@ -278,33 +278,51 @@ function QuickBooksCheckoutForm({ token, total, clientName, clientEmail, onSucce
 
     try {
       if (paymentMethod === 'card') {
-        // Card payment flow
-        const tokenResponse = await apiRequest('POST', '/api/quickbooks/create-token', {
-          paymentToken: token,
-          card: {
-            name: cardData.cardholderName,
-            number: cardData.cardNumber.replace(/\s/g, ''),
-            expMonth: cardData.expMonth,
-            expYear: cardData.expYear,
-            cvc: cardData.cvc,
-            address: {
-              streetAddress: cardData.address,
-              city: cardData.city,
-              region: cardData.state,
-              postalCode: cardData.zip,
-              country: 'US',
-            },
+        // Card payment flow - tokenize directly with QuickBooks (PCI compliant, no OAuth needed)
+        const qbEnvironment = import.meta.env.VITE_QUICKBOOKS_ENVIRONMENT || 'sandbox';
+        const qbBaseUrl = qbEnvironment === 'sandbox' 
+          ? 'https://sandbox.api.intuit.com' 
+          : 'https://api.intuit.com';
+        
+        // Tokenize card directly with QuickBooks (client-side, no server involvement)
+        const tokenResponse = await fetch(`${qbBaseUrl}/quickbooks/v4/payments/tokens`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
           },
+          body: JSON.stringify({
+            card: {
+              name: cardData.cardholderName,
+              number: cardData.cardNumber.replace(/\s/g, ''),
+              expMonth: cardData.expMonth.padStart(2, '0'),
+              expYear: cardData.expYear,
+              cvc: cardData.cvc,
+              address: {
+                streetAddress: cardData.address,
+                city: cardData.city,
+                region: cardData.state,
+                country: 'US',
+                postalCode: cardData.zip,
+              },
+            },
+          }),
         });
 
+        if (!tokenResponse.ok) {
+          const errorData = await tokenResponse.json().catch(() => null);
+          console.error('QuickBooks tokenization error:', errorData);
+          throw new Error(errorData?.errors?.[0]?.message || 'Failed to tokenize card');
+        }
+
         const tokenData = await tokenResponse.json();
-        if (!tokenData.token) {
+        if (!tokenData.value) {
           throw new Error('Failed to tokenize card');
         }
 
+        // Now use the token to create a charge (server-side with OAuth)
         const chargeResponse = await apiRequest('POST', '/api/quickbooks/create-charge', {
           paymentToken: token,
-          cardToken: tokenData.token,
+          cardToken: tokenData.value,
           amount: parseFloat(total).toFixed(2),
         });
 

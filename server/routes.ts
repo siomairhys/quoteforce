@@ -2591,75 +2591,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   }
 
   // QuickBooks Payments API endpoints
-  app.post("/api/quickbooks/create-token", async (req, res) => {
-    try {
-      const schema = z.object({
-        paymentToken: z.string(), // Quote payment token to identify the owner
-        card: z.object({
-          name: z.string(),
-          number: z.string(),
-          expMonth: z.string(),
-          expYear: z.string(),
-          cvc: z.string(),
-          address: z.object({
-            streetAddress: z.string(),
-            city: z.string(),
-            region: z.string(),
-            postalCode: z.string(),
-            country: z.string(),
-          }),
-        }),
-      });
-      
-      const validation = schema.safeParse(req.body);
-      if (!validation.success) {
-        return res.status(400).json({ message: "Invalid card data", errors: validation.error.errors });
-      }
-      
-      const { paymentToken, card } = validation.data;
-      
-      // Get quote by payment token to find the owner
-      const quote = await storage.getQuoteByPaymentToken(paymentToken);
-      if (!quote) {
-        return res.status(404).json({ message: "Invalid payment link" });
-      }
-      
-      // Get valid QuickBooks access token for quote owner
-      const accessToken = await ensureValidQuickBooksToken(quote.userId);
-      
-      // Get QuickBooks API environment
-      const environment = process.env.QUICKBOOKS_ENVIRONMENT || 'sandbox';
-      const baseUrl = environment === 'sandbox' 
-        ? 'https://sandbox.api.intuit.com' 
-        : 'https://api.intuit.com';
-      
-      // Generate unique request ID for idempotency (max 50 chars per QuickBooks API)
-      const requestId = `tok-${Date.now()}-${nanoid(20)}`;
-      
-      // Tokenize card with QuickBooks (requires OAuth bearer token)
-      const tokenResponse = await fetch(`${baseUrl}/quickbooks/v4/payments/tokens`, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${accessToken}`,
-          'Content-Type': 'application/json',
-          'Request-Id': requestId,
-        },
-        body: JSON.stringify({ card }),
-      });
-      
-      if (!tokenResponse.ok) {
-        const errorData = await tokenResponse.json().catch(() => null);
-        console.error('QuickBooks tokenization error:', errorData);
-        return res.status(500).json({ message: 'Failed to tokenize card' });
-      }
-      
-      const tokenData = await tokenResponse.json();
-      res.json({ token: tokenData.value });
-    } catch (error) {
-      console.error("Error tokenizing card with QuickBooks:", error);
-      res.status(500).json({ message: "Failed to tokenize card" });
-    }
-  });
+  // Note: Card tokenization is done client-side for PCI compliance (no OAuth needed)
+  // Only charge creation requires server-side OAuth authentication
 
   app.post("/api/quickbooks/create-charge", async (req, res) => {
     try {
