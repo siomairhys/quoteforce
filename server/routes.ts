@@ -2470,9 +2470,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const oauthClient = await createQuickBooksOAuthClient(req.session.userId!);
       
-      // Generate authorization URL with payment scope
+      // Generate authorization URL with payment and accounting scopes
       const authUri = oauthClient.authorizeUri({
-        scope: [OAuthClient.scopes.Payment],
+        scope: [OAuthClient.scopes.Payment, OAuthClient.scopes.Accounting],
         state: req.session.userId, // Use userId as state for verification in callback
       });
       
@@ -2663,8 +2663,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
     if (!createResponse.ok) {
       const errorData = await createResponse.json().catch(() => null);
-      console.error('QuickBooks Customer creation error:', errorData);
-      throw new Error('Failed to create QuickBooks customer');
+      const errorMessage = errorData?.Fault?.Error?.[0]?.Message || errorData?.fault?.error?.[0]?.message || 'Unknown error';
+      const errorDetail = errorData?.Fault?.Error?.[0]?.Detail || errorData?.fault?.error?.[0]?.detail || '';
+      console.error('QuickBooks Customer creation error:', {
+        message: errorMessage,
+        detail: errorDetail,
+        fullError: JSON.stringify(errorData, null, 2)
+      });
+      throw new Error(`Failed to create QuickBooks customer: ${errorMessage}`);
     }
 
     const createData = await createResponse.json();
