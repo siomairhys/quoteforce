@@ -2720,7 +2720,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     if (!incomeAccountId) {
       // Query for an active income account using Classification (Revenue = income accounts)
       const accountQueryUrl = `${baseUrl}/v3/company/${realmId}/query?query=${encodeURIComponent(
-        `SELECT Id, Name, Classification, SubAccount FROM Account WHERE Classification = 'Revenue' AND Active = true ORDER BY SubAccount ASC, Name ASC MAXRESULTS 1`
+        `SELECT Id, Name, Classification FROM Account WHERE Classification = 'Revenue' AND Active = true MAXRESULTS 1`
       )}`;
       
       const accountResponse = await fetch(accountQueryUrl, {
