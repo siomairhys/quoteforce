@@ -59,6 +59,7 @@ export const clients = pgTable("clients", {
   state: text("state"),
   postalCode: text("postal_code"),
   country: text("country").default("Philippines"),
+  quickbooksCustomerId: text("quickbooks_customer_id"), // QuickBooks Customer ID for syncing
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -76,6 +77,9 @@ export const quotes = pgTable("quotes", {
   paymentProcessor: text("payment_processor"), // Which processor was used: "stripe" or "quickbooks"
   stripePaymentIntentId: text("stripe_payment_intent_id"), // Stripe payment intent ID
   quickbooksChargeId: text("quickbooks_charge_id"), // QuickBooks charge/transaction ID
+  quickbooksSalesReceiptId: text("quickbooks_sales_receipt_id"), // QuickBooks SalesReceipt ID for accounting ledger
+  quickbooksSyncStatus: text("quickbooks_sync_status"), // "pending", "synced", "failed"
+  quickbooksSyncError: text("quickbooks_sync_error"), // Error message if sync failed
   proposalId: varchar("proposal_id"), // Links to proposals.id if converted from proposal
   title: text("title").notNull(),
   description: text("description"),
@@ -229,6 +233,7 @@ export const paymentSettings = pgTable("payment_settings", {
   quickbooksRefreshToken: text("quickbooks_refresh_token"), // OAuth refresh token (expires in 100 days)
   quickbooksRealmId: text("quickbooks_realm_id"), // QuickBooks company ID
   quickbooksTokenExpiresAt: timestamp("quickbooks_token_expires_at"), // When the access token expires
+  quickbooksDefaultItemId: text("quickbooks_default_item_id"), // Default QuickBooks Item ID for quote payments
   
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),

@@ -2590,6 +2590,160 @@ export async function registerRoutes(app: Express): Promise<Server> {
     return tokenData.access_token;
   }
 
+  // Helper function to get or create QuickBooks Customer for a client
+  async function getOrCreateQuickBooksCustomer(userId: string, client: any, accessToken: string, realmId: string, environment: string): Promise<string> {
+    // Check if we already have a QuickBooks Customer ID for this client
+    if (client.quickbooksCustomerId) {
+      return client.quickbooksCustomerId;
+    }
+
+    const baseUrl = environment === 'sandbox' 
+      ? 'https://sandbox-quickbooks.api.intuit.com' 
+      : 'https://quickbooks.api.intuit.com';
+
+    // Search for existing customer by email or display name
+    let existingCustomerId: string | null = null;
+    if (client.email) {
+      const searchResponse = await fetch(
+        `${baseUrl}/v3/company/${realmId}/query?query=${encodeURIComponent(`SELECT * FROM Customer WHERE PrimaryEmailAddr = '${client.email}' MAXRESULTS 1`)}`,
+        {
+          headers: {
+            'Authorization': `Bearer ${accessToken}`,
+            'Accept': 'application/json',
+          },
+        }
+      );
+
+      if (searchResponse.ok) {
+        const searchData = await searchResponse.json();
+        if (searchData.QueryResponse?.Customer?.length > 0) {
+          existingCustomerId = searchData.QueryResponse.Customer[0].Id;
+        }
+      }
+    }
+
+    if (existingCustomerId) {
+      // Save the customer ID to our database
+      await storage.updateClient(client.id, { quickbooksCustomerId: existingCustomerId }, userId);
+      return existingCustomerId;
+    }
+
+    // Create new customer
+    const customerData: any = {
+      DisplayName: client.company || client.name,
+      GivenName: client.name?.split(' ')[0] || client.name,
+      FamilyName: client.name?.split(' ').slice(1).join(' ') || '',
+    };
+
+    if (client.email) {
+      customerData.PrimaryEmailAddr = { Address: client.email };
+    }
+    if (client.phone) {
+      customerData.PrimaryPhone = { FreeFormNumber: client.phone };
+    }
+    if (client.address || client.city || client.state || client.postalCode) {
+      customerData.BillAddr = {
+        Line1: client.address || '',
+        City: client.city || '',
+        CountrySubDivisionCode: client.state || '',
+        PostalCode: client.postalCode || '',
+        Country: client.country || 'US',
+      };
+    }
+
+    const createResponse = await fetch(`${baseUrl}/v3/company/${realmId}/customer`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${accessToken}`,
+        'Accept': 'application/json',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(customerData),
+    });
+
+    if (!createResponse.ok) {
+      const errorData = await createResponse.json().catch(() => null);
+      console.error('QuickBooks Customer creation error:', errorData);
+      throw new Error('Failed to create QuickBooks customer');
+    }
+
+    const createData = await createResponse.json();
+    const customerId = createData.Customer.Id;
+
+    // Save the customer ID to our database
+    await storage.updateClient(client.id, { quickbooksCustomerId: customerId }, userId);
+
+    return customerId;
+  }
+
+  // Helper function to get or create default QuickBooks Item for quote payments
+  async function getOrCreateQuickBooksDefaultItem(userId: string, accessToken: string, realmId: string, environment: string): Promise<string> {
+    // Check if we already have a default item ID
+    const settings = await storage.getPaymentSettings(userId);
+    if (settings?.quickbooksDefaultItemId) {
+      return settings.quickbooksDefaultItemId;
+    }
+
+    const baseUrl = environment === 'sandbox' 
+      ? 'https://sandbox-quickbooks.api.intuit.com' 
+      : 'https://quickbooks.api.intuit.com';
+
+    // Search for existing "Quote Payment" service item
+    const searchResponse = await fetch(
+      `${baseUrl}/v3/company/${realmId}/query?query=${encodeURIComponent(`SELECT * FROM Item WHERE Name = 'Quote Payment' AND Type = 'Service' MAXRESULTS 1`)}`,
+      {
+        headers: {
+          'Authorization': `Bearer ${accessToken}`,
+          'Accept': 'application/json',
+        },
+      }
+    );
+
+    if (searchResponse.ok) {
+      const searchData = await searchResponse.json();
+      if (searchData.QueryResponse?.Item?.length > 0) {
+        const itemId = searchData.QueryResponse.Item[0].Id;
+        await storage.updatePaymentSettings(userId, { quickbooksDefaultItemId: itemId });
+        return itemId;
+      }
+    }
+
+    // Create new service item
+    const itemData = {
+      Name: 'Quote Payment',
+      Type: 'Service',
+      IncomeAccountRef: {
+        value: '1', // Default income account (usually "Services" or similar)
+      },
+      UnitPrice: 0, // Will be set per transaction
+      TrackQtyOnHand: false,
+    };
+
+    const createResponse = await fetch(`${baseUrl}/v3/company/${realmId}/item`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${accessToken}`,
+        'Accept': 'application/json',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(itemData),
+    });
+
+    if (!createResponse.ok) {
+      const errorData = await createResponse.json().catch(() => null);
+      console.error('QuickBooks Item creation error:', errorData);
+      throw new Error('Failed to create QuickBooks item');
+    }
+
+    const createData = await createResponse.json();
+    const itemId = createData.Item.Id;
+
+    // Save the item ID to payment settings
+    await storage.updatePaymentSettings(userId, { quickbooksDefaultItemId: itemId });
+
+    return itemId;
+  }
+
   // QuickBooks Payments API endpoints
   // Note: Card tokenization is done client-side for PCI compliance (no OAuth needed)
   // Only charge creation requires server-side OAuth authentication
@@ -2678,15 +2832,116 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(500).json({ message: 'Payment not captured' });
       }
       
-      // Update quote with payment info
+      // Update quote with payment info and charge ID
       await storage.updateQuote(quote.id, {
         paidAt: new Date(),
         paymentProcessor: 'quickbooks',
+        quickbooksChargeId: chargeData.id,
+        quickbooksSyncStatus: 'pending',
       }, quote.userId);
+      
+      // Create SalesReceipt in QuickBooks Online to make it appear in accounting ledger
+      let salesReceiptId: string | null = null;
+      let syncError: string | null = null;
+      
+      try {
+        const qboBaseUrl = environment === 'sandbox' 
+          ? 'https://sandbox-quickbooks.api.intuit.com' 
+          : 'https://quickbooks.api.intuit.com';
+        
+        // Get or create QuickBooks Customer for this client
+        const customerId = await getOrCreateQuickBooksCustomer(
+          quote.userId,
+          quote.client,
+          accessToken,
+          settings.quickbooksRealmId,
+          environment
+        );
+        
+        // Get or create default QuickBooks Item
+        const itemId = await getOrCreateQuickBooksDefaultItem(
+          quote.userId,
+          accessToken,
+          settings.quickbooksRealmId,
+          environment
+        );
+        
+        // Create SalesReceipt
+        const salesReceiptData = {
+          Line: [
+            {
+              Amount: parseFloat(amount),
+              DetailType: 'SalesItemLineDetail',
+              SalesItemLineDetail: {
+                ItemRef: {
+                  value: itemId,
+                },
+                Qty: 1,
+                UnitPrice: parseFloat(amount),
+              },
+              Description: quote.title,
+            },
+          ],
+          CustomerRef: {
+            value: customerId,
+          },
+          TxnDate: new Date().toISOString().split('T')[0],
+          PaymentRefNum: chargeData.id, // Link to the payment charge
+          DocNumber: quote.number,
+          PrivateNote: `Payment for Quote #${quote.number}`,
+          TotalAmt: parseFloat(amount),
+        };
+        
+        const salesReceiptResponse = await fetch(
+          `${qboBaseUrl}/v3/company/${settings.quickbooksRealmId}/salesreceipt`,
+          {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${accessToken}`,
+              'Accept': 'application/json',
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(salesReceiptData),
+          }
+        );
+        
+        if (salesReceiptResponse.ok) {
+          const salesReceiptResult = await salesReceiptResponse.json();
+          salesReceiptId = salesReceiptResult.SalesReceipt.Id;
+          
+          // Update quote with sales receipt ID and mark as synced
+          await storage.updateQuote(quote.id, {
+            quickbooksSalesReceiptId: salesReceiptId,
+            quickbooksSyncStatus: 'synced',
+          }, quote.userId);
+        } else {
+          const errorData = await salesReceiptResponse.json().catch(() => null);
+          syncError = errorData?.Fault?.Error?.[0]?.Message || 'Failed to create SalesReceipt';
+          console.error('QuickBooks SalesReceipt creation error:', errorData);
+          
+          // Mark sync as failed but don't fail the whole payment
+          await storage.updateQuote(quote.id, {
+            quickbooksSyncStatus: 'failed',
+            quickbooksSyncError: syncError,
+          }, quote.userId);
+        }
+      } catch (error: any) {
+        syncError = error.message || 'SalesReceipt creation failed';
+        console.error('Error creating QuickBooks SalesReceipt:', error);
+        
+        // Mark sync as failed but don't fail the whole payment
+        await storage.updateQuote(quote.id, {
+          quickbooksSyncStatus: 'failed',
+          quickbooksSyncError: syncError,
+        }, quote.userId);
+      }
       
       res.json({ 
         success: true,
         chargeId: chargeData.id,
+        salesReceiptId,
+        syncStatus: salesReceiptId ? 'synced' : 'failed',
+        syncError,
       });
     } catch (error) {
       console.error("Error creating QuickBooks charge:", error);
@@ -2790,12 +3045,113 @@ export async function registerRoutes(app: Express): Promise<Server> {
       await storage.updateQuote(quote.id, {
         paidAt: new Date(),
         paymentProcessor: 'quickbooks_ach',
+        quickbooksChargeId: chargeData.id,
+        quickbooksSyncStatus: 'pending',
       }, quote.userId);
+      
+      // Create SalesReceipt in QuickBooks Online to make it appear in accounting ledger
+      let salesReceiptId: string | null = null;
+      let syncError: string | null = null;
+      
+      try {
+        const qboBaseUrl = environment === 'sandbox' 
+          ? 'https://sandbox-quickbooks.api.intuit.com' 
+          : 'https://quickbooks.api.intuit.com';
+        
+        // Get or create QuickBooks Customer for this client
+        const customerId = await getOrCreateQuickBooksCustomer(
+          quote.userId,
+          quote.client,
+          accessToken,
+          settings.quickbooksRealmId,
+          environment
+        );
+        
+        // Get or create default QuickBooks Item
+        const itemId = await getOrCreateQuickBooksDefaultItem(
+          quote.userId,
+          accessToken,
+          settings.quickbooksRealmId,
+          environment
+        );
+        
+        // Create SalesReceipt
+        const salesReceiptData = {
+          Line: [
+            {
+              Amount: parseFloat(amount),
+              DetailType: 'SalesItemLineDetail',
+              SalesItemLineDetail: {
+                ItemRef: {
+                  value: itemId,
+                },
+                Qty: 1,
+                UnitPrice: parseFloat(amount),
+              },
+              Description: quote.title,
+            },
+          ],
+          CustomerRef: {
+            value: customerId,
+          },
+          TxnDate: new Date().toISOString().split('T')[0],
+          PaymentRefNum: chargeData.id, // Link to the payment charge
+          DocNumber: quote.number,
+          PrivateNote: `ACH Payment for Quote #${quote.number} (Pending Settlement)`,
+          TotalAmt: parseFloat(amount),
+        };
+        
+        const salesReceiptResponse = await fetch(
+          `${qboBaseUrl}/v3/company/${settings.quickbooksRealmId}/salesreceipt`,
+          {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${accessToken}`,
+              'Accept': 'application/json',
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(salesReceiptData),
+          }
+        );
+        
+        if (salesReceiptResponse.ok) {
+          const salesReceiptResult = await salesReceiptResponse.json();
+          salesReceiptId = salesReceiptResult.SalesReceipt.Id;
+          
+          // Update quote with sales receipt ID and mark as synced
+          await storage.updateQuote(quote.id, {
+            quickbooksSalesReceiptId: salesReceiptId,
+            quickbooksSyncStatus: 'synced',
+          }, quote.userId);
+        } else {
+          const errorData = await salesReceiptResponse.json().catch(() => null);
+          syncError = errorData?.Fault?.Error?.[0]?.Message || 'Failed to create SalesReceipt';
+          console.error('QuickBooks SalesReceipt creation error:', errorData);
+          
+          // Mark sync as failed but don't fail the whole payment
+          await storage.updateQuote(quote.id, {
+            quickbooksSyncStatus: 'failed',
+            quickbooksSyncError: syncError,
+          }, quote.userId);
+        }
+      } catch (error: any) {
+        syncError = error.message || 'SalesReceipt creation failed';
+        console.error('Error creating QuickBooks SalesReceipt:', error);
+        
+        // Mark sync as failed but don't fail the whole payment
+        await storage.updateQuote(quote.id, {
+          quickbooksSyncStatus: 'failed',
+          quickbooksSyncError: syncError,
+        }, quote.userId);
+      }
       
       res.json({ 
         success: true,
         chargeId: chargeData.id,
         status: chargeData.status,
+        salesReceiptId,
+        syncStatus: salesReceiptId ? 'synced' : 'failed',
+        syncError,
         message: 'ACH payment initiated successfully. Funds will be transferred in 2-5 business days.',
       });
     } catch (error) {

@@ -104,6 +104,7 @@ export interface IStorage {
     quickbooksRefreshToken?: string | null;
     quickbooksRealmId?: string | null;
     quickbooksTokenExpiresAt?: Date | null;
+    quickbooksDefaultItemId?: string | null;
   }): Promise<any>;
 
   // Subscriptions
@@ -1263,6 +1264,7 @@ export class DatabaseStorage implements IStorage {
     quickbooksRefreshToken?: string | null;
     quickbooksRealmId?: string | null;
     quickbooksTokenExpiresAt?: Date | null;
+    quickbooksDefaultItemId?: string | null;
   }): Promise<PaymentSettings> {
     // First, get or create the settings
     const existing = await this.getPaymentSettings(userId);
