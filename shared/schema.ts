@@ -74,12 +74,13 @@ export const quotes = pgTable("quotes", {
   paymentToken: varchar("payment_token", { length: 64 }).unique(), // Unique token for payment links
   signedAt: timestamp("signed_at"), // When the quote was signed
   paidAt: timestamp("paid_at"), // When the quote was paid
-  paymentProcessor: text("payment_processor"), // Which processor was used: "stripe" or "quickbooks"
+  paymentProcessor: text("payment_processor"), // Which processor was used: "stripe", "quickbooks", or "paypal"
   stripePaymentIntentId: text("stripe_payment_intent_id"), // Stripe payment intent ID
   quickbooksChargeId: text("quickbooks_charge_id"), // QuickBooks charge/transaction ID
   quickbooksSalesReceiptId: text("quickbooks_sales_receipt_id"), // QuickBooks SalesReceipt ID for accounting ledger
   quickbooksSyncStatus: text("quickbooks_sync_status"), // "pending", "synced", "failed"
   quickbooksSyncError: text("quickbooks_sync_error"), // Error message if sync failed
+  paypalOrderId: text("paypal_order_id"), // PayPal order ID for tracking
   proposalId: varchar("proposal_id"), // Links to proposals.id if converted from proposal
   title: text("title").notNull(),
   description: text("description"),
@@ -235,6 +236,11 @@ export const paymentSettings = pgTable("payment_settings", {
   quickbooksTokenExpiresAt: timestamp("quickbooks_token_expires_at"), // When the access token expires
   quickbooksDefaultItemId: text("quickbooks_default_item_id"), // Default QuickBooks Item ID for quote payments
   quickbooksIncomeAccountId: text("quickbooks_income_account_id"), // Default QuickBooks Income Account ID for items
+  
+  // PayPal settings
+  paypalEnabled: boolean("paypal_enabled").default(false), // Enable/disable PayPal for this user
+  paypalClientId: text("paypal_client_id"), // Encrypted PayPal REST API client ID
+  paypalClientSecret: text("paypal_client_secret"), // Encrypted PayPal REST API client secret
   
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
