@@ -1,0 +1,337 @@
+Account
+Accounts are what businesses use to track transactions. Accounts can track money coming in (income or revenue) and going out (expenses). They can also track the value of things (assets), like vehicles and equipment. There are five basic account types: asset, liability, income, expense, and equity. Accounts are part of the chart of accounts, the unique list of accounts each business puts together to do their accounting. Accountants often call accounts "ledgers". Learn more about accounts and the chart of accounts. The account object is what you'll use to do actions with the end-users accounts. Note: If you need to delete an account, set the Active attribute to false in an object update request. This makes it inactive. The account itself isn't permanently deleted, but is hidden for display purposes. References to inactive objects remain intact.
+Show more information
+Sample account object
+ATTRIBUTES
+Id
+* Required for update
+read only
+system defined
+String , filterable , sortable
+Unique identifier for this object. Sort order is ASC by default.
+Name
+* Required
+max character: max 100 characters
+String , filterable , sortable
+User recognizable name for the Account. Account.Name attribute must not contain double quotes (") or colon (:).
+SyncToken
+* Required for update
+read only
+system defined
+String
+Version number of the object. It is used to lock an object for use by one app at a time. As soon as an application modifies an object, its SyncToken is incremented. Attempts to modify an object specifying an older SyncToken fails. Only the latest version of the object is maintained by QuickBooks Online.
+AcctNum
+* Conditionally required
+String
+User-defined account number to help the user in identifying the account within the chart-of-accounts and in deciding what should be posted to the account. The Account.AcctNum attribute must not contain colon (:).
+Name must be unique.
+For French Locales:
+Length must be between 6 and 20 characters
+Must start with the account number from the master category list.
+Name limited to alpha-numeric characters.
+Max length for Account.AcctNum:
+AU & CA: 20 characters.
+US, UK & IN: 7 characters
+CurrencyRef
+Optional
+read only
+CurrencyRef
+
+Reference to the currency in which this account holds amounts.
+Show child attributes 
+ParentRef
+Optional
+ReferenceType , filterable , sortable
+
+Specifies the Parent AccountId if this represents a SubAccount.
+Show child attributes 
+Description
+Optional
+max character: maximum of 100 chars
+String , filterable , sortable
+User entered description for the account, which may include user entered information to guide bookkeepers/accountants in deciding what journal entries to post to the account.
+Active
+Optional
+Boolean , filterable
+Whether or not active inactive accounts may be hidden from most display purposes and may not be posted to.
+MetaData
+Optional
+ModificationMetaData
+
+Descriptive information about the object. The MetaData values are set by Data Services and are read only for all applications.
+Show child attributes 
+SubAccount
+read only
+system defined
+Boolean , filterable , sortable
+Specifies whether this object represents a parent (false) or subaccount (true). Please note that accounts of these types - OpeningBalanceEquity, UndepositedFunds, RetainedEarnings, CashReceiptIncome, CashExpenditureExpense, ExchangeGainOrLoss cannot have a sub account and cannot be a sub account of another account.
+Classification
+read only
+system defined
+String , filterable
+The classification of an account. Not supported for non-posting accounts. Valid values include: Asset, Equity, Expense, Liability, Revenue
+FullyQualifiedName
+read only
+system defined
+String , filterable , sortable
+Fully qualified name of the object; derived from Name and ParentRef. The fully qualified name prepends the topmost parent, followed by each subaccount separated by colons and takes the form of Parent:Account1:SubAccount1:SubAccount2. System generated. Limited to 5 levels.
+TxnLocationType
+minorVersion: 5
+
+String
+The account location. Valid values include:
+WithinFrance
+FranceOverseas
+OutsideFranceWithEU
+OutsideEU
+For France locales, only.
+AccountType
+AccountTypeEnum , filterable
+A detailed account classification that specifies the use of this account. The type is based on the Classification.
+Show child attributes
+CurrentBalanceWithSubAccounts
+read only
+Decimal , filterable , sortable
+Specifies the cumulative balance amount for the current Account and all its sub-accounts.
+AccountAlias
+minorVersion: 5
+
+String
+A user friendly name for the account. It must be unique across all account categories. For France locales, only. For example, if an account is created under category 211 with AccountAlias of Terrains, then the system does not allow creation of an account with same AccountAlias of Terrains for any other category except 211. In other words, 211001 and 215001 accounts cannot have same AccountAlias because both belong to different account category. For France locales, only.
+TaxCodeRef
+minorVersion: 3
+
+
+
+
+
+ReferenceType
+
+Reference to the default tax code used by this account. Tax codes are referenced by the TaxCode.Id in the TaxCode object. Available when endpoint is invoked with the minorversion=3 query parameter. For global locales, only.
+Show child attributes 
+AccountSubType
+String , filterable
+The account sub-type classification and is based on the AccountType value.
+Show child attributes
+CurrentBalance
+read only
+Decimal , filterable , sortable
+Specifies the balance amount for the current Account. Valid for Balance Sheet accounts.
+SAMPLE OBJECT
+
+  
+Create an account
+Name must be unique.
+The Account.Name attribute must not contain double quotes (") or colon (:).
+The Account.AcctNum attribute must not contain a colon (:).
+Request Body
+The minimum elements to create an Account object are listed here.
+
+ATTRIBUTES
+Name
+* Required
+max character: max 100 characters
+String , filterable , sortable
+User recognizable name for the Account. Account.Name attribute must not contain double quotes (") or colon (:).
+AcctNum
+* Conditionally required
+String
+User-defined account number to help the user in identifying the account within the chart-of-accounts and in deciding what should be posted to the account. The Account.AcctNum attribute must not contain colon (:). For France locales:
+Name must be unique.
+Length must be between 6 and 20 characters
+Must start with the account number from the master category list.
+Name limited to alpha-numeric characters.
+. Required for France locales
+TaxCodeRef
+* Conditionally required
+minorVersion: 3
+
+
+
+
+
+ReferenceType
+
+Reference to the default tax code used by this account. Tax codes are referenced by the TaxCode.Id in the TaxCode object. Available when endpoint is invoked with the minorversion=3 query parameter. For global locales, only. Required for France locales
+Show child attributes 
+AccountType
+* Conditionally required
+AccountTypeEnum , filterable
+A detailed account classification that specifies the use of this account. The type is based on the Classification.
+Required if AccountSubType is not specified.
+Show child attributes
+AccountSubType
+* Conditionally required
+String , filterable
+The account sub-type classification and is based on the AccountType value.
+Required if AccountType is not specified.
+Show child attributes
+Returns
+Returns the newly created Account object.
+
+Request URL
+
+  
+;
+Reset
+Request Body
+
+  
+Try it
+Returns
+
+  
+Query an account
+Returns
+Returns the results of the query.
+
+Request URL
+
+  
+;
+Reset
+Sample Query
+
+  
+Try it
+Returns
+
+  
+Read an account
+Retrieves the details of an Account object that has been previously created.
+Returns
+Returns the Account object.
+
+Request URL
+
+  
+;
+Enter ID:
+
+  
+Reset
+;
+Try it
+Returns
+
+  
+Full update an account
+Use this operation to update any of the writable fields of an existing account object. The request body must include all writable fields of the existing object as returned in a read response. Writable fields omitted from the request body are set to NULL. The ID of the object to update is specified in the request body.
+Request Body
+ATTRIBUTES
+Id
+* Required for update
+read only
+system defined
+String , filterable , sortable
+Unique identifier for this object. Sort order is ASC by default.
+Name
+* Required
+max character: max 100 characters
+String , filterable , sortable
+User recognizable name for the Account. Account.Name attribute must not contain double quotes (") or colon (:).
+SyncToken
+* Required for update
+read only
+system defined
+String
+Version number of the object. It is used to lock an object for use by one app at a time. As soon as an application modifies an object, its SyncToken is incremented. Attempts to modify an object specifying an older SyncToken fails. Only the latest version of the object is maintained by QuickBooks Online.
+AcctNum
+* Conditionally required
+String
+User-defined account number to help the user in identifying the account within the chart-of-accounts and in deciding what should be posted to the account. The Account.AcctNum attribute must not contain colon (:).
+Name must be unique.
+For French Locales:
+Length must be between 6 and 20 characters
+Must start with the account number from the master category list.
+Name limited to alpha-numeric characters.
+Max length for Account.AcctNum:
+AU & CA: 20 characters.
+US, UK & IN: 7 characters
+CurrencyRef
+Optional
+read only
+CurrencyRef
+
+Reference to the currency in which this account holds amounts.
+Show child attributes 
+ParentRef
+Optional
+ReferenceType , filterable , sortable
+
+Specifies the Parent AccountId if this represents a SubAccount.
+Show child attributes 
+Description
+Optional
+max character: maximum of 100 chars
+String , filterable , sortable
+User entered description for the account, which may include user entered information to guide bookkeepers/accountants in deciding what journal entries to post to the account.
+Active
+Optional
+Boolean , filterable
+Whether or not active inactive accounts may be hidden from most display purposes and may not be posted to.
+MetaData
+Optional
+ModificationMetaData
+
+Descriptive information about the object. The MetaData values are set by Data Services and are read only for all applications.
+Show child attributes 
+SubAccount
+read only
+system defined
+Boolean , filterable , sortable
+Specifies whether this object represents a parent (false) or subaccount (true). Please note that accounts of these types - OpeningBalanceEquity, UndepositedFunds, RetainedEarnings, CashReceiptIncome, CashExpenditureExpense, ExchangeGainOrLoss cannot have a sub account and cannot be a sub account of another account.
+Classification
+read only
+system defined
+String , filterable
+The classification of an account. Not supported for non-posting accounts. Valid values include: Asset, Equity, Expense, Liability, Revenue
+FullyQualifiedName
+read only
+system defined
+String , filterable , sortable
+Fully qualified name of the object; derived from Name and ParentRef. The fully qualified name prepends the topmost parent, followed by each subaccount separated by colons and takes the form of Parent:Account1:SubAccount1:SubAccount2. System generated. Limited to 5 levels.
+TxnLocationType
+minorVersion: 5
+
+String
+The account location. Valid values include:
+WithinFrance
+FranceOverseas
+OutsideFranceWithEU
+OutsideEU
+For France locales, only.
+AccountType
+AccountTypeEnum , filterable
+A detailed account classification that specifies the use of this account. The type is based on the Classification.
+Show child attributes
+CurrentBalanceWithSubAccounts
+read only
+Decimal , filterable , sortable
+Specifies the cumulative balance amount for the current Account and all its sub-accounts.
+AccountAlias
+minorVersion: 5
+
+String
+A user friendly name for the account. It must be unique across all account categories. For France locales, only. For example, if an account is created under category 211 with AccountAlias of Terrains, then the system does not allow creation of an account with same AccountAlias of Terrains for any other category except 211. In other words, 211001 and 215001 accounts cannot have same AccountAlias because both belong to different account category. For France locales, only.
+TaxCodeRef
+minorVersion: 3
+
+
+
+
+
+ReferenceType
+
+Reference to the default tax code used by this account. Tax codes are referenced by the TaxCode.Id in the TaxCode object. Available when endpoint is invoked with the minorversion=3 query parameter. For global locales, only.
+Show child attributes 
+AccountSubType
+String , filterable
+The account sub-type classification and is based on the AccountType value.
+Show child attributes
+CurrentBalance
+read only
+Decimal , filterable , sortable
+Specifies the balance amount for the current Account. Valid for Balance Sheet accounts.
+Returns
+The account response body.
