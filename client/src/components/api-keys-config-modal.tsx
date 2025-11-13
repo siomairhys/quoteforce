@@ -10,7 +10,7 @@ import { apiRequest } from "@/lib/queryClient";
 interface ApiKeysConfigModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  processor: "stripe" | "quickbooks";
+  processor: "stripe" | "quickbooks" | "paypal";
   onSuccess: () => void;
 }
 
@@ -27,6 +27,11 @@ export function ApiKeysConfigModal({ open, onOpenChange, processor, onSuccess }:
   const [quickbooksClientId, setQuickbooksClientId] = useState("");
   const [quickbooksClientSecret, setQuickbooksClientSecret] = useState("");
   const [showQuickbooksSecret, setShowQuickbooksSecret] = useState(false);
+  
+  // PayPal credentials
+  const [paypalClientId, setPaypalClientId] = useState("");
+  const [paypalClientSecret, setPaypalClientSecret] = useState("");
+  const [showPaypalSecret, setShowPaypalSecret] = useState(false);
 
   const handleSave = async () => {
     setIsSaving(true);
@@ -37,25 +42,33 @@ export function ApiKeysConfigModal({ open, onOpenChange, processor, onSuccess }:
             stripeSecretKey: stripeSecretKey.trim() || null,
             stripePublishableKey: stripePublishableKey.trim() || null,
           }
-        : {
+        : processor === "quickbooks"
+        ? {
             quickbooksClientId: quickbooksClientId.trim() || null,
             quickbooksClientSecret: quickbooksClientSecret.trim() || null,
+          }
+        : {
+            paypalClientId: paypalClientId.trim() || null,
+            paypalClientSecret: paypalClientSecret.trim() || null,
           };
 
       await apiRequest("POST", "/api/payment-keys", payload);
 
       toast({
         title: "Keys Saved",
-        description: `Your ${processor === "stripe" ? "Stripe" : "QuickBooks"} API keys have been securely stored.`,
+        description: `Your ${processor === "stripe" ? "Stripe" : processor === "quickbooks" ? "QuickBooks" : "PayPal"} API keys have been securely stored.`,
       });
 
       // Clear form
       if (processor === "stripe") {
         setStripeSecretKey("");
         setStripePublishableKey("");
-      } else {
+      } else if (processor === "quickbooks") {
         setQuickbooksClientId("");
         setQuickbooksClientSecret("");
+      } else {
+        setPaypalClientId("");
+        setPaypalClientSecret("");
       }
 
       onSuccess();
@@ -77,12 +90,14 @@ export function ApiKeysConfigModal({ open, onOpenChange, processor, onSuccess }:
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Key className="h-5 w-5" />
-            Configure {processor === "stripe" ? "Stripe" : "QuickBooks"} API Keys
+            Configure {processor === "stripe" ? "Stripe" : processor === "quickbooks" ? "QuickBooks" : "PayPal"} API Keys
           </DialogTitle>
           <DialogDescription>
             {processor === "stripe"
               ? "Enter your Stripe API keys. These will be encrypted and stored securely."
-              : "Enter your QuickBooks OAuth credentials. These will be encrypted and stored securely."}
+              : processor === "quickbooks"
+              ? "Enter your QuickBooks OAuth credentials. These will be encrypted and stored securely."
+              : "Enter your PayPal API credentials. These will be encrypted and stored securely."}
           </DialogDescription>
         </DialogHeader>
 
@@ -136,7 +151,7 @@ export function ApiKeysConfigModal({ open, onOpenChange, processor, onSuccess }:
                 </p>
               </div>
             </>
-          ) : (
+          ) : processor === "quickbooks" ? (
             <>
               <div className="space-y-2">
                 <Label htmlFor="quickbooks-client-id">Client ID</Label>
@@ -182,6 +197,55 @@ export function ApiKeysConfigModal({ open, onOpenChange, processor, onSuccess }:
                 </div>
                 <p className="text-xs text-muted-foreground">
                   Your QuickBooks OAuth Client Secret
+                </p>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="space-y-2">
+                <Label htmlFor="paypal-client-id">Client ID</Label>
+                <Input
+                  id="paypal-client-id"
+                  data-testid="input-paypal-client-id"
+                  type="text"
+                  placeholder="Enter PayPal Client ID"
+                  value={paypalClientId}
+                  onChange={(e) => setPaypalClientId(e.target.value)}
+                />
+                <p className="text-xs text-muted-foreground">
+                  Your PayPal REST API Client ID from the PayPal Developer Dashboard
+                </p>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="paypal-client-secret">Client Secret</Label>
+                <div className="relative">
+                  <Input
+                    id="paypal-client-secret"
+                    data-testid="input-paypal-client-secret"
+                    type={showPaypalSecret ? "text" : "password"}
+                    placeholder="Enter PayPal Client Secret"
+                    value={paypalClientSecret}
+                    onChange={(e) => setPaypalClientSecret(e.target.value)}
+                    className="pr-10"
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="absolute right-0 top-0 h-full px-3 hover:bg-transparent"
+                    onClick={() => setShowPaypalSecret(!showPaypalSecret)}
+                    data-testid="button-toggle-paypal-secret"
+                  >
+                    {showPaypalSecret ? (
+                      <EyeOff className="h-4 w-4 text-muted-foreground" />
+                    ) : (
+                      <Eye className="h-4 w-4 text-muted-foreground" />
+                    )}
+                  </Button>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Your PayPal REST API Client Secret
                 </p>
               </div>
             </>

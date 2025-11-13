@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { CreditCard, Building2, CheckCircle2, AlertCircle, Info, Loader2, Key } from "lucide-react";
+import { CreditCard, Building2, CheckCircle2, AlertCircle, Info, Loader2, Key, Wallet } from "lucide-react";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
@@ -8,7 +8,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { Button } from "@/components/ui/button";
 
 interface PaymentProcessorCardProps {
-  processor: "stripe" | "quickbooks";
+  processor: "stripe" | "quickbooks" | "paypal";
   enabled: boolean;
   available: boolean;
   onToggle: (enabled: boolean) => Promise<void>;
@@ -27,6 +27,8 @@ const PROCESSOR_CONFIG = {
     helpText: "Stripe is already configured for subscription payments. Enable to allow clients to pay quotes via card.",
     setupHelpText: "Stripe requires API keys to be configured by your administrator. Contact support for assistance.",
     comingSoon: false,
+    color: "bg-primary/10",
+    iconColor: "text-primary",
   },
   quickbooks: {
     name: "QuickBooks",
@@ -35,6 +37,18 @@ const PROCESSOR_CONFIG = {
     helpText: "QuickBooks Payments allows clients to pay with credit and debit cards through QuickBooks.",
     setupHelpText: "Connect your QuickBooks account to start accepting payments. You'll need QuickBooks Payments enabled in your QuickBooks account.",
     comingSoon: false,
+    color: "bg-green-100",
+    iconColor: "text-green-600",
+  },
+  paypal: {
+    name: "PayPal",
+    icon: Wallet,
+    description: "Accept payments via PayPal",
+    helpText: "PayPal allows clients to pay using their PayPal account, credit cards, or debit cards.",
+    setupHelpText: "Enter your PayPal API credentials to enable PayPal payments. You'll need a PayPal Business account.",
+    comingSoon: false,
+    color: "bg-blue-100",
+    iconColor: "text-blue-600",
   },
 };
 
@@ -118,8 +132,8 @@ export function PaymentProcessorCard({
       <CardHeader>
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className={`rounded-lg p-3 ${processor === "stripe" ? "bg-primary/10" : "bg-green-100"}`}>
-              <Icon className={`h-6 w-6 ${processor === "stripe" ? "text-primary" : "text-green-600"}`} />
+            <div className={`rounded-lg p-3 ${config.color}`}>
+              <Icon className={`h-6 w-6 ${config.iconColor}`} />
             </div>
             <div>
               <div className="flex items-center gap-2">
@@ -178,7 +192,9 @@ export function PaymentProcessorCard({
                 <p className="text-sm text-yellow-700 mt-1">
                   {processor === "stripe" 
                     ? "Enter your Stripe API keys to enable credit card payments."
-                    : "Enter your QuickBooks OAuth credentials to enable QuickBooks payments."}
+                    : processor === "quickbooks"
+                    ? "Enter your QuickBooks OAuth credentials to enable QuickBooks payments."
+                    : "Enter your PayPal API credentials to enable PayPal payments."}
                 </p>
               </div>
             </div>

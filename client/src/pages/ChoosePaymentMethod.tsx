@@ -2,11 +2,12 @@ import { useParams, useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Loader2, CreditCard, Building2, CheckCircle2, AlertCircle } from "lucide-react";
+import { Loader2, CreditCard, Building2, CheckCircle2, AlertCircle, Wallet } from "lucide-react";
 
 interface PaymentProcessorSettings {
   stripe_enabled: boolean;
   quickbooks_enabled: boolean;
+  paypal_enabled: boolean;
 }
 
 export default function ChoosePaymentMethod() {
@@ -51,9 +52,9 @@ export default function ChoosePaymentMethod() {
     );
   }
 
-  const { stripe_enabled, quickbooks_enabled } = data;
+  const { stripe_enabled, quickbooks_enabled, paypal_enabled } = data;
   
-  const processorCount = (stripe_enabled ? 1 : 0) + (quickbooks_enabled ? 1 : 0);
+  const processorCount = (stripe_enabled ? 1 : 0) + (quickbooks_enabled ? 1 : 0) + (paypal_enabled ? 1 : 0);
 
   // If no processors enabled, show error
   if (processorCount === 0) {
@@ -78,14 +79,12 @@ export default function ChoosePaymentMethod() {
 
   // If only one processor enabled, redirect directly to it
   if (processorCount === 1) {
-    const processor = stripe_enabled ? "stripe" : "quickbooks";
+    const processor = stripe_enabled ? "stripe" : quickbooks_enabled ? "quickbooks" : "paypal";
     navigate(`/pay-quote/${token}?processor=${processor}`);
     return null;
   }
-  
-  // Note: With QuickBooks disabled, this section will only show Stripe until Task 9 is complete
 
-  // Both processors enabled - show choice
+  // Multiple processors enabled - show choice
   return (
     <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
       <Card className="w-full max-w-2xl">
@@ -139,6 +138,28 @@ export default function ChoosePaymentMethod() {
                   <div className="font-semibold text-lg">QuickBooks Payments</div>
                   <div className="text-sm text-muted-foreground mt-1">
                     Pay with credit or debit card via QuickBooks
+                  </div>
+                </div>
+              </div>
+            </Button>
+          )}
+
+          {/* PayPal Option */}
+          {paypal_enabled && (
+            <Button
+              onClick={() => navigate(`/pay-quote/${token}?processor=paypal`)}
+              variant="outline"
+              className="w-full h-auto p-6 flex flex-col items-start hover:border-primary hover:bg-muted transition-all"
+              data-testid="button-choose-paypal"
+            >
+              <div className="flex items-center gap-3 w-full">
+                <div className="rounded-lg bg-blue-100 p-3">
+                  <Wallet className="h-6 w-6 text-blue-600" />
+                </div>
+                <div className="flex-1 text-left">
+                  <div className="font-semibold text-lg">PayPal</div>
+                  <div className="text-sm text-muted-foreground mt-1">
+                    Pay with your PayPal account, credit card, or debit card
                   </div>
                 </div>
               </div>

@@ -1,8 +1,9 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useParams, useLocation } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { loadStripe } from "@stripe/stripe-js";
 import { Elements, CardNumberElement, CardExpiryElement, CardCvcElement, useStripe, useElements } from "@stripe/react-stripe-js";
+import { loadScript } from "@paypal/paypal-js";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -241,6 +242,145 @@ function CheckoutForm({ quoteId, token, total, clientEmail, clientSecret, onSucc
         )}
       </Button>
     </form>
+  );
+}
+
+function PayPalCheckoutForm({ token, total, quoteId, onSuccess }: { token: string; total: string; quoteId: string; onSuccess: () => void }) {
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const paypalContainerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const initPayPal = async () => {
+      try {
+        setIsLoading(true);
+        setError(null);
+
+        // Fetch PayPal client ID from backend
+        const clientIdResponse = await fetch(`/api/paypal/client-id/${token}`);
+        if (!clientIdResponse.ok) {
+          const errorData = await clientIdResponse.json().catch(() => ({ message: "Failed to fetch PayPal configuration" }));
+          throw new Error(errorData.message || "Failed to fetch PayPal configuration");
+        }
+        const { clientId } = await clientIdResponse.json();
+
+        // Check if PayPal SDK is already loaded to prevent double-loading
+        let paypal = (window as any).paypal;
+        
+        if (!paypal) {
+          // Load PayPal SDK with the fetched client ID only if not already loaded
+          paypal = await loadScript({
+            clientId,
+            currency: "USD",
+            intent: "capture",
+          });
+        }
+
+        if (!paypal || !paypal.Buttons) {
+          throw new Error("PayPal SDK failed to load");
+        }
+
+        // Render PayPal buttons
+        paypal.Buttons({
+          // Create order on the server
+          createOrder: async () => {
+            try {
+              // apiRequest returns Response object
+              const response = await apiRequest('POST', '/api/paypal/create-order', {
+                paymentToken: token,
+              });
+              
+              const data = await response.json();
+              
+              if (!data?.orderId) {
+                throw new Error("Failed to create PayPal order - missing order ID");
+              }
+              
+              return data.orderId;
+            } catch (err: any) {
+              console.error("Error creating PayPal order:", err);
+              setError(err.message || "Failed to create payment order");
+              throw err;
+            }
+          },
+
+          // Capture payment on approval
+          onApprove: async (data: any) => {
+            try {
+              // apiRequest returns Response object
+              const response = await apiRequest('POST', '/api/paypal/capture-order', {
+                paymentToken: token,
+                orderId: data.orderID,
+              });
+              
+              const result = await response.json();
+              
+              if (result?.success) {
+                onSuccess();
+              } else {
+                throw new Error(result?.message || "Payment capture failed");
+              }
+            } catch (err: any) {
+              console.error("Error capturing PayPal payment:", err);
+              setError(err.message || "Payment failed. Please try again.");
+            }
+          },
+
+          // Handle errors
+          onError: (err: any) => {
+            console.error("PayPal error:", err);
+            setError("An error occurred with PayPal. Please try again.");
+          },
+
+          // Style options
+          style: {
+            layout: "vertical",
+            color: "gold",
+            shape: "rect",
+            label: "paypal",
+          },
+        }).render(paypalContainerRef.current!);
+
+        setIsLoading(false);
+      } catch (err: any) {
+        console.error("PayPal initialization error:", err);
+        setError(err.message || "Failed to initialize PayPal. Please try again.");
+        setIsLoading(false);
+      }
+    };
+
+    initPayPal();
+
+    // Cleanup function to prevent double-loading
+    return () => {
+      if (paypalContainerRef.current) {
+        paypalContainerRef.current.innerHTML = '';
+      }
+    };
+  }, [token, total, quoteId, onSuccess]);
+
+  if (error) {
+    return (
+      <div className="rounded-md bg-destructive/15 p-4 flex items-start gap-3">
+        <AlertCircle className="h-5 w-5 text-destructive mt-0.5 flex-shrink-0" />
+        <div>
+          <p className="font-medium text-destructive">Payment Error</p>
+          <p className="text-sm text-destructive/80 mt-1">{error}</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      {isLoading && (
+        <div className="flex items-center justify-center py-8">
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+          <span className="ml-2 text-sm text-muted-foreground">Loading PayPal...</span>
+        </div>
+      )}
+      <div ref={paypalContainerRef} data-testid="paypal-button-container" />
+    </div>
   );
 }
 
@@ -893,6 +1033,13 @@ export default function PaymentPage() {
                 setPaymentSuccess(true);
                 setAchPending(isAch || false);
               }}
+            />
+          ) : processor === 'paypal' ? (
+            <PayPalCheckoutForm
+              token={token!}
+              total={quote.total}
+              quoteId={quote.id}
+              onSuccess={() => setPaymentSuccess(true)}
             />
           ) : (
             <div className="rounded-md bg-destructive/15 p-4 flex items-start gap-3">

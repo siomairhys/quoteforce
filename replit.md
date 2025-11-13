@@ -97,7 +97,7 @@ Preferred communication style: Simple, everyday language.
 - **Production Deployment**: Runtime Stripe key fetching via `/api/stripe/public-key` endpoint to avoid VITE_ build-time dependency issues in published deployments
 
 ### Payment Processor API Key Management
-- **Database-Stored Credentials**: Each user can configure their own Stripe and QuickBooks API credentials stored securely in the database
+- **Database-Stored Credentials**: Each user can configure their own Stripe, QuickBooks, and PayPal API credentials stored securely in the database
 - **Encryption at Rest**: All API keys encrypted using AES-256-CBC with per-record random IVs
   - Encryption key: 64-character hex string (32 bytes) stored in ENCRYPTION_KEY environment variable
   - Key derivation: Properly parses hex to full 256-bit key (no padding/truncation)
@@ -107,22 +107,25 @@ Preferred communication style: Simple, everyday language.
   - `stripePublishableKey`: Encrypted Stripe publishable key (pk_)
   - `quickbooksClientId`: Encrypted QuickBooks OAuth client ID
   - `quickbooksClientSecret`: Encrypted QuickBooks OAuth client secret
+  - `paypalClientId`: Encrypted PayPal client ID
+  - `paypalClientSecret`: Encrypted PayPal client secret
 - **API Endpoints**:
   - `POST /api/payment-keys`: Save/update encrypted API keys for payment processors
-  - `GET /api/payment-settings`: Returns hasStripeKeys/hasQuickbooksKeys boolean flags (no secrets exposed)
+  - `GET /api/payment-settings`: Returns hasStripeKeys/hasQuickbooksKeys/hasPaypalKeys boolean flags (no secrets exposed)
   - `PUT /api/payment-settings`: Update processor enable/disable status
+  - `GET /api/paypal/client-id/:token`: Returns decrypted PayPal client ID for frontend SDK initialization
 - **UI Components**:
   - `ApiKeysConfigModal`: Secure modal for entering API keys with password visibility toggles
   - `PaymentProcessorCard`: Shows configuration status, warning banners, and "Configure API Keys" button
-  - Settings page integration with QuickBooks OAuth connect/disconnect flows
-- **Backward Compatibility**: Falls back to environment variables (STRIPE_SECRET_KEY, QUICKBOOKS_CLIENT_ID, etc.) if database keys not configured
+  - Settings page integration with QuickBooks OAuth connect/disconnect flows and PayPal configuration
+- **Backward Compatibility**: Falls back to environment variables (STRIPE_SECRET_KEY, QUICKBOOKS_CLIENT_ID, PAYPAL_CLIENT_ID, etc.) if database keys not configured
 
 ### Public Payment Link Checkout System
 - **Complete Documentation**: See `PAYMENT_CHECKOUT_DOCUMENTATION.md` for comprehensive implementation details
-- **Dual Processor Support**: Stripe and QuickBooks payment options with automatic processor detection
+- **Triple Processor Support**: Stripe, QuickBooks, and PayPal payment options with automatic processor detection
 - **Payment Flow**: Sign quote → Choose payment method → Complete payment (tokenized public links)
 - **Payment Method Selection**: Intelligent routing based on enabled processors:
-  - Both enabled: Shows choice screen with Stripe (cards) and QuickBooks (cards via API) options
+  - Multiple enabled: Shows choice screen with all available payment processors
   - Single processor: Auto-redirects to that processor's payment page
   - None enabled: Shows "Payment Not Available" error
 - **Stripe Integration**: Full Stripe Elements support for credit/debit card payments with PCI compliance
@@ -135,6 +138,13 @@ Preferred communication style: Simple, everyday language.
   - ACH-specific UX messaging: "Payment Initiated" with 2-5 business day settlement notice
   - Card payments show instant "Payment Successful" confirmation
   - Supports both checking and savings accounts for ACH transfers
+- **PayPal Integration**:
+  - PayPal JavaScript SDK (@paypal/paypal-js) for frontend button rendering
+  - Server-side PayPal SDK (@paypal/paypal-server-sdk) for order creation and capture
+  - Complete payment flow: Create order → Approve via PayPal popup → Capture payment
+  - Client ID fetching endpoint for secure SDK initialization
+  - Support for PayPal accounts, credit cards, and debit cards through PayPal
+  - Sandbox and production environment support
 - **Security Features**:
   - Cryptographically secure payment tokens (64 bytes base64url)
   - Server-side payment verification with amount and metadata validation

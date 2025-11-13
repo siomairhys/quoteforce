@@ -474,14 +474,15 @@ type CompanyInfoFormData = z.infer<typeof companyInfoSchema>;
 function PaymentProcessorsTab() {
   const { toast } = useToast();
   const [configModalOpen, setConfigModalOpen] = useState(false);
-  const [configModalProcessor, setConfigModalProcessor] = useState<"stripe" | "quickbooks">("stripe");
+  const [configModalProcessor, setConfigModalProcessor] = useState<"stripe" | "quickbooks" | "paypal">("stripe");
 
   // Fetch payment settings
   const { data: settingsData, isLoading } = useQuery<{
-    settings: { stripeEnabled: boolean; quickbooksEnabled: boolean };
-    availability: { stripe: boolean; quickbooks: boolean };
+    settings: { stripeEnabled: boolean; quickbooksEnabled: boolean; paypalEnabled: boolean };
+    availability: { stripe: boolean; quickbooks: boolean; paypal: boolean };
     hasStripeKeys: boolean;
     hasQuickbooksKeys: boolean;
+    hasPaypalKeys: boolean;
   }>({
     queryKey: ["/api/payment-settings"],
   });
@@ -492,6 +493,7 @@ function PaymentProcessorsTab() {
       const payload = {
         stripeEnabled: processor === "stripe" ? enabled : undefined,
         quickbooksEnabled: processor === "quickbooks" ? enabled : undefined,
+        paypalEnabled: processor === "paypal" ? enabled : undefined,
       };
       
       const response = await apiRequest("PUT", "/api/payment-settings", payload);
@@ -529,7 +531,7 @@ function PaymentProcessorsTab() {
     },
   });
 
-  const handleToggle = async (processor: "stripe" | "quickbooks", enabled: boolean) => {
+  const handleToggle = async (processor: "stripe" | "quickbooks" | "paypal", enabled: boolean) => {
     await updateSettingsMutation.mutateAsync({ processor, enabled });
   };
 
@@ -651,12 +653,13 @@ function PaymentProcessorsTab() {
     );
   }
 
-  const settings = settingsData?.settings || { stripeEnabled: false, quickbooksEnabled: false };
-  const availability = settingsData?.availability || { stripe: false, quickbooks: false };
+  const settings = settingsData?.settings || { stripeEnabled: false, quickbooksEnabled: false, paypalEnabled: false };
+  const availability = settingsData?.availability || { stripe: false, quickbooks: false, paypal: false };
   const hasStripeKeys = settingsData?.hasStripeKeys || false;
   const hasQuickbooksKeys = settingsData?.hasQuickbooksKeys || false;
+  const hasPaypalKeys = settingsData?.hasPaypalKeys || false;
 
-  const handleConfigureKeys = (processor: "stripe" | "quickbooks") => {
+  const handleConfigureKeys = (processor: "stripe" | "quickbooks" | "paypal") => {
     setConfigModalProcessor(processor);
     setConfigModalOpen(true);
   };
@@ -695,6 +698,16 @@ function PaymentProcessorsTab() {
         onConnect={handleQuickBooksConnect}
         onDisconnect={handleQuickBooksDisconnect}
         onConfigureKeys={() => handleConfigureKeys("quickbooks")}
+        warning={null}
+      />
+
+      <PaymentProcessorCard
+        processor="paypal"
+        enabled={settings.paypalEnabled}
+        available={availability.paypal}
+        hasKeys={hasPaypalKeys}
+        onToggle={(enabled) => handleToggle("paypal", enabled)}
+        onConfigureKeys={() => handleConfigureKeys("paypal")}
         warning={null}
       />
 

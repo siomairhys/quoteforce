@@ -3211,6 +3211,258 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // ==========================================
+  // PAYPAL PAYMENT ROUTES
+  // ==========================================
+
+  // Create PayPal order for quote payment - PUBLIC endpoint (no auth required)
+  // Get PayPal client ID for frontend SDK
+  app.get("/api/paypal/client-id/:token", async (req, res) => {
+    try {
+      const { token } = req.params;
+
+      // Find quote by payment token
+      const quote = await storage.getQuoteByPaymentToken(token);
+      if (!quote) {
+        return res.status(404).json({ message: "Invalid payment link" });
+      }
+
+      // Get PayPal settings for the quote owner
+      const paymentSettings = await storage.getPaymentSettings(quote.userId);
+      if (!paymentSettings?.paypalEnabled) {
+        return res.status(400).json({ message: "PayPal is not enabled" });
+      }
+
+      if (!paymentSettings.paypalClientId) {
+        return res.status(400).json({ message: "PayPal is not configured" });
+      }
+
+      // Decrypt the PayPal client ID
+      const decryptedClientId = decrypt(paymentSettings.paypalClientId);
+
+      return res.json({ clientId: decryptedClientId });
+    } catch (error: any) {
+      console.error("Error fetching PayPal client ID:", error);
+      return res.status(500).json({ message: "Failed to fetch PayPal configuration" });
+    }
+  });
+
+  app.post("/api/paypal/create-order", async (req, res) => {
+    try {
+      const schema = z.object({
+        paymentToken: z.string(),
+      });
+      
+      const validation = schema.safeParse(req.body);
+      if (!validation.success) {
+        return res.status(400).json({ message: "Invalid request", errors: validation.error.errors });
+      }
+      
+      const { paymentToken } = validation.data;
+      
+      // Get quote by payment token
+      const quote = await storage.getQuoteByPaymentToken(paymentToken);
+      if (!quote) {
+        return res.status(404).json({ message: "Invalid payment link" });
+      }
+      
+      // Check if quote is already paid
+      if (quote.paidAt) {
+        return res.status(400).json({ message: "Quote already paid" });
+      }
+      
+      // Use quote total as the authoritative source (ignore any client-supplied amount)
+      const quoteTotal = parseFloat(quote.total?.toString() || '0');
+      
+      // Validate quote total is present, positive, and properly rounded
+      if (!quote.total || isNaN(quoteTotal) || quoteTotal <= 0) {
+        return res.status(400).json({ message: "Invalid quote amount" });
+      }
+      
+      // Ensure proper decimal precision for currency
+      if (quoteTotal.toFixed(2) !== quoteTotal.toString()) {
+        console.warn(`Quote ${quote.id} has invalid precision: ${quote.total}`);
+      }
+      
+      // Get PayPal credentials for quote owner
+      const settings = await storage.getPaymentSettings(quote.userId);
+      if (!settings?.paypalEnabled) {
+        return res.status(400).json({ message: "PayPal is not enabled" });
+      }
+      
+      // Decrypt PayPal credentials
+      const { decrypt } = await import('./crypto.js');
+      const clientId = settings.paypalClientId ? decrypt(settings.paypalClientId) : process.env.PAYPAL_CLIENT_ID;
+      const clientSecret = settings.paypalClientSecret ? decrypt(settings.paypalClientSecret) : process.env.PAYPAL_CLIENT_SECRET;
+      
+      if (!clientId || !clientSecret) {
+        return res.status(500).json({ message: "PayPal credentials not configured" });
+      }
+      
+      // Import PayPal SDK
+      const PayPalSDK = await import('@paypal/paypal-server-sdk');
+      const { Client, OrdersController, Environment, CheckoutPaymentIntent } = PayPalSDK;
+      
+      // Determine PayPal environment
+      const paypalEnvironment = process.env.PAYPAL_ENVIRONMENT === 'production' 
+        ? Environment.Production 
+        : Environment.Sandbox;
+      
+      // Initialize PayPal client
+      const paypalClient = new Client({
+        clientCredentialsAuthCredentials: {
+          oAuthClientId: clientId,
+          oAuthClientSecret: clientSecret,
+        },
+        environment: paypalEnvironment,
+      });
+      
+      // Create order using server-side validated quote total
+      const ordersController = new OrdersController(paypalClient);
+      const orderRequest = {
+        intent: CheckoutPaymentIntent.Capture,
+        purchaseUnits: [{
+          amount: {
+            currencyCode: 'USD',
+            value: quoteTotal.toFixed(2),
+          },
+          description: `Quote #${quote.number}`,
+          customId: quote.id,
+        }],
+      };
+      
+      const orderResponse = await ordersController.createOrder({
+        body: orderRequest,
+      });
+      
+      if (orderResponse.statusCode !== 201 || !orderResponse.result?.id) {
+        console.error('PayPal order creation failed:', orderResponse);
+        return res.status(500).json({ message: "Failed to create PayPal order" });
+      }
+      
+      // Store PayPal order ID with quote
+      await storage.updateQuote(quote.id, {
+        paypalOrderId: orderResponse.result.id,
+      }, quote.userId);
+      
+      res.json({ 
+        orderId: orderResponse.result.id,
+      });
+    } catch (error: any) {
+      console.error("Error creating PayPal order:", error);
+      res.status(500).json({ message: error.message || "Failed to create PayPal order" });
+    }
+  });
+
+  // Capture PayPal order and complete payment - PUBLIC endpoint (no auth required)
+  app.post("/api/paypal/capture-order", async (req, res) => {
+    try {
+      const schema = z.object({
+        paymentToken: z.string(),
+        orderId: z.string(),
+      });
+      
+      const validation = schema.safeParse(req.body);
+      if (!validation.success) {
+        return res.status(400).json({ message: "Invalid request", errors: validation.error.errors });
+      }
+      
+      const { paymentToken, orderId } = validation.data;
+      
+      // Get quote by payment token
+      const quote = await storage.getQuoteByPaymentToken(paymentToken);
+      if (!quote) {
+        return res.status(404).json({ message: "Invalid payment link" });
+      }
+      
+      // Check if quote is already paid
+      if (quote.paidAt) {
+        return res.status(400).json({ message: "Quote already paid" });
+      }
+      
+      // Verify order ID matches
+      if (quote.paypalOrderId !== orderId) {
+        return res.status(400).json({ message: "Order ID mismatch" });
+      }
+      
+      // Get PayPal credentials for quote owner
+      const settings = await storage.getPaymentSettings(quote.userId);
+      if (!settings?.paypalEnabled) {
+        return res.status(400).json({ message: "PayPal is not enabled" });
+      }
+      
+      // Decrypt PayPal credentials
+      const { decrypt } = await import('./crypto.js');
+      const clientId = settings.paypalClientId ? decrypt(settings.paypalClientId) : process.env.PAYPAL_CLIENT_ID;
+      const clientSecret = settings.paypalClientSecret ? decrypt(settings.paypalClientSecret) : process.env.PAYPAL_CLIENT_SECRET;
+      
+      if (!clientId || !clientSecret) {
+        return res.status(500).json({ message: "PayPal credentials not configured" });
+      }
+      
+      // Import PayPal SDK
+      const PayPalSDK = await import('@paypal/paypal-server-sdk');
+      const { Client, OrdersController, Environment } = PayPalSDK;
+      
+      // Determine PayPal environment
+      const paypalEnvironment = process.env.PAYPAL_ENVIRONMENT === 'production' 
+        ? Environment.Production 
+        : Environment.Sandbox;
+      
+      // Initialize PayPal client
+      const paypalClient = new Client({
+        clientCredentialsAuthCredentials: {
+          oAuthClientId: clientId,
+          oAuthClientSecret: clientSecret,
+        },
+        environment: paypalEnvironment,
+      });
+      
+      // Capture the order
+      const ordersController = new OrdersController(paypalClient);
+      const captureResponse = await ordersController.captureOrder({
+        id: orderId,
+      });
+      
+      if (captureResponse.statusCode !== 201 || !captureResponse.result) {
+        console.error('PayPal capture failed:', captureResponse);
+        return res.status(500).json({ message: "Failed to capture PayPal payment" });
+      }
+      
+      const captureData = captureResponse.result;
+      
+      // Verify payment was successful
+      if (captureData.status !== 'COMPLETED') {
+        return res.status(400).json({ message: `Payment status: ${captureData.status}` });
+      }
+      
+      // Verify the payment amount matches the quote total
+      const capturedAmount = parseFloat(captureData.purchaseUnits?.[0]?.payments?.captures?.[0]?.amount?.value || '0');
+      const quoteTotal = parseFloat(quote.total?.toString() || '0');
+      
+      if (Math.abs(capturedAmount - quoteTotal) > 0.01) {
+        console.error(`PayPal amount mismatch: expected ${quoteTotal}, got ${capturedAmount}`);
+        return res.status(400).json({ message: "Payment amount does not match quote total" });
+      }
+      
+      // Mark quote as paid
+      const success = await storage.markQuoteAsPaid(paymentToken);
+      
+      if (!success) {
+        return res.status(400).json({ message: "Failed to mark quote as paid" });
+      }
+      
+      res.json({ 
+        success: true,
+        captureId: captureData.purchaseUnits?.[0]?.payments?.captures?.[0]?.id,
+        message: "Payment completed successfully!",
+      });
+    } catch (error: any) {
+      console.error("Error capturing PayPal payment:", error);
+      res.status(500).json({ message: error.message || "Failed to capture PayPal payment" });
+    }
+  });
+
   // Notification routes
   app.get("/api/notifications", requireAuth, async (req, res) => {
     try {
