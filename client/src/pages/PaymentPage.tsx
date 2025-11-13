@@ -542,7 +542,7 @@ function QuickBooksCheckoutForm({ token, total, clientName, clientEmail, onSucce
 
           <div>
             <Label htmlFor="qb-account-type">Account Type</Label>
-            <Select value={achData.accountType} onValueChange={(value) => setAchData({ ...achData, accountType: value })}>
+            <Select value={achData.accountType} onValueChange={(value) => setAchData({ ...achData, accountType: value })} disabled={paymentMethod !== 'ach'}>
               <SelectTrigger id="qb-account-type" data-testid="select-account-type">
                 <SelectValue />
               </SelectTrigger>
