@@ -2797,8 +2797,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ? 'https://sandbox.api.intuit.com' 
         : 'https://api.intuit.com';
       
-      // Generate unique request ID for idempotency
-      const requestId = `${quote.id}-${Date.now()}`;
+      // Generate unique request ID for idempotency (max 50 chars)
+      const requestId = `card-${nanoid(30)}`;
       
       // Create charge with QuickBooks
       const chargeResponse = await fetch(`${baseUrl}/quickbooks/v4/payments/charges`, {
@@ -3004,11 +3004,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ? 'https://sandbox.api.intuit.com' 
         : 'https://api.intuit.com';
       
-      // Generate unique request ID for idempotency
-      const requestId = `ach-${quote.id}-${Date.now()}`;
+      // Generate unique request ID for idempotency (max 50 chars)
+      const requestId = `ach-${nanoid(30)}`;
       
-      // Create ACH charge with QuickBooks (ACH charges are asynchronous, expect PROCESSING status)
-      const chargeResponse = await fetch(`${baseUrl}/quickbooks/v4/payments/charges`, {
+      // Create eCheck with QuickBooks (ACH uses echecks endpoint, not charges)
+      const echeckResponse = await fetch(`${baseUrl}/quickbooks/v4/payments/echecks`, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${accessToken}`,
@@ -3017,7 +3017,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         },
         body: JSON.stringify({
           amount: amount,
-          currency: 'USD',
+          paymentMode: 'WEB', // Required for internet-initiated ACH transactions
           bankAccount: {
             name: bankAccount.name,
             accountNumber: bankAccount.accountNumber,
@@ -3025,6 +3025,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             accountType: bankAccount.accountType,
             phone: bankAccount.phone,
           },
+          description: `Payment for Quote #${quote.number}`,
           context: {
             mobile: false,
             isEcommerce: true,
@@ -3032,20 +3033,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }),
       });
       
-      if (!chargeResponse.ok) {
-        const errorData = await chargeResponse.json().catch(() => null);
-        console.error('QuickBooks ACH charge error:', errorData);
+      if (!echeckResponse.ok) {
+        const errorData = await echeckResponse.json().catch(() => null);
+        console.error('QuickBooks eCheck error:', errorData);
         return res.status(500).json({ message: 'ACH payment failed', error: errorData });
       }
       
-      const chargeData = await chargeResponse.json();
+      const echeckData = await echeckResponse.json();
       
-      // ACH payments are asynchronous - status will be PROCESSING or PENDING, not CAPTURED
+      // ACH payments via eCheck are asynchronous - status will be PENDING or SUCCEEDED
       // Mark quote as paid since ACH was successfully initiated (payment will settle in 2-5 days)
       await storage.updateQuote(quote.id, {
         paidAt: new Date(),
         paymentProcessor: 'quickbooks_ach',
-        quickbooksChargeId: chargeData.id,
+        quickbooksChargeId: echeckData.id,
         quickbooksSyncStatus: 'pending',
       }, quote.userId);
       
@@ -3095,7 +3096,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             value: customerId,
           },
           TxnDate: new Date().toISOString().split('T')[0],
-          PaymentRefNum: chargeData.id, // Link to the payment charge
+          PaymentRefNum: echeckData.id, // Link to the eCheck payment
           DocNumber: quote.number,
           PrivateNote: `ACH Payment for Quote #${quote.number} (Pending Settlement)`,
           TotalAmt: parseFloat(amount),
@@ -3147,15 +3148,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       res.json({ 
         success: true,
-        chargeId: chargeData.id,
-        status: chargeData.status,
+        echeckId: echeckData.id,
+        status: echeckData.status,
         salesReceiptId,
         syncStatus: salesReceiptId ? 'synced' : 'failed',
         syncError,
         message: 'ACH payment initiated successfully. Funds will be transferred in 2-5 business days.',
       });
     } catch (error) {
-      console.error("Error creating QuickBooks ACH charge:", error);
+      console.error("Error creating QuickBooks eCheck:", error);
       res.status(500).json({ message: "ACH payment processing failed" });
     }
   });
