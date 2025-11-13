@@ -2718,9 +2718,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     let incomeAccountId = settings?.quickbooksIncomeAccountId;
     
     if (!incomeAccountId) {
-      // Query for an active income account
+      // Query for an active income account using Classification (Revenue = income accounts)
       const accountQueryUrl = `${baseUrl}/v3/company/${realmId}/query?query=${encodeURIComponent(
-        `SELECT Id, Name, AccountType FROM Account WHERE AccountType IN ('Income','OtherIncome') AND Active = true ORDER BY IsSubAccount ASC, Name ASC MAXRESULTS 1`
+        `SELECT Id, Name, Classification FROM Account WHERE Classification = 'Revenue' AND Active = true ORDER BY IsSubAccount ASC, Name ASC MAXRESULTS 1`
       )}`;
       
       const accountResponse = await fetch(accountQueryUrl, {
@@ -2732,11 +2732,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       if (accountResponse.ok) {
         const accountData = await accountResponse.json();
+        console.log('QuickBooks Account query response:', JSON.stringify(accountData, null, 2));
         if (accountData.QueryResponse?.Account?.length > 0) {
           incomeAccountId = accountData.QueryResponse.Account[0].Id;
+          console.log('Found income account ID:', incomeAccountId, 'Name:', accountData.QueryResponse.Account[0].Name);
           // Cache the income account ID
           await storage.updatePaymentSettings(userId, { quickbooksIncomeAccountId: incomeAccountId });
+        } else {
+          console.log('No revenue accounts found in QuickBooks');
         }
+      } else {
+        console.error('QuickBooks account query failed:', accountResponse.status, await accountResponse.text());
       }
       
       if (!incomeAccountId) {
