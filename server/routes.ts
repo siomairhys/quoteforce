@@ -2461,7 +2461,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // QuickBooks OAuth routes
-  async function createQuickBooksOAuthClient(userId: string) {
+  async function createQuickBooksOAuthClient(userId: string, requestHost?: string) {
     // Get user's payment settings to retrieve encrypted QuickBooks credentials
     const settings = await storage.getPaymentSettings(userId);
     
@@ -2486,11 +2486,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
     let redirectUri = process.env.QUICKBOOKS_REDIRECT_URI;
     
     if (!redirectUri) {
-      // Check for Replit domains (dev or production)
-      const replitDomain = process.env.REPLIT_DEV_DOMAIN || process.env.REPLIT_DOMAINS?.split(',')[0];
-      
-      if (replitDomain) {
-        redirectUri = `https://${replitDomain}/api/quickbooks/callback`;
+      if (requestHost) {
+        // Use the request host to build the redirect URI (works in both dev and production)
+        const protocol = requestHost.includes('localhost') ? 'http' : 'https';
+        redirectUri = `${protocol}://${requestHost}/api/quickbooks/callback`;
+      } else if (process.env.REPLIT_DEV_DOMAIN) {
+        // Development environment
+        redirectUri = `https://${process.env.REPLIT_DEV_DOMAIN}/api/quickbooks/callback`;
       } else {
         // Local development fallback
         redirectUri = 'http://localhost:5000/api/quickbooks/callback';
@@ -2511,7 +2513,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get("/api/quickbooks/connect", requireAuth, async (req, res) => {
     try {
-      const oauthClient = await createQuickBooksOAuthClient(req.session.userId!);
+      const oauthClient = await createQuickBooksOAuthClient(req.session.userId!, req.headers.host);
       
       // Generate authorization URL with payment and accounting scopes
       const authUri = oauthClient.authorizeUri({
@@ -2534,7 +2536,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).send('Invalid OAuth callback: missing user ID');
       }
       
-      const oauthClient = await createQuickBooksOAuthClient(userId);
+      const oauthClient = await createQuickBooksOAuthClient(userId, req.headers.host);
       const parseRedirect = req.url;
       
       // Exchange authorization code for tokens
