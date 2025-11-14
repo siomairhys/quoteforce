@@ -1275,14 +1275,44 @@ export class DatabaseStorage implements IStorage {
     paypalClientId?: string | null;
     paypalClientSecret?: string | null;
   }): Promise<PaymentSettings> {
+    // Import encryption function
+    const { encrypt } = await import('./crypto.js');
+    
     // First, get or create the settings
     const existing = await this.getPaymentSettings(userId);
+    
+    // Encrypt sensitive fields before saving
+    const settingsToSave = { ...settings };
+    
+    // Encrypt Stripe credentials if provided
+    if (settingsToSave.stripeSecretKey !== undefined && settingsToSave.stripeSecretKey !== null) {
+      settingsToSave.stripeSecretKey = encrypt(settingsToSave.stripeSecretKey);
+    }
+    if (settingsToSave.stripePublishableKey !== undefined && settingsToSave.stripePublishableKey !== null) {
+      settingsToSave.stripePublishableKey = encrypt(settingsToSave.stripePublishableKey);
+    }
+    
+    // Encrypt QuickBooks credentials if provided
+    if (settingsToSave.quickbooksClientId !== undefined && settingsToSave.quickbooksClientId !== null) {
+      settingsToSave.quickbooksClientId = encrypt(settingsToSave.quickbooksClientId);
+    }
+    if (settingsToSave.quickbooksClientSecret !== undefined && settingsToSave.quickbooksClientSecret !== null) {
+      settingsToSave.quickbooksClientSecret = encrypt(settingsToSave.quickbooksClientSecret);
+    }
+    
+    // Encrypt PayPal credentials if provided
+    if (settingsToSave.paypalClientId !== undefined && settingsToSave.paypalClientId !== null) {
+      settingsToSave.paypalClientId = encrypt(settingsToSave.paypalClientId);
+    }
+    if (settingsToSave.paypalClientSecret !== undefined && settingsToSave.paypalClientSecret !== null) {
+      settingsToSave.paypalClientSecret = encrypt(settingsToSave.paypalClientSecret);
+    }
     
     if (!existing) {
       // This shouldn't happen due to getPaymentSettings creating default settings
       const [newSettings] = await db.insert(paymentSettings).values({
         userId,
-        ...settings,
+        ...settingsToSave,
       }).returning();
       return newSettings;
     }
@@ -1290,7 +1320,7 @@ export class DatabaseStorage implements IStorage {
     // Update existing settings
     const [updated] = await db.update(paymentSettings)
       .set({
-        ...settings,
+        ...settingsToSave,
         updatedAt: new Date(),
       })
       .where(eq(paymentSettings.userId, userId))
