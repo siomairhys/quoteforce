@@ -2442,10 +2442,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
         settings?.quickbooksRealmId
       );
       
+      // Check if PayPal credentials are available (DB encrypted keys OR environment variables)
+      const hasPaypalKeys = !!(
+        (settings?.paypalClientId && settings?.paypalClientSecret) ||
+        (process.env.PAYPAL_CLIENT_ID && process.env.PAYPAL_CLIENT_SECRET)
+      );
+      
       // Only report as enabled if BOTH the user enabled it AND credentials/tokens exist
       res.json({
         stripe_enabled: (settings?.stripeEnabled || false) && hasStripeKeys,
         quickbooks_enabled: (settings?.quickbooksEnabled || false) && hasQuickBooksOAuth,
+        paypal_enabled: (settings?.paypalEnabled || false) && hasPaypalKeys,
       });
     } catch (error) {
       console.error("Error checking payment processor availability:", error);
