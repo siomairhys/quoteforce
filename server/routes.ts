@@ -3312,41 +3312,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Determine PayPal environment
       const paypalEnvironment = process.env.PAYPAL_ENVIRONMENT || 'sandbox';
       
-      // Validate environment matches client ID type
-      // Sandbox client IDs start with "A" followed by uppercase letters/numbers
-      // Production client IDs start with "A" followed by a mix of uppercase/lowercase
-      const isSandboxClientId = /^A[A-Z0-9]+$/.test(clientId.split('-')[0]);
-      const isProductionEnvironment = paypalEnvironment === 'production';
-      
       // Mask client ID for logging (show last 4 chars only)
       const maskedClientId = clientId.length > 4 
         ? '...' + clientId.slice(-4) 
         : '****';
       
-      console.log(`PayPal config check: quoteId=${quote.id}, environment=${paypalEnvironment}, clientIdMasked=${maskedClientId}, isSandboxId=${isSandboxClientId}`);
-      
-      // Reject environment mismatch
-      if (isSandboxClientId && isProductionEnvironment) {
-        console.error("PayPal environment mismatch: Sandbox client ID with production environment");
-        return res.status(400).json({ 
-          message: "PayPal configuration error: Sandbox client ID cannot be used in production mode",
-          debug: {
-            environment: paypalEnvironment,
-            clientIdType: 'sandbox'
-          }
-        });
-      }
-      
-      if (!isSandboxClientId && !isProductionEnvironment) {
-        console.error("PayPal environment mismatch: Production client ID with sandbox environment");
-        return res.status(400).json({ 
-          message: "PayPal configuration error: Production client ID cannot be used in sandbox mode",
-          debug: {
-            environment: paypalEnvironment,
-            clientIdType: 'production'
-          }
-        });
-      }
+      console.log(`PayPal config check: quoteId=${quote.id}, environment=${paypalEnvironment}, clientIdMasked=${maskedClientId}`);
 
       return res.json({ clientId });
     } catch (error: any) {
