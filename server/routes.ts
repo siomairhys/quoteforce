@@ -2481,10 +2481,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
     
     const environment = process.env.QUICKBOOKS_ENVIRONMENT || 'sandbox';
-    const redirectUri = process.env.QUICKBOOKS_REDIRECT_URI || 
-      (process.env.REPLIT_DEV_DOMAIN 
-        ? `https://${process.env.REPLIT_DEV_DOMAIN}/api/quickbooks/callback`
-        : 'http://localhost:5000/api/quickbooks/callback');
+    
+    // Determine redirect URI based on environment
+    let redirectUri = process.env.QUICKBOOKS_REDIRECT_URI;
+    
+    if (!redirectUri) {
+      // Check for Replit domains (dev or production)
+      const replitDomain = process.env.REPLIT_DEV_DOMAIN || process.env.REPLIT_DOMAINS?.split(',')[0];
+      
+      if (replitDomain) {
+        redirectUri = `https://${replitDomain}/api/quickbooks/callback`;
+      } else {
+        // Local development fallback
+        redirectUri = 'http://localhost:5000/api/quickbooks/callback';
+      }
+    }
     
     if (!clientId || !clientSecret) {
       throw new Error('QuickBooks OAuth credentials not configured');
