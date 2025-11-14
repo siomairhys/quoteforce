@@ -3269,27 +3269,50 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Find quote by payment token
       const quote = await storage.getQuoteByPaymentToken(token);
       if (!quote) {
+        console.error("PayPal client ID fetch: Invalid payment token");
         return res.status(404).json({ message: "Invalid payment link" });
       }
 
       // Get PayPal settings for the quote owner
       const paymentSettings = await storage.getPaymentSettings(quote.userId);
       if (!paymentSettings?.paypalEnabled) {
+        console.error("PayPal client ID fetch: PayPal not enabled for user", quote.userId);
         return res.status(400).json({ message: "PayPal is not enabled" });
       }
 
-      if (!paymentSettings.paypalClientId) {
+      let clientId = paymentSettings.paypalClientId;
+      
+      // If no client ID in database, try environment variable
+      if (!clientId) {
+        clientId = process.env.PAYPAL_CLIENT_ID || null;
+        if (clientId) {
+          console.log("PayPal client ID fetch: Using environment variable fallback");
+        }
+      }
+      
+      if (!clientId) {
+        console.error("PayPal client ID fetch: No client ID configured");
         return res.status(400).json({ message: "PayPal is not configured" });
       }
 
-      // Decrypt the PayPal client ID
-      const { decrypt } = await import('./crypto.js');
-      const decryptedClientId = decrypt(paymentSettings.paypalClientId);
+      // Decrypt the PayPal client ID if it's encrypted (contains colon separator)
+      if (clientId.includes(':')) {
+        const { decrypt } = await import('./crypto.js');
+        try {
+          clientId = decrypt(clientId);
+          console.log("PayPal client ID fetch: Successfully decrypted client ID");
+        } catch (decryptError) {
+          console.error("PayPal client ID fetch: Decryption failed", decryptError);
+          return res.status(500).json({ message: "Failed to decrypt PayPal configuration" });
+        }
+      } else {
+        console.log("PayPal client ID fetch: Using plaintext client ID (not encrypted)");
+      }
 
-      return res.json({ clientId: decryptedClientId });
+      return res.json({ clientId });
     } catch (error: any) {
       console.error("Error fetching PayPal client ID:", error);
-      return res.status(500).json({ message: "Failed to fetch PayPal configuration" });
+      return res.status(500).json({ message: "Failed to fetch PayPal configuration", error: error.message });
     }
   });
 
