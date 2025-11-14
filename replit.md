@@ -131,6 +131,7 @@ Preferred communication style: Simple, everyday language.
 - **Stripe Integration**: Full Stripe Elements support for credit/debit card payments with PCI compliance
 - **QuickBooks Integration**: 
   - OAuth 2.0 authentication with automatic token refresh
+  - **Redirect URI Handling**: Automatic detection for published apps (REPLIT_DOMAINS), development (REPLIT_DEV_DOMAIN), and localhost environments
   - **PCI-Compliant Card Tokenization**: Client-side tokenization directly to QuickBooks (no OAuth, raw card data never touches server)
   - **Server-Side Charge Creation**: OAuth-authenticated charge creation using tokenized card data
   - ACH bank payment support with direct API integration (no micro-deposit verification required)
