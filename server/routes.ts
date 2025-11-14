@@ -2278,6 +2278,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
                            !!(process.env.STRIPE_SECRET_KEY && process.env.VITE_STRIPE_PUBLIC_KEY);
       const hasQuickBooksKeys = !!(settings?.quickbooksClientId && settings?.quickbooksClientSecret) ||
                                !!(process.env.QUICKBOOKS_CLIENT_ID && process.env.QUICKBOOKS_CLIENT_SECRET);
+      const hasPaypalKeys = !!(settings?.paypalClientId && settings?.paypalClientSecret) ||
+                           !!(process.env.PAYPAL_CLIENT_ID && process.env.PAYPAL_CLIENT_SECRET);
       
       // QuickBooks is "available" only when OAuth tokens exist (not just Client ID/Secret)
       const hasQuickBooksOAuth = !!(
@@ -2291,9 +2293,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         availability: {
           stripe: hasStripeKeys,
           quickbooks: hasQuickBooksOAuth, // Only available when OAuth is complete
+          paypal: hasPaypalKeys, // Available when API keys are configured
         },
         hasStripeKeys,
         hasQuickbooksKeys: hasQuickBooksKeys,
+        hasPaypalKeys,
       });
     } catch (error) {
       console.error("Error fetching payment settings:", error);
@@ -3238,6 +3242,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Decrypt the PayPal client ID
+      const { decrypt } = await import('./crypto.js');
       const decryptedClientId = decrypt(paymentSettings.paypalClientId);
 
       return res.json({ clientId: decryptedClientId });
