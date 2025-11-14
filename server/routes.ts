@@ -2480,20 +2480,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
     // Determine redirect URI based on environment
     let redirectUri = process.env.QUICKBOOKS_REDIRECT_URI;
     if (!redirectUri) {
-      // Check for published Replit app (production)
-      if (process.env.REPLIT_DOMAINS) {
-        const publishedDomain = process.env.REPLIT_DOMAINS.split(',')[0];
-        redirectUri = `https://${publishedDomain}/api/quickbooks/callback`;
-      }
-      // Check for development Replit environment
-      else if (process.env.REPLIT_DEV_DOMAIN) {
-        redirectUri = `https://${process.env.REPLIT_DEV_DOMAIN}/api/quickbooks/callback`;
-      }
-      // Fallback to localhost
-      else {
+      // Check for published Replit app (production) OR development environment
+      const replitDomains = process.env.REPLIT_DOMAINS;
+      const replitDevDomain = process.env.REPLIT_DEV_DOMAIN;
+      
+      if (replitDomains || replitDevDomain) {
+        const domain = replitDomains ? replitDomains.split(',')[0] : replitDevDomain;
+        redirectUri = `https://${domain}/api/quickbooks/callback`;
+        console.log('[QuickBooks OAuth] Using Replit domain:', domain);
+      } else {
         redirectUri = 'http://localhost:5000/api/quickbooks/callback';
+        console.log('[QuickBooks OAuth] Using localhost redirect URI');
       }
     }
+    
+    console.log('[QuickBooks OAuth] Final redirect URI:', redirectUri);
+    console.log('[QuickBooks OAuth] Environment:', environment);
     
     if (!clientId || !clientSecret) {
       throw new Error('QuickBooks OAuth credentials not configured');
