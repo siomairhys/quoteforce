@@ -2476,26 +2476,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
     
     const environment = process.env.QUICKBOOKS_ENVIRONMENT || 'sandbox';
-    
-    // Determine redirect URI based on environment
-    let redirectUri = process.env.QUICKBOOKS_REDIRECT_URI;
-    if (!redirectUri) {
-      // Check for published Replit app (production) OR development environment
-      const replitDomains = process.env.REPLIT_DOMAINS;
-      const replitDevDomain = process.env.REPLIT_DEV_DOMAIN;
-      
-      if (replitDomains || replitDevDomain) {
-        const domain = replitDomains ? replitDomains.split(',')[0] : replitDevDomain;
-        redirectUri = `https://${domain}/api/quickbooks/callback`;
-        console.log('[QuickBooks OAuth] Using Replit domain:', domain);
-      } else {
-        redirectUri = 'http://localhost:5000/api/quickbooks/callback';
-        console.log('[QuickBooks OAuth] Using localhost redirect URI');
-      }
-    }
-    
-    console.log('[QuickBooks OAuth] Final redirect URI:', redirectUri);
-    console.log('[QuickBooks OAuth] Environment:', environment);
+    const redirectUri = process.env.QUICKBOOKS_REDIRECT_URI || 
+      (process.env.REPLIT_DEV_DOMAIN 
+        ? `https://${process.env.REPLIT_DEV_DOMAIN}/api/quickbooks/callback`
+        : 'http://localhost:5000/api/quickbooks/callback');
     
     if (!clientId || !clientSecret) {
       throw new Error('QuickBooks OAuth credentials not configured');
@@ -2509,33 +2493,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     });
   }
 
-  // Debug endpoint to check redirect URI configuration
-  app.get("/api/quickbooks/debug-config", requireAuth, (req, res) => {
-    const replitDomains = process.env.REPLIT_DOMAINS;
-    const replitDevDomain = process.env.REPLIT_DEV_DOMAIN;
-    const replitDeployment = process.env.REPLIT_DEPLOYMENT;
-    const quickbooksRedirectUri = process.env.QUICKBOOKS_REDIRECT_URI;
-    
-    let detectedRedirectUri = quickbooksRedirectUri;
-    if (!detectedRedirectUri) {
-      if (replitDomains || replitDevDomain) {
-        const domain = replitDomains ? replitDomains.split(',')[0] : replitDevDomain;
-        detectedRedirectUri = `https://${domain}/api/quickbooks/callback`;
-      } else {
-        detectedRedirectUri = 'http://localhost:5000/api/quickbooks/callback';
-      }
-    }
-    
-    res.json({
-      isPublished: replitDeployment === '1',
-      replitDomains,
-      replitDevDomain,
-      quickbooksRedirectUri,
-      detectedRedirectUri,
-      environment: process.env.QUICKBOOKS_ENVIRONMENT || 'sandbox',
-    });
-  });
-
   app.get("/api/quickbooks/connect", requireAuth, async (req, res) => {
     try {
       const oauthClient = await createQuickBooksOAuthClient(req.session.userId!);
@@ -2545,8 +2502,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         scope: [OAuthClient.scopes.Payment, OAuthClient.scopes.Accounting],
         state: req.session.userId, // Use userId as state for verification in callback
       });
-      
-      console.log('[QuickBooks OAuth] Generated authorization URL:', authUri);
       
       res.json({ authUrl: authUri });
     } catch (error) {
