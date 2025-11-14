@@ -2519,6 +2519,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         state: req.session.userId, // Use userId as state for verification in callback
       });
       
+      console.log('[QuickBooks OAuth] Generated authorization URL:', authUri);
+      
       res.json({ authUrl: authUri });
     } catch (error) {
       console.error("Error initiating QuickBooks OAuth:", error);
