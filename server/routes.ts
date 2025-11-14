@@ -2372,6 +2372,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         stripePublishableKey: z.string().nullable().optional(),
         quickbooksClientId: z.string().nullable().optional(),
         quickbooksClientSecret: z.string().nullable().optional(),
+        paypalClientId: z.string().nullable().optional(),
+        paypalClientSecret: z.string().nullable().optional(),
       });
 
       const validation = paymentKeysSchema.safeParse(req.body);
@@ -2379,7 +2381,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Invalid request body", errors: validation.error.errors });
       }
 
-      const { stripeSecretKey, stripePublishableKey, quickbooksClientId, quickbooksClientSecret } = validation.data;
+      const { stripeSecretKey, stripePublishableKey, quickbooksClientId, quickbooksClientSecret, paypalClientId, paypalClientSecret } = validation.data;
 
       // Update the payment settings with encrypted keys
       const updated = await storage.updatePaymentSettings(req.session.userId!, {
@@ -2387,6 +2389,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         stripePublishableKey: stripePublishableKey || undefined,
         quickbooksClientId: quickbooksClientId || undefined,
         quickbooksClientSecret: quickbooksClientSecret || undefined,
+        paypalClientId: paypalClientId || undefined,
+        paypalClientSecret: paypalClientSecret || undefined,
       });
 
       res.json({ 
