@@ -3299,6 +3299,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Quote already paid" });
       }
       
+      // IDEMPOTENCY: If quote already has a PayPal order ID, return it instead of creating a new one
+      // This prevents multiple orders being created when the PayPal SDK calls this endpoint multiple times
+      if (quote.paypalOrderId) {
+        console.log(`Reusing existing PayPal order ${quote.paypalOrderId} for quote ${quote.id}`);
+        return res.json({ orderId: quote.paypalOrderId });
+      }
+      
       // Use quote total as the authoritative source (ignore any client-supplied amount)
       const quoteTotal = parseFloat(quote.total?.toString() || '0');
       
