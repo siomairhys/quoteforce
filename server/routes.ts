@@ -2469,8 +2469,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
     let clientId = settings?.quickbooksClientId;
     let clientSecret = settings?.quickbooksClientSecret;
     
-    // Fallback to environment variables if not in database
-    if (!clientId || !clientSecret) {
+    // Decrypt credentials if they exist in the database
+    if (clientId && clientSecret) {
+      const { decrypt } = await import('./crypto.js');
+      clientId = decrypt(clientId);
+      clientSecret = decrypt(clientSecret);
+    } else {
+      // Fallback to environment variables if not in database
       clientId = process.env.QUICKBOOKS_CLIENT_ID;
       clientSecret = process.env.QUICKBOOKS_CLIENT_SECRET;
     }
