@@ -2509,6 +2509,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
     });
   }
 
+  // Debug endpoint to check redirect URI configuration
+  app.get("/api/quickbooks/debug-config", requireAuth, (req, res) => {
+    const replitDomains = process.env.REPLIT_DOMAINS;
+    const replitDevDomain = process.env.REPLIT_DEV_DOMAIN;
+    const replitDeployment = process.env.REPLIT_DEPLOYMENT;
+    const quickbooksRedirectUri = process.env.QUICKBOOKS_REDIRECT_URI;
+    
+    let detectedRedirectUri = quickbooksRedirectUri;
+    if (!detectedRedirectUri) {
+      if (replitDomains || replitDevDomain) {
+        const domain = replitDomains ? replitDomains.split(',')[0] : replitDevDomain;
+        detectedRedirectUri = `https://${domain}/api/quickbooks/callback`;
+      } else {
+        detectedRedirectUri = 'http://localhost:5000/api/quickbooks/callback';
+      }
+    }
+    
+    res.json({
+      isPublished: replitDeployment === '1',
+      replitDomains,
+      replitDevDomain,
+      quickbooksRedirectUri,
+      detectedRedirectUri,
+      environment: process.env.QUICKBOOKS_ENVIRONMENT || 'sandbox',
+    });
+  });
+
   app.get("/api/quickbooks/connect", requireAuth, async (req, res) => {
     try {
       const oauthClient = await createQuickBooksOAuthClient(req.session.userId!);
