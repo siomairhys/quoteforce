@@ -2315,6 +2315,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         quickbooksEnabled: z.boolean().optional(),
         quickbooksClientId: z.string().nullable().optional(),
         quickbooksClientSecret: z.string().nullable().optional(),
+        paypalEnabled: z.boolean().optional(),
+        paypalClientId: z.string().nullable().optional(),
+        paypalClientSecret: z.string().nullable().optional(),
       });
       
       const validation = paymentSettingsSchema.safeParse(req.body);
@@ -2322,7 +2325,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Invalid request body", errors: validation.error.errors });
       }
       
-      const { stripeEnabled, stripeSecretKey, stripePublishableKey, quickbooksEnabled, quickbooksClientId, quickbooksClientSecret } = validation.data;
+      const { stripeEnabled, stripeSecretKey, stripePublishableKey, quickbooksEnabled, quickbooksClientId, quickbooksClientSecret, paypalEnabled, paypalClientId, paypalClientSecret } = validation.data;
       
       // Get current settings to check existing keys
       const currentSettings = await storage.getPaymentSettings(req.session.userId!);
@@ -2334,6 +2337,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const hasQuickBooksKeys = !!(quickbooksClientId && quickbooksClientSecret) ||
                                !!(currentSettings?.quickbooksClientId && currentSettings?.quickbooksClientSecret) ||
                                !!(process.env.QUICKBOOKS_CLIENT_ID && process.env.QUICKBOOKS_CLIENT_SECRET);
+      const hasPaypalKeys = !!(paypalClientId && paypalClientSecret) ||
+                           !!(currentSettings?.paypalClientId && currentSettings?.paypalClientSecret) ||
+                           !!(process.env.PAYPAL_CLIENT_ID && process.env.PAYPAL_CLIENT_SECRET);
       
       // Force disable if trying to enable without credentials
       const finalSettings = {
@@ -2347,6 +2353,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
           : undefined,
         quickbooksClientId,
         quickbooksClientSecret,
+        paypalEnabled: paypalEnabled !== undefined 
+          ? (paypalEnabled && hasPaypalKeys ? true : false) 
+          : undefined,
+        paypalClientId,
+        paypalClientSecret,
       };
       
       const updated = await storage.updatePaymentSettings(req.session.userId!, finalSettings);
@@ -2356,6 +2367,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         warnings: {
           stripe: stripeEnabled && !hasStripeKeys ? "Stripe credentials not configured" : null,
           quickbooks: quickbooksEnabled && !hasQuickBooksKeys ? "QuickBooks credentials not configured" : null,
+          paypal: paypalEnabled && !hasPaypalKeys ? "PayPal credentials not configured" : null,
         }
       });
     } catch (error) {
