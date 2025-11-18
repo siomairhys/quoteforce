@@ -2928,7 +2928,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Update quote with payment info and charge ID
       await storage.updateQuote(quote.id, {
         paidAt: new Date(),
-        status: 'approved', // Mark as approved when paid
+        status: 'paid', // Mark as paid when payment is completed
         paymentProcessor: 'quickbooks',
         quickbooksChargeId: chargeData.id,
         quickbooksSyncStatus: 'pending',
@@ -3139,7 +3139,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Mark quote as paid since ACH was successfully initiated (payment will settle in 2-5 days)
       await storage.updateQuote(quote.id, {
         paidAt: new Date(),
-        status: 'approved', // Mark as approved when paid
+        status: 'paid', // Mark as paid when payment is completed
         paymentProcessor: 'quickbooks_ach',
         quickbooksChargeId: echeckData.id,
         quickbooksSyncStatus: 'pending',

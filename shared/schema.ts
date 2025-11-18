@@ -84,7 +84,7 @@ export const quotes = pgTable("quotes", {
   proposalId: varchar("proposal_id"), // Links to proposals.id if converted from proposal
   title: text("title").notNull(),
   description: text("description"),
-  status: text("status").notNull().default("draft"), // "draft", "pending", "approved", "rejected"
+  status: text("status").notNull().default("draft"), // "draft", "pending", "approved", "paid", "rejected"
   
   // Pricing
   subtotal: decimal("subtotal", { precision: 14, scale: 2 }).default("0"),

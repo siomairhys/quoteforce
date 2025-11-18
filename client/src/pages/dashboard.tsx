@@ -38,12 +38,13 @@ export default function Dashboard() {
     });
     
     const approvedQuotes = quotes.filter((q: QuoteWithDetails) => q.status === "approved");
+    const paidQuotes = quotes.filter((q: QuoteWithDetails) => q.status === "paid");
     const pendingQuotes = quotes.filter((q: QuoteWithDetails) => q.status === "pending");
     const draftQuotes = quotes.filter((q: QuoteWithDetails) => q.status === "draft");
     const rejectedQuotes = quotes.filter((q: QuoteWithDetails) => q.status === "rejected");
     
     const calculatedMetrics = {
-      totalReceivables: approvedQuotes.reduce((sum: number, q: QuoteWithDetails) => sum + parseFloat(q.total || "0"), 0),
+      totalReceivables: paidQuotes.reduce((sum: number, q: QuoteWithDetails) => sum + parseFloat(q.total || "0"), 0),
       overdueAmount: 0, // Placeholder - would need due date logic
       thisMonthQuotes: thisMonthQuotes.length,
       thisMonthValue: thisMonthQuotes.reduce((sum: number, q: QuoteWithDetails) => sum + parseFloat(q.total || "0"), 0),
@@ -53,6 +54,7 @@ export default function Dashboard() {
       draftQuotes: draftQuotes.length,
       pendingQuotes: pendingQuotes.length,
       approvedQuotes: approvedQuotes.length,
+      paidQuotes: paidQuotes.length,
       rejectedQuotes: rejectedQuotes.length,
     };
     
@@ -88,6 +90,7 @@ export default function Dashboard() {
     
     // Status distribution for pie chart
     const calculatedStatusData = [
+      { name: 'Paid', value: paidQuotes.length, color: '#059669' },
       { name: 'Approved', value: approvedQuotes.length, color: '#10B981' },
       { name: 'Pending', value: pendingQuotes.length, color: '#F59E0B' },
       { name: 'Draft', value: draftQuotes.length, color: '#6B7280' },
@@ -105,6 +108,7 @@ export default function Dashboard() {
 
   const getStatusColor = (status: string) => {
     switch (status) {
+      case "paid": return "text-emerald-700";
       case "approved": return "text-green-600";
       case "pending": return "text-yellow-600";
       case "rejected": return "text-red-600";
@@ -114,6 +118,7 @@ export default function Dashboard() {
 
   const getStatusIcon = (status: string) => {
     switch (status) {
+      case "paid": return <DollarSign className="h-4 w-4 text-emerald-600" />;
       case "approved": return <CheckCircle className="h-4 w-4 text-green-500" />;
       case "pending": return <Clock className="h-4 w-4 text-yellow-500" />;
       case "rejected": return <XCircle className="h-4 w-4 text-red-500" />;

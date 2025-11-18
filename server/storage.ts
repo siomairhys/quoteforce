@@ -827,10 +827,10 @@ export class DatabaseStorage implements IStorage {
         return false;
       }
 
-      // Mark as paid AND approve the quote
+      // Mark as paid with 'paid' status
       await db.update(quotes)
         .set({ 
-          status: 'approved',
+          status: 'paid',
           paidAt: new Date(),
         })
         .where(eq(quotes.paymentToken, token));

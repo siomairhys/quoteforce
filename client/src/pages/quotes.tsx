@@ -307,6 +307,12 @@ export default function QuotesPage() {
             Approved
           </span>
         );
+      case "paid":
+        return (
+          <span className="status-badge" style={{ backgroundColor: "hsl(142, 76%, 90%)", color: "hsl(142, 76%, 30%)", fontWeight: 600 }} data-testid={`status-${status}`}>
+            Paid
+          </span>
+        );
       case "rejected":
         return (
           <span className="status-badge" style={{ backgroundColor: "hsl(0, 84%, 95%)", color: "hsl(0, 84%, 40%)" }} data-testid={`status-${status}`}>
@@ -382,6 +388,7 @@ export default function QuotesPage() {
                   <SelectItem value="draft">Draft</SelectItem>
                   <SelectItem value="pending">Pending</SelectItem>
                   <SelectItem value="approved">Approved</SelectItem>
+                  <SelectItem value="paid">Paid</SelectItem>
                   <SelectItem value="rejected">Rejected</SelectItem>
                 </SelectContent>
               </Select>
