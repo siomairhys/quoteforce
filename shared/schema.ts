@@ -286,6 +286,7 @@ export const subscriptionTiers = pgTable("subscription_tiers", {
   tier: text("tier").notNull().unique(), // "free", "premium", "vip"
   name: text("name").notNull(), // Display name: "Free", "Premium", "VIP"
   price: decimal("price", { precision: 10, scale: 2 }).notNull().default("0"),
+  stripeProductId: text("stripe_product_id"), // Stripe Product ID for this tier (e.g., prod_xxxxx)
   isEnabled: boolean("is_enabled").notNull().default(true), // Can disable free tier if needed
   quotesLimit: integer("quotes_limit").notNull().default(10), // -1 for unlimited
   features: text("features").array().notNull().default(sql`ARRAY[]::text[]`), // Array of feature descriptions

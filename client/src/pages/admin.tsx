@@ -60,6 +60,7 @@ function TierConfigCard({ tier, onUpdate, isUpdating }: TierConfigCardProps) {
     onUpdate({
       name: editedTier.name,
       price: editedTier.price,
+      stripeProductId: editedTier.stripeProductId,
       quotesLimit: editedTier.quotesLimit,
       features: editedTier.features,
       isEnabled: editedTier.isEnabled,
@@ -150,6 +151,23 @@ function TierConfigCard({ tier, onUpdate, isUpdating }: TierConfigCardProps) {
                 onChange={(e) => setEditedTier({ ...editedTier, price: e.target.value })}
                 data-testid={`input-tier-price-${tier.tier}`}
               />
+            </div>
+
+            <div>
+              <Label htmlFor={`tier-stripe-product-id-${tier.tier}`} className="text-sm font-medium">
+                Stripe Product ID
+              </Label>
+              <Input
+                id={`tier-stripe-product-id-${tier.tier}`}
+                type="text"
+                placeholder="prod_xxxxx"
+                value={editedTier.stripeProductId || ''}
+                onChange={(e) => setEditedTier({ ...editedTier, stripeProductId: e.target.value })}
+                data-testid={`input-tier-stripe-product-id-${tier.tier}`}
+              />
+              <p className="text-xs text-muted-foreground mt-1">
+                Enter the Stripe Product ID from your Stripe dashboard
+              </p>
             </div>
 
             <div>
