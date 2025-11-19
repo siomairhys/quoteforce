@@ -60,7 +60,6 @@ export const clients = pgTable("clients", {
   postalCode: text("postal_code"),
   country: text("country").default("Philippines"),
   quickbooksCustomerId: text("quickbooks_customer_id"), // QuickBooks Customer ID for syncing
-  trafficLeadId: integer("traffic_lead_id"), // Traffic CRM lead ID for this client
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -99,10 +98,6 @@ export const quotes = pgTable("quotes", {
   notes: text("notes"),
   paymentSchedule: text("payment_schedule"), // Payment schedule details
   validUntil: timestamp("valid_until"),
-  
-  // Traffic CRM Integration
-  trafficProjectId: integer("traffic_project_id"), // ID of the Traffic project for this client's company
-  trafficLeadId: integer("traffic_lead_id"), // ID of the lead created in Traffic CRM
   trafficTaskId: integer("traffic_task_id"), // ID of the task created in Traffic CRM
   
   createdAt: timestamp("created_at").defaultNow(),
@@ -154,8 +149,6 @@ export const proposals = pgTable("proposals", {
   validUntil: timestamp("valid_until"),
   
   // Traffic CRM Integration
-  trafficProjectId: integer("traffic_project_id"), // ID of the Traffic project for this client's company
-  trafficLeadId: integer("traffic_lead_id"), // ID of the lead created in Traffic CRM
   trafficTaskId: integer("traffic_task_id"), // ID of the task created in Traffic CRM
   
   // Client E-Signature Data (4 fields filled by client when signing)
