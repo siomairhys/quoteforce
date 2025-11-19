@@ -13,6 +13,7 @@ import { fileURLToPath } from "url";
 import OAuthClient from "intuit-oauth";
 import { z } from "zod";
 import { nanoid } from "nanoid";
+import { createTrafficProjectLeadAndTask, updateTrafficTaskStatus, updateTrafficLeadStatus } from "./traffic-integration";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
