@@ -63,33 +63,6 @@ export const clients = pgTable("clients", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
-// Leads table - Track potential customers before they become clients
-export const leads = pgTable("leads", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  userId: varchar("user_id").notNull().references(() => users.id),
-  name: text("name").notNull(),
-  company: text("company"),
-  email: text("email"),
-  phone: text("phone"),
-  status: text("status").notNull().default("new"), // "new", "contacted", "qualified", "proposal", "negotiation", "won", "lost"
-  priority: text("priority").notNull().default("medium"), // "low", "medium", "high", "urgent"
-  estimatedValue: decimal("estimated_value", { precision: 14, scale: 2 }), // Potential deal value
-  source: text("source"), // "website", "referral", "cold_call", "email", "event", "social_media", "other"
-  notes: text("notes"),
-  createdBy: varchar("created_by").notNull().references(() => users.id),
-  createdAt: timestamp("created_at").defaultNow(),
-  updatedAt: timestamp("updated_at").defaultNow(),
-});
-
-// Lead metadata table - Store custom key-value pairs for leads
-export const leadMetadata = pgTable("lead_metadata", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  leadId: varchar("lead_id").notNull().references(() => leads.id, { onDelete: "cascade" }),
-  metaKey: text("meta_key").notNull(), // e.g., "industry", "website", "linkedin"
-  metaValue: text("meta_value").notNull(), // Value for the key
-  createdAt: timestamp("created_at").defaultNow(),
-});
-
 // Quotes table - Simple pricing documents
 export const quotes = pgTable("quotes", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -392,24 +365,6 @@ export const insertClientSchema = createInsertSchema(clients).omit({
   createdAt: true,
 });
 
-export const insertLeadSchema = createInsertSchema(leads).omit({
-  id: true,
-  createdAt: true,
-  updatedAt: true,
-}).extend({
-  status: z.enum(["new", "contacted", "qualified", "proposal", "negotiation", "won", "lost"]).optional().default("new"),
-  priority: z.enum(["low", "medium", "high", "urgent"]).optional().default("medium"),
-  source: z.enum(["website", "referral", "cold_call", "email", "event", "social_media", "other"]).optional(),
-});
-
-export const insertLeadMetadataSchema = createInsertSchema(leadMetadata).omit({
-  id: true,
-  createdAt: true,
-}).extend({
-  metaKey: z.string().min(1).max(64).regex(/^[a-zA-Z0-9_-]+$/, "Key must be alphanumeric with underscores or dashes"),
-  metaValue: z.string().max(512),
-});
-
 export const insertQuoteSchema = createInsertSchema(quotes).omit({
   id: true,
   createdAt: true,
@@ -530,12 +485,6 @@ export type Company = typeof companies.$inferSelect;
 
 export type InsertClient = z.infer<typeof insertClientSchema>;
 export type Client = typeof clients.$inferSelect;
-
-export type InsertLead = z.infer<typeof insertLeadSchema>;
-export type Lead = typeof leads.$inferSelect;
-
-export type InsertLeadMetadata = z.infer<typeof insertLeadMetadataSchema>;
-export type LeadMetadata = typeof leadMetadata.$inferSelect;
 
 export type InsertQuote = z.infer<typeof insertQuoteSchema>;
 export type Quote = typeof quotes.$inferSelect;
