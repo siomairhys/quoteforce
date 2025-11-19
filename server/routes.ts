@@ -13,6 +13,7 @@ import { fileURLToPath } from "url";
 import OAuthClient from "intuit-oauth";
 import { z } from "zod";
 import { nanoid } from "nanoid";
+import { createTrafficLeadAndTask, updateTrafficTaskStatus, updateTrafficLeadStatus } from "./traffic-integration";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -4203,74 +4204,38 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Client information is required" });
       }
 
-      // Determine quote/proposal type
-      const isProposal = quote.status === "proposal";
-      const itemType = isProposal ? "Proposal" : "Quote";
+      // Traffic CRM Integration with cross-system duplicate detection
+      // This will check for leads created by ProspectIQ or any other system
+      console.log(`📋 Processing Traffic integration for quote: ${quote.number}`);
       
-      console.log(`Creating task in Traffic for ${itemType}:`, quote.number);
-      
-      // Create task in Traffic CRM
-      const dueDate = new Date();
-      dueDate.setDate(dueDate.getDate() + 7); // 7 days from now
-      
-      // Simplified task data - keep title and description short
-      const clientDisplay = quote.client.company || quote.client.name;
-      const taskData = {
-        title: `${clientDisplay} - ${itemType} Sent`,
-        description: `${quote.title || 'New Project'}\nTotal: $${quote.total}\nContact: ${quote.client.email || 'No email'}`,
-        projectId: parseInt(process.env.TRAFFIC_PROJECT_ID || "0"),
-        priority: "high",
-        status: "quote sent", // Valid status: quote sent to client, awaiting response
-        dueOn: dueDate.toISOString(),
-      };
+      const trafficResult = await createTrafficLeadAndTask(
+        quote.client,
+        quote,
+        'quote'
+      );
 
-      // Remove trailing slash from base URL if present
-      const baseUrl = process.env.TRAFFIC_BASE_URL?.replace(/\/$/, '') || '';
-      const trafficUrl = `${baseUrl}/api/external/tasks/create-with-key`;
-      
-      console.log("Traffic API URL:", trafficUrl);
-      console.log("Task data:", JSON.stringify(taskData, null, 2));
-
-      try {
-        const trafficResponse = await fetch(
-          trafficUrl,
-          {
-            method: "POST",
-            headers: {
-              Authorization: `Bearer ${process.env.TRAFFIC_API_KEY}`,
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify(taskData),
-          }
-        );
-
-        console.log("Traffic API response status:", trafficResponse.status);
-
-        if (!trafficResponse.ok) {
-          const errorText = await trafficResponse.text();
-          console.error("Traffic API failed with status:", trafficResponse.status);
-          console.error("Traffic API error response:", errorText);
-          return res.status(500).json({ 
-            message: `Failed to create task in Traffic: ${errorText}` 
-          });
-        }
-
-        const trafficResult = await trafficResponse.json();
-        console.log("Traffic task created successfully:", trafficResult);
-
-        // Save the Traffic task ID to the quote
-        if (trafficResult.task?.id) {
-          await storage.updateQuote(quote.id, { 
-            trafficTaskId: trafficResult.task.id 
-          }, req.session.userId!);
-          console.log("Saved Traffic task ID to quote:", trafficResult.task.id);
-        }
-
-      } catch (trafficError: any) {
-        console.error("Traffic API call failed with error:", trafficError);
-        return res.status(500).json({ 
-          message: `Failed to connect to Traffic system: ${trafficError.message}` 
+      // Save Traffic IDs to quote
+      if (trafficResult.leadId || trafficResult.taskId || trafficResult.projectId) {
+        await storage.updateQuote(quote.id, {
+          trafficProjectId: trafficResult.projectId,
+          trafficLeadId: trafficResult.leadId,
+          trafficTaskId: trafficResult.taskId
+        }, req.session.userId!);
+        
+        console.log(`✅ Saved Traffic IDs to quote:`, {
+          projectId: trafficResult.projectId,
+          leadId: trafficResult.leadId,
+          taskId: trafficResult.taskId,
+          leadWasExisting: trafficResult.leadWasExisting
         });
+      }
+
+      // Save Traffic lead ID to client for future reference
+      if (trafficResult.leadId && quote.client.id) {
+        await storage.updateClient(quote.client.id, {
+          trafficLeadId: trafficResult.leadId
+        }, req.session.userId!);
+        console.log(`✅ Saved Traffic lead ID to client record`);
       }
 
       // Send email to client with PDF attachment
@@ -5592,51 +5557,38 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Update proposal status to pending
       await storage.updateProposal(id, { status: 'pending' }, userId);
 
-      // Traffic CRM Integration - Create task with status "Quote Sent"
-      let trafficTaskId = null;
-      try {
-        const trafficApiKey = process.env.TRAFFIC_API_KEY;
-        const trafficBaseUrl = process.env.TRAFFIC_BASE_URL;
-        const trafficProjectId = process.env.TRAFFIC_PROJECT_ID;
+      // Traffic CRM Integration with cross-system duplicate detection
+      // This will check for leads created by ProspectIQ or any other system
+      console.log(`📋 Processing Traffic integration for proposal: ${proposal.number}`);
+      
+      const trafficResult = await createTrafficLeadAndTask(
+        proposal.client,
+        proposal,
+        'proposal'
+      );
 
-        if (trafficApiKey && trafficBaseUrl && trafficProjectId) {
-          const dueDate = new Date();
-          dueDate.setDate(dueDate.getDate() + 7);
+      // Save Traffic IDs to proposal
+      if (trafficResult.leadId || trafficResult.taskId || trafficResult.projectId) {
+        await storage.updateProposal(id, {
+          trafficProjectId: trafficResult.projectId,
+          trafficLeadId: trafficResult.leadId,
+          trafficTaskId: trafficResult.taskId
+        }, userId);
+        
+        console.log(`✅ Saved Traffic IDs to proposal:`, {
+          projectId: trafficResult.projectId,
+          leadId: trafficResult.leadId,
+          taskId: trafficResult.taskId,
+          leadWasExisting: trafficResult.leadWasExisting
+        });
+      }
 
-          const clientDisplay = proposal.client.company || proposal.client.name;
-          const taskData = {
-            title: `${clientDisplay} - Quote Sent`,
-            description: `${proposal.projectTitle || proposal.title}\nTotal: $${proposal.total || 0}\nAwaiting client signature`,
-            projectId: parseInt(trafficProjectId),
-            priority: "high",
-            status: "quote sent",
-            dueOn: dueDate.toISOString(),
-          };
-
-          const cleanBaseUrl = trafficBaseUrl.replace(/\/$/, '');
-          const trafficResponse = await fetch(`${cleanBaseUrl}/api/external/tasks/create-with-key`, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': `Bearer ${trafficApiKey}`
-            },
-            body: JSON.stringify(taskData)
-          });
-
-          if (trafficResponse.ok) {
-            const trafficResult = await trafficResponse.json();
-            trafficTaskId = trafficResult.task?.id;
-            console.log('Traffic task created for proposal send:', trafficTaskId);
-
-            // Save Traffic task ID to proposal
-            await storage.updateProposal(id, { trafficTaskId }, userId);
-          } else {
-            const errorText = await trafficResponse.text();
-            console.error('Failed to create Traffic task:', errorText);
-          }
-        }
-      } catch (error) {
-        console.error('Error creating Traffic task:', error);
+      // Save Traffic lead ID to client for future reference
+      if (trafficResult.leadId && proposal.client.id) {
+        await storage.updateClient(proposal.client.id, {
+          trafficLeadId: trafficResult.leadId
+        }, userId);
+        console.log(`✅ Saved Traffic lead ID to client record`);
       }
 
       // TODO: Send email with PDF (similar to quote send logic)
@@ -5644,7 +5596,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({
         success: true,
         message: "Proposal sent successfully",
-        trafficTaskId
+        trafficTaskId: trafficResult.taskId
       });
     } catch (error) {
       console.error("Error sending proposal:", error);
