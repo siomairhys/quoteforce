@@ -1,4 +1,4 @@
-import { type User, type InsertUser, type Company, type InsertCompany, type Client, type InsertClient, type Quote, type InsertQuote, type Proposal, type InsertProposal, type ProposalWithDetails, type InsertLineItem, type QuoteWithDetails, type LineItem, type ProposalLineItem, type InsertProposalLineItem, type Subscription, type InsertSubscription, type SubscriptionTier, type InsertSubscriptionTier, type Notification, type InsertNotification, type ProposalTemplate, type InsertProposalTemplate, type SystemSettings, type QuoteFormField, type InsertQuoteFormField, type QuoteFormResponse, type InsertQuoteFormResponse, type PaymentSettings, type InsertPaymentSettings, users, companies, clients, quotes, proposals, proposalLineItems, lineItems, pricingRules, apiKeys, paymentSettings, subscriptions, subscriptionTiers, notifications, proposalTemplates, systemSettings, quoteFormFields, quoteFormResponses } from "@shared/schema";
+import { type User, type InsertUser, type Company, type InsertCompany, type Client, type InsertClient, type Lead, type InsertLead, type LeadMetadata, type InsertLeadMetadata, type Quote, type InsertQuote, type Proposal, type InsertProposal, type ProposalWithDetails, type InsertLineItem, type QuoteWithDetails, type LineItem, type ProposalLineItem, type InsertProposalLineItem, type Subscription, type InsertSubscription, type SubscriptionTier, type InsertSubscriptionTier, type Notification, type InsertNotification, type ProposalTemplate, type InsertProposalTemplate, type SystemSettings, type QuoteFormField, type InsertQuoteFormField, type QuoteFormResponse, type InsertQuoteFormResponse, type PaymentSettings, type InsertPaymentSettings, users, companies, clients, leads, leadMetadata, quotes, proposals, proposalLineItems, lineItems, pricingRules, apiKeys, paymentSettings, subscriptions, subscriptionTiers, notifications, proposalTemplates, systemSettings, quoteFormFields, quoteFormResponses } from "@shared/schema";
 import { eq, and, desc } from "drizzle-orm";
 import { db } from "./db";
 import { randomUUID } from "crypto";
@@ -26,6 +26,17 @@ export interface IStorage {
   createClient(client: InsertClient): Promise<Client>;
   updateClient(id: string, client: Partial<Client>, userId: string): Promise<Client | undefined>;
   deleteClient(id: string, userId: string): Promise<boolean>;
+
+  // Leads
+  getLeadsByUserId(userId: string): Promise<Lead[]>;
+  getLead(id: string, userId: string): Promise<Lead | undefined>;
+  createLead(lead: InsertLead): Promise<Lead>;
+  updateLead(id: string, lead: Partial<Lead>, userId: string): Promise<Lead | undefined>;
+  deleteLead(id: string, userId: string): Promise<boolean>;
+  convertLeadToClient(leadId: string, userId: string): Promise<Client | undefined>;
+  getLeadMetadata(leadId: string): Promise<LeadMetadata[]>;
+  createLeadMetadata(metadata: InsertLeadMetadata): Promise<LeadMetadata>;
+  deleteLeadMetadata(id: string): Promise<boolean>;
 
   // Quotes
   getQuotesByUserId(userId: string): Promise<QuoteWithDetails[]>;
@@ -274,6 +285,74 @@ export class DatabaseStorage implements IStorage {
 
   async deleteClient(id: string, userId: string): Promise<boolean> {
     const result = await db.delete(clients).where(and(eq(clients.id, id), eq(clients.userId, userId)));
+    return result.rowCount !== null && result.rowCount > 0;
+  }
+
+  // Leads
+  async getLeadsByUserId(userId: string): Promise<Lead[]> {
+    return await db.select().from(leads).where(eq(leads.userId, userId)).orderBy(desc(leads.createdAt));
+  }
+
+  async getLead(id: string, userId: string): Promise<Lead | undefined> {
+    const [lead] = await db.select().from(leads).where(and(eq(leads.id, id), eq(leads.userId, userId)));
+    return lead || undefined;
+  }
+
+  async createLead(insertLead: InsertLead): Promise<Lead> {
+    const [lead] = await db.insert(leads).values(insertLead).returning();
+    return lead;
+  }
+
+  async updateLead(id: string, updates: Partial<Lead>, userId: string): Promise<Lead | undefined> {
+    const updatedData = { ...updates, updatedAt: new Date() };
+    const [updated] = await db.update(leads).set(updatedData).where(and(eq(leads.id, id), eq(leads.userId, userId))).returning();
+    return updated || undefined;
+  }
+
+  async deleteLead(id: string, userId: string): Promise<boolean> {
+    const result = await db.delete(leads).where(and(eq(leads.id, id), eq(leads.userId, userId)));
+    return result.rowCount !== null && result.rowCount > 0;
+  }
+
+  async convertLeadToClient(leadId: string, userId: string): Promise<Client | undefined> {
+    const lead = await this.getLead(leadId, userId);
+    if (!lead) {
+      return undefined;
+    }
+
+    const clientData: InsertClient = {
+      userId: lead.userId,
+      name: lead.name,
+      email: lead.email || '',
+      phone: lead.phone || '',
+      company: lead.company || '',
+      address: '',
+      city: '',
+      state: '',
+      postalCode: '',
+      country: 'Philippines',
+    };
+
+    const client = await this.createClient(clientData);
+    
+    if (client) {
+      await this.updateLead(leadId, { status: 'won' }, userId);
+    }
+
+    return client;
+  }
+
+  async getLeadMetadata(leadId: string): Promise<LeadMetadata[]> {
+    return await db.select().from(leadMetadata).where(eq(leadMetadata.leadId, leadId));
+  }
+
+  async createLeadMetadata(insertMetadata: InsertLeadMetadata): Promise<LeadMetadata> {
+    const [metadata] = await db.insert(leadMetadata).values(insertMetadata).returning();
+    return metadata;
+  }
+
+  async deleteLeadMetadata(id: string): Promise<boolean> {
+    const result = await db.delete(leadMetadata).where(eq(leadMetadata.id, id));
     return result.rowCount !== null && result.rowCount > 0;
   }
 

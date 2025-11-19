@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertUserSchema, insertCompanySchema, insertClientSchema, insertQuoteSchema, insertLineItemSchema, updateCompanySchema, updateClientSchema, updateQuoteSchema, updateLineItemSchema } from "@shared/schema";
+import { insertUserSchema, insertCompanySchema, insertClientSchema, insertLeadSchema, insertLeadMetadataSchema, insertQuoteSchema, insertLineItemSchema, updateCompanySchema, updateClientSchema, updateQuoteSchema, updateLineItemSchema } from "@shared/schema";
 import PDFDocument from "pdfkit";
 import bcrypt from "bcrypt";
 import session from "express-session";
@@ -3877,6 +3877,107 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error: any) {
       console.error("Delete client error:", error);
       res.status(500).json({ message: error.message || "An error occurred while deleting client." });
+    }
+  });
+
+  // Lead routes
+  app.get("/api/leads", requireAuth, async (req, res) => {
+    try {
+      const leads = await storage.getLeadsByUserId(req.session.userId!);
+      res.json({ leads });
+    } catch (error: any) {
+      console.error("Get leads error:", error);
+      res.status(500).json({ message: "Failed to fetch leads" });
+    }
+  });
+
+  app.post("/api/leads", requireAuth, async (req, res) => {
+    try {
+      const leadData = insertLeadSchema.parse({
+        ...req.body,
+        userId: req.session.userId!,
+        createdBy: req.session.userId!,
+      });
+
+      const lead = await storage.createLead(leadData);
+
+      if (req.body.metadata && Array.isArray(req.body.metadata)) {
+        for (const meta of req.body.metadata) {
+          const metadataData = insertLeadMetadataSchema.parse({
+            leadId: lead.id,
+            metaKey: meta.key,
+            metaValue: meta.value,
+          });
+          await storage.createLeadMetadata(metadataData);
+        }
+      }
+
+      const metadata = await storage.getLeadMetadata(lead.id);
+      res.status(201).json({ ...lead, metadata });
+    } catch (error: any) {
+      console.error("Create lead error:", error);
+      res.status(400).json({ 
+        message: "Invalid lead data", 
+        errors: error.errors || [] 
+      });
+    }
+  });
+
+  app.get("/api/leads/:id", requireAuth, async (req, res) => {
+    try {
+      const lead = await storage.getLead(req.params.id, req.session.userId!);
+      if (!lead) {
+        return res.status(404).json({ message: "Lead not found" });
+      }
+      const metadata = await storage.getLeadMetadata(lead.id);
+      res.json({ ...lead, metadata });
+    } catch (error: any) {
+      console.error("Get lead by ID error:", error);
+      res.status(500).json({ message: "Failed to fetch lead" });
+    }
+  });
+
+  app.put("/api/leads/:id", requireAuth, async (req, res) => {
+    try {
+      const updateData = insertLeadSchema.partial().parse(req.body);
+      const lead = await storage.updateLead(req.params.id, updateData, req.session.userId!);
+      if (!lead) {
+        return res.status(404).json({ message: "Lead not found" });
+      }
+      const metadata = await storage.getLeadMetadata(lead.id);
+      res.json({ ...lead, metadata });
+    } catch (error: any) {
+      console.error("Update lead error:", error);
+      res.status(400).json({ 
+        message: "Invalid lead data", 
+        errors: error.errors || [] 
+      });
+    }
+  });
+
+  app.delete("/api/leads/:id", requireAuth, async (req, res) => {
+    try {
+      const success = await storage.deleteLead(req.params.id, req.session.userId!);
+      if (!success) {
+        return res.status(404).json({ message: "Lead not found" });
+      }
+      res.json({ message: "Lead deleted successfully" });
+    } catch (error: any) {
+      console.error("Delete lead error:", error);
+      res.status(500).json({ message: "Failed to delete lead" });
+    }
+  });
+
+  app.post("/api/leads/:id/convert", requireAuth, async (req, res) => {
+    try {
+      const client = await storage.convertLeadToClient(req.params.id, req.session.userId!);
+      if (!client) {
+        return res.status(404).json({ message: "Lead not found" });
+      }
+      res.json({ client, message: "Lead converted to client successfully" });
+    } catch (error: any) {
+      console.error("Convert lead error:", error);
+      res.status(500).json({ message: "Failed to convert lead to client" });
     }
   });
 
