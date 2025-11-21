@@ -23,7 +23,13 @@ The frontend is built with React 18, TypeScript, and Vite, utilizing Radix UI co
 -   **Quote Lifecycle**: Direct client delivery upon sending, no admin approval. Two-step client acceptance: e-signature (DocuSeal-style) and secure payment (Stripe, QuickBooks, PayPal).
 -   **Payment System**: Supports Stripe Elements for card payments, QuickBooks for PCI-compliant card tokenization and ACH payments, and PayPal for various payment methods. Includes server-side payment verification and cryptographically secure payment tokens.
 -   **PDF Generation**: Separate server-side (PDFKit) for quotes and client-side (browser-based) for proposals. Both generate Letter-sized PDFs with specific formatting.
--   **CRM Integration**: Intelligent lead management with Traffic CRM to prevent duplicates, create/reuse leads, and create tasks upon quote/proposal submission. Updates lead statuses automatically. Stores `trafficProjectId`, `trafficLeadId`, `trafficTaskId` on relevant records.
+-   **Traffic CRM Integration**: 
+    -   **Cross-System Duplicate Prevention**: Email-based lead matching detects leads from ProspectIQ, quoting system, or any other system
+    -   **Three-Tier Lead Checking**: (1) Cached trafficLeadId, (2) Traffic API email search, (3) Create new if none found
+    -   **Automatic Lead & Task Creation**: Creates/reuses leads and tasks when sending quotes or proposals
+    -   **Database Fields**: Stores `trafficProjectId`, `trafficLeadId`, `trafficTaskId` on quotes/proposals; `trafficLeadId` on clients
+    -   **Authentication**: Uses `X-Access-Key` header for lead endpoints, API key in request body for task endpoints
+    -   **Implementation**: `server/traffic-integration.ts` with comprehensive logging and graceful error handling
 -   **Subscription Tiers**: Free, Premium, and VIP tiers with feature restrictions (e.g., quote limits, API access) enforced by payment tier.
 -   **API Key Management**: Secure storage of encrypted API credentials (Stripe, QuickBooks, PayPal) per user in the database using AES-256-CBC, with environment variable fallback.
 

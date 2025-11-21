@@ -80,7 +80,7 @@ export async function createTrafficLeadAndTask(
           `${cleanBaseUrl}/api/projects/${projectId}/leads`,
           {
             headers: {
-              'Authorization': `Bearer ${trafficApiKey}`,
+              'X-Access-Key': trafficApiKey,
             }
           }
         );
@@ -139,7 +139,7 @@ export async function createTrafficLeadAndTask(
           {
             method: 'POST',
             headers: {
-              'Authorization': `Bearer ${trafficApiKey}`,
+              'X-Access-Key': trafficApiKey,
               'Content-Type': 'application/json'
             },
             body: JSON.stringify(leadData)
@@ -176,7 +176,7 @@ export async function createTrafficLeadAndTask(
           {
             method: 'PUT',
             headers: {
-              'Authorization': `Bearer ${trafficApiKey}`,
+              'X-Access-Key': trafficApiKey,
               'Content-Type': 'application/json'
             },
             body: JSON.stringify(updateData)
@@ -206,6 +206,7 @@ export async function createTrafficLeadAndTask(
           priority: 'high',
           status: 'quote sent',
           dueOn: dueDate.toISOString(),
+          apiKey: trafficApiKey, // Include API key in request body for external endpoint
         };
 
         const taskResponse = await fetch(
@@ -213,7 +214,6 @@ export async function createTrafficLeadAndTask(
           {
             method: 'POST',
             headers: {
-              'Authorization': `Bearer ${trafficApiKey}`,
               'Content-Type': 'application/json'
             },
             body: JSON.stringify(taskData)
@@ -268,10 +268,13 @@ export async function updateTrafficTaskStatus(
 
   try {
     const cleanBaseUrl = trafficBaseUrl.replace(/\/$/, '');
-    const formData = new URLSearchParams();
-    formData.append('status', status);
+    
+    const updateData: any = {
+      status,
+      apiKey: trafficApiKey
+    };
     if (content) {
-      formData.append('content', content);
+      updateData.content = content;
     }
 
     const response = await fetch(
@@ -279,10 +282,9 @@ export async function updateTrafficTaskStatus(
       {
         method: 'PUT',
         headers: {
-          'Authorization': `Bearer ${trafficApiKey}`,
-          'Content-Type': 'application/x-www-form-urlencoded'
+          'Content-Type': 'application/json'
         },
-        body: formData.toString()
+        body: JSON.stringify(updateData)
       }
     );
 
@@ -322,7 +324,7 @@ export async function updateTrafficLeadStatus(
       {
         method: 'PUT',
         headers: {
-          'Authorization': `Bearer ${trafficApiKey}`,
+          'X-Access-Key': trafficApiKey,
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({ status })

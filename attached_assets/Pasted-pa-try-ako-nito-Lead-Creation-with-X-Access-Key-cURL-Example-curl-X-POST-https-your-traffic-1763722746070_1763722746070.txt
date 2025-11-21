@@ -1,0 +1,56 @@
+pa-try ako nito 
+ 
+🔑 Lead Creation with X-Access-Key
+cURL Example
+curl -X POST https://your-traffic-ai.replit.app/api/projects/175/leads \  -H "X-Access-Key: ak_plat...olgpn" \  -H "Content-Type: application/json" \  -d '{    "name": "Sarah Johnson",    "email": "sarah@construction-co.com",    "phone": "+1-555-7890",    "company": "Johnson Construction",    "status": "new",    "priority": "high",    "estimatedValue": "250000",    "source": "ProspectIQ Integration",    "notes": "Generated from property search inquiry",    "metadata": [      { "key": "property_type", "value": "Commercial" },      { "key": "square_footage", "value": "15000" },      { "key": "location", "value": "Downtown" },      { "key": "prospectiq_id", "value": "PQ-12345" }    ]  }'
+JavaScript/Node.js Example
+async function createLeadWithAccessKey() {  const ACCESS_KEY = 'ak_plat...olgpn'; // Your access key from admin panel  const PROJECT_ID = 175; // Quote Force project ID    const response = await fetch(`https://your-traffic-ai.replit.app/api/projects/${PROJECT_ID}/leads`, {    method: 'POST',    headers: {      'X-Access-Key': ACCESS_KEY,      'Content-Type': 'application/json'    },    body: JSON.stringify({      name: 'Sarah Johnson',      email: 'sarah@construction-co.com',      phone: '+1-555-7890',      company: 'Johnson Construction',      status: 'new',      priority: 'high',      estimatedValue: '250000',      source: 'ProspectIQ Integration',      notes: 'Generated from property search inquiry',      metadata: [        { key: 'property_type', value: 'Commercial' },        { key: 'square_footage', value: '15000' },        { key: 'location', value: 'Downtown' },        { key: 'prospectiq_id', value: 'PQ-12345' }      ]    })  });    if (!response.ok) {    const error = await response.json();    throw new Error(`Failed to create lead: ${error.message}`);  }    const lead = await response.json();  console.log('✅ Lead created:', lead);  return lead;}// UsagecreateLeadWithAccessKey()  .then(lead => console.log('Lead ID:', lead.id))  .catch(error => console.error('Error:', error));
+Expected Response (201 Created)
+{  "id": 42,  "projectId": 175,  "name": "Sarah Johnson",  "email": "sarah@construction-co.com",  "phone": "+1-555-7890",  "company": "Johnson Construction",  "status": "new",  "priority": "high",  "estimatedValue": "250000.00",  "source": "ProspectIQ Integration",  "notes": "Generated from property search inquiry",  "createdBy": 1,  "createdAt": "2025-01-21T12:30:00.000Z",  "updatedAt": "2025-01-21T12:30:00.000Z",  "metadata": [    {      "id": 101,      "leadId": 42,      "metaKey": "property_type",      "metaValue": "Commercial",      "createdAt": "2025-01-21T12:30:00.000Z"    },    {      "id": 102,      "leadId": 42,      "metaKey": "square_footage",      "metaValue": "15000",      "createdAt": "2025-01-21T12:30:00.000Z"    },    {      "id": 103,      "leadId": 42,      "metaKey": "location",      "metaValue": "Downtown",      "createdAt": "2025-01-21T12:30:00.000Z"    },    {      "id": 104,      "leadId": 42,      "metaKey": "prospectiq_id",      "metaValue": "PQ-12345",      "createdAt": "2025-01-21T12:30:00.000Z"    }  ],  "metadataMap": {    "property_type": "Commercial",    "square_footage": "15000",    "location": "Downtown",    "prospectiq_id": "PQ-12345"  }}
+🎯 Key Points
+Header: Use X-Access-Key (not Authorization)
+Project ID: Must match the access key's project (175 in your screenshot)
+Required Fields: Only name is required
+Metadata: Optional, up to 25 key-value pairs
+Authentication: No user login needed - uses key creator's identity
+ 
+curl -X POST https://your-traffic-ai.replit.app/api/projects/175/leads \
+
+  -H "X-Access-Key: ak_plat...olgpn" \
+
+  -H "Content-Type: application/json" \
+
+  -d '{
+
+    "name": "Sarah Johnson",
+
+    "email": "sarah@construction-co.com",
+
+    "phone": "+1-555-7890",
+
+    "company": "Johnson Construction",
+
+    "status": "new",
+
+    "priority": "high",
+
+    "estimatedValue": "250000",
+
+    "source": "ProspectIQ Integration",
+
+    "notes": "Generated from property search inquiry",
+
+    "metadata": [
+
+      { "key": "property_type", "value": "Commercial" },
+
+      { "key": "square_footage", "value": "15000" },
+
+      { "key": "location", "value": "Downtown" },
+
+      { "key": "prospectiq_id", "value": "PQ-12345" }
+
+    ]
+
+  }'
+ 
