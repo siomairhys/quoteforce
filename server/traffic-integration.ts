@@ -269,12 +269,11 @@ export async function updateTrafficTaskStatus(
   try {
     const cleanBaseUrl = trafficBaseUrl.replace(/\/$/, '');
     
-    const updateData: any = {
-      status,
-      apiKey: trafficApiKey
-    };
+    // Task status update requires Bearer auth + form-data format
+    const formData = new URLSearchParams();
+    formData.append('status', status);
     if (content) {
-      updateData.content = content;
+      formData.append('content', content);
     }
 
     const response = await fetch(
@@ -282,9 +281,10 @@ export async function updateTrafficTaskStatus(
       {
         method: 'PUT',
         headers: {
-          'Content-Type': 'application/json'
+          'Authorization': `Bearer ${trafficApiKey}`,
+          'Content-Type': 'application/x-www-form-urlencoded'
         },
-        body: JSON.stringify(updateData)
+        body: formData.toString()
       }
     );
 
