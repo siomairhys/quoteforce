@@ -28,7 +28,11 @@ The frontend is built with React 18, TypeScript, and Vite, utilizing Radix UI co
     -   **Three-Tier Lead Checking**: (1) Cached trafficLeadId, (2) Traffic API email search, (3) Create new if none found
     -   **Automatic Lead & Task Creation**: Creates/reuses leads and tasks when sending quotes or proposals
     -   **Database Fields**: Stores `trafficProjectId`, `trafficLeadId`, `trafficTaskId` on quotes/proposals; `trafficLeadId` on clients
-    -   **Authentication**: Uses `X-Access-Key` header for lead endpoints, API key in request body for task endpoints
+    -   **Authentication Methods**: 
+        -   Lead endpoints: `X-Access-Key` header
+        -   Task creation: API key in request body (Bearer auth also supported)
+        -   Task updates: **NOT SUPPORTED** - Requires authenticated user session (not System Admin API key)
+    -   **Known Limitations**: Task status updates cannot be performed programmatically with API keys alone. Tasks must be updated manually in Traffic CRM or requires implementing OAuth/session-based authentication.
     -   **Implementation**: `server/traffic-integration.ts` with comprehensive logging and graceful error handling
 -   **Subscription Tiers**: Free, Premium, and VIP tiers with feature restrictions (e.g., quote limits, API access) enforced by payment tier.
 -   **API Key Management**: Secure storage of encrypted API credentials (Stripe, QuickBooks, PayPal) per user in the database using AES-256-CBC, with environment variable fallback.
