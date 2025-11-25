@@ -1,0 +1,55 @@
+Project Management Endpoints
+Create Project
+Endpoint: POST /api/projects
+Description: Creates a new project with automatic setup of default configurations, including project owner assignment, chat group creation, default statuses, priorities, and calendar synchronization.
+Authentication: Required (session-based or Bearer token)
+Request Body:
+All fields are optional except title and status:
+{  "title": "Project Title",                      "description": "Project description",          "startOn": "2025-01-01T00:00:00Z",            "dueOn": "2025-12-31T00:00:00Z",              "enableBudgeting": false,                      "status": "active",                            "types": "Construction",                       "featuredImage": "image.jpg",                  "featuredImageS3Key": "path/to/image.jpg",     "enableBidding": false,                        "enableTaskStatuses": true,                    "enableScheduleVarianceThresholds": false,     "scheduleVarianceExcludedStatuses": [],        "enableTaskPriorities": true,                  "displayMetadataKeys": [],                     "organizationId": 1                          }
+Field Descriptions:
+title (required) - Project name/title
+description (optional) - Project description
+startOn (optional) - Project start date (ISO 8601 format)
+dueOn (optional) - Project due/end date (ISO 8601 format)
+enableBudgeting (optional) - Enable budget tracking (default: false)
+status (required) - Project status (default: "")
+Possible values: "identification", "preparation", "implementation", "completion", "maintenance", "decommissioning", "decommissioned", "cancelled"
+types (optional) - Project type/category
+featuredImage (optional) - Featured image filename
+featuredImageS3Key (optional) - S3 storage key for featured image
+enableBidding (optional) - Enable bidding functionality (default: false)
+enableTaskStatuses (optional) - Enable task status tracking (default: true)
+enableScheduleVarianceThresholds (optional) - Enable schedule variance monitoring (default: false)
+scheduleVarianceExcludedStatuses (optional) - Array of task statuses to exclude from variance tracking (default: [])
+enableTaskPriorities (optional) - Enable task priority system (default: true)
+displayMetadataKeys (optional) - Array of metadata keys to display (default: [])
+organizationId (optional) - Associated organization ID
+Response:
+Success (201): Returns the created project object with all fields including auto-generated id, userId, createdAt, and updatedAt.
+{  "id": 1,  "title": "New Construction Project",  "description": "Building renovation project",  "startOn": "2025-01-01T00:00:00.000Z",  "dueOn": "2025-12-31T00:00:00.000Z",  "enableBudgeting": true,  "status": "active",  "types": "Construction",  "featuredImage": null,  "featuredImageS3Key": null,  "enableBidding": true,  "enableTaskStatuses": true,  "enableScheduleVarianceThresholds": false,  "scheduleVarianceExcludedStatuses": [],  "enableTaskPriorities": true,  "displayMetadataKeys": [],  "userId": 1,  "organizationId": null,  "createdAt": "2025-11-18T08:00:00.000Z",  "updatedAt": "2025-11-18T08:00:00.000Z"}
+Error Responses:
+Error (400) - Invalid project data (Zod validation error)
+{  "message": "Invalid project data",  "errors": [    {      "code": "invalid_type",      "expected": "string",      "received": "undefined",      "path": ["title"],      "message": "Required"    }  ]}
+Error (500) - Server error
+{  "message": "Failed to create project"}
+Automatic Actions:
+When a project is created, the system automatically:
+Project Ownership - Adds the creator as project owner in the project_members table with the first hexagon position
+Team Chat - Creates a default global chat group named "{Project Title} Team Chat"
+Default Statuses - Sets up default project task statuses
+Default Priorities - Sets up default project task priorities
+Calendar Sync - Initiates asynchronous synchronization with MeetCal calendar service
+Example Usage:
+curl -X POST https://your-domain/api/projects \  -H "Content-Type: application/json" \  -H "Cookie: connect.sid=your-session-cookie" \  -d '{    "title": "New Construction Project",    "description": "Building renovation project",    "status": "active",    "enableBudgeting": true,    "enableBidding": true,    "startOn": "2025-01-01T00:00:00Z",    "dueOn": "2025-12-31T00:00:00Z"  }'
+JavaScript Example:
+// Create a new projectconst projectData = {  title: "New Construction Project",  description: "Building renovation project",  status: "active",  enableBudgeting: true,  enableBidding: true,  startOn: "2025-01-01T00:00:00Z",  dueOn: "2025-12-31T00:00:00Z"};const response = await fetch('/api/projects', {  method: 'POST',  headers: {    'Content-Type': 'application/json'  },  credentials: 'include',  body: JSON.stringify(projectData)});if (response.ok) {  const newProject = await response.json();  console.log('Project created:', newProject);  console.log('Project ID:', newProject.id);} else {  const error = await response.json();  console.error('Error creating project:', error);}
+Bearer Token Authentication Example:
+// Create project using Bearer tokenconst response = await fetch('https://your-app.replit.app/api/projects', {  method: 'POST',  headers: {    'Content-Type': 'application/json',    'Authorization': `Bearer ${sessionToken}`  },  body: JSON.stringify({    title: "External Project",    description: "Created via external API",    status: "active"  })});const newProject = await response.json();
+Notes:
+The userId field is automatically set to the authenticated user
+Project creator is automatically assigned as owner with full permissions
+All boolean fields have sensible defaults if not provided
+Date fields accept ISO 8601 format strings and are automatically converted
+The project is immediately available for use after creation
+Team chat and calendar sync happen asynchronously in the background
+ 
