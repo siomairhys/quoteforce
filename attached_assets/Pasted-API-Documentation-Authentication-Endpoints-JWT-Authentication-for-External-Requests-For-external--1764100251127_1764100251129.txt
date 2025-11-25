@@ -1,0 +1,4924 @@
+API Documentation
+Authentication Endpoints
+JWT Authentication for External Requests
+For external API requests (requests from different domains), the register and login endpoints require a JWT Bearer token signed with the SHARED_SECRET environment variable.
+
+Generating JWT Token (Node.js Example):
+
+const jwt = require('jsonwebtoken');
+
+const token = jwt.sign(
+  { 
+    app: 'your-app-name',
+    // Add any additional claims you need
+  },
+  process.env.SHARED_SECRET,
+  { 
+    expiresIn: '1h',
+    issuer: 'your-app'
+  }
+);
+
+console.log('JWT Token:', token);
+Internal requests (from the same domain) do not require this JWT token.
+
+Register User
+Endpoint: POST /api/auth/register
+
+Description: Creates a new user account with optional role assignment.
+
+Authentication: - External Requests: Requires JWT Bearer token signed with SHARED_SECRET - Internal Requests: No token required (same domain)
+
+Headers (External Requests Only):
+
+Authorization: Bearer <JWT_TOKEN>
+Request Body:
+
+{
+  "name": "string (required)",
+  "email": "string (required, valid email)",
+  "password": "string (required, min 6 characters)",
+  "role": "string (optional)"
+}
+Response: - Success (201):
+
+{
+  "id": 1,
+  "name": "John Doe",
+  "email": "john@example.com",
+  "createdAt": "2025-07-11T23:21:21.037Z"
+}
+Error (400):
+{
+  "message": "User with this email already exists"
+}
+Example Requests:
+
+Internal Request (from same domain):
+
+curl -X POST http://localhost:5000/api/auth/register \
+  -H "Content-Type: application/json" \
+  -H "Origin: http://localhost:5000" \
+  -d '{
+    "name": "John Doe",
+    "email": "john@example.com",
+    "password": "password123",
+    "role": "Manager"
+  }'
+External Request (from different domain):
+
+curl -X POST https://your-app.replit.app/api/auth/register \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer <YOUR_JWT_TOKEN>" \
+  -d '{
+    "name": "Jane Smith",
+    "email": "jane@example.com",
+    "password": "password123",
+    "role": "Vendor"
+  }'
+Note: For external requests, generate a JWT token signed with your SHARED_SECRET environment variable.
+
+Login User
+Endpoint: POST /api/auth/login
+
+Authentication: - External Requests: Requires JWT Bearer token signed with SHARED_SECRET - Internal Requests: No token required (same domain)
+
+Headers (External Requests Only):
+
+Authorization: Bearer <JWT_TOKEN>
+Request Body:
+
+{
+  "email": "string (required)",
+  "password": "string (required)"
+}
+Response: - Success (200):
+
+{
+  "id": 1,
+  "name": "John Doe",
+  "email": "john@example.com",
+  "createdAt": "2025-07-11T23:21:21.037Z",
+  "sessionToken": "WOUxNzUyMjc4MDY1MDY1"
+}
+Note: The sessionToken can be used for external API access with Bearer authentication.
+
+Example Requests:
+
+Internal Request (from same domain):
+
+curl -X POST http://localhost:5000/api/auth/login \
+  -H "Content-Type: application/json" \
+  -H "Origin: http://localhost:5000" \
+  -d '{
+    "email": "john@example.com",
+    "password": "password123"
+  }'
+External Request (from different domain):
+
+curl -X POST https://your-app.replit.app/api/auth/login \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer <YOUR_JWT_TOKEN>" \
+  -d '{
+    "email": "john@example.com",
+    "password": "password123"
+  }'
+Get Current User
+Endpoint: GET /api/auth/me
+
+Headers: Session cookie or Bearer token required
+
+Response: - Success (200):
+
+{
+  "id": 1,
+  "name": "John Doe",
+  "email": "john@example.com",
+  "createdAt": "2025-07-12T02:07:37.738Z",
+  "updatedAt": "2025-07-12T02:07:37.738Z",
+  "firstName": "John",
+  "lastName": "Doe",
+  "phone": "+1234567890",
+  "birthdate": "1990-01-01",
+  "timezone": "America/New_York",
+  "address": "123 Main St",
+  "state": "NY",
+  "city": "New York",
+  "zip": "10001",
+  "organization": "Acme Corp",
+  "organizationId": 1,
+  "role": "Manager",
+  "accessLevel": "Organization",
+  "trafficAccess": false,
+  "financialsAccess": false,
+  "profileImage": "profile.jpg",
+  "profileImageS3Key": "attachments/xyz123.jpg",
+  "profileImageUrl": "https://bucket.s3.amazonaws.com/attachments/xyz123.jpg?X-Amz-Algorithm=...",
+  "profileDescription": "Manager at Acme Corp",
+  "skills": ["JavaScript", "Node.js"],
+  "photos": ["photo1.jpg", "photo2.jpg"],
+  "photosS3Keys": ["attachments/abc123.jpg", "attachments/def456.jpg"],
+  "photosUrls": [
+    "https://bucket.s3.amazonaws.com/attachments/abc123.jpg?X-Amz-Algorithm=...",
+    "https://bucket.s3.amazonaws.com/attachments/def456.jpg?X-Amz-Algorithm=..."
+  ]
+}
+New Fields Added: - profileImageUrl - Full signed download URL for profile image (1-hour expiration) - photosUrls - Array of signed download URLs for all user photos (1-hour expiration)
+
+Notes: - URLs are pre-signed with 1-hour expiration for direct file access - URLs are null if no profile image or photos exist - No additional authentication required for accessing the URLs within expiration time
+
+External API Endpoints
+Get Users by Role
+Endpoint: GET /api/external/users-by-role
+
+Headers: Bearer token authentication required
+
+Query Parameters: - role (required): The role to filter users by (e.g., "KOPS User", "Vendor", "Property Manager")
+
+Request Example:
+
+curl -X GET "http://localhost:5000/api/external/users-by-role?role=KOPS%20User" \
+  -H "Authorization: Bearer <sessionToken>"
+Response: - Success (200):
+
+[
+  {
+    "id": 34,
+    "name": "Final KOPS User Test",
+    "email": "finalkopstest@test.com",
+    "createdAt": "2025-07-12T02:11:00.052Z",
+    "updatedAt": "2025-07-12T02:11:00.052Z",
+    "profile": {
+      "firstName": null,
+      "lastName": null,
+      "phone": null,
+      "birthdate": null,
+      "timezone": null,
+      "address": null,
+      "state": null,
+      "city": null,
+      "zip": null,
+      "organizationId": 2,
+      "organization": null,
+      "role": "KOPS User",
+      "accessLevel": "Organization",
+      "trafficAccess": false,
+      "financialsAccess": false,
+      "profileImage": null,
+      "profileImageS3Key": null,
+      "profileDescription": null,
+      "skills": null,
+      "photos": null,
+      "photosS3Keys": null,
+      "organizationName": "Incodee Tech"
+    }
+  }
+]
+Error (400): Missing role parameter
+{
+  "message": "Role parameter is required",
+  "error": "Missing required query parameter: role"
+}
+Error (401): Invalid or missing authentication
+{
+  "message": "Unauthorized"
+}
+Error (500): Server error
+{
+  "message": "Failed to fetch users by role",
+  "error": "Internal server error"
+}
+Available Roles: - "KOPS User" - "Vendor" - "Property Manager" - "Director" - "Finance Manager" - "Project Manager" - "Regular User" - "Test Manager"
+
+Note: The password field is automatically excluded from the response for security. Users are returned with their complete profile information including organization details.
+
+User Profile Management
+Get User Profile
+Endpoint: GET /api/user-profile
+
+Headers: Session cookie or Bearer token required
+
+Response: - Success (200):
+
+{
+  "id": 28,
+  "name": "Test User",
+  "email": "user@test.com",
+  "createdAt": "2025-07-12T02:07:37.738Z",
+  "updatedAt": "2025-07-12T02:07:37.738Z",
+  "firstName": "Test",
+  "lastName": "User",
+  "phone": "555-0123",
+  "birthdate": "1990-01-01",
+  "timezone": "America/New_York",
+  "address": "123 Main St",
+  "state": "NY",
+  "city": "New York",
+  "zip": "10001",
+  "organization": "Acme Corp",
+  "organizationId": 1,
+  "role": "Manager",
+  "accessLevel": "Organization",
+  "trafficAccess": true,
+  "financialsAccess": false,
+  "profileImage": "profile.jpg",
+  "profileImageS3Key": "attachments/abc123.jpg",
+  "profileDescription": "User description",
+  "skills": ["JavaScript", "React"],
+  "photos": ["photo1.jpg", "photo2.jpg"],
+  "photosS3Keys": ["attachments/photo1.jpg", "attachments/photo2.jpg"]
+}
+Error (401): Invalid or missing authentication
+{
+  "message": "Authentication required"
+}
+Error (404): User not found
+{
+  "message": "User profile not found"
+}
+Update User Profile
+Endpoint: PATCH /api/user-profile or PUT /api/user-profile
+
+Headers: Session cookie or Bearer token required
+
+Content Types Supported: - application/json - For JSON data only - multipart/form-data - For profile data with optional file upload
+
+JSON Request (application/json)
+Request Body:
+
+{
+  "firstName": "string (optional)",
+  "lastName": "string (optional)",
+  "phone": "string (optional)",
+  "birthdate": "string (optional)",
+  "timezone": "string (optional)",
+  "organization": "string (optional)",
+  "role": "string (optional)",
+  "profileDescription": "string (optional)",
+  "skills": ["string"] (optional array),
+}
+Multipart Form Data Request (multipart/form-data)
+Form Fields: - profileImage - File upload (optional, image files only, max 5MB) - profileData - JSON string with profile data (optional) - Or individual fields: firstName, lastName, phone, etc.
+
+S3 Storage & Cleanup: - Profile images are automatically uploaded to AWS S3 with unique keys - When uploading a new profile image, the old image is automatically deleted from S3 - This prevents storage accumulation and keeps only the current profile image
+
+Example with file upload:
+
+curl -X PATCH http://localhost:5000/api/user-profile \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -F "firstName=John" \
+  -F "lastName=Doe" \
+  -F "phone=555-1234" \
+  -F "profileImage=@/path/to/profile.jpg"
+Example with JSON data and file:
+
+curl -X PATCH http://localhost:5000/api/user-profile \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -F 'profileData={"firstName":"John","lastName":"Doe","phone":"555-1234"}' \
+  -F "profileImage=@/path/to/profile.jpg"
+Response: - Success (200):
+
+{
+  "id": 1,
+  "userId": 1,
+  "firstName": "John",
+  "lastName": "Doe",
+  "phone": "+1234567890",
+  "organization": "Acme Corp",
+  "role": "Manager",
+  "accessLevel": "Organization",
+  "trafficAccess": false,
+  "financialsAccess": false,
+  "profileImage": "profile.jpg",
+  "profileImageS3Key": "attachments/abc123.jpg",
+  "profileDescription": "Updated profile description",
+  "skills": ["JavaScript", "Node.js"],
+  "createdAt": "2025-07-11T23:21:21.037Z",
+  "updatedAt": "2025-07-11T23:21:25.174Z"
+}
+Error (400): Invalid file or data
+{
+  "message": "Only image files are allowed"
+}
+Error (500): Upload failed
+{
+  "message": "Failed to upload profile image"
+}
+CORS Configuration
+The API is configured to allow external access with proper CORS headers:
+
+Allowed Origins: * (all origins)
+Allowed Methods: GET, POST, PUT, PATCH, DELETE, OPTIONS
+Allowed Headers: Origin, X-Requested-With, Content-Type, Accept, Authorization, Cookie
+Credentials: true (cookies and sessions supported)
+
+Example External Request:
+
+curl -X POST http://localhost:5000/api/auth/register \
+  -H "Content-Type: application/json" \
+  -H "Origin: http://example.com" \
+  -d '{"name": "External User", "email": "external@example.com", "password": "password123", "role": "External"}'
+Browser JavaScript Example:
+
+const response = await fetch('http://localhost:5000/api/auth/register', {
+  method: 'POST',
+  headers: {
+    'Content-Type': 'application/json',
+  },
+  credentials: 'include', // For session cookies
+  body: JSON.stringify({
+    name: 'External User',
+    email: 'external@example.com',
+    password: 'password123',
+    role: 'External'
+  })
+});
+Authentication Methods
+The API supports two authentication methods:
+
+1. Session-based Authentication (for web interface)
+Login creates a session cookie
+All subsequent requests use the session cookie
+Suitable for same-origin web applications
+2. Bearer Token Authentication (for external API access)
+Login returns a sessionToken in the response
+Use the token in the Authorization header as Bearer <token>
+Suitable for external applications and cross-origin requests
+Example Bearer Token Usage:
+
+# Login to get token
+curl -X POST http://localhost:5000/api/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email": "user@example.com", "password": "password123"}'
+
+# Response includes sessionToken
+# {"id": 1, "name": "User", "email": "user@example.com", "sessionToken": "ABC123..."}
+
+# Use token for authenticated requests
+curl -X GET http://localhost:5000/api/auth/me \
+  -H "Authorization: Bearer ABC123..."
+JavaScript Example:
+
+// Login
+const loginResponse = await fetch('http://localhost:5000/api/auth/login', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ email: 'user@example.com', password: 'password123' })
+});
+
+const { sessionToken } = await loginResponse.json();
+
+// Use token for authenticated requests
+const profileResponse = await fetch('http://localhost:5000/api/auth/me', {
+  headers: { 'Authorization': `Bearer ${sessionToken}` }
+});
+External API Endpoints
+Get User Profile (External)
+Endpoint: GET /api/external/user
+
+Purpose: Get current user information using Bearer token authentication (specifically designed for external API access)
+
+Headers: Bearer token required
+
+Authorization: Bearer {sessionToken}
+Accept: application/json
+Response: - Success (200):
+
+{
+  "id": 1,
+  "name": "John Doe",
+  "email": "john@example.com",
+  "createdAt": "2025-06-20T12:09:16.313Z",
+  "updatedAt": "2025-06-23T01:44:39.656Z",
+  "firstName": "John",
+  "lastName": "Doe",
+  "phone": "111-111-1111",
+  "organization": "Example Corp",
+  "organizationId": 1,
+  "role": "Developer",
+  "accessLevel": "System Admin",
+  "trafficAccess": true,
+  "financialsAccess": true,
+  "profileImage": "profile.jpg",
+  "profileDescription": "Software developer",
+  "skills": ["JavaScript", "Python", "React"]
+}
+Error (401): Missing or invalid Bearer token
+{
+  "message": "Authentication required. Please provide a Bearer token in the Authorization header."
+}
+Error (401): Invalid token format
+{
+  "message": "Invalid token format. Please provide a valid Bearer token."
+}
+Error (404): User not found
+{
+  "message": "User not found"
+}
+Example Usage:
+
+# Test with valid token
+curl -H "Authorization: Bearer MToxNzUyMjg0MDUxMTM4" \
+  -H "Accept: application/json" \
+  http://localhost:5000/api/external/user
+
+# Test with external origin
+curl -H "Authorization: Bearer MToxNzUyMjg0MDUxMTM4" \
+  -H "Origin: https://external-domain.com" \
+  -H "Accept: application/json" \
+  http://localhost:5000/api/external/user
+
+# Test error handling
+curl -H "Authorization: Bearer invalid_token" \
+  http://localhost:5000/api/external/user
+JavaScript Example:
+
+// Get user data from external application
+const userResponse = await fetch('http://localhost:5000/api/external/user', {
+  headers: {
+    'Authorization': `Bearer ${sessionToken}`,
+    'Accept': 'application/json'
+  }
+});
+
+if (userResponse.ok) {
+  const userData = await userResponse.json();
+  console.log('User data:', userData);
+} else {
+  const error = await userResponse.json();
+  console.error('Error:', error.message);
+}
+Notes
+All endpoints require proper authentication via session cookies except for registration and login
+Role parameter in registration is optional and gets automatically saved to the user's profile
+Profile updates are partial - only provided fields will be updated
+All endpoints return appropriate HTTP status codes and error messages
+Database uses PostgreSQL with Neon serverless platform
+API responses include proper timestamps and user associations
+CORS is enabled for external API access from any origin
+Session cookies work across origins when credentials are included in requests
+/api/external/user endpoint is specifically designed for external API access with Bearer token authentication
+Bearer tokens are obtained from the login response and should be used in the Authorization header
+String values for numeric fields (projectId, parentId, assignedUserId, etc.) are automatically converted to numbers for validation
+External Tasks API
+Get Tasks Assigned to Current User (External API)
+Endpoint: GET /api/external/my-assign-tasks
+
+Headers: Bearer token required
+
+Query Parameters: - page (optional): Page number for pagination (default: 1) - limit (optional): Number of results per page (default: 10, max: 100)
+
+Description: Returns tasks assigned to the currently authenticated user. Filters tasks by the assigned_user_id field matching the current user's ID.
+
+Response: - Success (200):
+
+{
+  "tasks": [
+    {
+      "id": 1,
+      "title": "Task Title",
+      "description": "Task description",
+      "status": "pending",
+      "priority": "medium",
+      "startOn": "2025-07-15T00:00:00.000Z",
+      "dueOn": "2025-07-18T00:00:00.000Z",
+      "position": 0,
+      "columnId": null,
+      "projectId": 29,
+      "parentId": 0,
+      "assignedUserId": 1,
+      "createdBy": 1,
+      "storeId": 2,
+      "uniformatCode": "A1010",
+      "uniformatDesc": "Standard Foundations",
+      "masterformatCode": "03 30 00",
+      "masterformatDesc": "Cast-in-Place Concrete",
+      "cost": "1500.00",
+      "duration": "5",
+      "consultingCost": "200.00",
+      "materialsCost": "800.00",
+      "equipmentCost": "300.00",
+      "laborCost": "200.00",
+      "createdAt": "2025-07-11T17:36:49.033Z",
+      "updatedAt": "2025-07-11T17:36:49.033Z",
+      "authorName": "John Doe",
+      "authorEmail": "john.doe@example.com",
+      "authorPhotoUrl": "https://traffic-dev01.s3.us-east-2.amazonaws.com/attachments/profile-abc123.jpg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Date=20250712T054005Z&X-Amz-Expires=3600&X-Amz-Signature=xyz789...",
+      "attachments": [],
+      "subtasksCount": 0,
+      "storeInfo": null
+    }
+  ],
+  "pagination": {
+    "page": 1,
+    "limit": 10,
+    "total": 1,
+    "totalPages": 1,
+    "hasNextPage": false,
+    "hasPrevPage": false
+  }
+}
+Error (400):
+{
+  "message": "Invalid page parameter",
+  "error": "page must be a positive integer"
+}
+JavaScript Example:
+
+// Get tasks assigned to current user
+const assignedTasksResponse = await fetch('http://localhost:5000/api/external/my-assign-tasks?page=1&limit=10', {
+  headers: {
+    'Authorization': `Bearer ${sessionToken}`,
+    'Accept': 'application/json'
+  }
+});
+
+if (assignedTasksResponse.ok) {
+  const result = await assignedTasksResponse.json();
+  console.log('My assigned tasks:', result.tasks);
+  console.log('Pagination:', result.pagination);
+  console.log('Total assigned tasks:', result.pagination.total);
+} else {
+  const error = await assignedTasksResponse.json();
+  console.error('Error:', error.message);
+}
+Get Tasks (External API)
+Endpoint: GET /api/external/tasks
+
+Description: Flexible task retrieval endpoint supporting two operation modes: fetch specific tasks by IDs, or retrieve tasks with pagination and optional parent filtering.
+
+Headers: Bearer token required
+
+Required Parameters: You must provide EITHER task_ids OR both page and limit parameters.
+
+Operation Modes:
+
+Mode 1: Task IDs Mode
+Retrieve specific tasks by providing their IDs.
+
+Query Parameters: - task_ids (optional): Comma-separated list of task IDs to retrieve (e.g., "1,2,3,4,5") - Required if not using pagination mode - Mutually exclusive with page/limit parameters
+
+Response Structure:
+
+{
+  "tasks": [...],
+  "count": 3,      // Number of tasks found
+  "requested": 5   // Number of task IDs requested
+}
+Example Requests:
+
+# Get specific tasks by IDs
+curl -X GET "http://localhost:5000/api/external/tasks?task_ids=1,5,10,15" \
+  -H "Authorization: Bearer YOUR_TOKEN"
+
+# Get a single task
+curl -X GET "http://localhost:5000/api/external/tasks?task_ids=42" \
+  -H "Authorization: Bearer YOUR_TOKEN"
+JavaScript Example:
+
+// Get specific tasks by IDs
+const taskIds = [1, 5, 10, 15];
+const response = await fetch(`http://localhost:5000/api/external/tasks?task_ids=${taskIds.join(',')}`, {
+  headers: {
+    'Authorization': `Bearer ${sessionToken}`,
+    'Accept': 'application/json'
+  }
+});
+
+if (response.ok) {
+  const result = await response.json();
+  console.log(`Found ${result.count} out of ${result.requested} tasks`);
+  console.log('Tasks:', result.tasks);
+}
+Mode 2: Pagination Mode
+Retrieve tasks with pagination and optional parent filtering.
+
+Query Parameters: - page (optional): Page number (must be >= 1) - Required if not using task IDs mode - Must be used together with limit - limit (optional): Results per page (1-100) - Required if not using task IDs mode - Must be used together with page - parent_id (optional): Filter by parent task ID - Use parent_id=0 to get only top-level tasks (tasks with no parent) - Use parent_id=123 to get subtasks of task 123 - Omit to get all tasks regardless of parent
+
+Response Structure:
+
+{
+  "tasks": [...],
+  "pagination": {
+    "page": 1,
+    "limit": 10,
+    "total": 150,
+    "totalPages": 15,
+    "hasNextPage": true,
+    "hasPrevPage": false
+  }
+}
+Example Requests:
+
+# Get all tasks with pagination
+curl -X GET "http://localhost:5000/api/external/tasks?page=1&limit=10" \
+  -H "Authorization: Bearer YOUR_TOKEN"
+
+# Get only top-level tasks (no parent)
+curl -X GET "http://localhost:5000/api/external/tasks?page=1&limit=20&parent_id=0" \
+  -H "Authorization: Bearer YOUR_TOKEN"
+
+# Get subtasks of a specific parent task
+curl -X GET "http://localhost:5000/api/external/tasks?page=1&limit=50&parent_id=123" \
+  -H "Authorization: Bearer YOUR_TOKEN"
+
+# Navigate through pages
+curl -X GET "http://localhost:5000/api/external/tasks?page=2&limit=25" \
+  -H "Authorization: Bearer YOUR_TOKEN"
+JavaScript Example:
+
+// Get all tasks with pagination
+const response = await fetch('http://localhost:5000/api/external/tasks?page=1&limit=10', {
+  headers: {
+    'Authorization': `Bearer ${sessionToken}`,
+    'Accept': 'application/json'
+  }
+});
+
+if (response.ok) {
+  const result = await response.json();
+  console.log('Tasks:', result.tasks);
+  console.log('Total tasks:', result.pagination.total);
+  console.log('Has next page:', result.pagination.hasNextPage);
+}
+
+// Get only top-level tasks
+const topLevelResponse = await fetch('http://localhost:5000/api/external/tasks?page=1&limit=20&parent_id=0', {
+  headers: {
+    'Authorization': `Bearer ${sessionToken}`,
+    'Accept': 'application/json'
+  }
+});
+
+if (topLevelResponse.ok) {
+  const topLevelResult = await topLevelResponse.json();
+  console.log('Top-level tasks:', topLevelResult.tasks);
+}
+
+// Get subtasks of a specific task
+const subtasksResponse = await fetch('http://localhost:5000/api/external/tasks?page=1&limit=50&parent_id=123', {
+  headers: {
+    'Authorization': `Bearer ${sessionToken}`,
+    'Accept': 'application/json'
+  }
+});
+
+if (subtasksResponse.ok) {
+  const subtasksResult = await subtasksResponse.json();
+  console.log('Subtasks of task 123:', subtasksResult.tasks);
+}
+Task Object Structure: Each task in the response includes:
+
+{
+  "id": 1,
+  "title": "Task Title",
+  "description": "Task description",
+  "status": "pending",
+  "priority": "medium",
+  "startOn": "2025-07-15T00:00:00.000Z",
+  "dueOn": "2025-07-18T00:00:00.000Z",
+  "position": 0,
+  "columnId": null,
+  "projectId": 29,
+  "parentId": 0,
+  "assignedUserId": 1,
+  "createdBy": 1,
+  "storeId": 2,
+  "uniformatCode": "A1010",
+  "uniformatDesc": "Standard Foundations",
+  "masterformatCode": "03 30 00",
+  "masterformatDesc": "Cast-in-Place Concrete",
+  "cost": "1500.00",
+  "duration": "5",
+  "consultingCost": "200.00",
+  "materialsCost": "800.00",
+  "equipmentCost": "300.00",
+  "laborCost": "200.00",
+  "createdAt": "2025-07-11T17:36:49.033Z",
+  "updatedAt": "2025-07-11T17:36:49.033Z",
+  "authorName": "John Doe",
+  "authorEmail": "john.doe@example.com",
+  "authorPhotoUrl": "https://traffic-dev01.s3.us-east-2.amazonaws.com/attachments/profile-abc123.jpg?...",
+  "attachments": [
+    {
+      "id": 13,
+      "taskId": 1,
+      "filename": "document.pdf",
+      "originalName": "document.pdf",
+      "mimeType": "application/pdf",
+      "size": 14799,
+      "s3Key": "attachments/RHzLzOf3ghwZ-cvWnrd5O.pdf",
+      "uploadedAt": "2025-07-12T05:37:09.733Z",
+      "downloadUrl": "https://traffic-dev01.s3.us-east-2.amazonaws.com/attachments/RHzLzOf3ghwZ-cvWnrd5O.pdf?..."
+    }
+  ],
+  "subtasksCount": 4,
+  "commentCount": 5,
+  "storeInfo": {
+    "id": 2,
+    "name": "Downtown Store",
+    "address": "123 Main Street",
+    "city": "New York",
+    "state": "NY",
+    "zipcode": "10001",
+    "phone": "555-1234",
+    "isDefault": true
+  },
+  "assignedUser": {
+    "id": 1,
+    "name": "John Smith",
+    "email": "john.smith@example.com"
+  }
+}
+Field Descriptions:
+
+Author Information: - authorName: Full name of the task creator (combines firstName + lastName, or falls back to users.name) - authorEmail: Email address of the task creator - authorPhotoUrl: S3 pre-signed URL for profile image (1-hour expiration, null if not available)
+
+Store Information: - storeInfo: Complete store details (only included when task has a storeId) - Includes store name, address, city, state, zipcode, phone
+
+Assignment Information: - assignedUser: Object with assigned user details (id, name, email) when task is assigned - assignedUserId: Direct reference to assigned user ID
+
+Counts: - subtasksCount: Number of child tasks (0 if no children) - commentCount: Number of comments on the task
+
+Error Responses:
+
+Error (400): Missing required parameters
+{
+  "message": "Missing required parameter",
+  "error": "Either task_ids parameter or both page and limit parameters are required"
+}
+Error (400): Invalid task IDs
+{
+  "message": "Invalid task IDs",
+  "error": "All task IDs must be valid integers"
+}
+Error (400): Invalid pagination parameters
+{
+  "message": "Invalid page parameter",
+  "error": "page must be a positive integer"
+}
+{
+  "message": "Invalid limit parameter",
+  "error": "limit must be between 1 and 100"
+}
+Error (400): Invalid parent_id format
+{
+  "message": "Invalid parent_id format",
+  "error": "parent_id must be a valid integer"
+}
+Error (401): Unauthorized
+{
+  "message": "Authentication required"
+}
+Error (500): Server error
+{
+  "message": "Failed to fetch tasks",
+  "error": "Error details"
+}
+Create Task (External API)
+Endpoint: POST /api/external/tasks
+
+Headers: Bearer token required
+
+Content Types Supported: 1. application/json (JSON data only, or with JSON attachment data) 2. multipart/form-data (JSON data with file attachments)
+
+JSON Request (without files)
+Request Body:
+
+{
+  "title": "Task Title",
+  "description": "Task description",
+  "status": "open",
+  "priority": "medium",
+  "projectId": 29,
+  "parentId": 0,
+  "biddingAssignee": "Contractor Company Name",
+  "assignedUserId": 1,
+  "storeId": 2,
+  "startOn": "2025-07-15T00:00:00.000Z",
+  "dueOn": "2025-07-18T00:00:00.000Z",
+  "cost": "1500.00",
+  "duration": "5",
+  "consultingCost": "200.00",
+  "materialsCost": "800.00",
+  "equipmentCost": "300.00",
+  "laborCost": "200.00",
+  "latitude": 40.7128,
+  "longitude": -74.0060,
+  "locationAccuracy": 10.5,
+  "address": "123 Main Street, New York, NY",
+  "overrideLocation": true
+}
+JSON Request (with JSON attachment data)
+Request Body:
+
+{
+  "title": "Task Title",
+  "description": "Task description",
+  "status": "open",
+  "priority": "medium",
+  "projectId": 29,
+  "parentId": 0,
+  "storeId": 2,
+  "latitude": 40.7128,
+  "longitude": -74.0060,
+  "locationAccuracy": 10.5,
+  "address": "123 Main Street, New York, NY",
+  "overrideLocation": true,
+  "attachments": [
+    {
+      "filename": "document.pdf",
+      "originalName": "Project Document.pdf",
+      "mimeType": "application/pdf",
+      "size": 1024000,
+      "s3Key": "attachments/abc123/document.pdf",
+      "url": "https://example.com/document.pdf"
+    },
+    {
+      "filename": "image.jpg",
+      "mimeType": "image/jpeg",
+      "size": 512000,
+      "s3Key": "attachments/def456/image.jpg"
+    }
+  ]
+}
+Multipart Request (with file attachments)
+Form Fields: - taskData: JSON string containing the task data - attachments: File(s) to attach (up to 10MB each)
+
+Note: Required fields are title, projectId, and storeId. The createdBy field is automatically set from the authenticated user. If no status is provided, it defaults to "pre_bid" for projects with bidding enabled, or "open" for regular projects. The biddingAssignee field is optional and used to store the contractor or company name for bidding projects.
+
+Location Parameters: Optional fields for GPS location data: - latitude (number): GPS latitude coordinate - longitude (number): GPS longitude coordinate
+- locationAccuracy (number): GPS location accuracy in meters - address (string): Human-readable address - overrideLocation (boolean): When true, uses the provided location data instead of inheriting from parent task or store defaults (default: false)
+
+Response: - Success (201):
+
+{
+  "id": 671,
+  "title": "Task Title",
+  "description": "Task description",
+  "status": "open",
+  "priority": "medium",
+  "startOn": "2025-07-15T00:00:00.000Z",
+  "dueOn": "2025-07-18T00:00:00.000Z",
+  "position": 0,
+  "columnId": null,
+  "projectId": 29,
+  "parentId": 0,
+  "biddingAssignee": "Contractor Company Name",
+  "assignedUserId": 1,
+  "createdBy": 28,
+  "storeId": 2,
+  "uniformatCode": null,
+  "uniformatDesc": null,
+  "masterformatCode": null,
+  "masterformatDesc": null,
+  "cost": "1500.00",
+  "duration": "5",
+  "consultingCost": "200.00",
+  "materialsCost": "800.00",
+  "equipmentCost": "300.00",
+  "laborCost": "200.00",
+  "createdAt": "2025-07-12T04:37:59.685Z",
+  "updatedAt": "2025-07-12T04:37:59.685Z",
+  "attachments": [
+    {
+      "id": 14,
+      "filename": "document.pdf",
+      "originalName": "document.pdf",
+      "mimeType": "application/pdf",
+      "size": 2048,
+      "s3Key": "attachments/662kxuky6ZlJNr_yIZnNc.pdf"
+    }
+  ]
+}
+Error (400):
+{
+  "message": "Invalid task data",
+  "error": "title: Required, projectId: Expected number, received string"
+}
+Error (401):
+{
+  "message": "Authentication required",
+  "error": "User ID not found in session"
+}
+Error (500):
+{
+  "message": "Failed to create task",
+  "error": "Error details"
+}
+Example Usage:
+
+JSON Request (without files):
+
+# Create a basic task
+curl -X POST "http://localhost:5000/api/external/tasks" \
+  -H "Authorization: Bearer Mjg6MTc1MjI5MDQyMDgxMw==" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "title": "New Task",
+    "description": "Task description",
+    "projectId": 29,
+    "parentId": 0,
+    "storeId": 2
+  }'
+Multipart Request (with file attachments):
+
+# Create a task with file attachments
+curl -X POST "http://localhost:5000/api/external/tasks" \
+  -H "Authorization: Bearer Mjg6MTc1MjI5MDQyMDgxMw==" \
+  -F 'taskData={"title": "Task with Attachments", "description": "Task with files", "projectId": 29, "parentId": 0, "storeId": 2}' \
+  -F 'attachments=@document.pdf' \
+  -F 'attachments=@image.jpg'
+JSON Request (with JSON attachment data):
+
+# Create a task with JSON attachment data
+curl -X POST "http://localhost:5000/api/external/tasks" \
+  -H "Authorization: Bearer Mjg6MTc1MjI5MDQyMDgxMw==" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "title": "Task with JSON Attachments",
+    "description": "Task with pre-uploaded files",
+    "projectId": 29,
+    "parentId": 0,
+    "storeId": 2,
+    "attachments": [
+      {
+        "filename": "document.pdf",
+        "originalName": "Project Document.pdf",
+        "mimeType": "application/pdf",
+        "size": 1024000,
+        "s3Key": "attachments/abc123/document.pdf",
+        "url": "https://example.com/document.pdf"
+      },
+      {
+        "filename": "image.jpg",
+        "mimeType": "image/jpeg",
+        "size": 512000,
+        "s3Key": "attachments/def456/image.jpg"
+      }
+    ]
+  }'
+JavaScript Example (with file attachments):
+
+const formData = new FormData();
+formData.append('taskData', JSON.stringify({
+  title: 'Task with Attachments',
+  description: 'Task with files',
+  projectId: 29,
+  parentId: 0,
+  storeId: 2
+}));
+formData.append('attachments', fileInput.files[0]);
+formData.append('attachments', fileInput.files[1]);
+
+const response = await fetch('http://localhost:5000/api/external/tasks', {
+  method: 'POST',
+  headers: {
+    'Authorization': `Bearer ${sessionToken}`
+  },
+  body: formData
+});
+
+const task = await response.json();
+console.log('Created task with attachments:', task);
+JavaScript Example (with JSON attachment data):
+
+const response = await fetch('http://localhost:5000/api/external/tasks', {
+  method: 'POST',
+  headers: {
+    'Authorization': `Bearer ${sessionToken}`,
+    'Content-Type': 'application/json'
+  },
+  body: JSON.stringify({
+    title: 'Task with JSON Attachments',
+    description: 'Task with pre-uploaded files',
+    projectId: 29,
+    parentId: 0,
+    storeId: 2,
+    attachments: [
+      {
+        filename: 'document.pdf',
+        originalName: 'Project Document.pdf',
+        mimeType: 'application/pdf',
+        size: 1024000,
+        s3Key: 'attachments/abc123/document.pdf',
+        url: 'https://example.com/document.pdf'
+      },
+      {
+        filename: 'image.jpg',
+        mimeType: 'image/jpeg',
+        size: 512000,
+        s3Key: 'attachments/def456/image.jpg'
+      }
+    ]
+  })
+});
+
+const task = await response.json();
+console.log('Created task with JSON attachments:', task);
+Get Task Details (External API)
+Endpoint: GET /api/external/tasks/:id
+
+Description: Retrieves detailed information about a specific task, including attachments, comment count, store information, and author details.
+
+Headers: Bearer token required
+
+URL Parameters: - id (required): Task ID to retrieve
+
+Response: - Success (200):
+
+{
+  "id": 770,
+  "title": "New Ticket 2",
+  "description": "New Ticket 2",
+  "status": "reject_vendor_complete",
+  "priority": "medium",
+  "startOn": null,
+  "dueOn": null,
+  "position": 0,
+  "columnId": null,
+  "projectId": 29,
+  "parentId": 0,
+  "assignedUserId": 39,
+  "createdBy": 35,
+  "decisionMaker": "Store Manager",
+  "storeId": 4,
+  "uniformatCode": null,
+  "uniformatDesc": null,
+  "masterformatCode": null,
+  "masterformatDesc": null,
+  "cost": null,
+  "duration": null,
+  "consultingCost": null,
+  "materialsCost": null,
+  "equipmentCost": null,
+  "laborCost": null,
+  "createdAt": "2025-07-17T00:32:25.677Z",
+  "updatedAt": "2025-07-17T00:32:25.677Z",
+  "authorFirstName": "Peter",
+  "authorLastName": "Ja",
+  "authorEmail": "peter@incodee.com",
+  "authorName": "peter",
+  "authorProfileImageS3Key": null,
+  "attachments": [
+    {
+      "id": 36,
+      "taskId": 770,
+      "noteId": null,
+      "filename": "Screenshot 2025-07-17 at 1.11.43 AM.png",
+      "originalName": "Screenshot 2025-07-17 at 1.11.43 AM.png",
+      "mimeType": "image/png",
+      "size": 47761,
+      "s3Key": "attachments/OizC0j5VpWCykbam0MkKy.png",
+      "uploadedAt": "2025-07-17T00:32:27.681Z",
+      "downloadUrl": "https://traffic-dev01.s3.us-east-2.amazonaws.com/attachments/OizC0j5VpWCykbam0MkKy.png?..."
+    }
+  ],
+  "commentCount": 1,
+  "storeInfo": {
+    "id": 4,
+    "name": "Cordova Coffee Co",
+    "location": "Building 2",
+    "address": "123 Main Street",
+    "city": "Cebu",
+    "state": "Cebu",
+    "zipcode": "6017",
+    "isDefault": false
+  },
+  "authorPhotoUrl": null,
+  "assignedUser": {
+    "id": 39,
+    "name": "Baset",
+    "email": "baset@incodee.com"
+  }
+}
+Error (404):
+{
+  "message": "Task not found"
+}
+Error (401):
+{
+  "message": "Authentication required"
+}
+Example Usage:
+
+curl -X GET "http://localhost:5000/api/external/tasks/770" \
+  -H "Authorization: Bearer MToxNzUyNzE2ODU2NTg3"
+JavaScript Example:
+
+const response = await fetch('http://localhost:5000/api/external/tasks/770', {
+  headers: {
+    'Authorization': `Bearer ${sessionToken}`,
+    'Accept': 'application/json'
+  }
+});
+
+if (response.ok) {
+  const task = await response.json();
+  console.log('Task details:', task);
+  console.log('Comment count:', task.commentCount);
+  console.log('Store info:', task.storeInfo);
+} else {
+  const error = await response.json();
+  console.error('Error:', error.message);
+}
+Update Task (External API)
+Endpoint: PUT /api/external/tasks/:id
+
+Headers: Bearer token required
+
+URL Parameters: - id (required): Task ID to update
+
+Content Types Supported: 1. application/json (JSON data only, or with JSON attachment data) 2. multipart/form-data (JSON data with file attachments)
+
+JSON Request (without files)
+Request Body:
+
+{
+  "title": "Updated Task Title",
+  "description": "Updated description",
+  "status": "in_progress",
+  "priority": "high",
+  "biddingAssignee": "Updated Contractor Name",
+  "assignedUserId": 2,
+  "cost": "2000.00"
+}
+JSON Request (with JSON attachment data)
+Request Body:
+
+{
+  "title": "Updated Task Title",
+  "description": "Updated description",
+  "status": "in_progress",
+  "priority": "high",
+  "cost": "2000.00",
+  "attachments": [
+    {
+      "filename": "updated_document.pdf",
+      "originalName": "Updated Project Document.pdf",
+      "mimeType": "application/pdf",
+      "size": 2048000,
+      "s3Key": "attachments/xyz789/updated_document.pdf",
+      "url": "https://example.com/updated_document.pdf"
+    },
+    {
+      "filename": "blueprint.png",
+      "mimeType": "image/png",
+      "size": 800000,
+      "s3Key": "attachments/abc456/blueprint.png"
+    }
+  ]
+}
+Multipart Request (with file attachments)
+Form Fields: - taskData: JSON string containing the task data - attachments: File(s) to attach (up to 10MB each)
+
+Note: All fields are optional. Only provided fields will be updated. File attachments are added to the task (existing attachments are preserved). The storeId field cannot be set to null - if provided, it must be a valid store ID number.
+
+Automatic Notifications: - When a task status is updated to "complete", a notification is automatically sent to the task author - Notification type: "task_completion" - Notification includes task details, completer information, and project context
+
+Response: - Success (200):
+
+{
+  "id": 671,
+  "title": "Updated Task Title",
+  "description": "Updated description",
+  "status": "in_progress",
+  "priority": "high",
+  "startOn": null,
+  "dueOn": null,
+  "position": 0,
+  "columnId": null,
+  "projectId": 29,
+  "parentId": 0,
+  "biddingAssignee": "Updated Contractor Name",
+  "assignedUserId": 2,
+  "createdBy": 28,
+  "uniformatCode": null,
+  "uniformatDesc": null,
+  "masterformatCode": null,
+  "masterformatDesc": null,
+  "cost": "2000.00",
+  "duration": null,
+  "consultingCost": null,
+  "materialsCost": null,
+  "equipmentCost": null,
+  "laborCost": null,
+  "createdAt": "2025-07-12T04:37:59.685Z",
+  "updatedAt": "2025-07-12T04:40:15.123Z",
+  "attachments": [
+    {
+      "id": 14,
+      "filename": "document.pdf",
+      "originalName": "document.pdf",
+      "mimeType": "application/pdf",
+      "size": 2048,
+      "s3Key": "attachments/662kxuky6ZlJNr_yIZnNc.pdf"
+    }
+  ]
+}
+Error (400):
+{
+  "message": "Invalid task ID format",
+  "error": "Task ID must be a valid integer"
+}
+Error (400):
+{
+  "message": "Invalid task data",
+  "error": "status: Invalid enum value. Expected 'pending' | 'in_progress' | 'completed' | 'cancelled', received 'invalid_status'"
+}
+Error (404):
+{
+  "message": "Task not found",
+  "error": "Task with ID 999 does not exist"
+}
+Error (500):
+{
+  "message": "Failed to update task",
+  "error": "Error details"
+}
+Example Usage:
+
+JSON Request (without files):
+
+# Update task status and priority
+curl -X PUT "http://localhost:5000/api/external/tasks/671" \
+  -H "Authorization: Bearer Mjg6MTc1MjI5MDQyMDgxMw==" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "status": "completed",
+    "priority": "low"
+  }'
+Multipart Request (with file attachments):
+
+# Update task and add new attachments
+curl -X PUT "http://localhost:5000/api/external/tasks/671" \
+  -H "Authorization: Bearer Mjg6MTc1MjI5MDQyMDgxMw==" \
+  -F 'taskData={"status": "completed", "priority": "low", "description": "Updated task with new files"}' \
+  -F 'attachments=@updated_document.pdf' \
+  -F 'attachments=@screenshot.png'
+JSON Request (with JSON attachment data):
+
+# Update task with JSON attachment data
+curl -X PUT "http://localhost:5000/api/external/tasks/671" \
+  -H "Authorization: Bearer Mjg6MTc1MjI5MDQyMDgxMw==" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "status": "completed",
+    "priority": "low",
+    "description": "Updated task with JSON attachments",
+    "attachments": [
+      {
+        "filename": "completion_report.pdf",
+        "originalName": "Task Completion Report.pdf",
+        "mimeType": "application/pdf",
+        "size": 1500000,
+        "s3Key": "attachments/update789/completion_report.pdf",
+        "url": "https://example.com/completion_report.pdf"
+      },
+      {
+        "filename": "before_after.jpg",
+        "mimeType": "image/jpeg",
+        "size": 750000,
+        "s3Key": "attachments/update789/before_after.jpg"
+      }
+    ]
+  }'
+JavaScript Example (with file attachments):
+
+const formData = new FormData();
+formData.append('taskData', JSON.stringify({
+  status: 'completed',
+  priority: 'low',
+  description: 'Updated task with new files'
+}));
+formData.append('attachments', fileInput.files[0]);
+
+const response = await fetch('http://localhost:5000/api/external/tasks/671', {
+  method: 'PUT',
+  headers: {
+    'Authorization': `Bearer ${sessionToken}`
+  },
+  body: formData
+});
+
+const updatedTask = await response.json();
+console.log('Updated task with attachments:', updatedTask);
+JavaScript Example (with JSON attachment data):
+
+const response = await fetch('http://localhost:5000/api/external/tasks/671', {
+  method: 'PUT',
+  headers: {
+    'Authorization': `Bearer ${sessionToken}`,
+    'Content-Type': 'application/json'
+  },
+  body: JSON.stringify({
+    status: 'completed',
+    priority: 'low',
+    description: 'Updated task with JSON attachments',
+    attachments: [
+      {
+        filename: 'completion_report.pdf',
+        originalName: 'Task Completion Report.pdf',
+        mimeType: 'application/pdf',
+        size: 1500000,
+        s3Key: 'attachments/update789/completion_report.pdf',
+        url: 'https://example.com/completion_report.pdf'
+      },
+      {
+        filename: 'before_after.jpg',
+        mimeType: 'image/jpeg',
+        size: 750000,
+        s3Key: 'attachments/update789/before_after.jpg'
+      }
+    ]
+  })
+});
+
+const updatedTask = await response.json();
+console.log('Updated task with JSON attachments:', updatedTask);
+Update Task Status (External API)
+Endpoint: PUT /api/external/tasks/:id/status
+
+Description: Updates the status of a specific task with optional content and file attachments. When content is provided, it creates a task comment. When attachments are provided, they are saved as task comment attachments.
+
+Headers: Bearer token required
+
+URL Parameters: - id (required): Task ID to update
+
+Request Format: multipart/form-data
+
+Form Fields: - status (required): New status value for the task - content (optional): Comment content to add to the task - Required when status is "completed" - attachments (optional): File attachments to upload with the comment
+
+Content Requirements: - When status is set to "completed", the content field becomes required - If content is provided, it will be stored as a task comment - If attachments are provided, they will be uploaded to S3 and linked to the comment
+
+Valid Status Values: - pending: Task is pending - in_progress: Task is in progress - completed: Task is completed - cancelled: Task is cancelled - open: Task is open - assigned_to_property_manager: Task assigned to property manager - rejected: Task has been rejected
+
+Automatic Notifications: - When a task status is updated to "completed", a notification is automatically sent to the task author - Notification type: "task_completion" - Notification includes task details, completer information, and project context
+
+Response: - Success (200) - Status Only:
+
+{
+  "message": "Task status updated successfully",
+  "task": {
+    "id": 736,
+    "title": "Ticket 1",
+    "description": "Test",
+    "status": "in_progress",
+    "priority": "high",
+    "startOn": null,
+    "dueOn": null,
+    "position": 0,
+    "columnId": null,
+    "projectId": 29,
+    "parentId": 0,
+    "biddingAssignee": "Store Manager",
+    "assignedUserId": 39,
+    "createdBy": 35,
+    "storeId": 4,
+    "uniformatCode": null,
+    "uniformatDesc": null,
+    "masterformatCode": null,
+    "masterformatDesc": null,
+    "cost": null,
+    "duration": null,
+    "consultingCost": null,
+    "materialsCost": null,
+    "equipmentCost": null,
+    "laborCost": null,
+    "createdAt": "2025-07-15T08:33:07.325Z",
+    "updatedAt": "2025-07-15T08:33:07.325Z"
+  }
+}
+Success (200) - With Content and Attachments:
+{
+  "message": "Task status updated successfully",
+  "task": {
+    "id": 736,
+    "title": "Ticket 1",
+    "description": "Test",
+    "status": "complete",
+    "priority": "high",
+    "startOn": null,
+    "dueOn": null,
+    "position": 0,
+    "columnId": null,
+    "projectId": 29,
+    "parentId": 0,
+    "biddingAssignee": "Store Manager",
+    "assignedUserId": 39,
+    "createdBy": 35,
+    "storeId": 4,
+    "uniformatCode": null,
+    "uniformatDesc": null,
+    "masterformatCode": null,
+    "masterformatDesc": null,
+    "cost": null,
+    "duration": null,
+    "consultingCost": null,
+    "materialsCost": null,
+    "equipmentCost": null,
+    "laborCost": null,
+    "createdAt": "2025-07-15T08:33:07.325Z",
+    "updatedAt": "2025-07-15T08:33:07.325Z"
+  },
+  "comment": {
+    "id": 123,
+    "taskId": 736,
+    "userId": 39,
+    "content": "Task completed successfully. All requirements met.",
+    "createdAt": "2025-07-16T12:00:00.000Z",
+    "updatedAt": "2025-07-16T12:00:00.000Z"
+  },
+  "attachments": [
+    {
+      "id": 456,
+      "taskCommentId": 123,
+      "filename": "completion_report.pdf",
+      "originalName": "completion_report.pdf",
+      "mimeType": "application/pdf",
+      "size": 2048576,
+      "s3Key": "task-comment-attachments/123/completion_report.pdf",
+      "createdAt": "2025-07-16T12:00:00.000Z",
+      "updatedAt": "2025-07-16T12:00:00.000Z"
+    }
+  ]
+}
+Error (400):
+{
+  "message": "Status is required",
+  "error": "Request body must contain status field"
+}
+Error (400) - Content Required:
+{
+  "message": "Content is required when status is complete",
+  "error": "Request body must contain content field when status is complete"
+}
+Error (400):
+{
+  "message": "Invalid status value",
+  "error": "status: Invalid enum value. Expected 'pending' | 'in_progress' | 'complete' | 'cancelled', received 'invalid_status'"
+}
+Error (404):
+{
+  "message": "Task not found",
+  "error": "Task with ID 999 does not exist"
+}
+Example Usage:
+
+# Update task status to complete with content (required for complete status)
+curl -X PUT "http://localhost:5000/api/external/tasks/736/status" \
+  -H "Authorization: Bearer NDk6MTc1MjU2OTIyOTkzMg==" \
+  -F "status=complete" \
+  -F "content=Task completed successfully. All requirements met."
+
+# Update task status to in progress (content optional)
+curl -X PUT "http://localhost:5000/api/external/tasks/736/status" \
+  -H "Authorization: Bearer NDk6MTc1MjU2OTIyOTkzMg==" \
+  -F "status=in_progress"
+
+# Update task status to complete with content and attachments
+curl -X PUT "http://localhost:5000/api/external/tasks/736/status" \
+  -H "Authorization: Bearer NDk6MTc1MjU2OTIyOTkzMg==" \
+  -F "status=complete" \
+  -F "content=Task completed successfully. Please find attached completion report." \
+  -F "attachments=@completion_report.pdf" \
+  -F "attachments=@final_images.jpg"
+JavaScript Example:
+
+// Update task status to complete with content
+const formData = new FormData();
+formData.append('status', 'complete');
+formData.append('content', 'Task completed successfully. All requirements met.');
+
+const response = await fetch('http://localhost:5000/api/external/tasks/736/status', {
+  method: 'PUT',
+  headers: {
+    'Authorization': `Bearer ${sessionToken}`
+  },
+  body: formData
+});
+
+const result = await response.json();
+console.log('Task status updated:', result);
+
+// Update task status to complete with content and attachments
+const formDataWithFiles = new FormData();
+formDataWithFiles.append('status', 'complete');
+formDataWithFiles.append('content', 'Task completed successfully. Please find attached completion report.');
+formDataWithFiles.append('attachments', fileInput.files[0]); // File from input
+formDataWithFiles.append('attachments', fileInput.files[1]); // Second file
+
+const responseWithFiles = await fetch('http://localhost:5000/api/external/tasks/736/status', {
+  method: 'PUT',
+  headers: {
+    'Authorization': `Bearer ${sessionToken}`
+  },
+  body: formDataWithFiles
+});
+
+const resultWithFiles = await responseWithFiles.json();
+console.log('Task status updated with files:', resultWithFiles);
+Update Task Fields (External API)
+Endpoint: PUT /api/external/tasks/:id/fields
+
+Description: Updates any task fields dynamically. This is a flexible endpoint that allows you to update one or multiple task fields in a single request. You can update fields like title, description, status, priority, cost fields (labor_cost, materials_cost, etc.), dates, and more.
+
+Headers: Bearer token required
+
+URL Parameters: - id (required): Task ID to update
+
+Request Format: application/json
+
+Request Body: Pass any task fields you want to update as a JSON object
+
+{
+  "title": "Updated Task Title",
+  "description": "Updated description",
+  "status": "in_progress",
+  "priority": "high",
+  "laborCost": "5000",
+  "materialsCost": "3000",
+  "consultingCost": "2000",
+  "equipmentCost": "1500",
+  "columnId": 42,
+  "assignedUserId": 5,
+  "dueOn": "2025-12-31"
+}
+Supported Fields: - Text Fields: title, description, status, priority, uniformatCode, uniformatDesc - Cost Fields (stored as strings for precision): cost, laborCost, materialsCost, consultingCost, equipmentCost, actualCost - Numeric Fields: projectId, parentId, assignedUserId, position, columnId, createdBy - Date Fields: startOn, dueOn - Other Fields: Any other valid task table column
+
+Field Type Conversion: - Numeric ID fields are automatically converted to integers - Cost fields are converted to strings for precision - Date fields are converted to Date objects - String fields pass through as-is
+
+Response: - Success (200):
+
+{
+  "message": "Task updated successfully",
+  "task": {
+    "id": 736,
+    "title": "Updated Task Title",
+    "description": "Updated description",
+    "status": "in_progress",
+    "priority": "high",
+    "startOn": null,
+    "dueOn": "2025-12-31T00:00:00.000Z",
+    "position": 0,
+    "columnId": 42,
+    "projectId": 29,
+    "parentId": 0,
+    "assignedUserId": 5,
+    "createdBy": 35,
+    "uniformatCode": null,
+    "uniformatDesc": null,
+    "cost": null,
+    "duration": null,
+    "consultingCost": "2000",
+    "materialsCost": "3000",
+    "equipmentCost": "1500",
+    "laborCost": "5000",
+    "createdAt": "2025-07-15T08:33:07.325Z",
+    "updatedAt": "2025-10-24T12:00:00.000Z"
+  },
+  "updatedFields": ["title", "description", "status", "priority", "laborCost", "materialsCost", "consultingCost", "equipmentCost", "columnId", "assignedUserId", "dueOn"]
+}
+Error (400) - No Fields:
+{
+  "message": "No fields provided to update",
+  "error": "Request body must contain at least one field to update"
+}
+Error (400) - Invalid Field Data:
+{
+  "message": "Invalid field data",
+  "error": "laborCost: Invalid type"
+}
+Error (404) - Task Not Found:
+{
+  "message": "Task not found",
+  "error": "Task with ID 999 does not exist"
+}
+Example Usage:
+
+# Update single field (labor cost)
+curl -X PUT "http://localhost:5000/api/external/tasks/736/fields" \
+  -H "Authorization: Bearer NDk6MTc1MjU2OTIyOTkzMg==" \
+  -H "Content-Type: application/json" \
+  -d '{"laborCost": "5000"}'
+
+# Update multiple fields at once
+curl -X PUT "http://localhost:5000/api/external/tasks/736/fields" \
+  -H "Authorization: Bearer NDk6MTc1MjU2OTIyOTkzMg==" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "title": "Updated Title",
+    "description": "New description",
+    "laborCost": "5000",
+    "materialsCost": "3000",
+    "status": "in_progress",
+    "priority": "high"
+  }'
+
+# Update column assignment
+curl -X PUT "http://localhost:5000/api/external/tasks/736/fields" \
+  -H "Authorization: Bearer NDk6MTc1MjU2OTIyOTkzMg==" \
+  -H "Content-Type: application/json" \
+  -d '{"columnId": 42}'
+JavaScript Examples:
+
+// Update single field
+const response = await fetch('http://localhost:5000/api/external/tasks/736/fields', {
+  method: 'PUT',
+  headers: {
+    'Authorization': `Bearer ${sessionToken}`,
+    'Content-Type': 'application/json'
+  },
+  body: JSON.stringify({
+    laborCost: "5000"
+  })
+});
+
+const result = await response.json();
+console.log('Task updated:', result);
+
+// Update multiple fields
+const multiFieldResponse = await fetch('http://localhost:5000/api/external/tasks/736/fields', {
+  method: 'PUT',
+  headers: {
+    'Authorization': `Bearer ${sessionToken}`,
+    'Content-Type': 'application/json'
+  },
+  body: JSON.stringify({
+    title: "Updated Title",
+    description: "New description",
+    laborCost: "5000",
+    materialsCost: "3000",
+    consultingCost: "2000",
+    status: "in_progress",
+    priority: "high",
+    dueOn: "2025-12-31"
+  })
+});
+
+const multiResult = await multiFieldResponse.json();
+console.log('Multiple fields updated:', multiResult);
+Delete Task (External API)
+Endpoint: DELETE /api/external/tasks/:id
+
+Headers: Bearer token required
+
+URL Parameters: - id (required): Task ID to delete
+
+Response: - Success (200):
+
+{
+  "message": "Task deleted successfully",
+  "deletedTaskId": 703
+}
+Error (400):
+{
+  "message": "Invalid task ID format",
+  "error": "Task ID must be a valid integer"
+}
+Error (404):
+{
+  "message": "Task not found",
+  "error": "Task with ID 999 does not exist"
+}
+Error (500):
+{
+  "message": "Failed to delete task",
+  "error": "Error details"
+}
+Example Usage:
+
+# Delete a task
+curl -X DELETE "http://localhost:5000/api/external/tasks/671" \
+  -H "Authorization: Bearer Mjg6MTc1MjI5MDQyMDgxMw==" \
+  -H "Content-Type: application/json"
+Delete Task Attachment (External API)
+Endpoint: DELETE /api/external/attachments/:id
+
+Headers: Bearer token required
+
+URL Parameters: - id (required): Attachment ID to delete
+
+Response: - Success (200):
+
+{
+  "message": "Attachment deleted successfully",
+  "deletedAttachmentId": 123
+}
+Error (400):
+{
+  "message": "Invalid attachment ID format",
+  "error": "Attachment ID must be a valid integer"
+}
+Error (404):
+{
+  "message": "Attachment not found",
+  "error": "Attachment with ID 999 does not exist"
+}
+Error (500):
+{
+  "message": "Failed to delete attachment",
+  "error": "Error details"
+}
+Example Usage:
+
+# Delete a task attachment
+curl -X DELETE "http://localhost:5000/api/external/attachments/123" \
+  -H "Authorization: Bearer Mjg6MTc1MjI5MDQyMDgxMw==" \
+  -H "Content-Type: application/json"
+JavaScript Example for Task Management:
+
+// Create a task
+const createTaskResponse = await fetch('http://localhost:5000/api/external/tasks', {
+  method: 'POST',
+  headers: {
+    'Authorization': `Bearer ${sessionToken}`,
+    'Content-Type': 'application/json'
+  },
+  body: JSON.stringify({
+    title: 'New Task',
+    description: 'Task description',
+    projectId: 29,
+    parentId: 0,
+    status: 'pending',
+    priority: 'medium'
+  })
+});
+
+if (createTaskResponse.ok) {
+  const newTask = await createTaskResponse.json();
+  console.log('Task created:', newTask);
+  
+  // Update the task
+  const updateResponse = await fetch(`http://localhost:5000/api/external/tasks/${newTask.id}`, {
+    method: 'PUT',
+    headers: {
+      'Authorization': `Bearer ${sessionToken}`,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      status: 'in_progress',
+      priority: 'high'
+    })
+  });
+  
+  if (updateResponse.ok) {
+    const updatedTask = await updateResponse.json();
+    console.log('Task updated:', updatedTask);
+  }
+  
+  // Delete specific attachment if needed
+  if (updatedTask.attachments && updatedTask.attachments.length > 0) {
+    const attachmentId = updatedTask.attachments[0].id;
+    const deleteAttachmentResponse = await fetch(`http://localhost:5000/api/external/attachments/${attachmentId}`, {
+      method: 'DELETE',
+      headers: {
+        'Authorization': `Bearer ${sessionToken}`,
+        'Content-Type': 'application/json'
+      }
+    });
+    
+    if (deleteAttachmentResponse.ok) {
+      const result = await deleteAttachmentResponse.json();
+      console.log('Attachment deleted:', result.message);
+    }
+  }
+  
+  // Delete the task (this will automatically delete all remaining attachments)
+  const deleteResponse = await fetch(`http://localhost:5000/api/external/tasks/${newTask.id}`, {
+    method: 'DELETE',
+    headers: {
+      'Authorization': `Bearer ${sessionToken}`,
+      'Content-Type': 'application/json'
+    }
+  });
+  
+  if (deleteResponse.ok) {
+    const result = await deleteResponse.json();
+    console.log('Task and all attachments deleted:', result.message);
+  }
+}
+Chat Messages API
+Get Direct Message Users
+Retrieves all users that the current authenticated user has direct message conversations with.
+
+Endpoint: GET /api/external/chat/direct-message-users
+
+Authentication: Bearer token required
+
+Response:
+
+{
+  "users": [
+    {
+      "id": 3,
+      "name": "John Doe",
+      "email": "john@example.com",
+      "profileImage": "https://traffic-dev01.s3.us-east-2.amazonaws.com/profile-123.jpg?X-Amz-Algorithm=...",
+      "firstName": "John",
+      "lastName": "Doe",
+      "unreadCount": 2,
+      "latestMessage": "Hey, how's the project going?",
+      "latestMessageDate": "2025-07-12T14:16:49.937Z",
+      "latestMessageSender": "John Doe"
+    },
+    {
+      "id": 5,
+      "name": "Jane Smith",
+      "email": "jane@example.com",
+      "profileImage": null,
+      "firstName": "Jane",
+      "lastName": "Smith",
+      "unreadCount": 0,
+      "latestMessage": "Thanks for the update!",
+      "latestMessageDate": "2025-07-12T12:30:15.142Z",
+      "latestMessageSender": "Jane Smith"
+    }
+  ]
+}
+Error Responses: - 401 Unauthorized: Invalid or missing Bearer token - 500 Internal Server Error: Server error
+
+JavaScript Example:
+
+// Get direct message users
+const response = await fetch('http://localhost:5000/api/external/chat/direct-message-users', {
+  method: 'GET',
+  headers: {
+    'Authorization': 'Bearer YOUR_TOKEN_HERE',
+    'Content-Type': 'application/json'
+  }
+});
+
+const userData = await response.json();
+console.log('Direct message users:', userData.users);
+
+// Each user object now includes:
+// - unreadCount: Number of unread messages from this user
+// - latestMessage: Text of the most recent message in the conversation
+// - latestMessageDate: ISO timestamp of the latest message
+// - latestMessageSender: Name of the sender of the latest message
+Get Direct Chat Messages
+Retrieves direct chat messages for the current authenticated user with pagination support. Can filter messages for a specific conversation or return all direct messages.
+
+Endpoint: GET /api/external/chat/direct-messages
+
+Authentication: Bearer token required
+
+Query Parameters: - page (optional): Page number for pagination (default: 1, min: 1) - limit (optional): Number of messages per page (default: 10, max: 100) - user_id (optional): Filter messages for conversation with specific user ID
+
+Note: Messages are sorted in ascending order by creation date (oldest first).
+
+Response:
+
+{
+  "messages": [
+    {
+      "id": 101,
+      "groupId": 37,
+      "groupName": "Direct: 1-3",
+      "senderId": 3,
+      "senderName": "John",
+      "senderEmail": "serg@incodee.com",
+      "message": "Hello there!",
+      "messageType": "text",
+      "attachments": [],
+      "createdAt": "2025-07-11T14:16:49.937Z",
+      "updatedAt": "2025-07-11T14:16:49.937Z"
+    }
+  ],
+  "pagination": {
+    "page": 1,
+    "limit": 5,
+    "total": "8",
+    "totalPages": 2,
+    "hasNextPage": true,
+    "hasPrevPage": false
+  }
+}
+Error Responses: - 400 Bad Request: Invalid page or limit parameters - 401 Unauthorized: Invalid or missing Bearer token - 500 Internal Server Error: Server error
+
+JavaScript Examples:
+
+// Get all direct chat messages for current user
+const response = await fetch('http://localhost:5000/api/external/chat/direct-messages?page=1&limit=10', {
+  method: 'GET',
+  headers: {
+    'Authorization': 'Bearer YOUR_TOKEN_HERE',
+    'Content-Type': 'application/json'
+  }
+});
+
+const chatData = await response.json();
+console.log('All direct messages:', chatData.messages);
+console.log('Pagination:', chatData.pagination);
+
+// Get direct chat messages with specific user
+const conversationResponse = await fetch('http://localhost:5000/api/external/chat/direct-messages?user_id=3&page=1&limit=5', {
+  method: 'GET',
+  headers: {
+    'Authorization': 'Bearer YOUR_TOKEN_HERE',
+    'Content-Type': 'application/json'
+  }
+});
+
+const conversationData = await conversationResponse.json();
+console.log('Messages with user 3:', conversationData.messages);
+console.log('Pagination:', conversationData.pagination);
+Send Direct Message with Attachment
+Endpoint: POST /api/external/chat/send-message
+
+Description: Sends a direct message to a user with optional file attachment that gets uploaded to S3. Automatically creates direct message groups between users if they don't exist.
+
+Authentication: Bearer token required
+
+Request Format: multipart/form-data
+
+Form Fields: - receiver_id (required, integer): ID of the user to send the message to - message (required, string): Text content of the message - attachment (optional, file): File to attach (automatically uploaded to S3)
+
+Features: - ✅ Automatic Group Creation: Creates direct message groups between users if they don't exist - ✅ S3 File Storage: Uploads attachments to S3 with signed download URLs - ✅ Comprehensive Response: Returns detailed message and attachment metadata - ✅ Bearer Token Authentication: Secure API access with session token
+
+Response: - Success (201):
+
+{
+  "messageId": 123,
+  "groupId": 5,
+  "groupName": "Direct: 1-2",
+  "message": "Hello with attachment!",
+  "senderId": 1,
+  "receiverId": 2,
+  "attachments": [
+    {
+      "filename": "document.pdf",
+      "mimeType": "application/pdf",
+      "size": 1024,
+      "s3Key": "attachments/abc123.pdf",
+      "downloadUrl": "https://s3.amazonaws.com/bucket/attachments/abc123.pdf?signature=xyz"
+    }
+  ],
+  "createdAt": "2025-07-12T10:30:00.000Z",
+  "success": true
+}
+Error Responses: - 400 Bad Request: Missing required fields or invalid receiver_id - 404 Not Found: Receiver user not found - 401 Unauthorized: Invalid or missing Bearer token - 500 Internal Server Error: Server error or S3 upload failure
+
+JavaScript Example:
+
+// Send message with attachment
+const formData = new FormData();
+formData.append('receiver_id', '2');
+formData.append('message', 'Hello with attachment!');
+formData.append('attachment', fileInput.files[0]); // Optional file
+
+const response = await fetch('http://localhost:5000/api/external/chat/send-message', {
+  method: 'POST',
+  headers: {
+    'Authorization': 'Bearer YOUR_TOKEN_HERE'
+  },
+  body: formData
+});
+
+const messageData = await response.json();
+console.log('Message sent:', messageData);
+cURL Example:
+
+curl -X POST \
+  -H "Authorization: Bearer YOUR_TOKEN_HERE" \
+  -F "receiver_id=2" \
+  -F "message=Hello with attachment!" \
+  -F "attachment=@/path/to/file.pdf" \
+  http://localhost:5000/api/external/chat/send-message
+Mark Messages as Read
+Marks all unread messages from a specific user as read in the direct message conversation.
+
+Endpoint: POST /api/external/chat/mark-read
+
+Authentication: Bearer token required
+
+Request Body:
+
+{
+  "user_id": 3
+}
+Response:
+
+{
+  "success": true,
+  "markedCount": 2,
+  "message": "Marked 2 messages as read"
+}
+Error Responses: - 400 Bad Request: Missing or invalid user_id - 401 Unauthorized: Invalid or missing Bearer token - 404 Not Found: User not found - 500 Internal Server Error: Server error
+
+JavaScript Example:
+
+// Mark messages as read for a specific user
+const response = await fetch('http://localhost:5000/api/external/chat/mark-read', {
+  method: 'POST',
+  headers: {
+    'Authorization': 'Bearer YOUR_TOKEN_HERE',
+    'Content-Type': 'application/json'
+  },
+  body: JSON.stringify({
+    user_id: 3
+  })
+});
+
+const result = await response.json();
+console.log('Mark read result:', result);
+Task Comments API
+Overview
+The external API endpoints for managing task comments support Bearer token authentication and allow external applications to create, read, update, and delete task comments. Only the task assignee and task author can add comments to tasks.
+
+1. Get Task Comments
+GET /api/external/tasks/:taskId/comments
+
+Retrieves all comments for a specific task.
+
+Parameters: - taskId (path parameter): The ID of the task
+
+Example Request:
+
+curl -X GET "http://localhost:5000/api/external/tasks/712/comments" \
+  -H "Authorization: Bearer MjU6MTc1MjQ3NTU2OTE2NA=="
+Example Response:
+
+{
+  "taskId": 712,
+  "comments": [
+    {
+      "id": 1,
+      "taskId": 712,
+      "userId": 25,
+      "content": "This is a comment",
+      "createdAt": "2025-07-14T06:47:00.000Z",
+      "updatedAt": "2025-07-14T06:47:00.000Z",
+      "user": {
+        "id": 25,
+        "name": "User Name",
+        "email": "user@example.com"
+      }
+    }
+  ],
+  "totalComments": 1
+}
+2. Create Task Comment
+POST /api/external/tasks/:taskId/comments
+
+Creates a new comment for a specific task with optional file attachments. Supports three different request formats: 1. JSON only - Simple text comment without attachments 2. Multipart form-data - Text comment with file uploads 3. JSON with attachments - Text comment with pre-uploaded file references
+
+Parameters: - taskId (path parameter): The ID of the task
+
+Supported Request Formats:
+
+Format 1: JSON Only (Simple Comment)
+Content-Type: application/json
+
+{
+  "content": "Comment content here"
+}
+Format 2: Multipart Form-Data (File Uploads)
+Content-Type: multipart/form-data
+
+content: "Comment content here"
+attachments: [file1.pdf, file2.jpg]
+Format 3: JSON with Attachments (Pre-uploaded Files)
+Content-Type: application/json
+
+{
+  "content": "Comment content here",
+  "attachments": [
+    {
+      "url": "https://your-s3-bucket.s3.region.amazonaws.com/uploads/file-key.pdf",
+      "filename": "document.pdf",
+      "mimeType": "application/pdf",
+      "originalName": "Project Document.pdf",
+      "s3Key": "uploads/file-key.pdf",
+      "size": 1536000
+    }
+  ]
+}
+JSON Attachments Fields: - url (required): Direct URL to the uploaded file - filename (required): Stored filename (can be normalized) - mimeType (required): MIME type of the file - originalName (required): Original filename as uploaded by user - s3Key (required): S3 storage key for the file - size (optional): File size in bytes
+
+Example Request (JSON format):
+
+curl -X POST "http://localhost:5000/api/external/tasks/712/comments" \
+  -H "Authorization: Bearer MjU6MTc1MjQ3NTU2OTE2NA==" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "content": "This is a new comment"
+  }'
+Example Request (multipart/form-data with attachments):
+
+curl -X POST "http://localhost:5000/api/external/tasks/712/comments" \
+  -H "Authorization: Bearer MjU6MTc1MjQ3NTU2OTE2NA==" \
+  -F "content=This is a new comment with attachments" \
+  -F "attachments=@file1.pdf" \
+  -F "attachments=@file2.jpg"
+Example Request (JSON with attachments - pre-uploaded files):
+
+curl -X POST "http://localhost:5000/api/external/tasks/861/comments" \
+  -H "Authorization: Bearer MTo6dGVzdA==" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "content": "Status update with supporting documents",
+    "attachments": [
+      {
+        "url": "https://traffic-dev01.s3.us-east-2.amazonaws.com/uploads/5ZyE8oCbl_H7UgYPzMNmN.png",
+        "filename": "screenshot_2025-07-19.png",
+        "mimeType": "image/png",
+        "originalName": "Screenshot 2025-07-19 at 10.28.49 AM.png",
+        "s3Key": "uploads/5ZyE8oCbl_H7UgYPzMNmN.png",
+        "size": 2048000
+      },
+      {
+        "url": "https://traffic-dev01.s3.us-east-2.amazonaws.com/uploads/project-spec.pdf",
+        "filename": "project_specification.pdf",
+        "mimeType": "application/pdf",
+        "originalName": "Project Specification Document.pdf",
+        "s3Key": "uploads/project-spec.pdf",
+        "size": 1536000
+      }
+    ]
+  }'
+Example Response (without attachments):
+
+{
+  "message": "Comment created successfully",
+  "comment": {
+    "id": 1,
+    "taskId": 712,
+    "userId": 25,
+    "content": "This is a new comment",
+    "createdAt": "2025-07-14T06:47:00.000Z",
+    "updatedAt": "2025-07-14T06:47:00.000Z"
+  },
+  "attachments": []
+}
+Example Response (with file upload attachments):
+
+{
+  "message": "Comment created successfully",
+  "comment": {
+    "id": 1,
+    "taskId": 712,
+    "userId": 25,
+    "content": "This is a new comment with attachments",
+    "createdAt": "2025-07-14T06:47:00.000Z",
+    "updatedAt": "2025-07-14T06:47:00.000Z"
+  },
+  "attachments": [
+    {
+      "id": 1,
+      "taskCommentId": 1,
+      "filename": "file1.pdf",
+      "originalName": "file1.pdf",
+      "mimeType": "application/pdf",
+      "size": 2048,
+      "s3Key": "attachments/abc123xyz.pdf",
+      "uploadedAt": "2025-07-14T06:47:00.000Z",
+      "createdAt": "2025-07-14T06:47:00.000Z",
+      "updatedAt": "2025-07-14T06:47:00.000Z"
+    },
+    {
+      "id": 2,
+      "taskCommentId": 1,
+      "filename": "file2.jpg",
+      "originalName": "file2.jpg",
+      "mimeType": "image/jpeg",
+      "size": 1024,
+      "s3Key": "attachments/def456uvw.jpg",
+      "uploadedAt": "2025-07-14T06:47:00.000Z",
+      "createdAt": "2025-07-14T06:47:00.000Z",
+      "updatedAt": "2025-07-14T06:47:00.000Z"
+    }
+  ]
+}
+Example Response (with JSON attachments):
+
+{
+  "message": "Comment created successfully",
+  "comment": {
+    "id": 64,
+    "taskId": 861,
+    "userId": 1,
+    "content": "Status update with supporting documents",
+    "createdAt": "2025-07-21T00:38:21.662Z",
+    "updatedAt": "2025-07-21T00:38:21.662Z"
+  },
+  "attachments": [
+    {
+      "id": 11,
+      "taskCommentId": 64,
+      "filename": "screenshot_2025-07-19.png",
+      "originalName": "Screenshot 2025-07-19 at 10.28.49 AM.png",
+      "mimeType": "image/png",
+      "size": 2048000,
+      "s3Key": "uploads/5ZyE8oCbl_H7UgYPzMNmN.png",
+      "uploadedAt": "2025-07-21T00:38:21.882Z",
+      "createdAt": "2025-07-21T00:38:21.882Z",
+      "updatedAt": "2025-07-21T00:38:21.882Z"
+    },
+    {
+      "id": 12,
+      "taskCommentId": 64,
+      "filename": "project_specification.pdf",
+      "originalName": "Project Specification Document.pdf",
+      "mimeType": "application/pdf",
+      "size": 1536000,
+      "s3Key": "uploads/project-spec.pdf",
+      "uploadedAt": "2025-07-21T00:38:21.883Z",
+      "createdAt": "2025-07-21T00:38:21.883Z",
+      "updatedAt": "2025-07-21T00:38:21.883Z"
+    }
+  ]
+}
+Use Cases for JSON Attachments Format:
+
+External Upload Systems: When files are already uploaded through a separate upload system (e.g., resumable upload API) and you want to link them to comments
+Mobile Applications: Mobile apps can upload files to S3 first, then create comments with attachment metadata
+Batch Operations: When creating multiple comments with pre-uploaded files in batch operations
+Third-party Integrations: External systems that manage their own file storage can reference files in comments
+Benefits: - No file size limits during comment creation (files already uploaded) - Faster comment creation (no upload time) - Better error handling (file upload and comment creation are separate operations) - Support for complex file upload flows (resumable, chunked uploads)
+
+3. Update Task Comment
+PUT /api/external/comments/:id
+
+Updates an existing comment. Only the comment author can update their own comments.
+
+Parameters: - id (path parameter): The ID of the comment
+
+Request Body:
+
+{
+  "content": "Updated comment content"
+}
+Example Request:
+
+curl -X PUT "http://localhost:5000/api/external/comments/1" \
+  -H "Authorization: Bearer MjU6MTc1MjQ3NTU2OTE2NA==" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "content": "This is an updated comment"
+  }'
+Example Response:
+
+{
+  "message": "Comment updated successfully",
+  "comment": {
+    "id": 1,
+    "taskId": 712,
+    "userId": 25,
+    "content": "This is an updated comment",
+    "createdAt": "2025-07-14T06:47:00.000Z",
+    "updatedAt": "2025-07-14T06:47:30.000Z"
+  }
+}
+4. Delete Task Comment
+DELETE /api/external/comments/:id
+
+Deletes an existing comment. Only the comment author can delete their own comments.
+
+Parameters: - id (path parameter): The ID of the comment
+
+Example Request:
+
+curl -X DELETE "http://localhost:5000/api/external/comments/1" \
+  -H "Authorization: Bearer MjU6MTc1MjQ3NTU2OTE2NA=="
+Example Response:
+
+{
+  "message": "Comment deleted successfully",
+  "deletedCommentId": 1
+}
+Task Comments Error Responses
+400 Bad Request
+{
+  "message": "Invalid task ID"
+}
+401 Unauthorized
+{
+  "message": "Authentication required"
+}
+403 Forbidden
+{
+  "message": "Only the task assignee and task author can add comments"
+}
+404 Not Found
+{
+  "message": "Task not found"
+}
+500 Internal Server Error
+{
+  "message": "Failed to fetch task comments"
+}
+Task Comments JavaScript Example
+class TaskCommentsAPI {
+  constructor(baseURL, sessionToken) {
+    this.baseURL = baseURL;
+    this.sessionToken = sessionToken;
+  }
+
+  async makeRequest(endpoint, options = {}) {
+    const response = await fetch(`${this.baseURL}${endpoint}`, {
+      method: 'GET',
+      headers: {
+        'Authorization': `Bearer ${this.sessionToken}`,
+        'Content-Type': 'application/json',
+        ...options.headers
+      },
+      ...options
+    });
+
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+    }
+
+    return response.json();
+  }
+
+  async getTaskComments(taskId) {
+    return this.makeRequest(`/api/external/tasks/${taskId}/comments`);
+  }
+
+  async createComment(taskId, content) {
+    return this.makeRequest(`/api/external/tasks/${taskId}/comments`, {
+      method: 'POST',
+      body: JSON.stringify({ content })
+    });
+  }
+
+  async updateComment(commentId, content) {
+    return this.makeRequest(`/api/external/comments/${commentId}`, {
+      method: 'PUT',
+      body: JSON.stringify({ content })
+    });
+  }
+
+  async deleteComment(commentId) {
+    return this.makeRequest(`/api/external/comments/${commentId}`, {
+      method: 'DELETE'
+    });
+  }
+}
+
+// Usage example
+const api = new TaskCommentsAPI('http://localhost:5000', 'your-session-token');
+
+// Get comments for task 712
+const comments = await api.getTaskComments(712);
+console.log('Comments:', comments);
+
+// Create a new comment
+const newComment = await api.createComment(712, 'This is a new comment');
+console.log('Created comment:', newComment);
+
+// Update the comment
+const updatedComment = await api.updateComment(newComment.comment.id, 'Updated comment text');
+console.log('Updated comment:', updatedComment);
+
+// Delete the comment
+const result = await api.deleteComment(newComment.comment.id);
+console.log('Deleted comment:', result);
+Task Comments Permission Requirements
+To view comments: Any authenticated user can view comments for any task
+To create comments: Only the task assignee or task author can create comments
+To update comments: Only the comment author can update their own comments
+To delete comments: Only the comment author can delete their own comments
+Task Comments Notes
+All timestamps are in ISO 8601 format (UTC)
+Comment content is required and cannot be empty
+Comments are returned with user information (name and email)
+The API supports proper error handling with descriptive error messages
+Task Metadata API
+Overview
+The Task Metadata API provides flexible key-value storage for tasks. It allows you to attach custom metadata to tasks for extended functionality and data tracking.
+
+1. Get All Metadata for a Task
+GET /api/tasks/:taskId/metadata
+
+Retrieves all metadata entries for a specific task.
+
+Authentication: Required (Bearer token or session cookie)
+
+Parameters: - taskId (path parameter): The ID of the task
+
+Example Request:
+
+curl -X GET "http://localhost:5000/api/tasks/123/metadata" \
+  -H "Authorization: Bearer YOUR_TOKEN_HERE"
+Example Response:
+
+[
+  {
+    "id": 1,
+    "taskId": 123,
+    "metaKey": "external_id",
+    "metaValue": "EXT-2024-001"
+  },
+  {
+    "id": 2,
+    "taskId": 123,
+    "metaKey": "priority_score",
+    "metaValue": "85"
+  }
+]
+Error Responses: - 401 Unauthorized: Not authenticated - 403 Forbidden: No access to this task - 404 Not Found: Task not found - 500 Internal Server Error: Server error
+
+2. Get Metadata by ID
+GET /api/metadata/:id
+
+Retrieves a specific metadata entry by its ID.
+
+Authentication: Required (Bearer token or session cookie)
+
+Parameters: - id (path parameter): The metadata entry ID
+
+Example Request:
+
+curl -X GET "http://localhost:5000/api/metadata/1" \
+  -H "Authorization: Bearer YOUR_TOKEN_HERE"
+Example Response:
+
+{
+  "id": 1,
+  "taskId": 123,
+  "metaKey": "external_id",
+  "metaValue": "EXT-2024-001"
+}
+Error Responses: - 401 Unauthorized: Not authenticated - 403 Forbidden: No access to this task - 404 Not Found: Metadata or task not found - 500 Internal Server Error: Server error
+
+3. Create or Update Task Metadata (Upsert)
+POST /api/tasks/:taskId/metadata
+
+Creates or updates metadata entries for a task. Supports both single object and array of objects for batch operations. If a metadata entry with the same metaKey already exists for this task, it will update the value instead of creating a duplicate (upsert behavior).
+
+Authentication: Required (Bearer token or session cookie)
+
+Parameters: - taskId (path parameter): The ID of the task
+
+Request Body (Single Object):
+
+{
+  "metaKey": "external_id",
+  "metaValue": "EXT-2024-001"
+}
+Request Body (Array - Batch Operation):
+
+[
+  {
+    "metaKey": "external_id",
+    "metaValue": "EXT-2024-001"
+  },
+  {
+    "metaKey": "priority_score",
+    "metaValue": "85"
+  },
+  {
+    "metaKey": "custom_flag",
+    "metaValue": "important"
+  }
+]
+Fields: - metaKey (required): The metadata key/name - metaValue (optional): The metadata value (can be null)
+
+Upsert Behavior: - If no metadata with this metaKey exists for the task → Creates new entry - If metadata with this metaKey already exists for the task → Updates the existing metaValue
+
+Example Request (Single):
+
+curl -X POST "http://localhost:5000/api/tasks/123/metadata" \
+  -H "Authorization: Bearer YOUR_TOKEN_HERE" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "metaKey": "external_id",
+    "metaValue": "EXT-2024-001"
+  }'
+Example Response (Single):
+
+{
+  "id": 1,
+  "taskId": 123,
+  "metaKey": "external_id",
+  "metaValue": "EXT-2024-001"
+}
+Example Request (Batch):
+
+curl -X POST "http://localhost:5000/api/tasks/123/metadata" \
+  -H "Authorization: Bearer YOUR_TOKEN_HERE" \
+  -H "Content-Type: application/json" \
+  -d '[
+    {
+      "metaKey": "external_id",
+      "metaValue": "EXT-2024-001"
+    },
+    {
+      "metaKey": "priority_score",
+      "metaValue": "85"
+    }
+  ]'
+Example Response (Batch):
+
+[
+  {
+    "id": 1,
+    "taskId": 123,
+    "metaKey": "external_id",
+    "metaValue": "EXT-2024-001"
+  },
+  {
+    "id": 2,
+    "taskId": 123,
+    "metaKey": "priority_score",
+    "metaValue": "85"
+  }
+]
+Error Responses: - 400 Bad Request: Missing metaKey - 401 Unauthorized: Not authenticated - 403 Forbidden: No access to create metadata for this task - 404 Not Found: Task not found - 500 Internal Server Error: Server error
+
+4. Update Metadata Value
+PATCH /api/metadata/:id
+
+Updates the value of an existing metadata entry.
+
+Authentication: Required (Bearer token or session cookie)
+
+Parameters: - id (path parameter): The metadata entry ID
+
+Request Body:
+
+{
+  "metaValue": "EXT-2024-002"
+}
+Fields: - metaValue (required): The new metadata value
+
+Example Request:
+
+curl -X PATCH "http://localhost:5000/api/metadata/1" \
+  -H "Authorization: Bearer YOUR_TOKEN_HERE" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "metaValue": "EXT-2024-002"
+  }'
+Example Response:
+
+{
+  "id": 1,
+  "taskId": 123,
+  "metaKey": "external_id",
+  "metaValue": "EXT-2024-002"
+}
+Error Responses: - 400 Bad Request: Missing metaValue - 401 Unauthorized: Not authenticated - 403 Forbidden: No access to update this metadata - 404 Not Found: Metadata or task not found - 500 Internal Server Error: Server error
+
+5. Delete Metadata by ID
+DELETE /api/metadata/:id
+
+Deletes a specific metadata entry by its ID.
+
+Authentication: Required (Bearer token or session cookie)
+
+Parameters: - id (path parameter): The metadata entry ID
+
+Example Request:
+
+curl -X DELETE "http://localhost:5000/api/metadata/1" \
+  -H "Authorization: Bearer YOUR_TOKEN_HERE"
+Success Response: 204 No Content
+
+Error Responses: - 401 Unauthorized: Not authenticated - 403 Forbidden: No access to delete this metadata - 404 Not Found: Metadata or task not found - 500 Internal Server Error: Server error
+
+6. Delete Metadata by Task ID and Key
+DELETE /api/tasks/:taskId/metadata/:metaKey
+
+Deletes all metadata entries for a specific task that match the given key.
+
+Authentication: Required (Bearer token or session cookie)
+
+Parameters: - taskId (path parameter): The task ID - metaKey (path parameter): The metadata key to delete
+
+Example Request:
+
+curl -X DELETE "http://localhost:5000/api/tasks/123/metadata/external_id" \
+  -H "Authorization: Bearer YOUR_TOKEN_HERE"
+Success Response: 204 No Content
+
+Error Responses: - 401 Unauthorized: Not authenticated - 403 Forbidden: No access to delete metadata for this task - 404 Not Found: Task not found - 500 Internal Server Error: Server error
+
+JavaScript Example Usage
+class TaskMetadataAPI {
+  constructor(baseUrl, token) {
+    this.baseUrl = baseUrl;
+    this.token = token;
+  }
+
+  // Get all metadata for a task
+  async getTaskMetadata(taskId) {
+    const response = await fetch(`${this.baseUrl}/api/tasks/${taskId}/metadata`, {
+      headers: {
+        'Authorization': `Bearer ${this.token}`
+      }
+    });
+    return response.json();
+  }
+
+  // Get metadata by ID
+  async getMetadataById(id) {
+    const response = await fetch(`${this.baseUrl}/api/metadata/${id}`, {
+      headers: {
+        'Authorization': `Bearer ${this.token}`
+      }
+    });
+    return response.json();
+  }
+
+  // Create metadata (single)
+  async createMetadata(taskId, metaKey, metaValue) {
+    const response = await fetch(`${this.baseUrl}/api/tasks/${taskId}/metadata`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${this.token}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ metaKey, metaValue })
+    });
+    return response.json();
+  }
+
+  // Create metadata (batch)
+  async createMetadataBatch(taskId, metadataArray) {
+    const response = await fetch(`${this.baseUrl}/api/tasks/${taskId}/metadata`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${this.token}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(metadataArray)
+    });
+    return response.json();
+  }
+
+  // Update metadata value
+  async updateMetadata(id, metaValue) {
+    const response = await fetch(`${this.baseUrl}/api/metadata/${id}`, {
+      method: 'PATCH',
+      headers: {
+        'Authorization': `Bearer ${this.token}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ metaValue })
+    });
+    return response.json();
+  }
+
+  // Delete metadata by ID
+  async deleteMetadata(id) {
+    await fetch(`${this.baseUrl}/api/metadata/${id}`, {
+      method: 'DELETE',
+      headers: {
+        'Authorization': `Bearer ${this.token}`
+      }
+    });
+  }
+
+  // Delete metadata by task and key
+  async deleteMetadataByKey(taskId, metaKey) {
+    await fetch(`${this.baseUrl}/api/tasks/${taskId}/metadata/${metaKey}`, {
+      method: 'DELETE',
+      headers: {
+        'Authorization': `Bearer ${this.token}`
+      }
+    });
+  }
+}
+
+// Usage example
+const api = new TaskMetadataAPI('http://localhost:5000', 'your-token');
+
+// Create single metadata
+const metadata = await api.createMetadata(123, 'external_id', 'EXT-2024-001');
+console.log('Created metadata:', metadata);
+
+// Create multiple metadata at once (batch)
+const batchMetadata = await api.createMetadataBatch(123, [
+  { metaKey: 'priority_score', metaValue: '85' },
+  { metaKey: 'custom_flag', metaValue: 'important' },
+  { metaKey: 'source_system', metaValue: 'external_api' }
+]);
+console.log('Created batch metadata:', batchMetadata);
+
+// Get all metadata for a task
+const allMetadata = await api.getTaskMetadata(123);
+console.log('All metadata:', allMetadata);
+
+// Update metadata value
+const updated = await api.updateMetadata(metadata.id, 'EXT-2024-002');
+console.log('Updated metadata:', updated);
+
+// Delete metadata
+await api.deleteMetadata(metadata.id);
+console.log('Metadata deleted');
+Task Metadata Permission Requirements
+To view metadata: User must have access to the task (task creator, assignee, or project member)
+To create metadata: User must have access to the task
+To update metadata: User must have access to the task
+To delete metadata: User must have access to the task
+Task Metadata Notes
+Metadata keys (metaKey) are case-sensitive
+Metadata values (metaValue) are optional and can be null
+Upsert behavior: Creating metadata with an existing metaKey will update the value instead of creating a duplicate
+Batch operations: POST endpoint accepts both single object and array of objects for efficient bulk updates
+Only one metadata entry per unique metaKey can exist for a single task (enforced by upsert)
+Deleting a task automatically deletes all associated metadata (cascade delete)
+Metadata is useful for storing external system IDs, custom flags, or additional tracking information
+Batch operations process items sequentially with upsert behavior for each item
+Comment Attachments API
+Get Comment Attachments
+Endpoint: GET /api/external/comments/:commentId/attachments
+
+Description: Get all attachments for a specific comment
+
+Authentication: Bearer token required
+
+Parameters: - commentId (path parameter): The ID of the comment
+
+Response: 200 OK
+
+{
+  "commentId": 123,
+  "attachments": [
+    {
+      "id": 1,
+      "taskCommentId": 123,
+      "filename": "document.pdf",
+      "originalName": "document.pdf",
+      "mimeType": "application/pdf",
+      "size": 1024,
+      "s3Key": "attachments/unique-key.pdf",
+      "uploadedAt": "2025-07-15T10:00:00.000Z",
+      "createdAt": "2025-07-15T10:00:00.000Z",
+      "updatedAt": "2025-07-15T10:00:00.000Z"
+    }
+  ]
+}
+Download Comment Attachment
+Endpoint: GET /api/external/comment-attachments/:id/download
+
+Description: Get a signed download URL for a specific comment attachment
+
+Authentication: Bearer token required
+
+Parameters: - id (path parameter): The ID of the attachment
+
+Response: 200 OK
+
+{
+  "url": "https://traffic-dev01.s3.us-east-2.amazonaws.com/attachments/unique-key.pdf?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=AKIATQZCSTMF4WE4Q4SB%2F20250717%2Fus-east-2%2Fs3%2Faws4_request&X-Amz-Date=20250717T021354Z&X-Amz-Expires=3600&X-Amz-Signature=19ca006661633d0990deecde26ddda2b1fb72a9b21e2dd9f3db36eb776222c17&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject"
+}
+Notes: - Only the comment author can download attachments from their own comments - The signed URL expires after 1 hour (3600 seconds) - Use the returned URL directly to download the actual file content - The signed URL includes all necessary authentication for S3 access
+
+Error Responses: - 400 Bad Request: Invalid attachment ID format - 401 Unauthorized: Missing or invalid Bearer token - 403 Forbidden: User can only download attachments from their own comments - 404 Not Found: Attachment not found - 500 Internal Server Error: Server error
+
+Example Usage:
+
+cURL:
+
+curl -X GET "http://localhost:5000/api/external/comment-attachments/1/download" \
+  -H "Authorization: Bearer your-session-token"
+JavaScript:
+
+// Get download URL for attachment
+const response = await fetch('/api/external/comment-attachments/1/download', {
+  headers: {
+    'Authorization': `Bearer ${sessionToken}`
+  }
+});
+
+const data = await response.json();
+console.log('Download URL:', data.url);
+
+// Download the actual file
+window.open(data.url, '_blank');
+Notification Management Endpoints
+Get All Notifications
+Endpoint: GET /api/external/notifications
+
+Headers: Bearer token required
+
+Description: Retrieves all notifications for the authenticated user with summary statistics.
+
+Response: - Success (200):
+
+{
+  "notifications": [
+    {
+      "id": 1,
+      "userId": 1,
+      "type": "task_assignment",
+      "title": "New Task Assigned",
+      "message": "You have been assigned a new task",
+      "data": {
+        "taskId": 123,
+        "assignedBy": "John Doe"
+      },
+      "isRead": false,
+      "actionTaken": false,
+      "createdAt": "2025-07-15T10:30:00.000Z",
+      "updatedAt": "2025-07-15T10:30:00.000Z"
+    }
+  ],
+  "total": 1,
+  "unread": 1
+}
+Create Notification
+Endpoint: POST /api/external/notifications
+
+Headers: Bearer token required
+
+Request Body:
+
+{
+  "type": "string (required)",
+  "title": "string (required)",
+  "message": "string (required)",
+  "data": "object (optional)",
+  "isRead": "boolean (optional, default: false)",
+  "actionTaken": "boolean (optional, default: false)"
+}
+Response: - Success (201):
+
+{
+  "message": "Notification created successfully",
+  "notification": {
+    "id": 1,
+    "userId": 1,
+    "type": "task_assignment",
+    "title": "New Task Assigned",
+    "message": "You have been assigned a new task",
+    "data": {"taskId": 123},
+    "isRead": false,
+    "actionTaken": false,
+    "createdAt": "2025-07-15T10:30:00.000Z",
+    "updatedAt": "2025-07-15T10:30:00.000Z"
+  }
+}
+Get Single Notification
+Endpoint: GET /api/external/notifications/:id
+
+Headers: Bearer token required
+
+Response: - Success (200): Returns notification object - Error (404): {"message": "Notification not found"}
+
+Update Notification
+Endpoint: PUT /api/external/notifications/:id
+
+Headers: Bearer token required
+
+Request Body:
+
+{
+  "type": "string (optional)",
+  "title": "string (optional)",
+  "message": "string (optional)",
+  "data": "object (optional)",
+  "isRead": "boolean (optional)",
+  "actionTaken": "boolean (optional)"
+}
+Response: - Success (200):
+
+{
+  "message": "Notification updated successfully",
+  "notification": {
+    "id": 1,
+    "userId": 1,
+    "type": "task_assignment",
+    "title": "Updated Task Assignment",
+    "message": "Task assignment has been updated",
+    "data": {"taskId": 123},
+    "isRead": true,
+    "actionTaken": false,
+    "createdAt": "2025-07-15T10:30:00.000Z",
+    "updatedAt": "2025-07-15T11:00:00.000Z"
+  }
+}
+Mark Notification as Read
+Endpoint: PATCH /api/external/notifications/:id/read or PUT /api/external/notifications/:id/read
+
+Headers: Bearer token required
+
+Response: - Success (200):
+
+{
+  "message": "Notification marked as read successfully",
+  "notificationId": 1
+}
+Delete Notification
+Endpoint: DELETE /api/external/notifications/:id
+
+Headers: Bearer token required
+
+Response: - Success (200):
+
+{
+  "message": "Notification deleted successfully",
+  "deletedNotificationId": 1
+}
+Mark All Notifications as Read
+Endpoint: PATCH /api/external/notifications/mark-all-read
+
+Headers: Bearer token required
+
+Response: - Success (200):
+
+{
+  "message": "5 notifications marked as read successfully",
+  "markedCount": 5,
+  "totalNotifications": 10
+}
+Get Unread Count
+Endpoint: GET /api/external/notifications/unread/count
+
+Headers: Bearer token required
+
+Response: - Success (200):
+
+{
+  "unreadCount": 3,
+  "totalNotifications": 10
+}
+Get Notifications by Type
+Endpoint: GET /api/external/notifications/by-type/:type
+
+Headers: Bearer token required
+
+Response: - Success (200):
+
+{
+  "notifications": [
+    {
+      "id": 1,
+      "userId": 1,
+      "type": "task_assignment",
+      "title": "New Task Assigned",
+      "message": "You have been assigned a new task",
+      "data": {"taskId": 123, "assignedBy": "John Doe"},
+      "isRead": false,
+      "actionTaken": false,
+      "createdAt": "2025-07-15T10:30:00.000Z",
+      "updatedAt": "2025-07-15T10:30:00.000Z"
+    }
+  ],
+  "total": 1,
+  "type": "task_assignment"
+}
+Common Notification Types
+task_assignment - Task assigned to user
+task_completion - Task has been completed
+project_invitation - Invitation to join a project
+meeting_invitation - Invitation to join a meeting
+pending_member_approval - Member waiting for approval
+invoice_approval_request - Invoice requires approval
+budget_approval_request - Budget requires approval
+JavaScript Example Usage
+// Get all notifications
+fetch("/api/external/notifications", {
+  headers: {
+    "Authorization": "Bearer your-token-here"
+  }
+})
+.then(response => response.json())
+.then(data => console.log(data));
+
+// Create a notification
+fetch("/api/external/notifications", {
+  method: "POST",
+  headers: {
+    "Content-Type": "application/json",
+    "Authorization": "Bearer your-token-here"
+  },
+  body: JSON.stringify({
+    type: "task_assignment",
+    title: "New Task Assigned",
+    message: "You have been assigned a new task",
+    data: { taskId: 123 }
+  })
+})
+.then(response => response.json())
+.then(data => console.log(data));
+
+// Mark notification as read
+fetch("/api/external/notifications/1/read", {
+  method: "PATCH",
+  headers: {
+    "Authorization": "Bearer your-token-here"
+  }
+})
+.then(response => response.json())
+.then(data => console.log(data));
+
+// Get unread count
+fetch("/api/external/notifications/unread/count", {
+  headers: {
+    "Authorization": "Bearer your-token-here"
+  }
+})
+.then(response => response.json())
+.then(data => console.log(data));
+
+// Get notifications by type
+fetch("/api/external/notifications/by-type/task_assignment", {
+  headers: {
+    "Authorization": "Bearer your-token-here"
+  }
+})
+.then(response => response.json())
+.then(data => console.log(data));
+User Ratings Management Endpoints
+Get User Ratings
+Endpoint: GET /api/external/user-ratings/:userId
+
+Headers: Bearer token required
+
+Description: Retrieves all ratings for a specific user with statistics and author information.
+
+Get Current User Ratings
+Endpoint: GET /api/external/user-ratings
+
+Headers: Bearer token required
+
+Description: Retrieves all ratings for the current authenticated user with statistics and author information.
+
+Response: - Success (200):
+
+{
+  "ratings": [
+    {
+      "id": 1,
+      "userId": 35,
+      "rating": 5,
+      "comment": "Excellent work! Very professional and delivered on time.",
+      "author": 1,
+      "createdAt": "2025-07-15T14:28:20.388Z",
+      "updatedAt": "2025-07-15T14:28:20.388Z",
+      "ratingAuthor": {
+        "id": 1,
+        "name": "John Doe",
+        "email": "john@example.com",
+        "firstName": "John",
+        "lastName": "Doe",
+        "profileImageS3Key": "attachments/profile123.png"
+      }
+    }
+  ],
+  "totalRatings": 1,
+  "averageRating": 5
+}
+Error Responses: - 400: Invalid user ID - 500: Server error
+
+Create User Rating
+Endpoint: POST /api/external/user-ratings
+
+Headers: Bearer token required
+
+Request Body:
+
+{
+  "userId": 35,
+  "rating": 5,
+  "comment": "Excellent work! Very professional and delivered on time."
+}
+Response: - Success (201):
+
+{
+  "message": "User rating created successfully",
+  "rating": {
+    "id": 1,
+    "userId": 35,
+    "rating": 5,
+    "comment": "Excellent work! Very professional and delivered on time.",
+    "author": 1,
+    "createdAt": "2025-07-15T14:28:20.388Z",
+    "updatedAt": "2025-07-15T14:28:20.388Z"
+  }
+}
+Error Responses: - 400: Invalid rating data - 500: Server error
+
+Get Rating by ID
+Endpoint: GET /api/external/user-ratings/rating/:id
+
+Headers: Bearer token required
+
+Response: - Success (200):
+
+{
+  "rating": {
+    "id": 1,
+    "userId": 35,
+    "rating": 5,
+    "comment": "Excellent work! Very professional and delivered on time.",
+    "author": 1,
+    "createdAt": "2025-07-15T14:28:20.388Z",
+    "updatedAt": "2025-07-15T14:28:20.388Z"
+  }
+}
+Error Responses: - 400: Invalid rating ID - 404: Rating not found - 500: Server error
+
+Update User Rating
+Endpoint: PUT /api/external/user-ratings/:id
+
+Headers: Bearer token required
+
+Request Body:
+
+{
+  "rating": 4,
+  "comment": "Great work overall, minor delays but good quality."
+}
+Response: - Success (200):
+
+{
+  "message": "User rating updated successfully",
+  "rating": {
+    "id": 1,
+    "userId": 35,
+    "rating": 4,
+    "comment": "Great work overall, minor delays but good quality.",
+    "author": 1,
+    "createdAt": "2025-07-15T14:28:20.388Z",
+    "updatedAt": "2025-07-15T14:28:23.242Z"
+  }
+}
+Error Responses: - 400: Invalid rating data or ID - 403: Unauthorized (only rating author can update) - 404: Rating not found - 500: Server error
+
+Delete User Rating
+Endpoint: DELETE /api/external/user-ratings/:id
+
+Headers: Bearer token required
+
+Response: - Success (200):
+
+{
+  "message": "User rating deleted successfully"
+}
+Error Responses: - 400: Invalid rating ID - 403: Unauthorized (only rating author can delete) - 404: Rating not found - 500: Server error
+
+User Ratings API Notes
+All ratings are on a 1-5 scale
+Only the author of a rating can update or delete it
+Rating statistics (total count and average) are automatically calculated
+Author information is included in rating responses for identification
+All date/time fields are in ISO 8601 format (UTC)
+Comments are optional but ratings are required
+Example Usage:
+
+// Get all ratings for a user
+fetch("/api/external/user-ratings/35", {
+  headers: {
+    "Authorization": "Bearer your-token-here"
+  }
+})
+.then(response => response.json())
+.then(data => console.log(data));
+
+// Create a new rating
+fetch("/api/external/user-ratings", {
+  method: "POST",
+  headers: {
+    "Content-Type": "application/json",
+    "Authorization": "Bearer your-token-here"
+  },
+  body: JSON.stringify({
+    userId: 35,
+    rating: 5,
+    comment: "Excellent work! Very professional and delivered on time."
+  })
+})
+.then(response => response.json())
+.then(data => console.log(data));
+
+// Update a rating
+fetch("/api/external/user-ratings/1", {
+  method: "PUT",
+  headers: {
+    "Content-Type": "application/json",
+    "Authorization": "Bearer your-token-here"
+  },
+  body: JSON.stringify({
+    rating: 4,
+    comment: "Great work overall, minor delays but good quality."
+  })
+})
+.then(response => response.json())
+.then(data => console.log(data));
+
+// Delete a rating
+fetch("/api/external/user-ratings/1", {
+  method: "DELETE",
+  headers: {
+    "Authorization": "Bearer your-token-here"
+  }
+})
+.then(response => response.json())
+.then(data => console.log(data));
+Dashboard Counts API
+Get Dashboard Counts
+Endpoint: GET /api/external/dashboard/counts
+
+Description: Retrieves role-based bid and task counts for the current user. The counting logic varies by user role:
+
+Vendor/Property Manager: Counts bids submitted by the user and tasks assigned to them
+Store Manager: Counts bids on tasks created by the user and tasks created by them
+Other roles: Returns zero counts
+Authentication: Bearer token required
+
+Request Headers:
+
+Authorization: Bearer <sessionToken>
+Content-Type: application/json
+Response: - Success (200):
+
+{
+  "success": true,
+  "data": {
+    "activeBids": 5,
+    "wonBids": 12,
+    "lostBids": 3,
+    "totalTasks": 28,
+    "userRole": "Vendor"
+  },
+  "message": "Dashboard counts retrieved successfully"
+}
+Error (500):
+{
+  "success": false,
+  "message": "Failed to retrieve dashboard counts",
+  "error": "Database connection failed"
+}
+Role-Based Logic:
+
+Vendor/Property Manager: - activeBids: Bids with status "pending" submitted by this user - wonBids: Bids with status "accepted" submitted by this user - lostBids: Bids with status "rejected" submitted by this user - totalTasks: Tasks where assigned_user_id equals this user's ID
+
+Store Manager: - activeBids: Bids with status "pending" on tasks created by this user - wonBids: Bids with status "accepted" on tasks created by this user - lostBids: Bids with status "rejected" on tasks created by this user - totalTasks: Tasks where created_by equals this user's ID
+
+Example JavaScript Usage:
+
+// Get dashboard counts for current user
+fetch("/api/external/dashboard/counts", {
+  headers: {
+    "Authorization": "Bearer your-token-here",
+    "Content-Type": "application/json"
+  }
+})
+.then(response => response.json())
+.then(data => {
+  if (data.success) {
+    console.log("User Role:", data.data.userRole);
+    console.log("Active Bids:", data.data.activeBids);
+    console.log("Won Bids:", data.data.wonBids);
+    console.log("Lost Bids:", data.data.lostBids);
+    console.log("Total Tasks:", data.data.totalTasks);
+  } else {
+    console.error("Error:", data.message);
+  }
+});
+Use Cases: - Dashboard summary displays - User performance metrics - Role-based analytics - Progress tracking - Business intelligence reports
+
+Resumable Upload Endpoints
+Initiate Resumable Upload
+Endpoint: POST /api/uploads/initiate
+
+Description: Initiates a resumable multipart upload to S3 for large files. Creates an upload session and returns an upload ID for tracking progress.
+
+Authentication: Session-based authentication required (cookies)
+
+Request Body:
+
+{
+  "filename": "string (required)",
+  "contentType": "string (required)",
+  "totalSize": "number (required)",
+  "chunkSize": "number (required)",
+  "taskId": "number (optional)"
+}
+Response: - Success (200):
+
+{
+  "uploadId": "string",
+  "message": "Upload initiated successfully"
+}
+Error (400):
+{
+  "message": "Missing required fields"
+}
+Example Request:
+
+curl -X POST http://localhost:5000/api/uploads/initiate \
+  -H "Content-Type: application/json" \
+  -b cookies.txt \
+  -d '{
+    "filename": "large-video.mp4",
+    "contentType": "video/mp4",
+    "totalSize": 104857600,
+    "chunkSize": 5242880,
+    "taskId": 123
+  }'
+External API Example:
+
+curl -X POST https://your-replit-domain.replit.dev/api/uploads/initiate \
+  -H "Content-Type: application/json" \
+  -H "Cookie: connect.sid=your-session-cookie" \
+  -d '{
+    "filename": "external-test.txt",
+    "contentType": "text/plain",
+    "totalSize": 1024,
+    "chunkSize": 5242880
+  }'
+Get Upload Part URL
+Endpoint: POST /api/uploads/:uploadId/parts/:partNumber/url
+
+Description: Generates a presigned URL for uploading a specific part of the multipart upload.
+
+Authentication: Session-based authentication required (cookies)
+
+URL Parameters: - uploadId: The upload ID returned from initiate endpoint - partNumber: The part number (1-based indexing)
+
+Response: - Success (200):
+
+{
+  "uploadUrl": "string (presigned S3 URL)"
+}
+Error (404):
+{
+  "message": "Upload not found"
+}
+Example Request:
+
+curl -X POST http://localhost:5000/api/uploads/abc123/parts/1/url \
+  -H "Content-Type: application/json" \
+  -b cookies.txt
+Complete Upload Part
+Endpoint: POST /api/uploads/:uploadId/parts/:partNumber/complete
+
+Description: Marks a specific part as completed and stores the ETag for final assembly.
+
+Authentication: Session-based authentication required (cookies)
+
+URL Parameters: - uploadId: The upload ID - partNumber: The part number that was completed
+
+Request Body:
+
+{
+  "etag": "string (required - ETag returned from S3)"
+}
+Response: - Success (200):
+
+{
+  "message": "Part completed successfully"
+}
+Error (404):
+{
+  "message": "Upload not found"
+}
+Example Request:
+
+curl -X POST http://localhost:5000/api/uploads/abc123/parts/1/complete \
+  -H "Content-Type: application/json" \
+  -b cookies.txt \
+  -d '{
+    "etag": "\"d41d8cd98f00b204e9800998ecf8427e\""
+  }'
+Complete Upload
+Endpoint: POST /api/uploads/:uploadId/complete
+
+Description: Completes the multipart upload by assembling all parts into the final file on S3. Returns comprehensive file metadata including original filename, MIME type, size, and both S3 key and full URL.
+
+Authentication: Session-based authentication required (cookies)
+
+URL Parameters: - uploadId: The upload ID
+
+Response: - Success (200):
+
+{
+  "message": "Upload completed successfully",
+  "uploadId": "string",
+  "s3Key": "string",
+  "filename": "string",
+  "original_name": "string",
+  "mime_type": "string",
+  "size": number,
+  "url": "string",
+  "status": "completed"
+}
+Error (404):
+{
+  "message": "Upload not found"
+}
+Error (500):
+{
+  "message": "Failed to complete upload"
+}
+Response Fields: - message: Success confirmation message - uploadId: The unique upload identifier - s3Key: The S3 object key where the file is stored - filename: The stored filename (may be different from original) - original_name: The original filename as uploaded by the user - mime_type: The MIME type of the file - size: The total file size in bytes - url: The full S3 URL for accessing the file - status: Upload status (always "completed" for successful uploads)
+
+Example Request:
+
+curl -X POST http://localhost:5000/api/uploads/abc123/complete \
+  -H "Content-Type: application/json" \
+  -b cookies.txt
+Example Response:
+
+{
+  "message": "Upload completed successfully",
+  "uploadId": "abc123",
+  "s3Key": "attachments/xyz789.pdf",
+  "filename": "xyz789.pdf",
+  "original_name": "document.pdf",
+  "mime_type": "application/pdf",
+  "size": 2048576,
+  "url": "https://bucket.s3.amazonaws.com/attachments/xyz789.pdf",
+  "status": "completed"
+}
+Cancel Upload
+Endpoint: DELETE /api/uploads/:uploadId
+
+Description: Cancels an ongoing multipart upload and cleans up any uploaded parts.
+
+Authentication: Session-based authentication required (cookies)
+
+URL Parameters: - uploadId: The upload ID to cancel
+
+Response: - Success (200):
+
+{
+  "message": "Upload cancelled successfully"
+}
+Error (404):
+{
+  "message": "Upload not found"
+}
+Example Request:
+
+curl -X DELETE http://localhost:5000/api/uploads/abc123 \
+  -H "Content-Type: application/json" \
+  -b cookies.txt
+Get Upload Status
+Endpoint: GET /api/uploads/:uploadId/status
+
+Description: Retrieves the current status and progress of a resumable upload.
+
+Authentication: Session-based authentication required (cookies)
+
+URL Parameters: - uploadId: The upload ID
+
+Response: - Success (200):
+
+{
+  "uploadId": "string",
+  "filename": "string",
+  "totalSize": "number",
+  "chunkSize": "number",
+  "uploadedParts": "number",
+  "totalParts": "number",
+  "status": "string",
+  "completedParts": ["array of completed part numbers"],
+  "createdAt": "string",
+  "completedAt": "string or null"
+}
+Error (404):
+{
+  "message": "Upload not found"
+}
+Example Request:
+
+curl -X GET http://localhost:5000/api/uploads/abc123/status \
+  -H "Content-Type: application/json" \
+  -b cookies.txt
+Resumable Upload Workflow
+✅ STATUS: FULLY OPERATIONAL - The resumable upload system is working correctly with multipart S3 uploads, progress tracking, and all endpoints functioning properly.
+
+The resumable upload system follows this workflow:
+
+Initiate Upload: Client calls /api/uploads/initiate with file metadata
+Get Part URLs: For each chunk, client calls /api/uploads/:uploadId/parts/:partNumber/url
+Upload Chunks: Client uploads each chunk directly to S3 using the presigned URL
+Mark Parts Complete: After each successful chunk upload, client calls /api/uploads/:uploadId/parts/:partNumber/complete
+Complete Upload: Once all chunks are uploaded, client calls /api/uploads/:uploadId/complete
+Key Features: - Resumable: If upload is interrupted, client can resume from where it left off - Progress Tracking: Real-time progress updates through status endpoint - Error Handling: Automatic retries with exponential backoff - Cancellation: Ability to cancel uploads and clean up resources - Large File Support: Optimized for files larger than 5MB using multipart uploads - Parallel Uploads: Multiple chunks can be uploaded simultaneously
+
+Example JavaScript Implementation:
+
+// Frontend resumable upload implementation
+class ResumableUploader {
+  constructor(file, chunkSize = 5 * 1024 * 1024) {
+    this.file = file;
+    this.chunkSize = chunkSize;
+    this.uploadId = null;
+    this.progress = 0;
+  }
+
+  async initiate() {
+    const response = await fetch('/api/uploads/initiate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({
+        filename: this.file.name,
+        contentType: this.file.type,
+        totalSize: this.file.size,
+        chunkSize: this.chunkSize
+      })
+    });
+    
+    const data = await response.json();
+    this.uploadId = data.uploadId;
+    return data;
+  }
+
+  async uploadChunk(partNumber) {
+    // Get presigned URL
+    const urlResponse = await fetch(`/api/uploads/${this.uploadId}/parts/${partNumber}/url`, {
+      method: 'POST',
+      credentials: 'include'
+    });
+    const { uploadUrl } = await urlResponse.json();
+
+    // Upload chunk to S3
+    const start = (partNumber - 1) * this.chunkSize;
+    const end = Math.min(start + this.chunkSize, this.file.size);
+    const chunk = this.file.slice(start, end);
+
+    const uploadResponse = await fetch(uploadUrl, {
+      method: 'PUT',
+      body: chunk,
+      headers: { 'Content-Type': this.file.type }
+    });
+
+    const etag = uploadResponse.headers.get('ETag');
+
+    // Mark part as complete
+    await fetch(`/api/uploads/${this.uploadId}/parts/${partNumber}/complete`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ etag })
+    });
+
+    return { partNumber, etag };
+  }
+
+  async complete() {
+    const response = await fetch(`/api/uploads/${this.uploadId}/complete`, {
+      method: 'POST',
+      credentials: 'include'
+    });
+    return response.json();
+  }
+
+  async upload() {
+    // Initiate upload
+    await this.initiate();
+
+    // Upload all chunks
+    const totalChunks = Math.ceil(this.file.size / this.chunkSize);
+    const uploadPromises = [];
+
+    for (let partNumber = 1; partNumber <= totalChunks; partNumber++) {
+      uploadPromises.push(this.uploadChunk(partNumber));
+    }
+
+    // Wait for all chunks to complete
+    await Promise.all(uploadPromises);
+
+    // Complete upload
+    return await this.complete();
+  }
+}
+
+// Usage example
+const uploader = new ResumableUploader(file);
+uploader.upload().then(result => {
+  console.log('Upload completed:', result);
+}).catch(error => {
+  console.error('Upload failed:', error);
+});
+Use Cases: - Large file uploads (videos, documents, datasets) - Mobile applications with unreliable connections - Bulk file processing systems - Media content management - Document storage systems - Backup and archival systems
+
+File Deletion Endpoints
+Delete File by URL Parameter
+Endpoint: DELETE /api/files/:s3Key
+
+Description: Deletes a file from S3 storage using the S3 key provided in the URL parameter.
+
+Headers: Session cookie or Bearer token required
+
+Parameters: - s3Key (path parameter) - The S3 key of the file to delete (URL encoded)
+
+Response: - Success (200):
+
+{
+  "message": "File deleted successfully",
+  "s3Key": "test/sample-file.txt"
+}
+Error (401): Authentication required
+{
+  "message": "Authentication required"
+}
+Error (500): Deletion failed
+{
+  "message": "Failed to delete file"
+}
+Example Request:
+
+curl -X DELETE "http://localhost:5000/api/files/test%2Fsample-file.txt" \
+  -H "Accept: application/json" \
+  -b cookies.txt
+Example with Bearer Token:
+
+curl -X DELETE "http://localhost:5000/api/files/attachments%2Fabc123.jpg" \
+  -H "Accept: application/json" \
+  -H "Authorization: Bearer YOUR_TOKEN"
+Delete File by Request Body
+Endpoint: DELETE /api/files
+
+Description: Deletes a file from S3 storage using the S3 key provided in the request body. This method is useful when the S3 key contains special characters that are problematic in URL paths.
+
+Headers: Session cookie or Bearer token required
+
+Request Body:
+
+{
+  "s3Key": "string (required) - The S3 key of the file to delete"
+}
+Response: - Success (200):
+
+{
+  "message": "File deleted successfully",
+  "s3Key": "test/sample-file.txt"
+}
+Error (400): Missing S3 key
+{
+  "message": "S3 key is required"
+}
+Error (401): Authentication required
+{
+  "message": "Authentication required"
+}
+Error (500): Deletion failed
+{
+  "message": "Failed to delete file"
+}
+Example Request:
+
+curl -X DELETE "http://localhost:5000/api/files" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -b cookies.txt \
+  -d '{"s3Key": "test/sample-file.txt"}'
+Example with Bearer Token:
+
+curl -X DELETE "http://localhost:5000/api/files" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -d '{"s3Key": "attachments/xyz789.pdf"}'
+Notes: - Both endpoints require user authentication - The S3 key parameter supports URL decoding for special characters - Files are permanently deleted from S3 storage - This operation cannot be undone - Only authenticated users can delete files - Consider implementing additional permission checks for specific use cases
+
+Resumable Upload System
+The resumable upload system provides reliable file upload capabilities for large files using AWS S3 multipart uploads. This system allows files to be uploaded in chunks with automatic resume capability if the upload is interrupted.
+
+Key Features
+Multipart Upload: Large files are split into chunks for parallel upload
+Resume Capability: Interrupted uploads can be resumed from where they left off
+Progress Tracking: Real-time progress monitoring for upload operations
+Authentication: Supports both session-based and Bearer token authentication
+CORS Support: Configured for cross-origin requests from external sites
+Error Handling: Comprehensive error responses with detailed messages
+ETag Validation: Ensures data integrity throughout the upload process
+Upload Workflow
+The resumable upload process follows these steps:
+
+Initiate Upload: Request upload initiation with file metadata
+Get Presigned URLs: Obtain presigned URLs for each file chunk
+Upload to S3: Upload each chunk directly to S3 using presigned URLs
+Complete Parts: Confirm completion of each uploaded part with ETag
+Complete Upload: Finalize the multipart upload when all parts are complete
+1. Initiate Upload
+Endpoint: POST /api/uploads/initiate
+
+Description: Initiates a new multipart upload session for a file.
+
+Authentication: Required (Session cookie or Bearer token)
+
+Request Body:
+
+{
+  "filename": "string (required) - Original filename",
+  "contentType": "string (required) - MIME type (e.g., 'image/jpeg', 'application/pdf')",
+  "totalSize": "number (required) - Total file size in bytes",
+  "chunkSize": "number (required) - Size of each chunk in bytes (recommended: 5MB)"
+}
+Response: - Success (200):
+
+{
+  "uploadId": "string - Unique identifier for this upload session",
+  "totalParts": "number - Total number of parts/chunks for this upload",
+  "message": "Upload initiated successfully"
+}
+Example Request:
+
+curl -X POST "https://your-domain.com/api/uploads/initiate" \
+  -H "Content-Type: application/json" \
+  -H "Cookie: connect.sid=your-session-cookie" \
+  -d '{
+    "filename": "large-document.pdf",
+    "contentType": "application/pdf",
+    "totalSize": 52428800,
+    "chunkSize": 5242880
+  }'
+JavaScript Example:
+
+const response = await fetch('/api/uploads/initiate', {
+  method: 'POST',
+  headers: {
+    'Content-Type': 'application/json',
+    'Cookie': sessionCookie
+  },
+  body: JSON.stringify({
+    filename: 'large-document.pdf',
+    contentType: 'application/pdf',
+    totalSize: 52428800,
+    chunkSize: 5242880
+  })
+});
+
+const { uploadId, totalParts } = await response.json();
+2. Get Presigned URLs
+Endpoint: POST /api/uploads/{uploadId}/parts/{partNumber}/url
+
+Description: Generates a presigned URL for uploading a specific part of the file to S3.
+
+Authentication: Required (Session cookie or Bearer token)
+
+Path Parameters: - uploadId: The upload session identifier from initiate step - partNumber: The part number (1-based index) to upload
+
+Request Body:
+
+{}
+Response: - Success (200):
+
+{
+  "uploadUrl": "string - S3 presigned URL for uploading this part",
+  "partNumber": "number - The part number this URL is for"
+}
+Example Request:
+
+curl -X POST "https://your-domain.com/api/uploads/abc123/parts/1/url" \
+  -H "Content-Type: application/json" \
+  -H "Cookie: connect.sid=your-session-cookie" \
+  -d '{}'
+JavaScript Example:
+
+const response = await fetch(`/api/uploads/${uploadId}/parts/1/url`, {
+  method: 'POST',
+  headers: {
+    'Content-Type': 'application/json',
+    'Cookie': sessionCookie
+  },
+  body: JSON.stringify({})
+});
+
+const { uploadUrl, partNumber } = await response.json();
+3. Upload to S3
+Description: Upload the file chunk directly to S3 using the presigned URL.
+
+Important: This step uploads directly to AWS S3, not to your application server.
+
+Method: PUT
+
+URL: Use the uploadUrl from the previous step
+
+Headers: - Content-Type: Should match the content type from initiate step
+
+Body: The binary data of the file chunk
+
+Response: - Success (200): Empty response body - Response Headers: Contains ETag header (required for completion)
+
+Example Request:
+
+curl -X PUT "https://s3-presigned-url-from-previous-step" \
+  -H "Content-Type: application/pdf" \
+  --data-binary @chunk1.bin
+JavaScript Example:
+
+const s3Response = await fetch(uploadUrl, {
+  method: 'PUT',
+  headers: {
+    'Content-Type': 'application/pdf'
+  },
+  body: fileChunk
+});
+
+// CRITICAL: Extract ETag from response headers
+const etag = s3Response.headers.get('etag');
+4. Complete Parts
+Endpoint: POST /api/uploads/{uploadId}/parts/{partNumber}/complete
+
+Description: Confirms completion of a specific part upload with its ETag.
+
+Authentication: Required (Session cookie or Bearer token)
+
+Path Parameters: - uploadId: The upload session identifier - partNumber: The part number that was completed
+
+Request Body:
+
+{
+  "etag": "string (required) - ETag returned from S3 upload"
+}
+Response: - Success (200):
+
+{
+  "message": "Part completed successfully",
+  "partNumber": "number - The completed part number",
+  "etag": "string - The ETag that was recorded"
+}
+Example Request:
+
+curl -X POST "https://your-domain.com/api/uploads/abc123/parts/1/complete" \
+  -H "Content-Type: application/json" \
+  -H "Cookie: connect.sid=your-session-cookie" \
+  -d '{
+    "etag": "\"d41d8cd98f00b204e9800998ecf8427e\""
+  }'
+JavaScript Example:
+
+const response = await fetch(`/api/uploads/${uploadId}/parts/1/complete`, {
+  method: 'POST',
+  headers: {
+    'Content-Type': 'application/json',
+    'Cookie': sessionCookie
+  },
+  body: JSON.stringify({
+    etag: etag
+  })
+});
+
+const result = await response.json();
+5. Complete Upload
+Endpoint: POST /api/uploads/{uploadId}/complete
+
+Description: Finalizes the multipart upload after all parts are completed.
+
+Authentication: Required (Session cookie or Bearer token)
+
+Path Parameters: - uploadId: The upload session identifier
+
+Request Body:
+
+{}
+Response: - Success (200):
+
+{
+  "message": "Upload completed successfully",
+  "s3Key": "string - The S3 key where the file is stored",
+  "downloadUrl": "string - Presigned URL for downloading the file (expires in 1 hour)"
+}
+Example Request:
+
+curl -X POST "https://your-domain.com/api/uploads/abc123/complete" \
+  -H "Content-Type: application/json" \
+  -H "Cookie: connect.sid=your-session-cookie" \
+  -d '{}'
+JavaScript Example:
+
+const response = await fetch(`/api/uploads/${uploadId}/complete`, {
+  method: 'POST',
+  headers: {
+    'Content-Type': 'application/json',
+    'Cookie': sessionCookie
+  },
+  body: JSON.stringify({})
+});
+
+const { s3Key, downloadUrl } = await response.json();
+Complete Implementation Example
+Here's a complete JavaScript implementation for external sites:
+
+class ResumableUpload {
+  constructor(baseUrl, authToken) {
+    this.baseUrl = baseUrl;
+    this.authToken = authToken;
+    this.sessionCookie = null;
+  }
+
+  async login(email, password) {
+    const response = await fetch(`${this.baseUrl}/api/auth/login`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ email, password })
+    });
+
+    if (!response.ok) {
+      throw new Error('Login failed');
+    }
+
+    // Extract session cookie
+    const setCookieHeader = response.headers.get('set-cookie');
+    this.sessionCookie = setCookieHeader ? setCookieHeader.split(';')[0] : null;
+    
+    return response.json();
+  }
+
+  async uploadFile(file, chunkSize = 5242880, onProgress = null) {
+    try {
+      // Step 1: Initiate upload
+      const initResponse = await fetch(`${this.baseUrl}/api/uploads/initiate`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Cookie': this.sessionCookie,
+          'Authorization': this.authToken ? `Bearer ${this.authToken}` : undefined
+        },
+        body: JSON.stringify({
+          filename: file.name,
+          contentType: file.type,
+          totalSize: file.size,
+          chunkSize: chunkSize
+        })
+      });
+
+      if (!initResponse.ok) {
+        throw new Error('Upload initiation failed');
+      }
+
+      const { uploadId, totalParts } = await initResponse.json();
+      
+      // Step 2-4: Upload each part
+      const uploadPromises = [];
+      for (let partNumber = 1; partNumber <= totalParts; partNumber++) {
+        uploadPromises.push(this.uploadPart(file, uploadId, partNumber, chunkSize, onProgress));
+      }
+
+      await Promise.all(uploadPromises);
+
+      // Step 5: Complete upload
+      const completeResponse = await fetch(`${this.baseUrl}/api/uploads/${uploadId}/complete`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Cookie': this.sessionCookie,
+          'Authorization': this.authToken ? `Bearer ${this.authToken}` : undefined
+        },
+        body: JSON.stringify({})
+      });
+
+      if (!completeResponse.ok) {
+        throw new Error('Upload completion failed');
+      }
+
+      return completeResponse.json();
+    } catch (error) {
+      console.error('Upload failed:', error);
+      throw error;
+    }
+  }
+
+  async uploadPart(file, uploadId, partNumber, chunkSize, onProgress) {
+    // Get presigned URL
+    const urlResponse = await fetch(`${this.baseUrl}/api/uploads/${uploadId}/parts/${partNumber}/url`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Cookie': this.sessionCookie,
+        'Authorization': this.authToken ? `Bearer ${this.authToken}` : undefined
+      },
+      body: JSON.stringify({})
+    });
+
+    if (!urlResponse.ok) {
+      throw new Error(`Failed to get presigned URL for part ${partNumber}`);
+    }
+
+    const { uploadUrl } = await urlResponse.json();
+
+    // Extract chunk data
+    const start = (partNumber - 1) * chunkSize;
+    const end = Math.min(start + chunkSize, file.size);
+    const chunk = file.slice(start, end);
+
+    // Upload to S3
+    const s3Response = await fetch(uploadUrl, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': file.type
+      },
+      body: chunk
+    });
+
+    if (!s3Response.ok) {
+      throw new Error(`S3 upload failed for part ${partNumber}`);
+    }
+
+    // Get ETag
+    const etag = s3Response.headers.get('etag');
+    if (!etag) {
+      throw new Error(`No ETag received for part ${partNumber}`);
+    }
+
+    // Complete part
+    const completeResponse = await fetch(`${this.baseUrl}/api/uploads/${uploadId}/parts/${partNumber}/complete`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Cookie': this.sessionCookie,
+        'Authorization': this.authToken ? `Bearer ${this.authToken}` : undefined
+      },
+      body: JSON.stringify({ etag })
+    });
+
+    if (!completeResponse.ok) {
+      throw new Error(`Part completion failed for part ${partNumber}`);
+    }
+
+    // Report progress
+    if (onProgress) {
+      onProgress(partNumber, uploadId);
+    }
+
+    return completeResponse.json();
+  }
+}
+
+// Usage example
+async function uploadFileExample() {
+  const uploader = new ResumableUpload('https://your-domain.com');
+  
+  // Login first
+  await uploader.login('user@example.com', 'password123');
+  
+  // Select file
+  const fileInput = document.getElementById('file-input');
+  const file = fileInput.files[0];
+  
+  if (!file) {
+    alert('Please select a file');
+    return;
+  }
+  
+  try {
+    const result = await uploader.uploadFile(file, 5242880, (partNumber, uploadId) => {
+      console.log(`Part ${partNumber} completed for upload ${uploadId}`);
+    });
+    
+    console.log('Upload successful:', result);
+    console.log('Download URL:', result.downloadUrl);
+  } catch (error) {
+    console.error('Upload failed:', error);
+  }
+}
+Error Responses
+All endpoints return standard error responses:
+
+Authentication Required (401):
+
+{
+  "message": "Authentication required"
+}
+Invalid Request (400):
+
+{
+  "message": "Missing required fields",
+  "error": "filename, contentType, totalSize, and chunkSize are required"
+}
+Upload Not Found (404):
+
+{
+  "message": "Upload not found",
+  "error": "No upload found with ID: abc123"
+}
+Server Error (500):
+
+{
+  "message": "Upload initiation failed",
+  "error": "Failed to create multipart upload"
+}
+Configuration Requirements
+For external sites to use this API, ensure:
+
+CORS Configuration: The server is configured to accept cross-origin requests
+Authentication: Either session cookies or Bearer tokens are properly configured
+S3 Access: AWS S3 credentials are configured with proper permissions
+Network: Firewall rules allow traffic to both your server and AWS S3
+Best Practices
+Chunk Size: Use 5MB (5242880 bytes) chunks for optimal performance
+Error Handling: Implement retry logic for network failures
+Progress Tracking: Provide user feedback during long uploads
+Security: Always validate file types and sizes on the server side
+Cleanup: Failed uploads should be cleaned up to prevent storage bloat
+Authentication Methods
+The resumable upload system supports two authentication methods:
+
+Session Cookies: Standard web session authentication
+Bearer Tokens: API token authentication for external applications
+Both methods can be used simultaneously for maximum compatibility.
+
+JSON Attachments Feature
+Overview
+The External API now supports a flexible JSON attachments feature that allows external applications to attach pre-uploaded or existing files to tasks without requiring multipart form uploads. This feature provides three different methods for handling file attachments:
+
+Standard JSON Requests - Task data only, no attachments
+Multipart Form Uploads - Task data with file uploads handled by the API
+JSON Attachments - Task data with pre-uploaded file metadata
+JSON Attachments Schema
+When using JSON attachments, include an attachments array in your request body with the following structure:
+
+{
+  "attachments": [
+    {
+      "filename": "document.pdf",           // Required: Display filename
+      "originalName": "Project Doc.pdf",   // Optional: Original filename
+      "mimeType": "application/pdf",       // Required: MIME type
+      "size": 1024000,                     // Optional: File size in bytes
+      "s3Key": "attachments/abc123/doc.pdf", // Optional: S3 storage key
+      "url": "https://example.com/file.pdf"  // Optional: Direct URL
+    }
+  ]
+}
+Required Fields
+filename: Display name for the attachment
+mimeType: MIME type of the file
+Optional Fields
+originalName: Original filename before processing
+size: File size in bytes
+s3Key: S3 storage key for internal file tracking
+url: Direct URL to the file resource
+Use Cases
+1. Pre-uploaded Files - Files already stored in S3 or other cloud storage - Existing files that need to be linked to tasks - Files uploaded through separate upload workflows
+
+2. External File References - Links to files stored on external systems - Documents hosted on third-party platforms - Files accessible via direct URLs
+
+3. Batch File Operations - Attaching multiple files efficiently - Linking related documents without individual uploads - Bulk file association with tasks
+
+Implementation Example
+// Create task with JSON attachments
+const response = await fetch('/api/external/tasks', {
+  method: 'POST',
+  headers: {
+    'Authorization': 'Bearer your-token',
+    'Content-Type': 'application/json'
+  },
+  body: JSON.stringify({
+    title: 'Task with Attachments',
+    description: 'Task with pre-uploaded files',
+    projectId: 29,
+    attachments: [
+      {
+        filename: 'blueprint.pdf',
+        originalName: 'Site Blueprint v2.pdf',
+        mimeType: 'application/pdf',
+        size: 2048000,
+        s3Key: 'attachments/proj29/blueprint.pdf',
+        url: 'https://storage.example.com/blueprint.pdf'
+      },
+      {
+        filename: 'photo.jpg',
+        mimeType: 'image/jpeg',
+        size: 800000,
+        s3Key: 'attachments/proj29/photo.jpg'
+      }
+    ]
+  })
+});
+Benefits
+Flexibility: Works with any file storage system
+Efficiency: No need to re-upload existing files
+Integration: Easy integration with existing file management systems
+Performance: Reduces server load by avoiding duplicate uploads
+Scalability: Supports bulk attachment operations
+Supported Endpoints
+The JSON attachments feature is supported on the following endpoints:
+
+POST /api/external/tasks - Create tasks with attachments
+PUT /api/external/tasks/:id - Update tasks with attachments
+POST /api/external/tasks/:taskId/comments - Add comments with attachments
+PUT /api/external/tasks/:id/status - Update task status with attachments
+All endpoints maintain full backward compatibility with existing multipart form uploads while adding the new JSON attachments capability.
+
+Public API Endpoints (JWT Authentication for External Requests)
+Get Tasks (Public)
+Endpoint: GET /api/public/tasks
+
+Description: Retrieves tasks with JWT authentication for external requests. This endpoint provides filtering and pagination capabilities and requires at least one filter parameter to prevent unrestricted data access.
+
+Authentication: - External Requests: Requires JWT Bearer token signed with SHARED_SECRET - Internal Requests: No token required (same domain)
+
+Headers (External Requests Only):
+
+Authorization: Bearer <JWT_TOKEN>
+Query Parameters:
+
+Required (at least one): - status (optional): Filter by task status (pending, in_progress, completed, etc.) - priority (optional): Filter by priority (low, medium, high) - project_id (optional): Filter by project ID (integer) - author_id (optional): Filter by task author ID (integer)
+- assignee_id (optional): Filter by task assignee ID (integer) - parent_id (optional): Filter by parent task ID (integer)
+
+Pagination: - page (optional): Page number (default: 1, minimum: 1) - limit (optional): Items per page (default: 10, maximum: 100)
+
+Response Format:
+
+{
+  "tasks": [
+    {
+      "id": 1005,
+      "title": "Task Title",
+      "description": "Task description",
+      "status": "in_progress",
+      "priority": "high",
+      "projectId": 29,
+      "authorId": 35,
+      "assigneeId": null,
+      "parentId": 1002,
+      "createdAt": "2025-07-24T15:06:15.665Z",
+      "updatedAt": "2025-07-24T15:06:15.665Z"
+    }
+  ],
+  "pagination": {
+    "page": 1,
+    "limit": 10,
+    "total": 16,
+    "totalPages": 2
+  }
+}
+Example Requests:
+
+Internal Request (from same domain) - Filter by status:
+
+curl "http://localhost:5000/api/public/tasks?status=in_progress&page=1&limit=5" \
+  -H "Origin: http://localhost:5000"
+External Request (from different domain) - Filter by project ID:
+
+curl "https://your-app.replit.app/api/public/tasks?project_id=29&page=1&limit=10" \
+  -H "Authorization: Bearer <YOUR_JWT_TOKEN>"
+External Request - Multiple filters:
+
+curl "https://your-app.replit.app/api/public/tasks?status=in_progress&priority=high&page=1&limit=3" \
+  -H "Authorization: Bearer <YOUR_JWT_TOKEN>"
+Error Responses:
+
+Missing filters (400):
+
+{
+  "message": "At least one filter parameter is required",
+  "error": "Provide at least one of: project_id, author_id, assignee_id, parent_id, status, or priority as query parameters"
+}
+Invalid pagination (400):
+
+{
+  "message": "Page must be a positive integer"
+}
+{
+  "message": "Limit must be between 1 and 100"
+}
+Features: - ✅ JWT authentication for external requests - Secure access for external integrations - ✅ Internal requests bypass JWT - Seamless integration for same-domain requests - ✅ Same data format - Identical response structure to /api/external/tasks - ✅ Full filtering support - All standard filters available - ✅ Pagination - Complete pagination with metadata - ✅ Security - Requires filters to prevent bulk data access - ✅ Performance - Uses same optimized query engine as authenticated endpoints
+
+Use Cases: - Public dashboards and displays - Third-party integrations without authentication - Mobile apps with limited auth requirements - Public project status boards - Community portals and contractor bidding systems
+
+Get Subtasks by Parent Task ID (External API)
+Endpoint: GET /api/external/sub-tasks/:id
+
+Headers: Bearer token required
+
+Path Parameters: - id (required): Parent task ID to retrieve subtasks for
+
+Query Parameters: - page (optional): Page number for pagination (default: 1) - limit (optional): Number of results per page (default: 10, max: 100)
+
+Description: Returns all subtasks for a specific parent task without role-based filtering. The endpoint includes parent task information along with all subtasks that have the specified parent task ID.
+
+Response: - Success (200):
+
+{
+  "parentTaskId": 1036,
+  "parentTask": {
+    "id": 1036,
+    "title": "Parent Task - Kitchen Renovation",
+    "description": "Complete kitchen renovation project",
+    "status": "in_progress"
+  },
+  "subtasks": [
+    {
+      "id": 1037,
+      "title": "Child Task 1 - Plumbing",
+      "description": "Install plumbing fixtures",
+      "status": "in_progress",
+      "priority": "medium",
+      "startOn": "2025-07-15T00:00:00.000Z",
+      "dueOn": "2025-07-18T00:00:00.000Z",
+      "position": 0,
+      "columnId": null,
+      "projectId": 29,
+      "parentId": 1036,
+      "assignedUserId": null,
+      "createdBy": 1,
+      "storeId": 2,
+      "uniformatCode": "D2010",
+      "uniformatDesc": "Plumbing Fixtures",
+      "cost": "800.00",
+      "duration": "3",
+      "createdAt": "2025-07-11T17:36:49.033Z",
+      "updatedAt": "2025-07-11T17:36:49.033Z",
+      "authorName": "John Doe",
+      "authorEmail": "john.doe@example.com",
+      "authorPhotoUrl": "https://example.com/profile.jpg",
+      "attachments": [],
+      "storeInfo": null
+    }
+  ],
+  "pagination": {
+    "page": 1,
+    "limit": 10,
+    "total": 3,
+    "totalPages": 1,
+    "hasNextPage": false,
+    "hasPrevPage": false
+  }
+}
+Error (404):
+{
+  "message": "Parent task not found",
+  "error": "Task with ID 99999 does not exist"
+}
+Error (400):
+{
+  "message": "Invalid parent task ID format",
+  "error": "Parent task ID must be a valid integer"
+}
+JavaScript Example:
+
+// Get subtasks for a specific parent task
+const subtasksResponse = await fetch('http://localhost:5000/api/external/sub-tasks/1036?page=1&limit=10', {
+  headers: {
+    'Authorization': `Bearer ${sessionToken}`,
+    'Accept': 'application/json'
+  }
+});
+
+if (subtasksResponse.ok) {
+  const result = await subtasksResponse.json();
+  console.log('Parent task:', result.parentTask);
+  console.log('Subtasks:', result.subtasks);
+  console.log('Total subtasks:', result.pagination.total);
+  
+  // Check for subtasks
+  if (result.subtasks.length === 0) {
+    console.log('No subtasks found for this parent task');
+  }
+} else {
+  const error = await subtasksResponse.json();
+  console.error('Error:', error.message);
+}
+Features: - ✅ No role filtering - All authenticated users see all subtasks for the parent task - ✅ Parent task context - Includes parent task information in response - ✅ Full pagination - Complete pagination with metadata - ✅ Bearer token auth - Secure authentication required - ✅ Error handling - Comprehensive error responses for invalid inputs - ✅ Rich task data - Includes author info, attachments, and store info
+
+Project Management Endpoints
+Create Project
+Endpoint: POST /api/projects
+
+Description: Creates a new project with automatic setup of default configurations, including project owner assignment, chat group creation, default statuses, priorities, and calendar synchronization.
+
+Authentication: Required (session-based or Bearer token)
+
+Request Body:
+
+All fields are optional except title and status:
+
+{
+  "title": "Project Title",                    
+  "description": "Project description",        
+  "startOn": "2025-01-01T00:00:00Z",          
+  "dueOn": "2025-12-31T00:00:00Z",            
+  "enableBudgeting": false,                    
+  "status": "active",                          
+  "types": "Construction",                     
+  "featuredImage": "image.jpg",                
+  "featuredImageS3Key": "path/to/image.jpg",   
+  "enableBidding": false,                      
+  "enableTaskStatuses": true,                  
+  "enableScheduleVarianceThresholds": false,   
+  "scheduleVarianceExcludedStatuses": [],      
+  "enableTaskPriorities": true,                
+  "displayMetadataKeys": [],                   
+  "organizationId": 1                          
+}
+Field Descriptions: - title (required) - Project name/title - description (optional) - Project description - startOn (optional) - Project start date (ISO 8601 format) - dueOn (optional) - Project due/end date (ISO 8601 format) - enableBudgeting (optional) - Enable budget tracking (default: false) - status (required) - Project status (default: "") - Possible values: "identification", "preparation", "implementation", "completion", "maintenance", "decommissioning", "decommissioned", "cancelled" - types (optional) - Project type/category - featuredImage (optional) - Featured image filename - featuredImageS3Key (optional) - S3 storage key for featured image - enableBidding (optional) - Enable bidding functionality (default: false) - enableTaskStatuses (optional) - Enable task status tracking (default: true) - enableScheduleVarianceThresholds (optional) - Enable schedule variance monitoring (default: false) - scheduleVarianceExcludedStatuses (optional) - Array of task statuses to exclude from variance tracking (default: []) - enableTaskPriorities (optional) - Enable task priority system (default: true) - displayMetadataKeys (optional) - Array of metadata keys to display (default: []) - organizationId (optional) - Associated organization ID
+
+Response:
+
+Success (201): Returns the created project object with all fields including auto-generated id, userId, createdAt, and updatedAt.
+
+{
+  "id": 1,
+  "title": "New Construction Project",
+  "description": "Building renovation project",
+  "startOn": "2025-01-01T00:00:00.000Z",
+  "dueOn": "2025-12-31T00:00:00.000Z",
+  "enableBudgeting": true,
+  "status": "active",
+  "types": "Construction",
+  "featuredImage": null,
+  "featuredImageS3Key": null,
+  "enableBidding": true,
+  "enableTaskStatuses": true,
+  "enableScheduleVarianceThresholds": false,
+  "scheduleVarianceExcludedStatuses": [],
+  "enableTaskPriorities": true,
+  "displayMetadataKeys": [],
+  "userId": 1,
+  "organizationId": null,
+  "createdAt": "2025-11-18T08:00:00.000Z",
+  "updatedAt": "2025-11-18T08:00:00.000Z"
+}
+Error Responses:
+
+Error (400) - Invalid project data (Zod validation error)
+
+{
+  "message": "Invalid project data",
+  "errors": [
+    {
+      "code": "invalid_type",
+      "expected": "string",
+      "received": "undefined",
+      "path": ["title"],
+      "message": "Required"
+    }
+  ]
+}
+Error (500) - Server error
+
+{
+  "message": "Failed to create project"
+}
+Automatic Actions:
+
+When a project is created, the system automatically: 1. Project Ownership - Adds the creator as project owner in the project_members table with the first hexagon position 2. Team Chat - Creates a default global chat group named "{Project Title} Team Chat" 3. Default Statuses - Sets up default project task statuses 4. Default Priorities - Sets up default project task priorities 5. Calendar Sync - Initiates asynchronous synchronization with MeetCal calendar service
+
+Example Usage:
+
+curl -X POST https://your-domain/api/projects \
+  -H "Content-Type: application/json" \
+  -H "Cookie: connect.sid=your-session-cookie" \
+  -d '{
+    "title": "New Construction Project",
+    "description": "Building renovation project",
+    "status": "active",
+    "enableBudgeting": true,
+    "enableBidding": true,
+    "startOn": "2025-01-01T00:00:00Z",
+    "dueOn": "2025-12-31T00:00:00Z"
+  }'
+JavaScript Example:
+
+// Create a new project
+const projectData = {
+  title: "New Construction Project",
+  description: "Building renovation project",
+  status: "active",
+  enableBudgeting: true,
+  enableBidding: true,
+  startOn: "2025-01-01T00:00:00Z",
+  dueOn: "2025-12-31T00:00:00Z"
+};
+
+const response = await fetch('/api/projects', {
+  method: 'POST',
+  headers: {
+    'Content-Type': 'application/json'
+  },
+  credentials: 'include',
+  body: JSON.stringify(projectData)
+});
+
+if (response.ok) {
+  const newProject = await response.json();
+  console.log('Project created:', newProject);
+  console.log('Project ID:', newProject.id);
+} else {
+  const error = await response.json();
+  console.error('Error creating project:', error);
+}
+Bearer Token Authentication Example:
+
+// Create project using Bearer token
+const response = await fetch('https://your-app.replit.app/api/projects', {
+  method: 'POST',
+  headers: {
+    'Content-Type': 'application/json',
+    'Authorization': `Bearer ${sessionToken}`
+  },
+  body: JSON.stringify({
+    title: "External Project",
+    description: "Created via external API",
+    status: "active"
+  })
+});
+
+const newProject = await response.json();
+Notes: - The userId field is automatically set to the authenticated user - Project creator is automatically assigned as owner with full permissions - All boolean fields have sensible defaults if not provided - Date fields accept ISO 8601 format strings and are automatically converted - The project is immediately available for use after creation - Team chat and calendar sync happen asynchronously in the background
+
+Leads Management Endpoints
+Overview
+The Leads Management API allows you to manage sales leads within projects. All endpoints require authentication and project membership verification. Leads are associated with specific projects and can track contact information, status, priority, estimated value, and other relevant details.
+
+Get Project Leads
+Endpoint: GET /api/projects/:projectId/leads
+
+Description: Retrieves all leads for a specific project.
+
+Authentication: Required (session-based or Bearer token)
+
+Authorization: User must be a member of the project
+
+URL Parameters: - projectId (integer, required) - The ID of the project
+
+Response: - Success (200):
+
+[
+  {
+    "id": 1,
+    "projectId": 51,
+    "name": "John Doe",
+    "company": "Acme Corp",
+    "email": "john@acme.com",
+    "phone": "+1-555-0123",
+    "status": "qualified",
+    "priority": "high",
+    "estimatedValue": "50000.00",
+    "source": "referral",
+    "notes": "Interested in Q1 2026 project",
+    "createdBy": 1,
+    "createdAt": "2025-11-18T04:00:00.000Z",
+    "updatedAt": "2025-11-18T04:00:00.000Z"
+  }
+]
+Error (404):
+{
+  "message": "Project not found"
+}
+Error (500):
+{
+  "message": "Failed to fetch leads"
+}
+Example:
+
+const response = await fetch('/api/projects/51/leads', {
+  credentials: 'include'
+});
+const leads = await response.json();
+Create Lead
+Endpoint: POST /api/projects/:projectId/leads
+
+Description: Creates a new lead for a project.
+
+Authentication: Required (session-based or Bearer token)
+
+Authorization: User must be a member of the project
+
+URL Parameters: - projectId (integer, required) - The ID of the project
+
+Request Body:
+
+{
+  "name": "string (required)",
+  "company": "string (optional)",
+  "email": "string (optional, valid email)",
+  "phone": "string (optional)",
+  "status": "string (required, default: 'new')",
+  "priority": "string (required, default: 'medium')",
+  "estimatedValue": "number or string (optional)",
+  "source": "string (optional)",
+  "notes": "string (optional)",
+  "metadata": "array of objects (optional)"
+}
+Field Constraints: - status: One of: "new", "contacted", "qualified", "proposal", "negotiation", "won", "lost" - priority: One of: "low", "medium", "high", "urgent" - source: One of: "website", "referral", "cold_call", "email", "event", "social_media", "other" - estimatedValue: Numeric value (can be sent as number or string, stored as string for precision) - metadata: Array of key-value pairs in format { key: string, value: string }. Keys must be 1-64 alphanumeric characters (including underscores and dashes). Values are limited to 512 characters. Maximum 25 metadata pairs per lead.
+
+Response: - Success (201):
+
+{
+  "id": 2,
+  "projectId": 51,
+  "name": "Jane Smith",
+  "company": "Tech Solutions Inc",
+  "email": "jane@techsolutions.com",
+  "phone": "+1-555-0456",
+  "status": "new",
+  "priority": "medium",
+  "estimatedValue": "75000.00",
+  "source": "website",
+  "notes": "Filled out contact form",
+  "createdBy": 1,
+  "createdAt": "2025-11-18T04:15:00.000Z",
+  "updatedAt": "2025-11-18T04:15:00.000Z",
+  "metadata": [
+    {
+      "id": 1,
+      "leadId": 2,
+      "metaKey": "industry",
+      "metaValue": "Technology",
+      "createdAt": "2025-11-18T04:15:00.000Z",
+      "updatedAt": "2025-11-18T04:15:00.000Z"
+    },
+    {
+      "id": 2,
+      "leadId": 2,
+      "metaKey": "company_size",
+      "metaValue": "50-100",
+      "createdAt": "2025-11-18T04:15:00.000Z",
+      "updatedAt": "2025-11-18T04:15:00.000Z"
+    }
+  ],
+  "metadataMap": {
+    "industry": "Technology",
+    "company_size": "50-100"
+  }
+}
+Error (400):
+{
+  "message": "Invalid lead data",
+  "errors": [
+    {
+      "code": "invalid_type",
+      "expected": "string",
+      "received": "undefined",
+      "path": ["name"],
+      "message": "Required"
+    }
+  ]
+}
+Error (404):
+{
+  "message": "Project not found"
+}
+Example:
+
+const response = await fetch('/api/projects/51/leads', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  credentials: 'include',
+  body: JSON.stringify({
+    name: 'Jane Smith',
+    company: 'Tech Solutions Inc',
+    email: 'jane@techsolutions.com',
+    phone: '+1-555-0456',
+    status: 'new',
+    priority: 'medium',
+    estimatedValue: 75000,
+    source: 'website',
+    notes: 'Filled out contact form',
+    metadata: [
+      { key: 'industry', value: 'Technology' },
+      { key: 'company_size', value: '50-100' }
+    ]
+  })
+});
+const newLead = await response.json();
+// newLead will include metadata and metadataMap fields
+Get Lead by ID
+Endpoint: GET /api/leads/:id
+
+Description: Retrieves a specific lead by ID.
+
+Authentication: Required (session-based or Bearer token)
+
+Authorization: User must be a member of the lead's project
+
+URL Parameters: - id (integer, required) - The ID of the lead
+
+Response: - Success (200):
+
+{
+  "id": 1,
+  "projectId": 51,
+  "name": "John Doe",
+  "company": "Acme Corp",
+  "email": "john@acme.com",
+  "phone": "+1-555-0123",
+  "status": "qualified",
+  "priority": "high",
+  "estimatedValue": "50000.00",
+  "source": "referral",
+  "notes": "Interested in Q1 2026 project",
+  "createdBy": 1,
+  "createdAt": "2025-11-18T04:00:00.000Z",
+  "updatedAt": "2025-11-18T04:00:00.000Z"
+}
+Error (403):
+{
+  "message": "Access denied"
+}
+Error (404):
+{
+  "message": "Lead not found"
+}
+Example:
+
+const response = await fetch('/api/leads/1', {
+  credentials: 'include'
+});
+const lead = await response.json();
+Update Lead
+Endpoint: PUT /api/leads/:id
+
+Description: Updates an existing lead.
+
+Authentication: Required (session-based or Bearer token)
+
+Authorization: User must be a member of the lead's project
+
+URL Parameters: - id (integer, required) - The ID of the lead
+
+Request Body: (All fields optional)
+
+{
+  "name": "string (optional)",
+  "company": "string (optional)",
+  "email": "string (optional, valid email)",
+  "phone": "string (optional)",
+  "status": "string (optional)",
+  "priority": "string (optional)",
+  "estimatedValue": "number or string (optional)",
+  "source": "string (optional)",
+  "notes": "string (optional)"
+}
+Response: - Success (200):
+
+{
+  "id": 1,
+  "projectId": 51,
+  "name": "John Doe",
+  "company": "Acme Corporation",
+  "email": "john@acme.com",
+  "phone": "+1-555-0123",
+  "status": "negotiation",
+  "priority": "high",
+  "estimatedValue": "55000.00",
+  "source": "referral",
+  "notes": "Updated budget estimate",
+  "createdBy": 1,
+  "createdAt": "2025-11-18T04:00:00.000Z",
+  "updatedAt": "2025-11-18T05:30:00.000Z"
+}
+Error (400):
+{
+  "message": "Invalid lead data",
+  "errors": []
+}
+Error (403):
+{
+  "message": "Access denied"
+}
+Error (404):
+{
+  "message": "Lead not found"
+}
+Example:
+
+const response = await fetch('/api/leads/1', {
+  method: 'PUT',
+  headers: { 'Content-Type': 'application/json' },
+  credentials: 'include',
+  body: JSON.stringify({
+    status: 'negotiation',
+    estimatedValue: 55000,
+    notes: 'Updated budget estimate'
+  })
+});
+const updatedLead = await response.json();
+Delete Lead
+Endpoint: DELETE /api/leads/:id
+
+Description: Deletes a lead.
+
+Authentication: Required (session-based or Bearer token)
+
+Authorization: User must be a member of the lead's project
+
+URL Parameters: - id (integer, required) - The ID of the lead
+
+Response: - Success (200):
+
+{
+  "message": "Lead deleted successfully"
+}
+Error (403):
+{
+  "message": "Access denied"
+}
+Error (404):
+{
+  "message": "Lead not found"
+}
+Error (500):
+{
+  "message": "Failed to delete lead"
+}
+Example:
+
+const response = await fetch('/api/leads/1', {
+  method: 'DELETE',
+  credentials: 'include'
+});
+const result = await response.json();
+Complete Workflow Example
+// 1. Get all leads for a project
+const leadsResponse = await fetch('/api/projects/51/leads', {
+  credentials: 'include'
+});
+const leads = await leadsResponse.json();
+
+// 2. Create a new lead
+const createResponse = await fetch('/api/projects/51/leads', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  credentials: 'include',
+  body: JSON.stringify({
+    name: 'Alice Johnson',
+    company: 'Innovation Labs',
+    email: 'alice@innovationlabs.com',
+    phone: '+1-555-0789',
+    status: 'new',
+    priority: 'high',
+    estimatedValue: 100000,
+    source: 'cold_call',
+    notes: 'Interested in custom solution'
+  })
+});
+const newLead = await createResponse.json();
+
+// 3. Update lead status as it progresses
+const updateResponse = await fetch(`/api/leads/${newLead.id}`, {
+  method: 'PUT',
+  headers: { 'Content-Type': 'application/json' },
+  credentials: 'include',
+  body: JSON.stringify({
+    status: 'qualified',
+    notes: 'Initial meeting scheduled for next week'
+  })
+});
+const updatedLead = await updateResponse.json();
+
+// 4. Delete lead if needed
+const deleteResponse = await fetch(`/api/leads/${newLead.id}`, {
+  method: 'DELETE',
+  credentials: 'include'
+});
+const deleteResult = await deleteResponse.json();
+Key Features
+✅ Project-scoped - Leads are associated with specific projects
+✅ Membership required - Only project members can access leads
+✅ Status tracking - Track lead progress through sales pipeline
+✅ Priority levels - Prioritize leads based on urgency
+✅ Estimated value - Track potential revenue (stored as string for precision)
+✅ Source tracking - Know where your leads come from
+✅ Flexible data - All contact fields are optional except name
+✅ Audit trail - Automatic createdBy, createdAt, and updatedAt timestamps
+✅ Cache invalidation - Frontend automatically refreshes after mutations
+Important Notes
+Estimated Value Precision: The estimatedValue field accepts both numbers and strings but is stored as a string (numeric type in PostgreSQL) to maintain precision for large monetary values.
+
+Authentication: All endpoints require user authentication via session cookies or Bearer tokens.
+
+Authorization: Users must be members of the project to access or modify its leads.
+
+Validation: The API validates all input data using Zod schemas. Invalid data returns a 400 error with detailed validation errors.
+
+Cascade Deletion: When a project is deleted, all associated leads are automatically deleted.

@@ -2,6 +2,10 @@
  * Traffic CRM Integration Helper
  * Handles lead management with cross-system duplicate detection
  * Detects and reuses leads created by ProspectIQ or any other system
+ * 
+ * Authentication Methods:
+ * - X-Access-Key: System-level API key for read/task operations
+ * - Bearer Token: User session token for project/lead creation (associates with user account)
  */
 
 interface TrafficClient {
@@ -30,7 +34,229 @@ interface TrafficIntegrationResult {
   projectId: number | null;
   leadId: number | null;
   taskId: number | null;
-  leadWasExisting: boolean; // True if lead already existed (created by ProspectIQ or previous quote)
+  leadWasExisting: boolean;
+}
+
+interface TrafficLoginResult {
+  success: boolean;
+  sessionToken?: string;
+  userId?: number;
+  error?: string;
+}
+
+interface TrafficProjectResult {
+  success: boolean;
+  projectId?: number;
+  projectTitle?: string;
+  error?: string;
+}
+
+/**
+ * Login to Traffic CRM and get a session token
+ * This token can be used for Bearer authentication to associate projects with user
+ */
+export async function loginToTraffic(email: string, password: string): Promise<TrafficLoginResult> {
+  const trafficBaseUrl = process.env.TRAFFIC_BASE_URL;
+  
+  if (!trafficBaseUrl) {
+    return { success: false, error: 'Traffic base URL not configured' };
+  }
+
+  const cleanBaseUrl = trafficBaseUrl.replace(/\/$/, '');
+
+  try {
+    console.log(`🔐 Logging into Traffic CRM as: ${email}`);
+    
+    const response = await fetch(`${cleanBaseUrl}/api/auth/login`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ email, password })
+    });
+
+    if (response.ok) {
+      const data = await response.json();
+      console.log(`✅ Successfully logged into Traffic`);
+      console.log(`   User ID: ${data.id}`);
+      console.log(`   Session Token: ${data.sessionToken ? 'Received' : 'Not received'}`);
+      
+      return {
+        success: true,
+        sessionToken: data.sessionToken,
+        userId: data.id
+      };
+    } else {
+      const error = await response.text();
+      console.error(`❌ Traffic login failed: ${response.status}`);
+      console.error(`   Error: ${error}`);
+      return { success: false, error: `Login failed: ${response.status}` };
+    }
+  } catch (error) {
+    console.error('Error logging into Traffic:', error);
+    return { success: false, error: String(error) };
+  }
+}
+
+/**
+ * Create a new project in Traffic CRM using Bearer token authentication
+ * This associates the project with the logged-in user, making it visible in their account
+ */
+export async function createTrafficProject(
+  sessionToken: string,
+  title: string,
+  description?: string
+): Promise<TrafficProjectResult> {
+  const trafficBaseUrl = process.env.TRAFFIC_BASE_URL;
+  
+  if (!trafficBaseUrl) {
+    return { success: false, error: 'Traffic base URL not configured' };
+  }
+
+  const cleanBaseUrl = trafficBaseUrl.replace(/\/$/, '');
+
+  try {
+    console.log(`📁 Creating Traffic project: ${title}`);
+    
+    const projectData = {
+      title,
+      description: description || `Project created from Quoting System`,
+      status: 'active',
+      enableTaskStatuses: true,
+      enableTaskPriorities: true
+    };
+
+    const response = await fetch(`${cleanBaseUrl}/api/projects`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${sessionToken}`
+      },
+      body: JSON.stringify(projectData)
+    });
+
+    if (response.ok) {
+      const project = await response.json();
+      console.log(`✅ Created Traffic project successfully!`);
+      console.log(`   Project ID: ${project.id}`);
+      console.log(`   Title: ${project.title}`);
+      console.log(`   User is now project owner (visible in Traffic account)`);
+      
+      return {
+        success: true,
+        projectId: project.id,
+        projectTitle: project.title
+      };
+    } else {
+      const error = await response.text();
+      console.error(`❌ Failed to create project: ${response.status}`);
+      console.error(`   Error: ${error}`);
+      return { success: false, error: `Project creation failed: ${response.status}` };
+    }
+  } catch (error) {
+    console.error('Error creating Traffic project:', error);
+    return { success: false, error: String(error) };
+  }
+}
+
+/**
+ * Create a lead in Traffic CRM using Bearer token authentication
+ * This allows creating leads in projects where the user is a member
+ */
+export async function createTrafficLeadWithAuth(
+  sessionToken: string,
+  projectId: number,
+  leadData: {
+    name: string;
+    email?: string;
+    phone?: string;
+    company?: string;
+    status?: string;
+    priority?: string;
+    estimatedValue?: number;
+    source?: string;
+    notes?: string;
+  }
+): Promise<{ success: boolean; leadId?: number; error?: string }> {
+  const trafficBaseUrl = process.env.TRAFFIC_BASE_URL;
+  
+  if (!trafficBaseUrl) {
+    return { success: false, error: 'Traffic base URL not configured' };
+  }
+
+  const cleanBaseUrl = trafficBaseUrl.replace(/\/$/, '');
+
+  try {
+    console.log(`👤 Creating lead in Traffic project ${projectId}: ${leadData.name}`);
+    
+    const response = await fetch(`${cleanBaseUrl}/api/projects/${projectId}/leads`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${sessionToken}`
+      },
+      body: JSON.stringify({
+        name: leadData.name,
+        email: leadData.email,
+        phone: leadData.phone,
+        company: leadData.company,
+        status: leadData.status || 'new',
+        priority: leadData.priority || 'medium',
+        estimatedValue: leadData.estimatedValue || 0,
+        source: leadData.source || 'website',
+        notes: leadData.notes
+      })
+    });
+
+    if (response.ok) {
+      const lead = await response.json();
+      console.log(`✅ Created lead successfully!`);
+      console.log(`   Lead ID: ${lead.id}`);
+      
+      return { success: true, leadId: lead.id };
+    } else {
+      const error = await response.text();
+      console.error(`❌ Failed to create lead: ${response.status}`);
+      console.error(`   Error: ${error}`);
+      return { success: false, error: `Lead creation failed: ${response.status}` };
+    }
+  } catch (error) {
+    console.error('Error creating Traffic lead:', error);
+    return { success: false, error: String(error) };
+  }
+}
+
+/**
+ * Get user's projects from Traffic CRM using Bearer token
+ */
+export async function getTrafficProjects(
+  sessionToken: string
+): Promise<{ success: boolean; projects?: any[]; error?: string }> {
+  const trafficBaseUrl = process.env.TRAFFIC_BASE_URL;
+  
+  if (!trafficBaseUrl) {
+    return { success: false, error: 'Traffic base URL not configured' };
+  }
+
+  const cleanBaseUrl = trafficBaseUrl.replace(/\/$/, '');
+
+  try {
+    const response = await fetch(`${cleanBaseUrl}/api/projects`, {
+      headers: {
+        'Authorization': `Bearer ${sessionToken}`
+      }
+    });
+
+    if (response.ok) {
+      const projects = await response.json();
+      return { success: true, projects };
+    } else {
+      const error = await response.text();
+      return { success: false, error: `Failed to fetch projects: ${response.status}` };
+    }
+  } catch (error) {
+    return { success: false, error: String(error) };
+  }
 }
 
 /**
@@ -322,4 +548,109 @@ export async function updateTrafficLeadStatus(
     console.error('Error updating Traffic lead status:', error);
     return false;
   }
+}
+
+/**
+ * Test Traffic integration with user authentication
+ * Creates a project, lead, and task to verify everything works
+ */
+export async function testTrafficUserIntegration(
+  email: string,
+  password: string
+): Promise<{
+  success: boolean;
+  loginSuccess?: boolean;
+  projectCreated?: { id: number; title: string };
+  leadCreated?: { id: number };
+  taskCreated?: { id: number };
+  error?: string;
+}> {
+  // Step 1: Login
+  const loginResult = await loginToTraffic(email, password);
+  if (!loginResult.success || !loginResult.sessionToken) {
+    return { success: false, loginSuccess: false, error: loginResult.error };
+  }
+
+  // Step 2: Create project
+  const projectTitle = `Quoting System - ${new Date().toISOString().split('T')[0]}`;
+  const projectResult = await createTrafficProject(
+    loginResult.sessionToken,
+    projectTitle,
+    'Project created from Quoting System integration test'
+  );
+
+  if (!projectResult.success || !projectResult.projectId) {
+    return { 
+      success: false, 
+      loginSuccess: true, 
+      error: projectResult.error 
+    };
+  }
+
+  // Step 3: Create lead in new project
+  const leadResult = await createTrafficLeadWithAuth(
+    loginResult.sessionToken,
+    projectResult.projectId,
+    {
+      name: 'Test Lead from Quoting System',
+      email: 'test-lead@example.com',
+      company: 'Test Company',
+      phone: '555-123-4567',
+      status: 'new',
+      priority: 'medium',
+      estimatedValue: 5000,
+      source: 'website',
+      notes: 'Test lead created from Quoting System integration'
+    }
+  );
+
+  // Step 4: Create task (using API key method)
+  const trafficApiKey = process.env.TRAFFIC_API_KEY;
+  const trafficBaseUrl = process.env.TRAFFIC_BASE_URL;
+  let taskId: number | undefined;
+
+  if (trafficApiKey && trafficBaseUrl) {
+    try {
+      const cleanBaseUrl = trafficBaseUrl.replace(/\/$/, '');
+      const dueDate = new Date();
+      dueDate.setDate(dueDate.getDate() + 7);
+
+      const taskResponse = await fetch(
+        `${cleanBaseUrl}/api/external/tasks/create-with-key`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            title: 'Test Task from Quoting System',
+            description: `Test task in project ${projectResult.projectId}`,
+            projectId: projectResult.projectId,
+            priority: 'medium',
+            status: 'todo',
+            dueOn: dueDate.toISOString(),
+            apiKey: trafficApiKey
+          })
+        }
+      );
+
+      if (taskResponse.ok) {
+        const taskResult = await taskResponse.json();
+        taskId = taskResult.task?.id;
+      }
+    } catch (error) {
+      console.error('Error creating test task:', error);
+    }
+  }
+
+  return {
+    success: true,
+    loginSuccess: true,
+    projectCreated: {
+      id: projectResult.projectId,
+      title: projectResult.projectTitle || projectTitle
+    },
+    leadCreated: leadResult.success && leadResult.leadId 
+      ? { id: leadResult.leadId } 
+      : undefined,
+    taskCreated: taskId ? { id: taskId } : undefined
+  };
 }
