@@ -4195,6 +4195,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/quotes/:id/send", requireAuth, async (req, res) => {
     try {
+      const itemType = "Quote";
+      
       const quote = await storage.getQuote(req.params.id, req.session.userId!);
       if (!quote) {
         return res.status(404).json({ message: "Quote not found" });
