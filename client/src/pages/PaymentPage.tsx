@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { CheckCircle2, Loader2, AlertCircle, DollarSign, CreditCard, Building2 } from "lucide-react";
+import { CheckCircle2, Loader2, AlertCircle, DollarSign, CreditCard, Building2, Download } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 
 interface QuoteWithDetails {
@@ -764,6 +764,30 @@ export default function PaymentPage() {
   const [paymentSuccess, setPaymentSuccess] = useState(false);
   const [paymentError, setPaymentError] = useState<string | null>(null);
   const [achPending, setAchPending] = useState(false); // Track if payment is ACH (pending settlement)
+  const [isDownloading, setIsDownloading] = useState(false);
+
+  const handleDownloadPDF = async () => {
+    if (!token) return;
+    setIsDownloading(true);
+    try {
+      const response = await fetch(`/api/quotes/payment/${token}/pdf`);
+      if (response.ok) {
+        const blob = await response.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `quote-receipt.pdf`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        window.URL.revokeObjectURL(url);
+      }
+    } catch (err) {
+      console.error('Error downloading PDF:', err);
+    } finally {
+      setIsDownloading(false);
+    }
+  };
 
   // Read processor query parameter from window.location.search (wouter's location doesn't include query params)
   const searchParams = new URLSearchParams(window.location.search);
@@ -880,14 +904,52 @@ export default function PaymentPage() {
           <CardHeader>
             <div className="flex items-center justify-center mb-4">
               <div className="rounded-full bg-green-100 p-3">
-                <CheckCircle2 className="h-8 w-8 text-green-600" />
+                <CheckCircle2 className="h-12 w-12 text-green-600" />
               </div>
             </div>
-            <CardTitle className="text-center">Already Paid</CardTitle>
-            <CardDescription className="text-center">
-              This quote has already been paid on {new Date(quote.paidAt!).toLocaleDateString()}.
+            <CardTitle className="text-center text-2xl">Payment Successful!</CardTitle>
+            <CardDescription className="text-center text-base mt-2">
+              Thank you for your payment. Your quote has been marked as paid.
             </CardDescription>
           </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="bg-muted rounded-lg p-4 space-y-2">
+              <div className="flex justify-between text-sm">
+                <span className="text-muted-foreground">Quote:</span>
+                <span className="font-medium">{quote.title}</span>
+              </div>
+              <div className="flex justify-between text-sm">
+                <span className="text-muted-foreground">Amount Paid:</span>
+                <span className="font-medium">${parseFloat(quote.total).toFixed(2)}</span>
+              </div>
+              {quote.paidAt && (
+                <div className="flex justify-between text-sm">
+                  <span className="text-muted-foreground">Paid On:</span>
+                  <span className="font-medium">{new Date(quote.paidAt).toLocaleDateString()}</span>
+                </div>
+              )}
+            </div>
+            
+            <Button
+              onClick={handleDownloadPDF}
+              className="w-full"
+              size="lg"
+              disabled={isDownloading}
+              data-testid="button-download-pdf"
+            >
+              {isDownloading ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Downloading...
+                </>
+              ) : (
+                <>
+                  <Download className="mr-2 h-4 w-4" />
+                  Download Quote PDF
+                </>
+              )}
+            </Button>
+          </CardContent>
         </Card>
       </div>
     );
@@ -971,6 +1033,26 @@ export default function PaymentPage() {
                 <span className="font-medium">${parseFloat(quote.total).toFixed(2)}</span>
               </div>
             </div>
+            
+            <Button
+              onClick={handleDownloadPDF}
+              className="w-full"
+              size="lg"
+              disabled={isDownloading}
+              data-testid="button-download-pdf"
+            >
+              {isDownloading ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Downloading...
+                </>
+              ) : (
+                <>
+                  <Download className="mr-2 h-4 w-4" />
+                  Download Quote PDF
+                </>
+              )}
+            </Button>
           </CardContent>
         </Card>
       </div>

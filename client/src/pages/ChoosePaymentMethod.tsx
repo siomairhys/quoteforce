@@ -1,24 +1,62 @@
+import { useState } from "react";
 import { useParams, useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Loader2, CreditCard, Building2, CheckCircle2, AlertCircle, Wallet } from "lucide-react";
+import { Loader2, CreditCard, Building2, CheckCircle2, AlertCircle, Wallet, Download } from "lucide-react";
 
 interface PaymentProcessorSettings {
   stripe_enabled: boolean;
   quickbooks_enabled: boolean;
   paypal_enabled: boolean;
+  alreadyPaid?: boolean;
+  paidAt?: string;
+  quote?: {
+    id: string;
+    number: string;
+    title: string;
+    total: string;
+    client: {
+      name: string;
+      email?: string;
+      company?: string;
+    };
+  };
 }
 
 export default function ChoosePaymentMethod() {
   const { token } = useParams();
   const [, navigate] = useLocation();
+  const [isDownloading, setIsDownloading] = useState(false);
 
   // Fetch which processors are enabled for this quote
   const { data, isLoading, error } = useQuery<PaymentProcessorSettings>({
     queryKey: [`/api/payment-settings/enabled/${token}`],
     retry: false,
   });
+
+  const handleDownloadPDF = async () => {
+    if (!token) return;
+    setIsDownloading(true);
+    try {
+      const response = await fetch(`/api/quotes/payment/${token}/pdf`);
+      if (response.ok) {
+        const blob = await response.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `quote-${data?.quote?.number || 'receipt'}.pdf`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        window.URL.revokeObjectURL(url);
+      }
+    } catch (err) {
+      console.error('Error downloading PDF:', err);
+    } finally {
+      setIsDownloading(false);
+    }
+  };
 
   if (isLoading) {
     return (
@@ -47,6 +85,65 @@ export default function ChoosePaymentMethod() {
               This payment link is invalid or has expired.
             </CardDescription>
           </CardHeader>
+        </Card>
+      </div>
+    );
+  }
+
+  // Show already paid success page with PDF download
+  if (data.alreadyPaid && data.quote) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
+        <Card className="w-full max-w-md">
+          <CardHeader>
+            <div className="flex items-center justify-center mb-4">
+              <div className="rounded-full bg-green-100 p-3">
+                <CheckCircle2 className="h-12 w-12 text-green-600" />
+              </div>
+            </div>
+            <CardTitle className="text-center text-2xl">Payment Successful!</CardTitle>
+            <CardDescription className="text-center text-base mt-2">
+              Thank you for your payment. Your quote has been marked as paid.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="bg-muted rounded-lg p-4 space-y-2">
+              <div className="flex justify-between text-sm">
+                <span className="text-muted-foreground">Quote:</span>
+                <span className="font-medium">{data.quote.title}</span>
+              </div>
+              <div className="flex justify-between text-sm">
+                <span className="text-muted-foreground">Amount Paid:</span>
+                <span className="font-medium">${parseFloat(data.quote.total).toFixed(2)}</span>
+              </div>
+              {data.paidAt && (
+                <div className="flex justify-between text-sm">
+                  <span className="text-muted-foreground">Paid On:</span>
+                  <span className="font-medium">{new Date(data.paidAt).toLocaleDateString()}</span>
+                </div>
+              )}
+            </div>
+            
+            <Button
+              onClick={handleDownloadPDF}
+              className="w-full"
+              size="lg"
+              disabled={isDownloading}
+              data-testid="button-download-pdf"
+            >
+              {isDownloading ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Downloading...
+                </>
+              ) : (
+                <>
+                  <Download className="mr-2 h-4 w-4" />
+                  Download Quote PDF
+                </>
+              )}
+            </Button>
+          </CardContent>
         </Card>
       </div>
     );

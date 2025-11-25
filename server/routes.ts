@@ -2427,6 +2427,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "Invalid payment link" });
       }
       
+      // If already paid, return success info with quote details for displaying receipt
+      if (quote.paidAt) {
+        return res.json({
+          alreadyPaid: true,
+          paidAt: quote.paidAt,
+          quote: {
+            id: quote.id,
+            number: quote.number,
+            title: quote.title,
+            total: quote.total,
+            client: quote.client
+          },
+          stripe_enabled: false,
+          quickbooks_enabled: false,
+          paypal_enabled: false,
+        });
+      }
+      
       // Get payment settings for the quote owner
       const settings = await storage.getPaymentSettings(quote.userId);
       
@@ -2451,6 +2469,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Only report as enabled if BOTH the user enabled it AND credentials/tokens exist
       res.json({
+        alreadyPaid: false,
         stripe_enabled: (settings?.stripeEnabled || false) && hasStripeKeys,
         quickbooks_enabled: (settings?.quickbooksEnabled || false) && hasQuickBooksOAuth,
         paypal_enabled: (settings?.paypalEnabled || false) && hasPaypalKeys,
@@ -5850,9 +5869,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "Invalid or expired payment link" });
       }
 
+      // If already paid, return success with alreadyPaid flag (don't return error)
       if (quote.paidAt) {
-        return res.status(400).json({ 
-          message: "This quote has already been paid",
+        res.set({
+          'Cache-Control': 'no-cache, no-store, must-revalidate',
+          'Pragma': 'no-cache',
+          'Expires': '0'
+        });
+        return res.json({ 
+          quote,
+          alreadyPaid: true,
           paidAt: quote.paidAt
         });
       }
@@ -5872,11 +5898,40 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       res.json({ 
         quote,
-        alreadyPaid: !!quote.paidAt
+        alreadyPaid: false
       });
     } catch (error) {
       console.error("Error getting quote by payment token:", error);
       res.status(500).json({ message: "Failed to load payment page" });
+    }
+  });
+
+  // Download PDF by payment token (PUBLIC - no auth required!)
+  app.get("/api/quotes/payment/:token/pdf", async (req, res) => {
+    try {
+      const { token } = req.params;
+      const quote = await storage.getQuoteByPaymentToken(token);
+
+      if (!quote) {
+        return res.status(404).json({ message: "Invalid payment link" });
+      }
+
+      // Get company info
+      const company = await storage.getCompanyByUserId(quote.userId);
+
+      // Generate PDF
+      const pdfBuffer = await generateQuotePDFKit(quote, company);
+
+      res.set({
+        'Content-Type': 'application/pdf',
+        'Content-Disposition': `attachment; filename="quote-${quote.number || 'receipt'}.pdf"`,
+        'Content-Length': pdfBuffer.length.toString()
+      });
+
+      res.send(pdfBuffer);
+    } catch (error) {
+      console.error("Error generating PDF by payment token:", error);
+      res.status(500).json({ message: "Failed to generate PDF" });
     }
   });
 
