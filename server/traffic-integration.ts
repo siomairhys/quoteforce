@@ -66,8 +66,12 @@ interface CreateProjectForUserResult {
 }
 
 /**
- * Create a Traffic project and add a user as the ONLY owner using X-Access-Key
+ * Create a Traffic project and add a user as owner using X-Access-Key
  * This is the preferred method - no user password storage required
+ * 
+ * NOTE: The system admin (X-Access-Key owner) is automatically added as a project
+ * owner by Traffic CRM and cannot be removed. This is a Traffic API limitation.
+ * The user will be added as a co-owner with top-center hexagon position.
  * 
  * @param trafficUserId - The user's ID in Traffic CRM
  * @param projectTitle - Title for the new project
