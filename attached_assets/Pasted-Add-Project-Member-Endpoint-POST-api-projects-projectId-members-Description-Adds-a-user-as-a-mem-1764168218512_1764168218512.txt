@@ -1,0 +1,41 @@
+Add Project Member
+Endpoint: POST /api/projects/:projectId/members
+Description: Adds a user as a member to a project. If the user is already a member, updates their hexagon position. New members (except owners) are added with "pending" status and require approval.
+Authentication: Required (session-based or Bearer token)
+URL Parameters:
+projectId (integer, required) - The ID of the project
+Request Body:
+{  "userId": 123,  "role": "member",  "hexagonPosition": "0,0"}
+Field Descriptions:
+userId (required, integer) - The ID of the user to add to the project
+role (optional, string) - The role of the member in the project
+Possible values: "owner", "admin", "member" (default: "member")
+hexagonPosition (optional, string) - The position in the hexagonal grid visualization (format: "q,r" coordinates)
+Response:
+Success (200): Returns the created or updated project member object.
+{  "id": 1,  "projectId": 51,  "userId": 123,  "role": "member",  "status": "pending",  "hexagonPosition": "0,0",  "joinedAt": "2025-11-18T08:00:00.000Z"}
+Response Fields:
+id - Unique project member record ID
+projectId - The project ID
+userId - The user ID
+role - Member role ("owner", "admin", or "member")
+status - Membership status:
+"pending" - Awaiting approval (default for non-owners)
+"active" - Full access granted
+"inactive" - Membership deactivated
+hexagonPosition - Position in hexagonal team grid
+joinedAt - Timestamp when member was added
+Error Responses:
+Error (401) - Unauthorized
+{  "message": "Authentication required"}
+Error (500) - Server error
+{  "message": "Failed to add project member"}
+Automatic Actions:
+When a member is added to a project:
+Notification to Invitee - The invited user receives a "project_invitation" notification
+Notification to Owner - The project owner receives a "pending_member_approval" notification
+Chat Group - The new member is automatically added to the project's team chat group
+Calendar Sync - Project calendar is synchronized with the new member list in MeetCal
+Example Usage:
+curl -X POST https://your-domain/api/projects/51/members \  -H "Content-Type: application/json" \  -H "Cookie: connect.sid=your-session-cookie" \  -d '{    "userId": 123,    "role": "member",    "hexagonPosition": "1,0"  }'
+ 
