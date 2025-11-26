@@ -16,6 +16,9 @@ export const users = pgTable("users", {
   subscriptionEndDate: timestamp("subscription_end_date"),
   subscriptionAutoRenew: boolean("subscription_auto_renew").default(true), // false = will cancel at end date
   pendingSubscriptionTier: text("pending_subscription_tier"), // Tier to switch to after current subscription ends
+  // Traffic CRM Integration - only need userId, no password storage required
+  trafficUserId: integer("traffic_user_id"), // User's ID in Traffic CRM (for adding as project owner)
+  trafficProjectId: integer("traffic_project_id"), // User's dedicated project in Traffic CRM
   createdAt: timestamp("created_at").defaultNow(),
 });
 
