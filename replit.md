@@ -27,12 +27,24 @@ The frontend is built with React 18, TypeScript, and Vite, utilizing Radix UI co
     -   **Cross-System Duplicate Prevention**: Email-based lead matching detects leads from ProspectIQ, quoting system, or any other system
     -   **Three-Tier Lead Checking**: (1) Cached trafficLeadId, (2) Traffic API email search, (3) Create new if none found
     -   **Automatic Lead & Task Creation**: Creates/reuses leads and tasks when sending quotes or proposals
-    -   **Database Fields**: Stores `trafficProjectId`, `trafficLeadId`, `trafficTaskId` on quotes/proposals; `trafficLeadId` on clients
+    -   **Project Creation via X-Access-Key**: 
+        -   Creates dedicated projects for users with `createProjectForUser(trafficUserId, title, companyName)`
+        -   No password storage required - only needs user's Traffic ID
+        -   Users added as owner with top-center hexagon position (0,-5)
+        -   **Known limitation**: System admin (X-Access-Key owner) is automatically added as project owner by Traffic API and cannot be removed
+    -   **Database Fields**: 
+        -   Users: `trafficUserId` (their Traffic CRM user ID), `trafficProjectId` (their dedicated project)
+        -   Quotes/Proposals: `trafficProjectId`, `trafficLeadId`, `trafficTaskId`
+        -   Clients: `trafficLeadId`
     -   **Authentication Methods**: 
-        -   Lead endpoints: `X-Access-Key` header
-        -   Task creation: API key in request body (Bearer auth also supported)
-        -   Task updates: **NOT SUPPORTED** - Requires authenticated user session (not System Admin API key)
-    -   **Known Limitations**: Task status updates cannot be performed programmatically with API keys alone. Tasks must be updated manually in Traffic CRM or requires implementing OAuth/session-based authentication.
+        -   All operations: `X-Access-Key` header (preferred - no password storage)
+        -   Task creation: API key in request body
+        -   Task updates: **NOT SUPPORTED** - Requires authenticated user session
+    -   **X-Access-Key Capabilities**: Create projects, add/position members, create leads/tasks, remove regular members
+    -   **Known Limitations**: 
+        -   Task status updates require manual action in Traffic CRM
+        -   Project owners (including auto-added system admin) cannot be removed via API
+        -   Project deletion requires manual action in Traffic CRM
     -   **Implementation**: `server/traffic-integration.ts` with comprehensive logging and graceful error handling
 -   **Subscription Tiers**: Free, Premium, and VIP tiers with feature restrictions (e.g., quote limits, API access) enforced by payment tier.
 -   **API Key Management**: Secure storage of encrypted API credentials (Stripe, QuickBooks, PayPal) per user in the database using AES-256-CBC, with environment variable fallback.
