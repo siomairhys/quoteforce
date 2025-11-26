@@ -4,8 +4,15 @@
  * Detects and reuses leads created by ProspectIQ or any other system
  * 
  * Authentication Methods:
- * - X-Access-Key: System-level API key for read/task operations
- * - Bearer Token: User session token for project/lead creation (associates with user account)
+ * - X-Access-Key: System-level API key for all operations (preferred)
+ *   - Can create projects, add members, set positions, create leads/tasks
+ *   - No user password storage required - only needs trafficUserId
+ * 
+ * Project Creation Flow:
+ * 1. Create project using X-Access-Key (POST /api/projects)
+ * 2. Add user as owner using their trafficUserId (POST /api/projects/:id/members)
+ * 3. Set hexagon position to top center (0,-5) for the owner
+ * 4. User becomes the ONLY owner - no other members added automatically
  */
 
 interface TrafficClient {
@@ -51,7 +58,154 @@ interface TrafficProjectResult {
   error?: string;
 }
 
+interface CreateProjectForUserResult {
+  success: boolean;
+  projectId?: number;
+  projectTitle?: string;
+  error?: string;
+}
+
 /**
+ * Create a Traffic project and add a user as the ONLY owner using X-Access-Key
+ * This is the preferred method - no user password storage required
+ * 
+ * @param trafficUserId - The user's ID in Traffic CRM
+ * @param projectTitle - Title for the new project
+ * @param companyName - Company name for the project description
+ * @returns Project creation result with projectId
+ */
+export async function createProjectForUser(
+  trafficUserId: number,
+  projectTitle: string,
+  companyName?: string
+): Promise<CreateProjectForUserResult> {
+  const trafficApiKey = process.env.TRAFFIC_API_KEY;
+  const trafficBaseUrl = process.env.TRAFFIC_BASE_URL;
+
+  if (!trafficApiKey || !trafficBaseUrl) {
+    return { success: false, error: 'Traffic API key or base URL not configured' };
+  }
+
+  const cleanBaseUrl = trafficBaseUrl.replace(/\/$/, '');
+
+  try {
+    console.log(`📁 Creating Traffic project for user ${trafficUserId}: ${projectTitle}`);
+
+    // Step 1: Create the project using X-Access-Key
+    const projectData = {
+      title: projectTitle,
+      description: companyName 
+        ? `Quote Force project for ${companyName}` 
+        : 'Quote Force integration project',
+      status: 'active',
+      enableTaskStatuses: true,
+      enableTaskPriorities: true
+    };
+
+    const projectResponse = await fetch(`${cleanBaseUrl}/api/projects`, {
+      method: 'POST',
+      headers: {
+        'X-Access-Key': trafficApiKey,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(projectData)
+    });
+
+    if (!projectResponse.ok) {
+      const error = await projectResponse.text();
+      console.error(`❌ Failed to create project: ${projectResponse.status}`);
+      console.error(`   Error: ${error}`);
+      return { success: false, error: `Project creation failed: ${projectResponse.status}` };
+    }
+
+    const project = await projectResponse.json();
+    const projectId = project.id;
+    console.log(`✅ Created Traffic project: ID ${projectId}`);
+
+    // Step 2: Add the user as owner with top-center hexagon position
+    console.log(`👤 Adding user ${trafficUserId} as project owner...`);
+    
+    const memberResponse = await fetch(`${cleanBaseUrl}/api/projects/${projectId}/members`, {
+      method: 'POST',
+      headers: {
+        'X-Access-Key': trafficApiKey,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        userId: trafficUserId,
+        role: 'owner',
+        hexagonPosition: '0,-5' // Top center position in the hive
+      })
+    });
+
+    if (memberResponse.ok) {
+      const member = await memberResponse.json();
+      console.log(`✅ User added as owner at position ${member.hexagonPosition}`);
+    } else {
+      const memberError = await memberResponse.text();
+      console.warn(`⚠️ Could not add user as member: ${memberError}`);
+      // Continue - project was still created
+    }
+
+    return {
+      success: true,
+      projectId: projectId,
+      projectTitle: project.title
+    };
+
+  } catch (error) {
+    console.error('Error creating Traffic project for user:', error);
+    return { success: false, error: String(error) };
+  }
+}
+
+/**
+ * Look up a Traffic user by email using X-Access-Key
+ * Returns the user's Traffic ID if found
+ */
+export async function findTrafficUserByEmail(email: string): Promise<{ found: boolean; userId?: number; error?: string }> {
+  const trafficApiKey = process.env.TRAFFIC_API_KEY;
+  const trafficBaseUrl = process.env.TRAFFIC_BASE_URL;
+
+  if (!trafficApiKey || !trafficBaseUrl) {
+    return { found: false, error: 'Traffic API key or base URL not configured' };
+  }
+
+  const cleanBaseUrl = trafficBaseUrl.replace(/\/$/, '');
+
+  try {
+    console.log(`🔍 Looking up Traffic user by email: ${email}`);
+
+    const response = await fetch(`${cleanBaseUrl}/api/users?email=${encodeURIComponent(email)}`, {
+      headers: {
+        'X-Access-Key': trafficApiKey,
+        'Content-Type': 'application/json'
+      }
+    });
+
+    if (response.ok) {
+      const users = await response.json();
+      if (Array.isArray(users) && users.length > 0) {
+        const user = users[0];
+        console.log(`✅ Found Traffic user: ID ${user.id}`);
+        return { found: true, userId: user.id };
+      } else if (users && users.id) {
+        console.log(`✅ Found Traffic user: ID ${users.id}`);
+        return { found: true, userId: users.id };
+      }
+    }
+
+    console.log(`ℹ️ No Traffic user found for email: ${email}`);
+    return { found: false };
+
+  } catch (error) {
+    console.error('Error looking up Traffic user:', error);
+    return { found: false, error: String(error) };
+  }
+}
+
+/**
+ * @deprecated Use createProjectForUser instead - no password storage required
  * Login to Traffic CRM and get a session token
  * This token can be used for Bearer authentication to associate projects with user
  */
