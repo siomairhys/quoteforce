@@ -19,6 +19,9 @@ export const users = pgTable("users", {
   // Traffic CRM Integration - only need userId, no password storage required
   trafficUserId: integer("traffic_user_id"), // User's ID in Traffic CRM (for adding as project owner)
   trafficProjectId: integer("traffic_project_id"), // User's dedicated project in Traffic CRM
+  // Incodee PanelX Integration - centralized authentication
+  panelxApiKeyName: text("panelx_api_key_name"), // Display name for the API key (e.g., "Production Server")
+  panelxApiKey: text("panelx_api_key"), // Encrypted API key from Incodee PanelX
   createdAt: timestamp("created_at").defaultNow(),
 });
 
