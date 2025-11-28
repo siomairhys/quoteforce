@@ -1875,6 +1875,86 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Incodee PanelX API Key routes
+  app.get("/api/panelx-settings", requireAuth, async (req, res) => {
+    try {
+      const user = await storage.getUser(req.session.userId!);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      // Only return configuration status - never expose the API key (even masked) to the frontend
+      // The encrypted key is stored in the database and only decrypted for backend operations
+      res.json({
+        keyName: user.panelxApiKeyName || null,
+        isConfigured: !!(user.panelxApiKeyName && user.panelxApiKey),
+      });
+    } catch (error) {
+      console.error("Error fetching PanelX settings:", error);
+      res.status(500).json({ message: "Failed to fetch PanelX settings" });
+    }
+  });
+
+  app.put("/api/panelx-settings", requireAuth, async (req, res) => {
+    try {
+      const { keyName, apiKey } = req.body;
+      const userId = req.session.userId!;
+
+      if (!keyName || keyName.trim() === "") {
+        return res.status(400).json({ message: "API key name is required" });
+      }
+
+      // Encrypt the API key before storing
+      const { encrypt } = await import('./crypto.js');
+      const encryptedKey = apiKey ? encrypt(apiKey) : null;
+
+      // Update user with encrypted key
+      const updatedUser = await storage.updateUser(userId, {
+        panelxApiKeyName: keyName.trim(),
+        panelxApiKey: encryptedKey,
+      });
+
+      if (!updatedUser) {
+        return res.status(500).json({ message: "Failed to save PanelX settings" });
+      }
+
+      res.json({
+        success: true,
+        message: "Incodee PanelX API key saved successfully",
+        keyName: updatedUser.panelxApiKeyName,
+        isConfigured: !!(updatedUser.panelxApiKeyName && updatedUser.panelxApiKey),
+      });
+    } catch (error) {
+      console.error("Error saving PanelX settings:", error);
+      res.status(500).json({ message: "Failed to save PanelX settings" });
+    }
+  });
+
+  app.delete("/api/panelx-settings", requireAuth, async (req, res) => {
+    try {
+      const userId = req.session.userId!;
+
+      // Clear the PanelX API key settings
+      const updatedUser = await storage.updateUser(userId, {
+        panelxApiKeyName: null,
+        panelxApiKey: null,
+      });
+
+      if (!updatedUser) {
+        return res.status(500).json({ message: "Failed to delete PanelX settings" });
+      }
+
+      res.json({
+        success: true,
+        message: "Incodee PanelX API key removed",
+        isConfigured: false,
+      });
+    } catch (error) {
+      console.error("Error deleting PanelX settings:", error);
+      res.status(500).json({ message: "Failed to delete PanelX settings" });
+    }
+  });
+
   // Subscription routes
   app.get("/api/subscription", requireAuth, async (req, res) => {
     try {
