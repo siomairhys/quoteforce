@@ -1685,6 +1685,43 @@ export async function registerRoutes(app: Express): Promise<Server> {
     next();
   };
 
+  // PanelX subscription validation middleware (optional - doesn't block if PanelX not configured)
+  const validatePanelXAccess = async (req: any, res: any, next: any) => {
+    const panelxApiKey = process.env.PANELX_API_KEY;
+    
+    // Skip if PanelX not configured
+    if (!panelxApiKey) {
+      return next();
+    }
+
+    try {
+      const user = await storage.getUser(req.session.userId);
+      
+      // Skip if user doesn't have PanelX account linked
+      if (!user?.panelxUserId) {
+        return next();
+      }
+
+      // Check access with PanelX
+      const accessResult = await validateUserAccess(panelxApiKey, user.panelxUserId);
+      
+      // Attach subscription info to request for use in routes
+      req.panelxAccess = accessResult;
+      
+      if (!accessResult.hasAccess) {
+        console.warn(`⚠️ PanelX access denied for user ${user.username}: ${accessResult.error || 'No active subscription'}`);
+        // Don't block - just log. User can still use local subscription tier
+      } else {
+        console.log(`✅ PanelX access confirmed for user ${user.username}`);
+      }
+    } catch (error) {
+      console.error(`❌ PanelX access check error:`, error);
+      // Don't block - continue with local auth
+    }
+    
+    next();
+  };
+
   // Auth routes
   app.post("/api/auth/register", async (req, res) => {
     try {
@@ -1883,14 +1920,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // User routes
-  app.get("/api/auth/me", requireAuth, async (req, res) => {
+  app.get("/api/auth/me", requireAuth, validatePanelXAccess, async (req: any, res) => {
     try {
       const user = await storage.getUser(req.session.userId!);
       if (!user) {
         return res.status(404).json({ message: "User not found" });
       }
       const { password, ...userWithoutPassword } = user;
-      res.json({ user: userWithoutPassword });
+      
+      // Include PanelX access info if available
+      res.json({ 
+        user: userWithoutPassword,
+        panelxAccess: req.panelxAccess || null
+      });
     } catch (error) {
       console.error("Error fetching user:", error);
       res.status(500).json({ message: "Failed to fetch user" });
@@ -2021,8 +2063,56 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Check PanelX subscription status for current user
+  app.get("/api/panelx-status", requireAuth, async (req, res) => {
+    try {
+      const user = await storage.getUser(req.session.userId!);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      const panelxApiKey = process.env.PANELX_API_KEY;
+      
+      // Check if PanelX is configured
+      if (!panelxApiKey) {
+        return res.json({
+          configured: false,
+          linked: false,
+          hasAccess: null,
+          message: "PanelX not configured (PANELX_API_KEY not set)",
+        });
+      }
+
+      // Check if user is linked to PanelX
+      if (!user.panelxUserId) {
+        return res.json({
+          configured: true,
+          linked: false,
+          hasAccess: null,
+          message: "User not linked to PanelX",
+        });
+      }
+
+      // Check subscription access
+      const accessResult = await validateUserAccess(panelxApiKey, user.panelxUserId);
+      
+      res.json({
+        configured: true,
+        linked: true,
+        panelxUserId: user.panelxUserId,
+        hasAccess: accessResult.hasAccess,
+        subscription: accessResult.subscription,
+        app: accessResult.app,
+        error: accessResult.error,
+      });
+    } catch (error) {
+      console.error("Error checking PanelX status:", error);
+      res.status(500).json({ message: "Failed to check PanelX status" });
+    }
+  });
+
   // Subscription routes
-  app.get("/api/subscription", requireAuth, async (req, res) => {
+  app.get("/api/subscription", requireAuth, validatePanelXAccess, async (req: any, res) => {
     try {
       const user = await storage.getUser(req.session.userId!);
       if (!user) {
@@ -2035,6 +2125,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         subscriptionEndDate: user.subscriptionEndDate,
         subscriptionAutoRenew: user.subscriptionAutoRenew,
         pendingSubscriptionTier: user.pendingSubscriptionTier,
+        panelxAccess: req.panelxAccess || null,
       });
     } catch (error) {
       console.error("Error fetching subscription:", error);

@@ -48,6 +48,25 @@ The frontend is built with React 18, TypeScript, and Vite, utilizing Radix UI co
     -   **Implementation**: `server/traffic-integration.ts` with comprehensive logging and graceful error handling
 -   **Subscription Tiers**: Free, Premium, and VIP tiers with feature restrictions (e.g., quote limits, API access) enforced by payment tier.
 -   **API Key Management**: Secure storage of encrypted API credentials (Stripe, QuickBooks, PayPal) per user in the database using AES-256-CBC, with environment variable fallback.
+-   **Incodee PanelX Integration**: 
+    -   **Centralized Authentication**: Single sign-on across all connected applications (ProspectIQ, QuoteForce, etc.)
+    -   **Authentication Flow**:
+        -   User registers in Quote Force → also registered in PanelX (same credentials)
+        -   User logs in → authenticated via PanelX (if configured) or local auth fallback
+        -   PanelX issues JWT tokens with 7-day expiry
+    -   **Subscription-Based Access Control**: PanelX manages app subscriptions; admin grants access per app
+    -   **Environment Variables**:
+        -   `PANELX_API_KEY`: System-level API key for Quote Force app (used for all auth operations)
+        -   `PANELX_BASE_URL`: PanelX portal URL (defaults to https://incodee-panelx.replit.app)
+    -   **Database Fields**:
+        -   Users: `panelxUserId` (UUID from PanelX), `panelxApiKeyName`, `panelxApiKey` (encrypted)
+    -   **API Endpoints**:
+        -   `GET /api/panelx-settings`: Get current PanelX API key configuration (name + isConfigured status)
+        -   `PUT /api/panelx-settings`: Save PanelX API key (encrypted)
+        -   `DELETE /api/panelx-settings`: Remove PanelX API key
+        -   `GET /api/panelx-status`: Check PanelX subscription status for current user
+    -   **Implementation**: `server/panelx-integration.ts` with functions for register, login, verify, and validate-access
+    -   **Graceful Degradation**: If PanelX is not configured or fails, local authentication still works
 
 ### System Design Choices
 -   Separate client and server components for a full-stack architecture.
