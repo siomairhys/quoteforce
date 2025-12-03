@@ -14,6 +14,7 @@ import OAuthClient from "intuit-oauth";
 import { z } from "zod";
 import { nanoid } from "nanoid";
 import { createTrafficLeadAndTask, updateTrafficTaskStatus, updateTrafficLeadStatus } from "./traffic-integration";
+import { registerUserInPanelX, loginUserViaPanelX, validateUserAccess } from "./panelx-integration.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -1743,15 +1744,48 @@ export async function registerRoutes(app: Express): Promise<Server> {
         type: "default",
       });
 
+      // PanelX Integration: Register user in central auth system
+      // Uses system-level PANELX_API_KEY for registration operations
+      const panelxApiKey = process.env.PANELX_API_KEY;
+      let panelxUserId: string | undefined;
+      
+      if (panelxApiKey) {
+        try {
+          console.log(`🔐 Registering user in PanelX: ${requestData.username}`);
+          const panelxResult = await registerUserInPanelX(
+            panelxApiKey,
+            requestData.username,
+            requestData.password, // Use original password (PanelX will hash it)
+            requestData.email
+          );
+          
+          if (panelxResult.success && panelxResult.userId) {
+            panelxUserId = panelxResult.userId;
+            // Update user with PanelX user ID
+            await storage.updateUser(user.id, { panelxUserId });
+            console.log(`✅ User registered in PanelX with ID: ${panelxUserId}`);
+          } else {
+            // Log warning but don't fail registration - local auth still works
+            console.warn(`⚠️ PanelX registration failed: ${panelxResult.error}`);
+          }
+        } catch (panelxError) {
+          // Log error but don't fail registration - local auth still works
+          console.error(`❌ PanelX registration error:`, panelxError);
+        }
+      } else {
+        console.log(`ℹ️ PanelX not configured (PANELX_API_KEY not set)`);
+      }
+
       // Log registration
-      console.log(`User ${user.username} registered successfully (email: ${user.email}, role: ${user.role})`);
+      console.log(`User ${user.username} registered successfully (email: ${user.email}, role: ${user.role}${panelxUserId ? `, panelxUserId: ${panelxUserId}` : ''})`);
 
       // Return response matching the specification
       return res.status(201).json({
         id: user.id,
         name: user.username,
         email: user.email,
-        createdAt: user.createdAt
+        createdAt: user.createdAt,
+        panelxLinked: !!panelxUserId
       });
     } catch (error: any) {
       console.error("Registration error:", error);
