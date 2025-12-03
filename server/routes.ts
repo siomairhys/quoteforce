@@ -1816,19 +1816,51 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ message: "Invalid username or password" });
       }
 
-      console.log(`Comparing password for user: ${user.username}, stored hash length: ${user.password.length}`);
-      const validPassword = await bcrypt.compare(password, user.password);
-      console.log(`Password valid: ${validPassword}`);
+      // PanelX Integration: Authenticate via central auth system if configured
+      const panelxApiKey = process.env.PANELX_API_KEY;
+      let panelxAuthenticated = false;
+      let panelxToken: string | undefined;
 
-      if (!validPassword) {
-        return res.status(401).json({ message: "Invalid username or password" });
+      if (panelxApiKey && user.panelxUserId) {
+        try {
+          console.log(`🔐 Authenticating via PanelX for user: ${username}`);
+          const panelxResult = await loginUserViaPanelX(panelxApiKey, username, password);
+          
+          if (panelxResult.success && panelxResult.token) {
+            panelxAuthenticated = true;
+            panelxToken = panelxResult.token;
+            console.log(`✅ PanelX authentication successful`);
+          } else {
+            console.warn(`⚠️ PanelX authentication failed: ${panelxResult.error}`);
+            // Fall through to local authentication
+          }
+        } catch (panelxError) {
+          console.error(`❌ PanelX authentication error:`, panelxError);
+          // Fall through to local authentication
+        }
+      }
+
+      // If PanelX auth succeeded, skip local password check
+      // Otherwise, verify against local password hash
+      if (!panelxAuthenticated) {
+        console.log(`Comparing password for user: ${user.username}, stored hash length: ${user.password.length}`);
+        const validPassword = await bcrypt.compare(password, user.password);
+        console.log(`Password valid: ${validPassword}`);
+
+        if (!validPassword) {
+          return res.status(401).json({ message: "Invalid username or password" });
+        }
       }
 
       // Set session data directly without regeneration for now
       req.session.userId = user.id;
 
-      console.log(`User ${user.username} logged in successfully, session: ${req.session.id}, userId: ${req.session.userId}`);
-      res.json({ user: { ...user, password: undefined } });
+      console.log(`User ${user.username} logged in successfully (${panelxAuthenticated ? 'via PanelX' : 'local auth'}), session: ${req.session.id}, userId: ${req.session.userId}`);
+      res.json({ 
+        user: { ...user, password: undefined },
+        panelxLinked: !!user.panelxUserId,
+        authMethod: panelxAuthenticated ? 'panelx' : 'local'
+      });
     } catch (error: any) {
       console.error("Login error:", error);
       res.status(500).json({ message: "An error occurred during login. Please try again." });
