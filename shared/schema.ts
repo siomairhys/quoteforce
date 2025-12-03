@@ -22,6 +22,7 @@ export const users = pgTable("users", {
   // Incodee PanelX Integration - centralized authentication
   panelxApiKeyName: text("panelx_api_key_name"), // Display name for the API key (e.g., "Production Server")
   panelxApiKey: text("panelx_api_key"), // Encrypted API key from Incodee PanelX
+  panelxUserId: text("panelx_user_id"), // User's ID in Incodee PanelX (UUID from central auth system)
   createdAt: timestamp("created_at").defaultNow(),
 });
 
