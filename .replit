@@ -44,3 +44,8 @@ author = "agent"
 task = "shell.exec"
 args = "npm run dev"
 waitForPort = 5000
+
+[userenv]
+
+[userenv.shared]
+PANELX_BASE_URL = "https://incodee-panelx.replit.app"
