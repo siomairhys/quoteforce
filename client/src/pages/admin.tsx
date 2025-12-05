@@ -288,6 +288,191 @@ function TierConfigCard({ tier, onUpdate, isUpdating }: TierConfigCardProps) {
   );
 }
 
+function PanelXSettingsCard() {
+  const { toast } = useToast();
+  const [baseUrl, setBaseUrl] = useState('');
+  const [keyName, setKeyName] = useState('');
+  const [apiKey, setApiKey] = useState('');
+  const [showApiKey, setShowApiKey] = useState(false);
+
+  const { data: panelxSettings, isLoading } = useQuery({
+    queryKey: ["/api/admin/panelx-settings"],
+  });
+
+  useEffect(() => {
+    if (panelxSettings) {
+      setBaseUrl((panelxSettings as any).baseUrl || '');
+      setKeyName((panelxSettings as any).keyName || '');
+    }
+  }, [panelxSettings]);
+
+  const saveMutation = useMutation({
+    mutationFn: async (data: { baseUrl: string; keyName: string; apiKey: string }) => {
+      const response = await apiRequest("PUT", "/api/admin/panelx-settings", data);
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({ title: "PanelX settings saved successfully" });
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/panelx-settings"] });
+      setApiKey('');
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error saving PanelX settings",
+        description: error.message,
+        variant: "destructive"
+      });
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest("DELETE", "/api/admin/panelx-settings");
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({ title: "PanelX settings removed" });
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/panelx-settings"] });
+      setBaseUrl('');
+      setKeyName('');
+      setApiKey('');
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error removing PanelX settings",
+        description: error.message,
+        variant: "destructive"
+      });
+    },
+  });
+
+  const handleSave = () => {
+    if (!baseUrl.trim()) {
+      toast({ title: "Portal URL is required", variant: "destructive" });
+      return;
+    }
+    if (!keyName.trim()) {
+      toast({ title: "API key name is required", variant: "destructive" });
+      return;
+    }
+    if (!(panelxSettings as any)?.isConfigured && !apiKey.trim()) {
+      toast({ title: "API key is required for initial setup", variant: "destructive" });
+      return;
+    }
+    saveMutation.mutate({ baseUrl, keyName, apiKey });
+  };
+
+  const isConfigured = (panelxSettings as any)?.isConfigured;
+
+  return (
+    <Card>
+      <CardHeader>
+        <div className="flex items-center space-x-2">
+          <Key className="h-5 w-5 text-primary" />
+          <CardTitle className="text-foreground">Incodee PanelX</CardTitle>
+        </div>
+        <CardDescription className="text-muted-foreground">
+          Configure your Incodee PanelX API key for centralized authentication across all your applications
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-6">
+        {isLoading ? (
+          <div className="text-center py-4 text-muted-foreground">Loading...</div>
+        ) : (
+          <>
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="panelx-base-url">Portal URL</Label>
+                <Input
+                  id="panelx-base-url"
+                  type="url"
+                  value={baseUrl}
+                  onChange={(e) => setBaseUrl(e.target.value)}
+                  placeholder="https://incodee-panelx.replit.app"
+                  data-testid="input-panelx-base-url"
+                />
+                <p className="text-xs text-muted-foreground">
+                  The URL of your Incodee PanelX portal
+                </p>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="panelx-key-name">Name</Label>
+                <Input
+                  id="panelx-key-name"
+                  value={keyName}
+                  onChange={(e) => setKeyName(e.target.value)}
+                  placeholder="QuoteForce"
+                  data-testid="input-panelx-key-name"
+                />
+                <p className="text-xs text-muted-foreground">
+                  A descriptive name to identify this API key
+                </p>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="panelx-api-key">API Key</Label>
+                <div className="relative">
+                  <Input
+                    id="panelx-api-key"
+                    type={showApiKey ? "text" : "password"}
+                    value={apiKey}
+                    onChange={(e) => setApiKey(e.target.value)}
+                    placeholder={isConfigured ? "••••••••••••••••" : "sk_your_api_key_here"}
+                    data-testid="input-panelx-api-key"
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="absolute right-2 top-1/2 -translate-y-1/2"
+                    onClick={() => setShowApiKey(!showApiKey)}
+                  >
+                    {showApiKey ? <XCircle className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </Button>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Your API key from Incodee PanelX (starts with sk_)
+                  {isConfigured && " - Leave blank to keep existing key"}
+                </p>
+              </div>
+            </div>
+
+            {isConfigured && (
+              <div className="flex items-center space-x-2 text-sm text-green-600">
+                <CheckCircle className="h-4 w-4" />
+                <span>PanelX authentication is configured and active</span>
+              </div>
+            )}
+
+            <div className="flex gap-3 pt-2">
+              <Button
+                onClick={handleSave}
+                disabled={saveMutation.isPending}
+                className="bg-primary hover:bg-primary/90 text-white"
+                data-testid="button-save-panelx-settings"
+              >
+                {saveMutation.isPending ? "Saving..." : "Save"}
+              </Button>
+              {isConfigured && (
+                <Button
+                  variant="outline"
+                  onClick={() => deleteMutation.mutate()}
+                  disabled={deleteMutation.isPending}
+                  className="border-red-600 text-red-600 hover:bg-red-600 hover:text-white"
+                  data-testid="button-remove-panelx-settings"
+                >
+                  {deleteMutation.isPending ? "Removing..." : "Remove Configuration"}
+                </Button>
+              )}
+            </div>
+          </>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
 export default function AdminPanel() {
   const [location] = useLocation();
   const { toast } = useToast();
@@ -1626,6 +1811,9 @@ export default function AdminPanel() {
               </div>
             </CardContent>
           </Card>
+
+          {/* Incodee PanelX Settings */}
+          <PanelXSettingsCard />
 
           {/* Backup & Maintenance */}
           <Card>
