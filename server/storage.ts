@@ -9,6 +9,7 @@ export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
   getUserByEmail(email: string): Promise<User | undefined>;
+  getUserByPanelxUserId(panelxUserId: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
   deleteUser(id: string): Promise<boolean>;
   promoteToAdmin(userId: string): Promise<any>;
@@ -168,6 +169,11 @@ export class DatabaseStorage implements IStorage {
 
   async getUserByEmail(email: string): Promise<User | undefined> {
     const [user] = await db.select().from(users).where(eq(users.email, email));
+    return user || undefined;
+  }
+
+  async getUserByPanelxUserId(panelxUserId: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.panelxUserId, panelxUserId));
     return user || undefined;
   }
 

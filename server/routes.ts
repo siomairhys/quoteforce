@@ -1837,104 +1837,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Username and password are required" });
       }
 
-      // Try to find user by username first, then by email
-      let user = await storage.getUserByUsername(username);
-      console.log(`User found by username: ${!!user}`);
-      if (!user) {
-        user = await storage.getUserByEmail(username);
-        console.log(`User found by email: ${!!user}`);
-      }
-
-      // PanelX Integration: Authenticate via central auth system
+      // PanelX-FIRST Authentication Flow
+      // 1. Try PanelX authentication first (primary)
+      // 2. Fall back to local database authentication if PanelX fails
+      
+      let user: any = null;
       let panelxAuthenticated = false;
       let panelxToken: string | undefined;
       let panelxUser: any = null;
 
-      // System-level PanelX credentials (fallback for new users)
+      // System-level PanelX credentials
       const systemPanelxApiKey = process.env.PANELX_API_KEY;
       const systemPanelxBaseUrl = process.env.PANELX_BASE_URL || 'https://incodee-panelx.replit.app';
 
-      if (user) {
-        // Existing user - try per-user PanelX config first, then system-level fallback
-        const hasPanelXConfig = user.panelxApiKey && user.panelxBaseUrl;
-        
-        if (hasPanelXConfig) {
-          try {
-            console.log(`🔐 Authenticating via per-user PanelX config for: ${username}`);
-            
-            // Decrypt the API key
-            const { decrypt } = await import('./crypto.js');
-            const decryptedApiKey = decrypt(user.panelxApiKey!);
-            
-            const panelxResult = await loginUserViaPanelX(decryptedApiKey, user.panelxBaseUrl!, username, password);
-            
-            if (panelxResult.success && panelxResult.token) {
-              panelxAuthenticated = true;
-              panelxToken = panelxResult.token;
-              panelxUser = panelxResult.user;
-              
-              // Store the PanelX user ID if not already set
-              if (!user.panelxUserId && panelxResult.user?.id) {
-                await storage.updateUser(user.id, {
-                  panelxUserId: panelxResult.user.id,
-                });
-              }
-              
-              console.log(`✅ PanelX authentication successful (per-user config)`);
-            } else {
-              console.warn(`⚠️ PanelX authentication failed: ${panelxResult.error}`);
-            }
-          } catch (panelxError) {
-            console.error(`❌ PanelX authentication error:`, panelxError);
-          }
-        } else if (systemPanelxApiKey) {
-          // Try system-level PanelX as fallback for existing user without per-user config
-          try {
-            console.log(`🔐 Authenticating via system PanelX for: ${username}`);
-            
-            const panelxResult = await loginUserViaPanelX(systemPanelxApiKey, systemPanelxBaseUrl, username, password);
-            
-            if (panelxResult.success && panelxResult.token) {
-              panelxAuthenticated = true;
-              panelxToken = panelxResult.token;
-              panelxUser = panelxResult.user;
-              
-              // Store the PanelX user ID if not already set
-              if (!user.panelxUserId && panelxResult.user?.id) {
-                await storage.updateUser(user.id, {
-                  panelxUserId: panelxResult.user.id,
-                });
-              }
-              
-              console.log(`✅ PanelX authentication successful (system config)`);
-            } else {
-              console.warn(`⚠️ System PanelX authentication failed: ${panelxResult.error}`);
-            }
-          } catch (panelxError) {
-            console.error(`❌ System PanelX authentication error:`, panelxError);
-          }
-        }
-
-        // If PanelX auth succeeded, skip local password check
-        // Otherwise, verify against local password hash
-        if (!panelxAuthenticated) {
-          console.log(`Comparing password for user: ${user.username}, stored hash length: ${user.password.length}`);
-          const validPassword = await bcrypt.compare(password, user.password);
-          console.log(`Password valid: ${validPassword}`);
-
-          if (!validPassword) {
-            return res.status(401).json({ message: "Invalid username or password" });
-          }
-        }
-      } else {
-        // No local user - try system-level PanelX to auto-provision new user
-        if (!systemPanelxApiKey) {
-          console.log(`No user found and system PanelX not configured`);
-          return res.status(401).json({ message: "Invalid username or password" });
-        }
-
+      // STEP 1: Try PanelX authentication FIRST
+      if (systemPanelxApiKey) {
         try {
-          console.log(`🔐 No local user found, attempting PanelX authentication for: ${username}`);
+          console.log(`🔐 [PanelX-First] Attempting PanelX authentication for: ${username}`);
           
           const panelxResult = await loginUserViaPanelX(systemPanelxApiKey, systemPanelxBaseUrl, username, password);
           
@@ -1943,31 +1862,82 @@ export async function registerRoutes(app: Express): Promise<Server> {
             panelxToken = panelxResult.token;
             panelxUser = panelxResult.user;
             
-            console.log(`✅ PanelX authentication successful, creating local user...`);
+            console.log(`✅ PanelX authentication successful for: ${username}`);
+            console.log(`   PanelX user data:`, JSON.stringify(panelxUser, null, 2));
             
-            // Auto-provision local user from PanelX data
-            const hashedPassword = await bcrypt.hash(password, 10);
-            const newUser = await storage.createUser({
-              username: panelxUser.username || panelxUser.name || username.split('@')[0],
-              email: panelxUser.email || username,
-              password: hashedPassword,
-              role: 'user',
-              panelxUserId: panelxUser.id,
-            });
+            // Look for existing local user by panelxUserId first, then by email
+            user = await storage.getUserByPanelxUserId(panelxUser.id);
+            if (!user) {
+              user = await storage.getUserByEmail(panelxUser.email || username);
+            }
+            if (!user) {
+              user = await storage.getUserByUsername(username);
+            }
             
-            user = newUser;
-            console.log(`✅ Local user auto-provisioned: ${user.username} (panelxUserId: ${panelxUser.id})`);
+            if (user) {
+              // Update existing user with panelxUserId if not set
+              if (!user.panelxUserId) {
+                console.log(`📝 Linking existing user ${user.username} to PanelX ID: ${panelxUser.id}`);
+                await storage.updateUser(user.id, {
+                  panelxUserId: panelxUser.id,
+                });
+                user.panelxUserId = panelxUser.id;
+              }
+            } else {
+              // Auto-provision new local user from PanelX data
+              console.log(`📝 Auto-provisioning new local user from PanelX...`);
+              const hashedPassword = await bcrypt.hash(password, 10);
+              const newUser = await storage.createUser({
+                username: panelxUser.username || panelxUser.name || username.split('@')[0],
+                email: panelxUser.email || username,
+                password: hashedPassword,
+                role: 'user',
+                panelxUserId: panelxUser.id,
+              });
+              
+              user = newUser;
+              console.log(`✅ Local user auto-provisioned: ${user.username} (panelxUserId: ${panelxUser.id})`);
+            }
           } else {
-            console.warn(`⚠️ PanelX authentication failed for new user: ${panelxResult.error}`);
-            return res.status(401).json({ message: "Invalid username or password" });
+            console.warn(`⚠️ PanelX authentication failed: ${panelxResult.error}`);
+            // Continue to local fallback
           }
-        } catch (panelxError: any) {
-          console.error(`❌ PanelX authentication error for new user:`, panelxError);
-          return res.status(401).json({ message: "Invalid username or password" });
+        } catch (panelxError) {
+          console.error(`❌ PanelX authentication error:`, panelxError);
+          // Continue to local fallback
         }
+      } else {
+        console.log(`ℹ️ System PanelX not configured, using local auth only`);
       }
 
-      // Set session data directly without regeneration for now
+      // STEP 2: Fall back to local database authentication if PanelX failed
+      if (!panelxAuthenticated) {
+        console.log(`🔐 [Fallback] Attempting local database authentication for: ${username}`);
+        
+        // Find user by username or email
+        user = await storage.getUserByUsername(username);
+        if (!user) {
+          user = await storage.getUserByEmail(username);
+        }
+        
+        if (!user) {
+          console.log(`❌ No user found for: ${username}`);
+          return res.status(401).json({ message: "Invalid username or password" });
+        }
+
+        // Verify password against local hash
+        console.log(`Comparing password for user: ${user.username}`);
+        const validPassword = await bcrypt.compare(password, user.password);
+        
+        if (!validPassword) {
+          console.log(`❌ Invalid password for: ${username}`);
+          return res.status(401).json({ message: "Invalid username or password" });
+        }
+        
+        console.log(`✅ Local authentication successful for: ${username}`);
+      }
+
+      // Set session data
       req.session.userId = user.id;
 
       console.log(`User ${user.username} logged in successfully (${panelxAuthenticated ? 'via PanelX' : 'local auth'}), session: ${req.session.id}, userId: ${req.session.userId}`);
