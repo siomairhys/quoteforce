@@ -1505,11 +1505,29 @@ export class DatabaseStorage implements IStorage {
 
   async updateSystemSetting(key: string, value: string, updatedBy: string): Promise<SystemSettings | undefined> {
     try {
-      const [updated] = await db.update(systemSettings)
-        .set({ value, updatedBy, updatedAt: new Date() })
-        .where(eq(systemSettings.key, key))
-        .returning();
-      return updated || undefined;
+      // Check if setting exists
+      const existing = await this.getSystemSetting(key);
+      
+      if (existing) {
+        // Update existing setting
+        const [updated] = await db.update(systemSettings)
+          .set({ value, updatedBy, updatedAt: new Date() })
+          .where(eq(systemSettings.key, key))
+          .returning();
+        return updated || undefined;
+      } else {
+        // Insert new setting
+        const [created] = await db.insert(systemSettings)
+          .values({ 
+            key, 
+            value, 
+            updatedBy,
+            createdAt: new Date(),
+            updatedAt: new Date()
+          })
+          .returning();
+        return created || undefined;
+      }
     } catch (error) {
       console.error("Error updating system setting:", error);
       return undefined;
