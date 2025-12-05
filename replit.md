@@ -54,16 +54,24 @@ The frontend is built with React 18, TypeScript, and Vite, utilizing Radix UI co
         -   User registers in Quote Force → also registered in PanelX (same credentials)
         -   User logs in → authenticated via PanelX (if configured) or local auth fallback
         -   PanelX issues JWT tokens with 7-day expiry
+        -   **Auto-provisioning**: Users who exist in PanelX but not locally are automatically created on successful PanelX login
     -   **Subscription-Based Access Control**: PanelX manages app subscriptions; admin grants access per app
-    -   **Environment Variables**:
-        -   `PANELX_API_KEY`: System-level API key for Quote Force app (used for all auth operations)
-        -   `PANELX_BASE_URL`: PanelX portal URL (defaults to https://incodee-panelx.replit.app)
+    -   **System-Level Configuration** (Admin Settings Page):
+        -   Settings stored encrypted in `system_settings` table (not environment variables)
+        -   `panelx_base_url`: PanelX portal URL (e.g., https://incodee-panelx.replit.app)
+        -   `panelx_key_name`: Descriptive name for the API key
+        -   `panelx_api_key`: Encrypted system API key for all auth operations
+        -   **Fallback**: Environment variables `PANELX_API_KEY` and `PANELX_BASE_URL` used if database settings not configured
     -   **Database Fields**:
-        -   Users: `panelxUserId` (UUID from PanelX), `panelxApiKeyName`, `panelxApiKey` (encrypted)
+        -   Users: `panelxUserId` (UUID from PanelX), `panelxApiKeyName`, `panelxApiKey` (encrypted per-user settings)
+        -   System Settings: `panelx_base_url`, `panelx_key_name`, `panelx_api_key` (system-wide configuration)
     -   **API Endpoints**:
-        -   `GET /api/panelx-settings`: Get current PanelX API key configuration (name + isConfigured status)
-        -   `PUT /api/panelx-settings`: Save PanelX API key (encrypted)
-        -   `DELETE /api/panelx-settings`: Remove PanelX API key
+        -   `GET /api/admin/panelx-settings`: Get system PanelX configuration (admin only)
+        -   `PUT /api/admin/panelx-settings`: Save system PanelX configuration (admin only)
+        -   `DELETE /api/admin/panelx-settings`: Remove system PanelX configuration (admin only)
+        -   `GET /api/panelx-settings`: Get per-user PanelX API key configuration
+        -   `PUT /api/panelx-settings`: Save per-user PanelX API key (encrypted)
+        -   `DELETE /api/panelx-settings`: Remove per-user PanelX API key
         -   `GET /api/panelx-status`: Check PanelX subscription status for current user
     -   **Implementation**: `server/panelx-integration.ts` with functions for register, login, verify, and validate-access
     -   **Graceful Degradation**: If PanelX is not configured or fails, local authentication still works
