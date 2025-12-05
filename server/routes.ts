@@ -1846,12 +1846,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
       let panelxToken: string | undefined;
       let panelxUser: any = null;
 
-      // System-level PanelX credentials
-      const systemPanelxApiKey = process.env.PANELX_API_KEY;
-      const systemPanelxBaseUrl = process.env.PANELX_BASE_URL || 'https://incodee-panelx.replit.app';
+      // Get system-level PanelX settings from database (preferred) or environment variables (fallback)
+      let systemPanelxApiKey: string | null = null;
+      let systemPanelxBaseUrl: string | null = null;
+      
+      try {
+        const baseUrlSetting = await storage.getSystemSetting('panelx_base_url');
+        const apiKeySetting = await storage.getSystemSetting('panelx_api_key');
+        
+        if (baseUrlSetting?.value && apiKeySetting?.value) {
+          systemPanelxBaseUrl = baseUrlSetting.value;
+          // Decrypt the API key from database
+          const { decrypt } = await import('./crypto.js');
+          systemPanelxApiKey = decrypt(apiKeySetting.value);
+          console.log(`🔐 Using system PanelX settings from database`);
+        }
+      } catch (e) {
+        console.log(`ℹ️ No system PanelX settings in database, checking environment variables`);
+      }
+      
+      // Fallback to environment variables if database settings not found
+      if (!systemPanelxApiKey) {
+        systemPanelxApiKey = process.env.PANELX_API_KEY || null;
+        systemPanelxBaseUrl = process.env.PANELX_BASE_URL || 'https://incodee-panelx.replit.app';
+        if (systemPanelxApiKey) {
+          console.log(`🔐 Using system PanelX settings from environment variables`);
+        }
+      }
 
       // STEP 1: Try PanelX authentication FIRST
-      if (systemPanelxApiKey) {
+      if (systemPanelxApiKey && systemPanelxBaseUrl) {
         try {
           console.log(`🔐 [PanelX-First] Attempting PanelX authentication for: ${username}`);
           
@@ -2123,6 +2147,103 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
     } catch (error) {
       console.error("Error deleting PanelX settings:", error);
+      res.status(500).json({ message: "Failed to delete PanelX settings" });
+    }
+  });
+
+  // Admin: Get system-level PanelX configuration
+  app.get("/api/admin/panelx-settings", requireAuth, async (req, res) => {
+    try {
+      const currentUser = await storage.getUser(req.session.userId!);
+      if (currentUser?.role !== "admin") {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      // Get system-level PanelX settings from system_settings table
+      const baseUrlSetting = await storage.getSystemSetting('panelx_base_url');
+      const keyNameSetting = await storage.getSystemSetting('panelx_key_name');
+      const apiKeySetting = await storage.getSystemSetting('panelx_api_key');
+
+      res.json({
+        baseUrl: baseUrlSetting?.value || '',
+        keyName: keyNameSetting?.value || '',
+        isConfigured: !!(baseUrlSetting?.value && apiKeySetting?.value),
+      });
+    } catch (error) {
+      console.error("Error fetching admin PanelX settings:", error);
+      res.status(500).json({ message: "Failed to fetch PanelX settings" });
+    }
+  });
+
+  // Admin: Save system-level PanelX configuration
+  app.put("/api/admin/panelx-settings", requireAuth, async (req, res) => {
+    try {
+      const currentUser = await storage.getUser(req.session.userId!);
+      if (currentUser?.role !== "admin") {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      const { baseUrl, keyName, apiKey } = req.body;
+
+      if (!baseUrl || baseUrl.trim() === "") {
+        return res.status(400).json({ message: "Portal URL is required" });
+      }
+
+      if (!keyName || keyName.trim() === "") {
+        return res.status(400).json({ message: "API key name is required" });
+      }
+
+      // Encrypt the API key before storing
+      const { encrypt } = await import('./crypto.js');
+
+      // Save/update system settings
+      const cleanBaseUrl = baseUrl.trim().replace(/\/$/, ''); // Remove trailing slash
+      await storage.updateSystemSetting('panelx_base_url', cleanBaseUrl, req.session.userId!);
+      await storage.updateSystemSetting('panelx_key_name', keyName.trim(), req.session.userId!);
+      
+      // Only update API key if provided
+      if (apiKey && apiKey.trim() !== "") {
+        const encryptedKey = encrypt(apiKey.trim());
+        await storage.updateSystemSetting('panelx_api_key', encryptedKey, req.session.userId!);
+      }
+
+      console.log(`[ADMIN] System PanelX settings updated by: ${currentUser.username}`);
+
+      res.json({
+        success: true,
+        message: "System PanelX settings saved successfully",
+        baseUrl: cleanBaseUrl,
+        keyName: keyName.trim(),
+        isConfigured: true,
+      });
+    } catch (error) {
+      console.error("Error saving admin PanelX settings:", error);
+      res.status(500).json({ message: "Failed to save PanelX settings" });
+    }
+  });
+
+  // Admin: Delete system-level PanelX configuration
+  app.delete("/api/admin/panelx-settings", requireAuth, async (req, res) => {
+    try {
+      const currentUser = await storage.getUser(req.session.userId!);
+      if (currentUser?.role !== "admin") {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      // Clear system PanelX settings
+      await storage.updateSystemSetting('panelx_base_url', '', req.session.userId!);
+      await storage.updateSystemSetting('panelx_key_name', '', req.session.userId!);
+      await storage.updateSystemSetting('panelx_api_key', '', req.session.userId!);
+
+      console.log(`[ADMIN] System PanelX settings cleared by: ${currentUser.username}`);
+
+      res.json({
+        success: true,
+        message: "System PanelX configuration removed",
+        isConfigured: false,
+      });
+    } catch (error) {
+      console.error("Error deleting admin PanelX settings:", error);
       res.status(500).json({ message: "Failed to delete PanelX settings" });
     }
   });
