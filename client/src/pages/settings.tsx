@@ -136,12 +136,14 @@ function ApiKeyDisplay() {
 function PanelXConfiguration() {
   const [keyName, setKeyName] = useState("");
   const [apiKey, setApiKey] = useState("");
+  const [baseUrl, setBaseUrl] = useState("");
   const [showApiKey, setShowApiKey] = useState(false);
   const { toast } = useToast();
 
   // Fetch current PanelX settings
   const { data: panelxData, isLoading } = useQuery<{
     keyName: string | null;
+    baseUrl: string | null;
     isConfigured: boolean;
   }>({
     queryKey: ["/api/panelx-settings"],
@@ -149,18 +151,18 @@ function PanelXConfiguration() {
 
   // Save mutation
   const saveMutation = useMutation({
-    mutationFn: async (data: { keyName: string; apiKey: string }) => {
+    mutationFn: async (data: { keyName: string; apiKey: string; baseUrl: string }) => {
       const response = await apiRequest("PUT", "/api/panelx-settings", data);
       return response.json();
     },
     onSuccess: () => {
-      toast({ title: "Incodee PanelX API key saved successfully" });
+      toast({ title: "Incodee PanelX settings saved successfully" });
       setApiKey(""); // Clear the API key field after saving
       queryClient.invalidateQueries({ queryKey: ["/api/panelx-settings"] });
     },
     onError: (error: any) => {
       toast({
-        title: "Error saving API key",
+        title: "Error saving settings",
         description: error.message,
         variant: "destructive",
       });
@@ -174,14 +176,15 @@ function PanelXConfiguration() {
       return response.json();
     },
     onSuccess: () => {
-      toast({ title: "Incodee PanelX API key removed" });
+      toast({ title: "Incodee PanelX configuration removed" });
       setKeyName("");
       setApiKey("");
+      setBaseUrl("");
       queryClient.invalidateQueries({ queryKey: ["/api/panelx-settings"] });
     },
     onError: (error: any) => {
       toast({
-        title: "Error removing API key",
+        title: "Error removing configuration",
         description: error.message,
         variant: "destructive",
       });
@@ -197,6 +200,14 @@ function PanelXConfiguration() {
       });
       return;
     }
+    if (!baseUrl.trim()) {
+      toast({
+        title: "Base URL is required",
+        description: "Please enter your PanelX portal URL",
+        variant: "destructive",
+      });
+      return;
+    }
     if (!apiKey.trim() && !panelxData?.isConfigured) {
       toast({
         title: "API key is required",
@@ -205,7 +216,7 @@ function PanelXConfiguration() {
       });
       return;
     }
-    saveMutation.mutate({ keyName: keyName.trim(), apiKey: apiKey.trim() });
+    saveMutation.mutate({ keyName: keyName.trim(), apiKey: apiKey.trim(), baseUrl: baseUrl.trim() });
   };
 
   // Initialize form with existing data
@@ -213,7 +224,10 @@ function PanelXConfiguration() {
     if (panelxData?.keyName) {
       setKeyName(panelxData.keyName);
     }
-  }, [panelxData?.keyName]);
+    if (panelxData?.baseUrl) {
+      setBaseUrl(panelxData.baseUrl);
+    }
+  }, [panelxData?.keyName, panelxData?.baseUrl]);
 
   if (isLoading) {
     return (
@@ -248,6 +262,20 @@ function PanelXConfiguration() {
       </p>
 
       <div className="space-y-4">
+        <div className="space-y-2">
+          <Label htmlFor="panelx-base-url">Portal URL</Label>
+          <Input
+            id="panelx-base-url"
+            value={baseUrl}
+            onChange={(e) => setBaseUrl(e.target.value)}
+            placeholder="https://incodee-panelx.replit.app"
+            data-testid="input-panelx-base-url"
+          />
+          <p className="text-xs text-muted-foreground">
+            The URL of your Incodee PanelX portal
+          </p>
+        </div>
+
         <div className="space-y-2">
           <Label htmlFor="panelx-key-name">Name</Label>
           <Input

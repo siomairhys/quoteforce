@@ -1687,23 +1687,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // PanelX subscription validation middleware (optional - doesn't block if PanelX not configured)
   const validatePanelXAccess = async (req: any, res: any, next: any) => {
-    const panelxApiKey = process.env.PANELX_API_KEY;
-    
-    // Skip if PanelX not configured
-    if (!panelxApiKey) {
-      return next();
-    }
-
     try {
       const user = await storage.getUser(req.session.userId);
       
-      // Skip if user doesn't have PanelX account linked
-      if (!user?.panelxUserId) {
+      // Skip if user doesn't have PanelX configured
+      if (!user?.panelxApiKey || !user?.panelxBaseUrl || !user?.panelxUserId) {
         return next();
       }
 
-      // Check access with PanelX
-      const accessResult = await validateUserAccess(panelxApiKey, user.panelxUserId);
+      // Decrypt the API key
+      const { decrypt } = await import('./crypto.js');
+      const decryptedApiKey = decrypt(user.panelxApiKey);
+
+      // Check access with PanelX using user's stored config
+      const accessResult = await validateUserAccess(decryptedApiKey, user.panelxBaseUrl, user.panelxUserId);
       
       // Attach subscription info to request for use in routes
       req.panelxAccess = accessResult;
@@ -1853,19 +1850,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ message: "Invalid username or password" });
       }
 
-      // PanelX Integration: Authenticate via central auth system if configured
-      const panelxApiKey = process.env.PANELX_API_KEY;
+      // PanelX Integration: Authenticate via central auth system if user has it configured
       let panelxAuthenticated = false;
       let panelxToken: string | undefined;
 
-      if (panelxApiKey && user.panelxUserId) {
+      // Check if user has PanelX configured with API key and base URL
+      const hasPanelXConfig = user.panelxApiKey && user.panelxBaseUrl;
+      
+      if (hasPanelXConfig) {
         try {
           console.log(`🔐 Authenticating via PanelX for user: ${username}`);
-          const panelxResult = await loginUserViaPanelX(panelxApiKey, username, password);
+          
+          // Decrypt the API key
+          const { decrypt } = await import('./crypto.js');
+          const decryptedApiKey = decrypt(user.panelxApiKey!);
+          
+          const panelxResult = await loginUserViaPanelX(decryptedApiKey, user.panelxBaseUrl!, username, password);
           
           if (panelxResult.success && panelxResult.token) {
             panelxAuthenticated = true;
             panelxToken = panelxResult.token;
+            
+            // Store the PanelX user ID if not already set
+            if (!user.panelxUserId && panelxResult.user?.id) {
+              await storage.updateUser(user.id, {
+                panelxUserId: panelxResult.user.id,
+              });
+            }
+            
             console.log(`✅ PanelX authentication successful`);
           } else {
             console.warn(`⚠️ PanelX authentication failed: ${panelxResult.error}`);
@@ -1995,7 +2007,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // The encrypted key is stored in the database and only decrypted for backend operations
       res.json({
         keyName: user.panelxApiKeyName || null,
-        isConfigured: !!(user.panelxApiKeyName && user.panelxApiKey),
+        baseUrl: user.panelxBaseUrl || null,
+        isConfigured: !!(user.panelxApiKeyName && user.panelxApiKey && user.panelxBaseUrl),
       });
     } catch (error) {
       console.error("Error fetching PanelX settings:", error);
@@ -2005,21 +2018,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.put("/api/panelx-settings", requireAuth, async (req, res) => {
     try {
-      const { keyName, apiKey } = req.body;
+      const { keyName, apiKey, baseUrl } = req.body;
       const userId = req.session.userId!;
 
       if (!keyName || keyName.trim() === "") {
         return res.status(400).json({ message: "API key name is required" });
       }
 
+      if (!baseUrl || baseUrl.trim() === "") {
+        return res.status(400).json({ message: "Portal URL is required" });
+      }
+
       // Encrypt the API key before storing
       const { encrypt } = await import('./crypto.js');
-      const encryptedKey = apiKey ? encrypt(apiKey) : null;
+      
+      // Get current user to check if we need to update the API key
+      const currentUser = await storage.getUser(userId);
+      
+      // Only encrypt new API key if provided, otherwise keep existing
+      let encryptedKey = currentUser?.panelxApiKey || null;
+      if (apiKey && apiKey.trim() !== "") {
+        encryptedKey = encrypt(apiKey);
+      }
 
-      // Update user with encrypted key
+      // Update user with encrypted key and base URL
       const updatedUser = await storage.updateUser(userId, {
         panelxApiKeyName: keyName.trim(),
         panelxApiKey: encryptedKey,
+        panelxBaseUrl: baseUrl.trim().replace(/\/$/, ''), // Remove trailing slash
       });
 
       if (!updatedUser) {
@@ -2028,9 +2054,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       res.json({
         success: true,
-        message: "Incodee PanelX API key saved successfully",
+        message: "Incodee PanelX settings saved successfully",
         keyName: updatedUser.panelxApiKeyName,
-        isConfigured: !!(updatedUser.panelxApiKeyName && updatedUser.panelxApiKey),
+        baseUrl: updatedUser.panelxBaseUrl,
+        isConfigured: !!(updatedUser.panelxApiKeyName && updatedUser.panelxApiKey && updatedUser.panelxBaseUrl),
       });
     } catch (error) {
       console.error("Error saving PanelX settings:", error);
@@ -2046,6 +2073,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const updatedUser = await storage.updateUser(userId, {
         panelxApiKeyName: null,
         panelxApiKey: null,
+        panelxBaseUrl: null,
       });
 
       if (!updatedUser) {
@@ -2054,7 +2082,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       res.json({
         success: true,
-        message: "Incodee PanelX API key removed",
+        message: "Incodee PanelX configuration removed",
         isConfigured: false,
       });
     } catch (error) {
@@ -2071,15 +2099,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "User not found" });
       }
 
-      const panelxApiKey = process.env.PANELX_API_KEY;
-      
-      // Check if PanelX is configured
-      if (!panelxApiKey) {
+      // Check if PanelX is configured for this user
+      if (!user.panelxApiKey || !user.panelxBaseUrl) {
         return res.json({
           configured: false,
           linked: false,
           hasAccess: null,
-          message: "PanelX not configured (PANELX_API_KEY not set)",
+          message: "PanelX not configured for this user",
         });
       }
 
@@ -2093,8 +2119,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
 
-      // Check subscription access
-      const accessResult = await validateUserAccess(panelxApiKey, user.panelxUserId);
+      // Decrypt the API key
+      const { decrypt } = await import('./crypto.js');
+      const decryptedApiKey = decrypt(user.panelxApiKey);
+
+      // Check subscription access using user's stored config
+      const accessResult = await validateUserAccess(decryptedApiKey, user.panelxBaseUrl, user.panelxUserId);
       
       res.json({
         configured: true,

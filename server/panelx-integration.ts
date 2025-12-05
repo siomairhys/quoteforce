@@ -13,7 +13,7 @@
 
 import { decrypt } from "./crypto.js";
 
-const PANELX_BASE_URL = process.env.PANELX_BASE_URL || "https://incodee-panelx.replit.app";
+const DEFAULT_PANELX_BASE_URL = "https://incodee-panelx.replit.app";
 
 interface PanelXUser {
   id: string;
@@ -85,6 +85,7 @@ function getDecryptedApiKey(encryptedApiKey: string | null): string | null {
  * Called when a user registers in Quote Force to create them in the central system
  * 
  * @param apiKey - Decrypted PanelX API key
+ * @param baseUrl - PanelX portal base URL
  * @param username - User's username
  * @param password - User's password (hashed by PanelX)
  * @param email - User's email (optional)
@@ -94,6 +95,7 @@ function getDecryptedApiKey(encryptedApiKey: string | null): string | null {
  */
 export async function registerUserInPanelX(
   apiKey: string,
+  baseUrl: string,
   username: string,
   password: string,
   email?: string,
@@ -103,7 +105,7 @@ export async function registerUserInPanelX(
   try {
     console.log(`🔐 Registering user in PanelX: ${username}`);
 
-    const response = await fetch(`${PANELX_BASE_URL}/api/auth/register`, {
+    const response = await fetch(`${baseUrl}/api/auth/register`, {
       method: "POST",
       headers: {
         "X-API-Key": apiKey,
@@ -150,19 +152,21 @@ export async function registerUserInPanelX(
  * Returns a JWT token that can be used for subsequent requests
  * 
  * @param apiKey - Decrypted PanelX API key
+ * @param baseUrl - PanelX portal base URL
  * @param username - User's username
  * @param password - User's password
  * @returns Login result with JWT token
  */
 export async function loginUserViaPanelX(
   apiKey: string,
+  baseUrl: string,
   username: string,
   password: string
 ): Promise<PanelXLoginResult> {
   try {
     console.log(`🔐 Authenticating user via PanelX: ${username}`);
 
-    const response = await fetch(`${PANELX_BASE_URL}/api/auth/login`, {
+    const response = await fetch(`${baseUrl}/api/auth/login`, {
       method: "POST",
       headers: {
         "X-API-Key": apiKey,
@@ -203,15 +207,17 @@ export async function loginUserViaPanelX(
  * Verify a JWT token with Incodee PanelX
  * 
  * @param apiKey - Decrypted PanelX API key
+ * @param baseUrl - PanelX portal base URL
  * @param token - JWT token to verify
  * @returns Verification result with user info if valid
  */
 export async function verifyTokenWithPanelX(
   apiKey: string,
+  baseUrl: string,
   token: string
 ): Promise<PanelXVerifyResult> {
   try {
-    const response = await fetch(`${PANELX_BASE_URL}/api/auth/verify`, {
+    const response = await fetch(`${baseUrl}/api/auth/verify`, {
       method: "GET",
       headers: {
         "X-API-Key": apiKey,
@@ -246,17 +252,19 @@ export async function verifyTokenWithPanelX(
  * Checks if the user has an active subscription for this app
  * 
  * @param apiKey - Decrypted PanelX API key
+ * @param baseUrl - PanelX portal base URL
  * @param userId - PanelX user ID to check access for
  * @returns Access validation result with subscription info
  */
 export async function validateUserAccess(
   apiKey: string,
+  baseUrl: string,
   userId: string
 ): Promise<PanelXAccessResult> {
   try {
     console.log(`🔍 Checking PanelX access for user: ${userId}`);
 
-    const response = await fetch(`${PANELX_BASE_URL}/api/auth/validate-access`, {
+    const response = await fetch(`${baseUrl}/api/auth/validate-access`, {
       method: "POST",
       headers: {
         "X-API-Key": apiKey,
@@ -314,6 +322,7 @@ export function checkPanelXConfiguration(encryptedApiKey: string | null): {
  * This is called during user registration when PanelX is configured
  * 
  * @param encryptedApiKey - Encrypted PanelX API key from admin/system settings
+ * @param baseUrl - PanelX portal base URL
  * @param username - User's username
  * @param password - User's password (plaintext - will be hashed by both systems)
  * @param email - User's email
@@ -322,6 +331,7 @@ export function checkPanelXConfiguration(encryptedApiKey: string | null): {
  */
 export async function registerUserWithPanelX(
   encryptedApiKey: string,
+  baseUrl: string,
   username: string,
   password: string,
   email: string,
@@ -346,19 +356,21 @@ export async function registerUserWithPanelX(
     lastName = nameParts.slice(1).join(" ") || undefined;
   }
 
-  return registerUserInPanelX(apiKey, username, password, email, firstName, lastName);
+  return registerUserInPanelX(apiKey, baseUrl, username, password, email, firstName, lastName);
 }
 
 /**
  * Full login flow: Authenticate user via PanelX
  * 
  * @param encryptedApiKey - Encrypted PanelX API key
+ * @param baseUrl - PanelX portal base URL
  * @param username - User's username
  * @param password - User's password
  * @returns Login result with token and user info
  */
 export async function authenticateViaPanelX(
   encryptedApiKey: string,
+  baseUrl: string,
   username: string,
   password: string
 ): Promise<PanelXLoginResult> {
@@ -371,5 +383,5 @@ export async function authenticateViaPanelX(
     };
   }
 
-  return loginUserViaPanelX(apiKey, username, password);
+  return loginUserViaPanelX(apiKey, baseUrl, username, password);
 }
