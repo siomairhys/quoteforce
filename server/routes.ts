@@ -2352,6 +2352,209 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Comprehensive Traffic integration test - Tests all 4 operations:
+  // 1. Create Project
+  // 2. Create Lead  
+  // 3. Create Task for Quote
+  // 4. Create Task for Proposal
+  app.post("/api/traffic/test-full-integration", requireAuth, async (req, res) => {
+    try {
+      console.log("=== TRAFFIC INTEGRATION FULL TEST ===");
+      
+      const jwtToken = (req.session as any).panelxJwtToken;
+      
+      if (!jwtToken) {
+        return res.status(400).json({ 
+          success: false,
+          message: "No PanelX JWT token in session. Please log out and log back in via PanelX to get a token.",
+          hint: "The JWT token is obtained during login when PanelX authentication is used."
+        });
+      }
+      
+      const user = await storage.getUser(req.session.userId!);
+      if (!user) {
+        return res.status(404).json({ success: false, message: "User not found" });
+      }
+      
+      const company = await storage.getCompanyByUserId(user.id);
+      const companyName = company?.name || user.username || 'Test Company';
+      
+      const { 
+        createProjectWithJwt, 
+        createLeadWithJwt, 
+        createTaskWithJwt,
+        createTrafficLeadAndTaskWithJwt 
+      } = await import('./traffic-integration.js');
+      
+      const results: {
+        step1_project?: any;
+        step2_lead?: any;
+        step3_quoteTask?: any;
+        step4_proposalTask?: any;
+        userProjectPersisted?: boolean;
+      } = {};
+      
+      // Step 1: Create or use existing project
+      console.log("\n--- Step 1: Project Creation ---");
+      let projectId = user.trafficProjectId;
+      
+      if (projectId) {
+        console.log(`✅ Using existing project ID from user record: ${projectId}`);
+        results.step1_project = {
+          success: true,
+          projectId: projectId,
+          wasExisting: true,
+          message: `Using existing project ID ${projectId} from user record`
+        };
+      } else {
+        const projectTitle = `${companyName} - Quote Force Test`;
+        const projectResult = await createProjectWithJwt(jwtToken, projectTitle, companyName);
+        
+        if (projectResult.success && projectResult.projectId) {
+          projectId = projectResult.projectId;
+          
+          // Persist the project ID to the user record
+          await storage.updateUser(user.id, { trafficProjectId: projectId });
+          
+          // Verify it was persisted
+          const updatedUser = await storage.getUser(user.id);
+          results.userProjectPersisted = updatedUser?.trafficProjectId === projectId;
+          
+          results.step1_project = {
+            success: true,
+            projectId: projectId,
+            wasExisting: false,
+            persisted: results.userProjectPersisted,
+            message: `Created new project with ID ${projectId}`
+          };
+          console.log(`✅ Project created and ${results.userProjectPersisted ? 'persisted' : 'NOT persisted'} to user record`);
+        } else {
+          results.step1_project = {
+            success: false,
+            error: projectResult.error || 'Failed to create project'
+          };
+          return res.status(400).json({ 
+            success: false, 
+            message: "Failed to create project - cannot continue tests",
+            results 
+          });
+        }
+      }
+      
+      // Step 2: Create a test lead
+      console.log("\n--- Step 2: Lead Creation ---");
+      const testClientName = `Test Client ${Date.now()}`;
+      const testClientEmail = `test.${Date.now()}@example.com`;
+      
+      const leadResult = await createLeadWithJwt(jwtToken, projectId, {
+        name: testClientName,
+        email: testClientEmail,
+        phone: '555-0123',
+        company: 'Test Company Inc',
+        status: 'new',
+        priority: 'medium',
+        estimatedValue: 5000,
+        source: 'quoteforce-integration-test',
+        notes: 'Created by integration test'
+      });
+      
+      results.step2_lead = {
+        success: leadResult.success,
+        leadId: leadResult.leadId,
+        wasExisting: leadResult.wasExisting,
+        error: leadResult.error
+      };
+      
+      if (!leadResult.success) {
+        console.log(`❌ Lead creation failed: ${leadResult.error}`);
+      } else {
+        console.log(`✅ Lead ${leadResult.wasExisting ? 'found' : 'created'}: ID ${leadResult.leadId}`);
+      }
+      
+      // Step 3: Create a task for a test quote
+      console.log("\n--- Step 3: Quote Task Creation ---");
+      const quoteTaskResult = await createTaskWithJwt(jwtToken, projectId, {
+        title: `${testClientName} - Quote Sent`,
+        description: `Test Quote Q-TEST-001\nTotal: $5,000.00\nContact: ${testClientEmail}\n\nLead ID: ${leadResult.leadId || 'N/A'}`,
+        priority: 'high',
+        status: 'quote sent',
+        dueOn: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
+      });
+      
+      results.step3_quoteTask = {
+        success: quoteTaskResult.success,
+        taskId: quoteTaskResult.taskId,
+        error: quoteTaskResult.error
+      };
+      
+      if (!quoteTaskResult.success) {
+        console.log(`❌ Quote task creation failed: ${quoteTaskResult.error}`);
+      } else {
+        console.log(`✅ Quote task created: ID ${quoteTaskResult.taskId}`);
+      }
+      
+      // Step 4: Create a task for a test proposal
+      console.log("\n--- Step 4: Proposal Task Creation ---");
+      const proposalTaskResult = await createTaskWithJwt(jwtToken, projectId, {
+        title: `${testClientName} - Proposal Sent`,
+        description: `Test Proposal P-TEST-001\nTotal: $15,000.00\nContact: ${testClientEmail}\n\nLead ID: ${leadResult.leadId || 'N/A'}`,
+        priority: 'high',
+        status: 'proposal sent',
+        dueOn: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
+      });
+      
+      results.step4_proposalTask = {
+        success: proposalTaskResult.success,
+        taskId: proposalTaskResult.taskId,
+        error: proposalTaskResult.error
+      };
+      
+      if (!proposalTaskResult.success) {
+        console.log(`❌ Proposal task creation failed: ${proposalTaskResult.error}`);
+      } else {
+        console.log(`✅ Proposal task created: ID ${proposalTaskResult.taskId}`);
+      }
+      
+      // Summary
+      console.log("\n=== TEST SUMMARY ===");
+      const allPassed = 
+        results.step1_project?.success && 
+        results.step2_lead?.success && 
+        results.step3_quoteTask?.success && 
+        results.step4_proposalTask?.success;
+      
+      console.log(`Overall: ${allPassed ? '✅ ALL TESTS PASSED' : '❌ SOME TESTS FAILED'}`);
+      console.log(`Project ID: ${projectId}`);
+      console.log(`Lead ID: ${results.step2_lead?.leadId || 'N/A'}`);
+      console.log(`Quote Task ID: ${results.step3_quoteTask?.taskId || 'N/A'}`);
+      console.log(`Proposal Task ID: ${results.step4_proposalTask?.taskId || 'N/A'}`);
+      console.log("=== END TEST ===\n");
+      
+      res.json({
+        success: allPassed,
+        message: allPassed 
+          ? 'All Traffic integration tests passed!' 
+          : 'Some tests failed - check individual results',
+        projectId: projectId,
+        results: results,
+        summary: {
+          project: results.step1_project?.success ? 'PASS' : 'FAIL',
+          lead: results.step2_lead?.success ? 'PASS' : 'FAIL',
+          quoteTask: results.step3_quoteTask?.success ? 'PASS' : 'FAIL',
+          proposalTask: results.step4_proposalTask?.success ? 'PASS' : 'FAIL'
+        }
+      });
+      
+    } catch (error) {
+      console.error("Error in Traffic integration test:", error);
+      res.status(500).json({ 
+        success: false,
+        message: "Traffic integration test failed", 
+        error: String(error) 
+      });
+    }
+  });
+
   // Check PanelX subscription status for current user
   app.get("/api/panelx-status", requireAuth, async (req, res) => {
     try {
