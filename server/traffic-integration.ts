@@ -4,16 +4,112 @@
  * Detects and reuses leads created by ProspectIQ or any other system
  * 
  * Authentication Methods:
- * - X-Access-Key: System-level API key for all operations (preferred)
- *   - Can create projects, add members, set positions, create leads/tasks
- *   - No user password storage required - only needs trafficUserId
+ * - PanelX JWT Token: Get a JWT token from PanelX using the system API key,
+ *   then use that token for Traffic API calls (preferred method)
+ * - X-Access-Key: Legacy project-scoped API key (deprecated, still supported)
+ * 
+ * New API Endpoints (v1):
+ * - POST /api/v1/external/projects - Create project
+ * - POST /api/v1/external/projects/:id/leads - Create lead
+ * - POST /api/v1/external/tasks - Create task
+ * - POST /api/v1/external/projects/:id/members - Add member
  * 
  * Project Creation Flow:
- * 1. Create project using X-Access-Key (POST /api/projects)
- * 2. Add user as owner using their trafficUserId (POST /api/projects/:id/members)
- * 3. Set hexagon position to top center (0,-5) for the owner
- * 4. User becomes the ONLY owner - no other members added automatically
+ * 1. Get JWT token from PanelX using system API key
+ * 2. Create project (POST /api/v1/external/projects) with JWT auth
+ * 3. Add user as member using portalUserId (POST /api/v1/external/projects/:id/members)
  */
+
+import { decrypt } from "./crypto.js";
+
+interface PanelXJwtResult {
+  success: boolean;
+  token?: string;
+  userId?: string;
+  error?: string;
+}
+
+/**
+ * Get a JWT token from PanelX for a user
+ * This token can be used to authenticate with Traffic API
+ */
+async function getPanelXJwtToken(email: string, password: string): Promise<PanelXJwtResult> {
+  try {
+    // Get PanelX settings from system_settings via environment or database
+    const panelxBaseUrl = process.env.PANELX_BASE_URL || 'https://incodee-panelx.replit.app';
+    const panelxApiKey = process.env.PANELX_API_KEY;
+    
+    // If no env var, try to get from database
+    let apiKey = panelxApiKey;
+    if (!apiKey) {
+      // Import storage to get system settings
+      const { storage } = await import('./storage.js');
+      const apiKeySetting = await storage.getSystemSetting('panelx_api_key');
+      if (apiKeySetting?.value) {
+        apiKey = decrypt(apiKeySetting.value);
+      }
+    }
+    
+    if (!apiKey) {
+      return { success: false, error: 'PanelX API key not configured' };
+    }
+    
+    const cleanBaseUrl = panelxBaseUrl.replace(/\/apps\/?$/, '').replace(/\/$/, '');
+    
+    console.log(`🔐 Getting JWT token from PanelX for: ${email}`);
+    
+    const response = await fetch(`${cleanBaseUrl}/api/auth/login`, {
+      method: 'POST',
+      headers: {
+        'X-API-Key': apiKey,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ username: email, password })
+    });
+    
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error(`❌ PanelX login failed: ${response.status}`);
+      return { success: false, error: `PanelX login failed: ${response.status}` };
+    }
+    
+    const data = await response.json();
+    console.log(`✅ Got PanelX JWT token for user: ${data.user?.id}`);
+    
+    return {
+      success: true,
+      token: data.token,
+      userId: data.user?.id
+    };
+  } catch (error) {
+    console.error('Error getting PanelX JWT token:', error);
+    return { success: false, error: String(error) };
+  }
+}
+
+/**
+ * Get system PanelX configuration (API key and base URL)
+ * Returns decrypted API key ready for use
+ */
+async function getSystemPanelXConfig(): Promise<{ apiKey: string | null; baseUrl: string }> {
+  const panelxBaseUrl = process.env.PANELX_BASE_URL || 'https://incodee-panelx.replit.app';
+  let apiKey = process.env.PANELX_API_KEY || null;
+  
+  if (!apiKey) {
+    try {
+      const { storage } = await import('./storage.js');
+      const apiKeySetting = await storage.getSystemSetting('panelx_api_key');
+      if (apiKeySetting?.value) {
+        apiKey = decrypt(apiKeySetting.value);
+      }
+    } catch (error) {
+      console.error('Error getting PanelX config from database:', error);
+    }
+  }
+  
+  const cleanBaseUrl = panelxBaseUrl.replace(/\/apps\/?$/, '').replace(/\/$/, '');
+  return { apiKey, baseUrl: cleanBaseUrl };
+}
 
 interface TrafficClient {
   name: string;
