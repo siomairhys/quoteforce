@@ -162,8 +162,281 @@ interface CreateProjectForUserResult {
 }
 
 /**
- * Create a Traffic project and add a user as owner using X-Access-Key
- * This is the preferred method - no user password storage required
+ * Create a Traffic project using JWT authentication (new v1 API)
+ * Uses PanelX JWT token for authentication with Traffic
+ * 
+ * @param jwtToken - PanelX JWT token for authentication
+ * @param projectTitle - Title for the new project
+ * @param companyName - Company name for the project description
+ * @param portalUserId - Optional PanelX user ID to add as member
+ * @returns Project creation result with projectId
+ */
+export async function createProjectWithJwt(
+  jwtToken: string,
+  projectTitle: string,
+  companyName?: string,
+  portalUserId?: string
+): Promise<CreateProjectForUserResult> {
+  const trafficBaseUrl = process.env.TRAFFIC_BASE_URL || 'https://traffic-ai.replit.app';
+  const cleanBaseUrl = trafficBaseUrl.replace(/\/$/, '');
+
+  try {
+    console.log(`📁 Creating Traffic project with JWT auth: ${projectTitle}`);
+
+    const projectData = {
+      title: projectTitle,
+      description: companyName 
+        ? `Quote Force project for ${companyName}` 
+        : 'Quote Force integration project'
+    };
+
+    const projectResponse = await fetch(`${cleanBaseUrl}/api/v1/external/projects`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${jwtToken}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(projectData)
+    });
+
+    if (!projectResponse.ok) {
+      const error = await projectResponse.text();
+      console.error(`❌ Failed to create project: ${projectResponse.status}`);
+      console.error(`   Error: ${error}`);
+      return { success: false, error: `Project creation failed: ${projectResponse.status}` };
+    }
+
+    const result = await projectResponse.json();
+    const projectId = result.data?.id || result.id;
+    console.log(`✅ Created Traffic project: ID ${projectId}`);
+
+    // Add user as member if portalUserId provided
+    if (portalUserId && projectId) {
+      console.log(`👤 Adding portal user ${portalUserId} as project member...`);
+      
+      const memberResponse = await fetch(`${cleanBaseUrl}/api/v1/external/projects/${projectId}/members`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${jwtToken}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          portalUserId: portalUserId,
+          role: 'member'
+        })
+      });
+
+      if (memberResponse.ok) {
+        console.log(`✅ Portal user added as member`);
+      } else {
+        const memberError = await memberResponse.text();
+        console.warn(`⚠️ Could not add user as member: ${memberError}`);
+      }
+    }
+
+    return {
+      success: true,
+      projectId: projectId,
+      projectTitle: result.data?.title || projectTitle
+    };
+
+  } catch (error) {
+    console.error('Error creating Traffic project with JWT:', error);
+    return { success: false, error: String(error) };
+  }
+}
+
+interface CreateLeadResult {
+  success: boolean;
+  leadId?: number;
+  wasExisting?: boolean;
+  error?: string;
+}
+
+/**
+ * Create a lead in Traffic using JWT authentication (new v1 API)
+ * 
+ * @param jwtToken - PanelX JWT token for authentication
+ * @param projectId - Traffic project ID
+ * @param leadData - Lead information
+ * @returns Lead creation result with leadId
+ */
+export async function createLeadWithJwt(
+  jwtToken: string,
+  projectId: number,
+  leadData: {
+    name: string;
+    email?: string;
+    phone?: string;
+    company?: string;
+    status?: string;
+    priority?: string;
+    estimatedValue?: number;
+    source?: string;
+    notes?: string;
+  }
+): Promise<CreateLeadResult> {
+  const trafficBaseUrl = process.env.TRAFFIC_BASE_URL || 'https://traffic-ai.replit.app';
+  const cleanBaseUrl = trafficBaseUrl.replace(/\/$/, '');
+
+  try {
+    console.log(`📝 Creating lead in Traffic with JWT auth: ${leadData.name}`);
+
+    const response = await fetch(`${cleanBaseUrl}/api/v1/external/projects/${projectId}/leads`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${jwtToken}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        name: leadData.name,
+        email: leadData.email,
+        phone: leadData.phone,
+        company: leadData.company,
+        status: leadData.status || 'new',
+        priority: leadData.priority || 'medium',
+        estimatedValue: leadData.estimatedValue,
+        source: leadData.source || 'quoteforce',
+        notes: leadData.notes
+      })
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      
+      // Check for duplicate (409 Conflict)
+      if (response.status === 409 && errorData.error?.code === 'DUPLICATE') {
+        console.log(`✅ Found existing lead: ID ${errorData.error.details?.existingId}`);
+        return {
+          success: true,
+          leadId: errorData.error.details?.existingId,
+          wasExisting: true
+        };
+      }
+      
+      console.error(`❌ Failed to create lead: ${response.status}`);
+      return { success: false, error: `Lead creation failed: ${response.status}` };
+    }
+
+    const result = await response.json();
+    const leadId = result.data?.id || result.id;
+    console.log(`✅ Created Traffic lead: ID ${leadId}`);
+
+    return {
+      success: true,
+      leadId: leadId,
+      wasExisting: false
+    };
+
+  } catch (error) {
+    console.error('Error creating Traffic lead with JWT:', error);
+    return { success: false, error: String(error) };
+  }
+}
+
+interface CreateTaskResult {
+  success: boolean;
+  taskId?: number;
+  error?: string;
+}
+
+/**
+ * Create a task in Traffic using JWT authentication (new v1 API)
+ * 
+ * @param jwtToken - PanelX JWT token for authentication
+ * @param projectId - Traffic project ID
+ * @param taskData - Task information
+ * @returns Task creation result with taskId
+ */
+export async function createTaskWithJwt(
+  jwtToken: string,
+  projectId: number,
+  taskData: {
+    title: string;
+    description?: string;
+    dueOn?: string;
+    priority?: string;
+    portalAssigneeId?: string;
+    cost?: string;
+  }
+): Promise<CreateTaskResult> {
+  const trafficBaseUrl = process.env.TRAFFIC_BASE_URL || 'https://traffic-ai.replit.app';
+  const cleanBaseUrl = trafficBaseUrl.replace(/\/$/, '');
+
+  try {
+    console.log(`📋 Creating task in Traffic with JWT auth: ${taskData.title}`);
+
+    const response = await fetch(`${cleanBaseUrl}/api/v1/external/tasks`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${jwtToken}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        projectId: projectId,
+        title: taskData.title,
+        description: taskData.description,
+        dueOn: taskData.dueOn,
+        priority: taskData.priority || 'medium',
+        portalAssigneeId: taskData.portalAssigneeId,
+        cost: taskData.cost
+      })
+    });
+
+    if (!response.ok) {
+      const error = await response.text();
+      console.error(`❌ Failed to create task: ${response.status}`);
+      console.error(`   Error: ${error}`);
+      return { success: false, error: `Task creation failed: ${response.status}` };
+    }
+
+    const result = await response.json();
+    const taskId = result.data?.id || result.id;
+    console.log(`✅ Created Traffic task: ID ${taskId}`);
+
+    return {
+      success: true,
+      taskId: taskId
+    };
+
+  } catch (error) {
+    console.error('Error creating Traffic task with JWT:', error);
+    return { success: false, error: String(error) };
+  }
+}
+
+/**
+ * Get projects list using JWT authentication (new v1 API)
+ */
+export async function getProjectsWithJwt(
+  jwtToken: string
+): Promise<{ success: boolean; projects?: any[]; error?: string }> {
+  const trafficBaseUrl = process.env.TRAFFIC_BASE_URL || 'https://traffic-ai.replit.app';
+  const cleanBaseUrl = trafficBaseUrl.replace(/\/$/, '');
+
+  try {
+    const response = await fetch(`${cleanBaseUrl}/api/v1/external/projects`, {
+      headers: {
+        'Authorization': `Bearer ${jwtToken}`,
+        'Content-Type': 'application/json'
+      }
+    });
+
+    if (!response.ok) {
+      const error = await response.text();
+      return { success: false, error: `Failed to fetch projects: ${response.status}` };
+    }
+
+    const result = await response.json();
+    return { success: true, projects: result.data || result };
+  } catch (error) {
+    return { success: false, error: String(error) };
+  }
+}
+
+/**
+ * @deprecated Use createProjectWithJwt for new v1 API
+ * Create a Traffic project and add a user as owner using X-Access-Key (legacy)
  * 
  * NOTE: The system admin (X-Access-Key owner) is automatically added as a project
  * owner by Traffic CRM and cannot be removed. This is a Traffic API limitation.
@@ -189,9 +462,8 @@ export async function createProjectForUser(
   const cleanBaseUrl = trafficBaseUrl.replace(/\/$/, '');
 
   try {
-    console.log(`📁 Creating Traffic project for user ${trafficUserId}: ${projectTitle}`);
+    console.log(`📁 [Legacy] Creating Traffic project for user ${trafficUserId}: ${projectTitle}`);
 
-    // Step 1: Create the project using X-Access-Key
     const projectData = {
       title: projectTitle,
       description: companyName 
@@ -222,7 +494,6 @@ export async function createProjectForUser(
     const projectId = project.id;
     console.log(`✅ Created Traffic project: ID ${projectId}`);
 
-    // Step 2: Add the user as owner with top-center hexagon position
     console.log(`👤 Adding user ${trafficUserId} as project owner...`);
     
     const memberResponse = await fetch(`${cleanBaseUrl}/api/projects/${projectId}/members`, {
@@ -234,7 +505,7 @@ export async function createProjectForUser(
       body: JSON.stringify({
         userId: trafficUserId,
         role: 'owner',
-        hexagonPosition: '0,-5' // Top center position in the hive
+        hexagonPosition: '0,-5'
       })
     });
 
@@ -244,7 +515,6 @@ export async function createProjectForUser(
     } else {
       const memberError = await memberResponse.text();
       console.warn(`⚠️ Could not add user as member: ${memberError}`);
-      // Continue - project was still created
     }
 
     return {
