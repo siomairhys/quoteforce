@@ -2196,8 +2196,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Encrypt the API key before storing
       const { encrypt } = await import('./crypto.js');
 
-      // Save/update system settings
-      const cleanBaseUrl = baseUrl.trim().replace(/\/$/, ''); // Remove trailing slash
+      // Save/update system settings - clean the base URL properly
+      // Remove trailing slash and any /apps suffix that users might mistakenly include
+      const cleanBaseUrl = baseUrl.trim()
+        .replace(/\/apps\/?$/, '') // Remove /apps or /apps/ suffix
+        .replace(/\/$/, ''); // Remove trailing slash
       await storage.updateSystemSetting('panelx_base_url', cleanBaseUrl, req.session.userId!);
       await storage.updateSystemSetting('panelx_key_name', keyName.trim(), req.session.userId!);
       
