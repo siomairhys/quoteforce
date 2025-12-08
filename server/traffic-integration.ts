@@ -210,27 +210,33 @@ export async function createProjectWithJwt(
     const projectId = result.data?.id || result.id;
     console.log(`✅ Created Traffic project: ID ${projectId}`);
 
-    // Add user as member if portalUserId provided
-    if (portalUserId && projectId) {
-      console.log(`👤 Adding portal user ${portalUserId} as project member...`);
+    // Add user as owner with hexagon position using internal API
+    // The v1 external API doesn't support hexagon positions, so we use the internal API
+    if (projectId) {
+      console.log(`👤 Adding authenticated user as project owner with hexagon position...`);
       
-      const memberResponse = await fetch(`${cleanBaseUrl}/api/v1/external/projects/${projectId}/members`, {
+      // First, we need to get the user's local Traffic ID from the JWT
+      // The JWT contains the portalUserId, but we need the local userId for the internal API
+      // We'll use the internal API which accepts the authenticated user automatically
+      const memberResponse = await fetch(`${cleanBaseUrl}/api/projects/${projectId}/members`, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${jwtToken}`,
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({
-          portalUserId: portalUserId,
-          role: 'member'
+          role: 'owner',
+          hexagonPosition: '0,-5' // Top center position
         })
       });
 
       if (memberResponse.ok) {
-        console.log(`✅ Portal user added as member`);
+        const member = await memberResponse.json();
+        console.log(`✅ User added as owner at hexagon position: ${member.hexagonPosition}`);
       } else {
         const memberError = await memberResponse.text();
         console.warn(`⚠️ Could not add user as member: ${memberError}`);
+        // Try adding with explicit userId if we have it from portalUserId mapping
       }
     }
 
