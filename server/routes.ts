@@ -13,7 +13,7 @@ import { fileURLToPath } from "url";
 import OAuthClient from "intuit-oauth";
 import { z } from "zod";
 import { nanoid } from "nanoid";
-import { createTrafficLeadAndTask, updateTrafficTaskStatus, updateTrafficLeadStatus } from "./traffic-integration";
+import { createTrafficLeadAndTaskWithJwt, updateTrafficTaskStatus, updateTrafficLeadStatus, createProjectWithJwt, TrafficClient, TrafficQuoteOrProposal } from "./traffic-integration";
 import { registerUserInPanelX, loginUserViaPanelX, validateUserAccess } from "./panelx-integration.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -2031,6 +2031,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (newPassword) {
         if (!currentPassword) {
           return res.status(400).json({ message: "Current password is required" });
+        }
+        if (!user.password) {
+          return res.status(400).json({ message: "Cannot change password - account uses external authentication" });
         }
         const isValidPassword = await bcrypt.compare(currentPassword, user.password);
         if (!isValidPassword) {
@@ -4750,15 +4753,49 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Client information is required" });
       }
 
-      // Traffic CRM Integration with cross-system duplicate detection
-      // This will check for leads created by ProspectIQ or any other system
+      // Traffic CRM Integration with JWT authentication
+      // Uses v1/external endpoints for all Traffic API calls
       console.log(`📋 Processing Traffic integration for quote: ${quote.number}`);
       
-      const trafficResult = await createTrafficLeadAndTask(
-        quote.client,
-        quote,
-        'quote'
-      );
+      const jwtToken = (req.session as any).panelxJwtToken;
+      const user = await storage.getUser(req.session.userId!);
+      const company = await storage.getCompanyByUserId(req.session.userId!);
+      let userProjectId = user?.trafficProjectId;
+      
+      let trafficResult = { projectId: null as number | null, leadId: null as number | null, taskId: null as number | null, leadWasExisting: false };
+      
+      if (jwtToken) {
+        // Create a Traffic project for the user if they don't have one
+        if (!userProjectId) {
+          console.log('📁 Creating Traffic project for user...');
+          const projectResult = await createProjectWithJwt(
+            jwtToken,
+            `${company?.name || user?.username || 'Quote Force'} - Quotes & Proposals`,
+            company?.name
+          );
+          
+          if (projectResult.success && projectResult.projectId) {
+            userProjectId = projectResult.projectId;
+            // Store the project ID on the user record for future use
+            await storage.updateUser(req.session.userId!, { trafficProjectId: userProjectId });
+            console.log(`✅ Created and saved Traffic project ID: ${userProjectId}`);
+          }
+        }
+        
+        if (userProjectId) {
+          trafficResult = await createTrafficLeadAndTaskWithJwt(
+            jwtToken,
+            userProjectId,
+            quote.client as TrafficClient,
+            quote as unknown as TrafficQuoteOrProposal,
+            'quote'
+          );
+        } else {
+          console.log('⚠️ Traffic integration skipped - could not create project');
+        }
+      } else {
+        console.log('⚠️ Traffic integration skipped - missing JWT token (PanelX not configured)');
+      }
 
       // Save Traffic IDs to quote
       if (trafficResult.leadId || trafficResult.taskId || trafficResult.projectId) {
@@ -6032,15 +6069,49 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Update proposal status to pending
       await storage.updateProposal(id, { status: 'pending' }, userId);
 
-      // Traffic CRM Integration with cross-system duplicate detection
-      // This will check for leads created by ProspectIQ or any other system
+      // Traffic CRM Integration with JWT authentication
+      // Uses v1/external endpoints for all Traffic API calls
       console.log(`📋 Processing Traffic integration for proposal: ${proposal.number}`);
       
-      const trafficResult = await createTrafficLeadAndTask(
-        proposal.client,
-        proposal,
-        'proposal'
-      );
+      const jwtToken = (req.session as any).panelxJwtToken;
+      const user = await storage.getUser(userId);
+      const company = await storage.getCompanyByUserId(userId);
+      let userProjectId = user?.trafficProjectId;
+      
+      let trafficResult = { projectId: null as number | null, leadId: null as number | null, taskId: null as number | null, leadWasExisting: false };
+      
+      if (jwtToken) {
+        // Create a Traffic project for the user if they don't have one
+        if (!userProjectId) {
+          console.log('📁 Creating Traffic project for user...');
+          const projectResult = await createProjectWithJwt(
+            jwtToken,
+            `${company?.name || user?.username || 'Quote Force'} - Quotes & Proposals`,
+            company?.name
+          );
+          
+          if (projectResult.success && projectResult.projectId) {
+            userProjectId = projectResult.projectId;
+            // Store the project ID on the user record for future use
+            await storage.updateUser(userId, { trafficProjectId: userProjectId });
+            console.log(`✅ Created and saved Traffic project ID: ${userProjectId}`);
+          }
+        }
+        
+        if (userProjectId) {
+          trafficResult = await createTrafficLeadAndTaskWithJwt(
+            jwtToken,
+            userProjectId,
+            proposal.client as TrafficClient,
+            proposal as unknown as TrafficQuoteOrProposal,
+            'proposal'
+          );
+        } else {
+          console.log('⚠️ Traffic integration skipped - could not create project');
+        }
+      } else {
+        console.log('⚠️ Traffic integration skipped - missing JWT token (PanelX not configured)');
+      }
 
       // Save Traffic IDs to proposal
       if (trafficResult.leadId || trafficResult.taskId || trafficResult.projectId) {

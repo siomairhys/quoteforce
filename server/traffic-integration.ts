@@ -501,26 +501,6 @@ export async function createTrafficLeadAndTaskWithJwt(
 }
 
 /**
- * Wrapper for legacy createTrafficLeadAndTask function
- * Returns empty result if no JWT token is available in session
- * 
- * Note: This function requires a JWT token from the session.
- * It's kept for backwards compatibility but routes should be updated
- * to use createTrafficLeadAndTaskWithJwt directly.
- */
-export async function createTrafficLeadAndTask(
-  client: TrafficClient,
-  quoteOrProposal: TrafficQuoteOrProposal,
-  type: 'quote' | 'proposal'
-): Promise<TrafficIntegrationResult> {
-  // This legacy function cannot work without a JWT token
-  // Routes should pass the JWT token from session
-  console.log('⚠️ createTrafficLeadAndTask called without JWT token - Traffic integration skipped');
-  console.log('   Update the calling code to use createTrafficLeadAndTaskWithJwt with session JWT');
-  return { projectId: null, leadId: null, taskId: null, leadWasExisting: false };
-}
-
-/**
  * Update task status in Traffic
  * Note: The v1/external API may have limitations for task updates
  */
