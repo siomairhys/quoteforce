@@ -33,7 +33,7 @@ interface PanelXJwtResult {
  * Get a JWT token from PanelX for a user
  * This token can be used to authenticate with Traffic API
  */
-async function getPanelXJwtToken(email: string, password: string): Promise<PanelXJwtResult> {
+export async function getPanelXJwtToken(email: string, password: string): Promise<PanelXJwtResult> {
   try {
     // Get PanelX settings from system_settings via environment or database
     const panelxBaseUrl = process.env.PANELX_BASE_URL || 'https://incodee-panelx.replit.app';
@@ -306,12 +306,55 @@ export async function createLeadWithJwt(
       
       // Check for duplicate (409 Conflict)
       if (response.status === 409 && errorData.error?.code === 'DUPLICATE') {
-        console.log(`✅ Found existing lead: ID ${errorData.error.details?.existingId}`);
-        return {
-          success: true,
-          leadId: errorData.error.details?.existingId,
-          wasExisting: true
-        };
+        const existingId = errorData.error.details?.existingId;
+        
+        if (existingId) {
+          console.log(`✅ Found existing lead: ID ${existingId}`);
+          return {
+            success: true,
+            leadId: existingId,
+            wasExisting: true
+          };
+        }
+        
+        // If no existingId provided, try to fetch lead by email
+        if (leadData.email) {
+          console.log(`⚠️ Duplicate detected but no ID returned. Searching by email: ${leadData.email}`);
+          try {
+            const searchResponse = await fetch(
+              `${cleanBaseUrl}/api/v1/external/projects/${projectId}/leads?email=${encodeURIComponent(leadData.email)}`,
+              {
+                headers: {
+                  'Authorization': `Bearer ${jwtToken}`,
+                  'Content-Type': 'application/json'
+                }
+              }
+            );
+            
+            if (searchResponse.ok) {
+              const searchResult = await searchResponse.json();
+              const leads = searchResult.data || searchResult;
+              const matchingLead = Array.isArray(leads) 
+                ? leads.find((l: any) => l.email?.toLowerCase() === leadData.email?.toLowerCase())
+                : null;
+                
+              if (matchingLead?.id) {
+                console.log(`✅ Found existing lead by email search: ID ${matchingLead.id}`);
+                return {
+                  success: true,
+                  leadId: matchingLead.id,
+                  wasExisting: true
+                };
+              }
+            }
+          } catch (searchError) {
+            console.error('Error searching for duplicate lead:', searchError);
+          }
+        }
+        
+        // If we still can't find the lead, return error
+        console.error(`❌ Duplicate lead exists but could not retrieve ID`);
+        return { success: false, error: 'Duplicate lead exists but ID not retrievable' };
       }
       
       console.error(`❌ Failed to create lead: ${response.status}`);
