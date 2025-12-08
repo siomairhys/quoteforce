@@ -1963,6 +1963,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Set session data
       req.session.userId = user.id;
+      
+      // Store PanelX JWT token in session for Traffic API calls
+      if (panelxToken) {
+        (req.session as any).panelxJwtToken = panelxToken;
+        console.log(`📋 Stored PanelX JWT token in session for Traffic API calls`);
+      }
 
       console.log(`User ${user.username} logged in successfully (${panelxAuthenticated ? 'via PanelX' : 'local auth'}), session: ${req.session.id}, userId: ${req.session.userId}`);
       res.json({ 
@@ -2248,6 +2254,98 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error deleting admin PanelX settings:", error);
       res.status(500).json({ message: "Failed to delete PanelX settings" });
+    }
+  });
+
+  // Test Traffic integration with JWT auth (for debugging)
+  app.post("/api/traffic/test-create-lead", requireAuth, async (req, res) => {
+    try {
+      const { projectId, name, email, phone, company, notes } = req.body;
+      
+      if (!projectId || !name) {
+        return res.status(400).json({ message: "projectId and name are required" });
+      }
+      
+      // Get JWT token from session or get a fresh one
+      let jwtToken = (req.session as any).panelxJwtToken;
+      
+      if (!jwtToken) {
+        return res.status(400).json({ 
+          message: "No PanelX JWT token in session. Please log out and log back in via PanelX to get a token.",
+          hint: "The JWT token is obtained during login when PanelX authentication is used."
+        });
+      }
+      
+      // Import the new JWT-based function
+      const { createLeadWithJwt } = await import('./traffic-integration.js');
+      
+      const result = await createLeadWithJwt(jwtToken, parseInt(projectId), {
+        name,
+        email: email || undefined,
+        phone: phone || undefined,
+        company: company || undefined,
+        notes: notes || undefined,
+        source: 'quoteforce-test'
+      });
+      
+      if (result.success) {
+        res.json({
+          success: true,
+          leadId: result.leadId,
+          wasExisting: result.wasExisting,
+          message: result.wasExisting 
+            ? `Found existing lead with ID ${result.leadId}` 
+            : `Created new lead with ID ${result.leadId}`
+        });
+      } else {
+        res.status(400).json({
+          success: false,
+          error: result.error
+        });
+      }
+    } catch (error) {
+      console.error("Error testing Traffic lead creation:", error);
+      res.status(500).json({ message: "Failed to create test lead", error: String(error) });
+    }
+  });
+  
+  // Test Traffic project creation with JWT auth
+  app.post("/api/traffic/test-create-project", requireAuth, async (req, res) => {
+    try {
+      const { title, description } = req.body;
+      
+      if (!title) {
+        return res.status(400).json({ message: "title is required" });
+      }
+      
+      let jwtToken = (req.session as any).panelxJwtToken;
+      
+      if (!jwtToken) {
+        return res.status(400).json({ 
+          message: "No PanelX JWT token in session. Please log out and log back in via PanelX to get a token."
+        });
+      }
+      
+      const { createProjectWithJwt } = await import('./traffic-integration.js');
+      
+      const result = await createProjectWithJwt(jwtToken, title, description);
+      
+      if (result.success) {
+        res.json({
+          success: true,
+          projectId: result.projectId,
+          projectTitle: result.projectTitle,
+          message: `Created project with ID ${result.projectId}`
+        });
+      } else {
+        res.status(400).json({
+          success: false,
+          error: result.error
+        });
+      }
+    } catch (error) {
+      console.error("Error testing Traffic project creation:", error);
+      res.status(500).json({ message: "Failed to create test project", error: String(error) });
     }
   });
 
