@@ -1,0 +1,115 @@
+Leads Management Endpoints
+Overview
+The Leads Management API allows you to manage sales leads within projects. All endpoints require authentication and project membership verification. Leads are associated with specific projects and can track contact information, status, priority, estimated value, and other relevant details.
+Get Project Leads
+Endpoint: GET /api/projects/:projectId/leads
+Description: Retrieves all leads for a specific project.
+Authentication: Required (session-based or Bearer token)
+Authorization: User must be a member of the project
+URL Parameters:
+projectId (integer, required) - The ID of the project
+Response:
+Success (200):
+[  {    "id": 1,    "projectId": 51,    "name": "John Doe",    "company": "Acme Corp",    "email": "john@acme.com",    "phone": "+1-555-0123",    "status": "qualified",    "priority": "high",    "estimatedValue": "50000.00",    "source": "referral",    "notes": "Interested in Q1 2026 project",    "createdBy": 1,    "createdAt": "2025-11-18T04:00:00.000Z",    "updatedAt": "2025-11-18T04:00:00.000Z"  }]
+Error (404):
+{  "message": "Project not found"}
+Error (500):
+{  "message": "Failed to fetch leads"}
+Example:
+const response = await fetch('/api/projects/51/leads', {  credentials: 'include'});const leads = await response.json();
+Create Lead
+Endpoint: POST /api/projects/:projectId/leads
+Description: Creates a new lead for a project.
+Authentication: Required (session-based or Bearer token)
+Authorization: User must be a member of the project
+URL Parameters:
+projectId (integer, required) - The ID of the project
+Request Body:
+{  "name": "string (required)",  "company": "string (optional)",  "email": "string (optional, valid email)",  "phone": "string (optional)",  "status": "string (required, default: 'new')",  "priority": "string (required, default: 'medium')",  "estimatedValue": "number or string (optional)",  "source": "string (optional)",  "notes": "string (optional)",  "metadata": "array of objects (optional)"}
+Field Constraints:
+status: One of: "new", "contacted", "qualified", "proposal", "negotiation", "won", "lost"
+priority: One of: "low", "medium", "high", "urgent"
+source: One of: "website", "referral", "cold_call", "email", "event", "social_media", "other"
+estimatedValue: Numeric value (can be sent as number or string, stored as string for precision)
+metadata: Array of key-value pairs in format { key: string, value: string }. Keys must be 1-64 alphanumeric characters (including underscores and dashes). Values are limited to 512 characters. Maximum 25 metadata pairs per lead.
+Response:
+Success (201):
+{  "id": 2,  "projectId": 51,  "name": "Jane Smith",  "company": "Tech Solutions Inc",  "email": "jane@techsolutions.com",  "phone": "+1-555-0456",  "status": "new",  "priority": "medium",  "estimatedValue": "75000.00",  "source": "website",  "notes": "Filled out contact form",  "createdBy": 1,  "createdAt": "2025-11-18T04:15:00.000Z",  "updatedAt": "2025-11-18T04:15:00.000Z",  "metadata": [    {      "id": 1,      "leadId": 2,      "metaKey": "industry",      "metaValue": "Technology",      "createdAt": "2025-11-18T04:15:00.000Z",      "updatedAt": "2025-11-18T04:15:00.000Z"    },    {      "id": 2,      "leadId": 2,      "metaKey": "company_size",      "metaValue": "50-100",      "createdAt": "2025-11-18T04:15:00.000Z",      "updatedAt": "2025-11-18T04:15:00.000Z"    }  ],  "metadataMap": {    "industry": "Technology",    "company_size": "50-100"  }}
+Error (400):
+{  "message": "Invalid lead data",  "errors": [    {      "code": "invalid_type",      "expected": "string",      "received": "undefined",      "path": ["name"],      "message": "Required"    }  ]}
+Error (404):
+{  "message": "Project not found"}
+Example:
+const response = await fetch('/api/projects/51/leads', {  method: 'POST',  headers: { 'Content-Type': 'application/json' },  credentials: 'include',  body: JSON.stringify({    name: 'Jane Smith',    company: 'Tech Solutions Inc',    email: 'jane@techsolutions.com',    phone: '+1-555-0456',    status: 'new',    priority: 'medium',    estimatedValue: 75000,    source: 'website',    notes: 'Filled out contact form',    metadata: [      { key: 'industry', value: 'Technology' },      { key: 'company_size', value: '50-100' }    ]  })});const newLead = await response.json();// newLead will include metadata and metadataMap fields
+Get Lead by ID
+Endpoint: GET /api/leads/:id
+Description: Retrieves a specific lead by ID.
+Authentication: Required (session-based or Bearer token)
+Authorization: User must be a member of the lead's project
+URL Parameters:
+id (integer, required) - The ID of the lead
+Response:
+Success (200):
+{  "id": 1,  "projectId": 51,  "name": "John Doe",  "company": "Acme Corp",  "email": "john@acme.com",  "phone": "+1-555-0123",  "status": "qualified",  "priority": "high",  "estimatedValue": "50000.00",  "source": "referral",  "notes": "Interested in Q1 2026 project",  "createdBy": 1,  "createdAt": "2025-11-18T04:00:00.000Z",  "updatedAt": "2025-11-18T04:00:00.000Z"}
+Error (403):
+{  "message": "Access denied"}
+Error (404):
+{  "message": "Lead not found"}
+Example:
+const response = await fetch('/api/leads/1', {  credentials: 'include'});const lead = await response.json();
+Update Lead
+Endpoint: PUT /api/leads/:id
+Description: Updates an existing lead.
+Authentication: Required (session-based or Bearer token)
+Authorization: User must be a member of the lead's project
+URL Parameters:
+id (integer, required) - The ID of the lead
+Request Body: (All fields optional)
+{  "name": "string (optional)",  "company": "string (optional)",  "email": "string (optional, valid email)",  "phone": "string (optional)",  "status": "string (optional)",  "priority": "string (optional)",  "estimatedValue": "number or string (optional)",  "source": "string (optional)",  "notes": "string (optional)"}
+Response:
+Success (200):
+{  "id": 1,  "projectId": 51,  "name": "John Doe",  "company": "Acme Corporation",  "email": "john@acme.com",  "phone": "+1-555-0123",  "status": "negotiation",  "priority": "high",  "estimatedValue": "55000.00",  "source": "referral",  "notes": "Updated budget estimate",  "createdBy": 1,  "createdAt": "2025-11-18T04:00:00.000Z",  "updatedAt": "2025-11-18T05:30:00.000Z"}
+Error (400):
+{  "message": "Invalid lead data",  "errors": []}
+Error (403):
+{  "message": "Access denied"}
+Error (404):
+{  "message": "Lead not found"}
+Example:
+const response = await fetch('/api/leads/1', {  method: 'PUT',  headers: { 'Content-Type': 'application/json' },  credentials: 'include',  body: JSON.stringify({    status: 'negotiation',    estimatedValue: 55000,    notes: 'Updated budget estimate'  })});const updatedLead = await response.json();
+Delete Lead
+Endpoint: DELETE /api/leads/:id
+Description: Deletes a lead.
+Authentication: Required (session-based or Bearer token)
+Authorization: User must be a member of the lead's project
+URL Parameters:
+id (integer, required) - The ID of the lead
+Response:
+Success (200):
+{  "message": "Lead deleted successfully"}
+Error (403):
+{  "message": "Access denied"}
+Error (404):
+{  "message": "Lead not found"}
+Error (500):
+{  "message": "Failed to delete lead"}
+Example:
+const response = await fetch('/api/leads/1', {  method: 'DELETE',  credentials: 'include'});const result = await response.json();
+Complete Workflow Example
+// 1. Get all leads for a projectconst leadsResponse = await fetch('/api/projects/51/leads', {  credentials: 'include'});const leads = await leadsResponse.json();// 2. Create a new leadconst createResponse = await fetch('/api/projects/51/leads', {  method: 'POST',  headers: { 'Content-Type': 'application/json' },  credentials: 'include',  body: JSON.stringify({    name: 'Alice Johnson',    company: 'Innovation Labs',    email: 'alice@innovationlabs.com',    phone: '+1-555-0789',    status: 'new',    priority: 'high',    estimatedValue: 100000,    source: 'cold_call',    notes: 'Interested in custom solution'  })});const newLead = await createResponse.json();// 3. Update lead status as it progressesconst updateResponse = await fetch(`/api/leads/${newLead.id}`, {  method: 'PUT',  headers: { 'Content-Type': 'application/json' },  credentials: 'include',  body: JSON.stringify({    status: 'qualified',    notes: 'Initial meeting scheduled for next week'  })});const updatedLead = await updateResponse.json();// 4. Delete lead if neededconst deleteResponse = await fetch(`/api/leads/${newLead.id}`, {  method: 'DELETE',  credentials: 'include'});const deleteResult = await deleteResponse.json();
+Key Features
+✅ Project-scoped - Leads are associated with specific projects
+✅ Membership required - Only project members can access leads
+✅ Status tracking - Track lead progress through sales pipeline
+✅ Priority levels - Prioritize leads based on urgency
+✅ Estimated value - Track potential revenue (stored as string for precision)
+✅ Source tracking - Know where your leads come from
+✅ Flexible data - All contact fields are optional except name
+✅ Audit trail - Automatic createdBy, createdAt, and updatedAt timestamps
+✅ Cache invalidation - Frontend automatically refreshes after mutations
+Important Notes
+Estimated Value Precision: The estimatedValue field accepts both numbers and strings but is stored as a string (numeric type in PostgreSQL) to maintain precision for large monetary values.
+Authentication: All endpoints require user authentication via session cookies or Bearer tokens.
+Authorization: Users must be members of the project to access or modify its leads.
+Validation: The API validates all input data using Zod schemas. Invalid data returns a 400 error with detailed validation errors.
+Cascade Deletion: When a project is deleted, all associated leads are automatically deleted.
