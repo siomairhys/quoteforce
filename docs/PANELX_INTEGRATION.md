@@ -312,6 +312,78 @@ When a user exists in PanelX but not in Quote Force:
 
 ---
 
+## SSO Callback (Cross-App Authentication)
+
+Quote Force supports receiving SSO callbacks from other Incodee apps (ProspectIQ, Traffic CRM).
+
+### Verify SSO Token
+
+**Endpoint:** `POST /api/sso/verify`
+
+**Description:** Verifies a single-use SSO token from PanelX.
+
+**Request Body:**
+```json
+{
+  "token": "sso_abc123..."
+}
+```
+
+**Response (200):**
+```json
+{
+  "valid": true,
+  "user": {
+    "id": "panelx-user-id",
+    "username": "john.smith",
+    "email": "john@example.com",
+    "firstName": "John",
+    "lastName": "Smith"
+  },
+  "sourceApp": {
+    "id": "app-id",
+    "code": "prospectiq",
+    "name": "ProspectIQ"
+  },
+  "redirectPath": "/quotes",
+  "expiresAt": "2025-12-08T15:30:00Z"
+}
+```
+
+**Our Function:** `verifySsoToken(token)`
+
+**Status:** ✅ Implemented
+
+---
+
+### SSO Callback Endpoint
+
+**Quote Force Endpoint:** `GET /portal/sso/callback?token=xxx`
+
+**Description:** Receives SSO redirect from other apps, verifies token, creates session.
+
+**Flow:**
+1. User in ProspectIQ clicks "Open in Quote Force"
+2. ProspectIQ requests SSO token from PanelX
+3. User redirected to `/portal/sso/callback?token=xxx`
+4. Quote Force verifies token with PanelX
+5. Auto-provisions user if needed
+6. Creates session, redirects to target page
+
+**Auto-Provisioning:** If user exists in PanelX but not Quote Force, a local user is created automatically.
+
+**Status:** ✅ Implemented
+
+---
+
 ## File Location
 
 All PanelX integration code is in: `server/panelx-integration.ts`
+
+---
+
+## Related Documentation
+
+- [Traffic API Integration](./TRAFFIC_API_INTEGRATION.md) - Traffic CRM integration
+- [SSO Callback Integration](./SSO_CALLBACK_INTEGRATION.md) - Detailed SSO flow
+- [ProspectIQ API](./PROSPECTIQ_API.md) - External quote creation
