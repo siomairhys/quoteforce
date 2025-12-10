@@ -500,32 +500,535 @@ export async function createTrafficLeadAndTaskWithJwt(
   }
 }
 
+// ============================================================================
+// Task Update Functions
+// ============================================================================
+
 /**
- * Update task status in Traffic
- * Note: The v1/external API may have limitations for task updates
+ * Update task status in Traffic using JWT authentication
+ * PATCH /api/v1/external/tasks/:taskId/status
+ */
+export async function updateTaskStatusWithJwt(
+  jwtToken: string,
+  taskId: number,
+  status: string,
+  notes?: string,
+  completedAt?: string
+): Promise<{ success: boolean; error?: string }> {
+  const baseUrl = getTrafficBaseUrl();
+
+  try {
+    console.log(`📝 Updating task ${taskId} status to: ${status}`);
+
+    const body: any = { status };
+    if (notes) body.notes = notes;
+    if (completedAt) body.completedAt = completedAt;
+
+    const response = await fetch(`${baseUrl}/api/v1/external/tasks/${taskId}/status`, {
+      method: 'PATCH',
+      headers: {
+        'Authorization': `Bearer ${jwtToken}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(body)
+    });
+
+    if (!response.ok) {
+      const error = await response.text();
+      console.error(`❌ Failed to update task status: ${response.status} - ${error}`);
+      return { success: false, error: `Task status update failed: ${response.status}` };
+    }
+
+    console.log(`✅ Updated task ${taskId} status to: ${status}`);
+    return { success: true };
+
+  } catch (error) {
+    console.error('Error updating task status:', error);
+    return { success: false, error: String(error) };
+  }
+}
+
+/**
+ * Full task update in Traffic using JWT authentication
+ * PUT /api/v1/external/tasks/:taskId
+ */
+export async function updateTaskWithJwt(
+  jwtToken: string,
+  taskId: number,
+  updates: {
+    title?: string;
+    description?: string;
+    status?: string;
+    priority?: string;
+    startOn?: string;
+    dueOn?: string;
+    cost?: string;
+    laborCost?: string;
+    materialsCost?: string;
+    equipmentCost?: string;
+    assignedUserId?: number;
+    portalAssigneeId?: string;
+    completedAt?: string;
+    notes?: string;
+  }
+): Promise<{ success: boolean; error?: string }> {
+  const baseUrl = getTrafficBaseUrl();
+
+  try {
+    console.log(`📝 Updating task ${taskId}`);
+
+    const response = await fetch(`${baseUrl}/api/v1/external/tasks/${taskId}`, {
+      method: 'PUT',
+      headers: {
+        'Authorization': `Bearer ${jwtToken}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(updates)
+    });
+
+    if (!response.ok) {
+      const error = await response.text();
+      console.error(`❌ Failed to update task: ${response.status} - ${error}`);
+      return { success: false, error: `Task update failed: ${response.status}` };
+    }
+
+    console.log(`✅ Updated task ${taskId}`);
+    return { success: true };
+
+  } catch (error) {
+    console.error('Error updating task:', error);
+    return { success: false, error: String(error) };
+  }
+}
+
+/**
+ * Assign task to a user using JWT authentication
+ * PATCH /api/v1/external/tasks/:taskId/assign
+ */
+export async function assignTaskWithJwt(
+  jwtToken: string,
+  taskId: number,
+  assignee: { userId?: number; portalUserId?: string }
+): Promise<{ success: boolean; error?: string }> {
+  const baseUrl = getTrafficBaseUrl();
+
+  try {
+    console.log(`👤 Assigning task ${taskId}`);
+
+    const response = await fetch(`${baseUrl}/api/v1/external/tasks/${taskId}/assign`, {
+      method: 'PATCH',
+      headers: {
+        'Authorization': `Bearer ${jwtToken}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(assignee)
+    });
+
+    if (!response.ok) {
+      const error = await response.text();
+      console.error(`❌ Failed to assign task: ${response.status} - ${error}`);
+      return { success: false, error: `Task assignment failed: ${response.status}` };
+    }
+
+    console.log(`✅ Assigned task ${taskId}`);
+    return { success: true };
+
+  } catch (error) {
+    console.error('Error assigning task:', error);
+    return { success: false, error: String(error) };
+  }
+}
+
+/**
+ * Create subtask under a parent task using JWT authentication
+ * POST /api/v1/external/tasks/:taskId/subtasks
+ */
+export async function createSubtaskWithJwt(
+  jwtToken: string,
+  parentTaskId: number,
+  subtaskData: {
+    title: string;
+    description?: string;
+    status?: string;
+    priority?: string;
+    startOn?: string;
+    dueOn?: string;
+    cost?: string;
+    assignedUserId?: number;
+    portalAssigneeId?: string;
+  }
+): Promise<CreateTaskResult> {
+  const baseUrl = getTrafficBaseUrl();
+
+  try {
+    console.log(`📋 Creating subtask under task ${parentTaskId}: ${subtaskData.title}`);
+
+    const response = await fetch(`${baseUrl}/api/v1/external/tasks/${parentTaskId}/subtasks`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${jwtToken}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(subtaskData)
+    });
+
+    if (!response.ok) {
+      const error = await response.text();
+      console.error(`❌ Failed to create subtask: ${response.status} - ${error}`);
+      return { success: false, error: `Subtask creation failed: ${response.status}` };
+    }
+
+    const result = await response.json();
+    const taskId = result.data?.id || result.id;
+    console.log(`✅ Created subtask: ID ${taskId}`);
+
+    return { success: true, taskId };
+
+  } catch (error) {
+    console.error('Error creating subtask:', error);
+    return { success: false, error: String(error) };
+  }
+}
+
+/**
+ * Bulk create tasks using JWT authentication
+ * POST /api/v1/external/tasks/bulk
+ */
+export async function bulkCreateTasksWithJwt(
+  jwtToken: string,
+  projectId: number,
+  tasks: Array<{
+    title: string;
+    description?: string;
+    assignedUserId?: number;
+    portalAssigneeId?: string;
+    cost?: string;
+    dueOn?: string;
+    children?: any[];
+  }>,
+  skipDuplicates: boolean = true
+): Promise<{ success: boolean; createdCount?: number; skipped?: string[]; error?: string }> {
+  const baseUrl = getTrafficBaseUrl();
+
+  try {
+    console.log(`📋 Bulk creating ${tasks.length} tasks in project ${projectId}`);
+
+    const response = await fetch(`${baseUrl}/api/v1/external/tasks/bulk`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${jwtToken}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        projectId,
+        skipDuplicates,
+        tasks
+      })
+    });
+
+    if (!response.ok) {
+      const error = await response.text();
+      console.error(`❌ Failed to bulk create tasks: ${response.status} - ${error}`);
+      return { success: false, error: `Bulk task creation failed: ${response.status}` };
+    }
+
+    const result = await response.json();
+    console.log(`✅ Bulk created tasks: ${result.message}`);
+
+    return { 
+      success: true, 
+      createdCount: result.data?.length,
+      skipped: result.skipped 
+    };
+
+  } catch (error) {
+    console.error('Error bulk creating tasks:', error);
+    return { success: false, error: String(error) };
+  }
+}
+
+// ============================================================================
+// Lead Update Functions
+// ============================================================================
+
+/**
+ * Get a single lead by ID using JWT authentication
+ * GET /api/v1/external/leads/:leadId
+ */
+export async function getLeadWithJwt(
+  jwtToken: string,
+  leadId: number
+): Promise<{ success: boolean; lead?: any; error?: string }> {
+  const baseUrl = getTrafficBaseUrl();
+
+  try {
+    const response = await fetch(`${baseUrl}/api/v1/external/leads/${leadId}`, {
+      headers: {
+        'Authorization': `Bearer ${jwtToken}`,
+        'Content-Type': 'application/json'
+      }
+    });
+
+    if (!response.ok) {
+      return { success: false, error: `Failed to get lead: ${response.status}` };
+    }
+
+    const result = await response.json();
+    return { success: true, lead: result.data || result };
+  } catch (error) {
+    return { success: false, error: String(error) };
+  }
+}
+
+/**
+ * Update a lead using JWT authentication
+ * PATCH /api/v1/external/leads/:leadId
+ */
+export async function updateLeadWithJwt(
+  jwtToken: string,
+  leadId: number,
+  updates: {
+    name?: string;
+    email?: string;
+    phone?: string;
+    company?: string;
+    status?: string;
+    priority?: string;
+    source?: string;
+    estimatedValue?: string;
+    notes?: string;
+    metadata?: Array<{ key: string; value: string }>;
+  }
+): Promise<{ success: boolean; error?: string }> {
+  const baseUrl = getTrafficBaseUrl();
+
+  try {
+    console.log(`📝 Updating lead ${leadId}`);
+
+    const response = await fetch(`${baseUrl}/api/v1/external/leads/${leadId}`, {
+      method: 'PATCH',
+      headers: {
+        'Authorization': `Bearer ${jwtToken}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(updates)
+    });
+
+    if (!response.ok) {
+      const error = await response.text();
+      console.error(`❌ Failed to update lead: ${response.status} - ${error}`);
+      return { success: false, error: `Lead update failed: ${response.status}` };
+    }
+
+    console.log(`✅ Updated lead ${leadId}`);
+    return { success: true };
+
+  } catch (error) {
+    console.error('Error updating lead:', error);
+    return { success: false, error: String(error) };
+  }
+}
+
+/**
+ * Delete a lead using JWT authentication
+ * DELETE /api/v1/external/leads/:leadId
+ */
+export async function deleteLeadWithJwt(
+  jwtToken: string,
+  leadId: number
+): Promise<{ success: boolean; error?: string }> {
+  const baseUrl = getTrafficBaseUrl();
+
+  try {
+    console.log(`🗑️ Deleting lead ${leadId}`);
+
+    const response = await fetch(`${baseUrl}/api/v1/external/leads/${leadId}`, {
+      method: 'DELETE',
+      headers: {
+        'Authorization': `Bearer ${jwtToken}`,
+        'Content-Type': 'application/json'
+      }
+    });
+
+    if (!response.ok) {
+      const error = await response.text();
+      console.error(`❌ Failed to delete lead: ${response.status} - ${error}`);
+      return { success: false, error: `Lead deletion failed: ${response.status}` };
+    }
+
+    console.log(`✅ Deleted lead ${leadId}`);
+    return { success: true };
+
+  } catch (error) {
+    console.error('Error deleting lead:', error);
+    return { success: false, error: String(error) };
+  }
+}
+
+// ============================================================================
+// Project Functions (Additional)
+// ============================================================================
+
+/**
+ * Get a single project by ID using JWT authentication
+ * GET /api/v1/external/projects/:projectId
+ */
+export async function getProjectWithJwt(
+  jwtToken: string,
+  projectId: number
+): Promise<{ success: boolean; project?: any; error?: string }> {
+  const baseUrl = getTrafficBaseUrl();
+
+  try {
+    const response = await fetch(`${baseUrl}/api/v1/external/projects/${projectId}`, {
+      headers: {
+        'Authorization': `Bearer ${jwtToken}`,
+        'Content-Type': 'application/json'
+      }
+    });
+
+    if (!response.ok) {
+      return { success: false, error: `Failed to get project: ${response.status}` };
+    }
+
+    const result = await response.json();
+    return { success: true, project: result.data || result };
+  } catch (error) {
+    return { success: false, error: String(error) };
+  }
+}
+
+// ============================================================================
+// Member Functions
+// ============================================================================
+
+/**
+ * Add a member to a project using JWT authentication
+ * POST /api/v1/external/projects/:projectId/members
+ */
+export async function addMemberWithJwt(
+  jwtToken: string,
+  projectId: number,
+  member: { userId?: number; portalUserId?: string; role?: string }
+): Promise<{ success: boolean; memberId?: number; error?: string }> {
+  const baseUrl = getTrafficBaseUrl();
+
+  try {
+    console.log(`👤 Adding member to project ${projectId}`);
+
+    const response = await fetch(`${baseUrl}/api/v1/external/projects/${projectId}/members`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${jwtToken}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        ...member,
+        role: member.role || 'member'
+      })
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      
+      if (response.status === 409 && errorData.error?.code === 'DUPLICATE') {
+        console.log(`✅ Member already in project`);
+        return { success: true, memberId: errorData.error.details?.existingId };
+      }
+      
+      console.error(`❌ Failed to add member: ${response.status}`);
+      return { success: false, error: `Add member failed: ${response.status}` };
+    }
+
+    const result = await response.json();
+    console.log(`✅ Added member to project ${projectId}`);
+    return { success: true, memberId: result.data?.id };
+
+  } catch (error) {
+    console.error('Error adding member:', error);
+    return { success: false, error: String(error) };
+  }
+}
+
+/**
+ * Invite a member by email to a project using JWT authentication
+ * POST /api/v1/external/projects/:projectId/members/invite
+ * Best for PanelX users who haven't logged into Traffic yet
+ */
+export async function inviteMemberWithJwt(
+  jwtToken: string,
+  projectId: number,
+  email: string,
+  role: string = 'member'
+): Promise<{ success: boolean; memberId?: number; error?: string }> {
+  const baseUrl = getTrafficBaseUrl();
+
+  try {
+    console.log(`📧 Inviting ${email} to project ${projectId}`);
+
+    const response = await fetch(`${baseUrl}/api/v1/external/projects/${projectId}/members/invite`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${jwtToken}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ email, role })
+    });
+
+    if (!response.ok) {
+      const error = await response.text();
+      console.error(`❌ Failed to invite member: ${response.status} - ${error}`);
+      return { success: false, error: `Invite member failed: ${response.status}` };
+    }
+
+    const result = await response.json();
+    console.log(`✅ Invited ${email} to project ${projectId}`);
+    return { success: true, memberId: result.data?.id };
+
+  } catch (error) {
+    console.error('Error inviting member:', error);
+    return { success: false, error: String(error) };
+  }
+}
+
+// ============================================================================
+// Legacy Wrapper Functions (for backward compatibility)
+// ============================================================================
+
+/**
+ * Update task status in Traffic (legacy wrapper)
+ * Requires JWT token to be passed or will log warning
  */
 export async function updateTrafficTaskStatus(
   taskId: number,
   status: string,
-  notes?: string
+  notes?: string,
+  jwtToken?: string
 ): Promise<{ success: boolean; error?: string }> {
-  // Task status updates require authenticated session in Traffic
-  // This will need to be called with a JWT token
-  console.log(`⚠️ updateTrafficTaskStatus called for task ${taskId} - manual update in Traffic may be required`);
-  console.log(`   Status: ${status}`);
-  return { success: true }; // Return success to not break the flow
+  if (!jwtToken) {
+    console.log(`⚠️ updateTrafficTaskStatus called without JWT for task ${taskId}`);
+    console.log(`   Status: ${status} - JWT token required for API call`);
+    return { success: false, error: 'JWT token required' };
+  }
+  
+  return updateTaskStatusWithJwt(jwtToken, taskId, status, notes);
 }
 
 /**
- * Update lead status in Traffic
- * Note: The v1/external API may have limitations for lead updates
+ * Update lead status in Traffic (legacy wrapper)
+ * Requires JWT token to be passed or will log warning
  */
 export async function updateTrafficLeadStatus(
   leadId: number,
   status: string,
-  notes?: string
+  notes?: string,
+  jwtToken?: string
 ): Promise<{ success: boolean; error?: string }> {
-  console.log(`⚠️ updateTrafficLeadStatus called for lead ${leadId} - manual update in Traffic may be required`);
-  console.log(`   Status: ${status}`);
-  return { success: true }; // Return success to not break the flow
+  if (!jwtToken) {
+    console.log(`⚠️ updateTrafficLeadStatus called without JWT for lead ${leadId}`);
+    console.log(`   Status: ${status} - JWT token required for API call`);
+    return { success: false, error: 'JWT token required' };
+  }
+  
+  return updateLeadWithJwt(jwtToken, leadId, { status, notes });
 }

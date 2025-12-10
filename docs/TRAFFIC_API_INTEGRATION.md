@@ -1,458 +1,319 @@
-# Traffic CRM API Integration
+# Traffic CRM Integration
 
-This document covers the Traffic CRM API integration for Quote Force. All API calls use JWT authentication via PanelX.
+This document describes the Quote Force integration with Traffic CRM for project management, lead tracking, and task automation.
+
+---
+
+## Overview
+
+Quote Force integrates with Traffic CRM to automatically:
+- Create projects for each user
+- Track leads (clients) across both systems
+- Create tasks when quotes/proposals are sent
+- Update task/lead status as quotes progress through the lifecycle
+
+All API calls use **JWT tokens from PanelX** for authentication.
 
 ---
 
 ## Authentication
 
-All Traffic API calls require a JWT token obtained from PanelX during user login.
+### JWT Token Flow
 
-```typescript
-// JWT token is stored in session during login
-const jwtToken = req.session.trafficToken;
-
-// Used in Authorization header
-headers: {
-  'Authorization': `Bearer ${jwtToken}`,
-  'Content-Type': 'application/json'
-}
 ```
+1. User logs into Quote Force via PanelX
+2. PanelX returns a JWT token
+3. JWT token stored in session
+4. All Traffic API calls use: Authorization: Bearer <jwt-token>
+```
+
+### Base URL
+
+```
+https://traffic-ai.replit.app
+```
+
+All endpoints use the `/api/v1/external/` prefix.
 
 ---
 
-## Base URL
+## Implemented Endpoints
 
-```
-Production: https://traffic-ai.replit.app
-Endpoint Prefix: /api/v1/external/
-```
+### Projects
+
+| Endpoint | Function | Description |
+|----------|----------|-------------|
+| `POST /projects` | `createProjectWithJwt()` | Create a new project |
+| `GET /projects` | `getProjectsWithJwt()` | List user's projects |
+| `GET /projects/:id` | `getProjectWithJwt()` | Get single project details |
+
+### Tasks
+
+| Endpoint | Function | Description |
+|----------|----------|-------------|
+| `POST /tasks` | `createTaskWithJwt()` | Create a task |
+| `PATCH /tasks/:id/status` | `updateTaskStatusWithJwt()` | Update task status |
+| `PUT /tasks/:id` | `updateTaskWithJwt()` | Full task update |
+| `PATCH /tasks/:id/assign` | `assignTaskWithJwt()` | Reassign task |
+| `POST /tasks/:id/subtasks` | `createSubtaskWithJwt()` | Create subtask |
+| `POST /tasks/bulk` | `bulkCreateTasksWithJwt()` | Bulk create with hierarchy |
+
+### Leads
+
+| Endpoint | Function | Description |
+|----------|----------|-------------|
+| `POST /projects/:id/leads` | `createLeadWithJwt()` | Create lead (handles duplicates) |
+| `GET /projects/:id/leads` | (inline in createLeadWithJwt) | Search leads by email |
+| `GET /leads/:id` | `getLeadWithJwt()` | Get single lead |
+| `PATCH /leads/:id` | `updateLeadWithJwt()` | Update lead |
+| `DELETE /leads/:id` | `deleteLeadWithJwt()` | Delete lead |
+
+### Members
+
+| Endpoint | Function | Description |
+|----------|----------|-------------|
+| `POST /projects/:id/members` | `addMemberWithJwt()` | Add member by user ID |
+| `POST /projects/:id/members/invite` | `inviteMemberWithJwt()` | Invite member by email |
 
 ---
 
-## Project Endpoints
+## Task Statuses
+
+Valid statuses for tasks (matching quote lifecycle):
+
+| Status | Description |
+|--------|-------------|
+| `pending` | Not started |
+| `to_do` | To do |
+| `in_progress` | Work in progress |
+| `quote_sent` | Quote sent to client |
+| `quote_viewed` | Client viewed quote |
+| `won` | Quote/proposal won |
+| `lost` | Quote/proposal lost |
+| `paid` | Payment received |
+| `completed` | Task completed |
+| `cancelled` | Task cancelled |
+| `on_hold` | Task paused |
+| `expired` | Quote/proposal expired |
+
+---
+
+## Lead Statuses
+
+Valid statuses for leads:
+
+| Status | Description |
+|--------|-------------|
+| `new` | New lead |
+| `contacted` | Initial contact made |
+| `qualified` | Lead qualified |
+| `proposal` | Proposal sent |
+| `negotiation` | In negotiation |
+| `won` | Deal won |
+| `lost` | Deal lost |
+
+---
+
+## De-duplication
+
+Traffic API handles duplicates automatically:
+
+### Leads
+- Matched by: email (case-insensitive) OR name + company
+- 409 Conflict returns `existingId` for reuse
+- Quote Force falls back to email search if ID not returned
+
+### Tasks
+- Matched by: title + parentId per project
+- Use `skipDuplicates: true` in bulk creation
+
+---
+
+## Usage Examples
 
 ### Create Project
 
-**Endpoint:** `POST /api/v1/external/projects`
+```typescript
+import { createProjectWithJwt } from './traffic-integration';
 
-**Description:** Creates a new project. The creator is automatically assigned as project owner.
+const result = await createProjectWithJwt(
+  jwtToken,
+  'Client Projects 2025',
+  'Acme Construction'
+);
 
-**Request Body:**
-```json
-{
-  "title": "Project Title (required)",
-  "description": "Project description (optional)",
-  "startOn": "2025-01-01T00:00:00Z (optional)",
-  "dueOn": "2025-12-31T00:00:00Z (optional)",
-  "status": "active (optional)",
-  "enableBudgeting": false,
-  "enableBidding": false,
-  "enableTaskStatuses": true,
-  "enableTaskPriorities": true
+if (result.success) {
+  console.log('Project ID:', result.projectId);
 }
 ```
 
-**Status Values:** `identification`, `preparation`, `implementation`, `completion`, `maintenance`, `decommissioning`, `decommissioned`, `cancelled`
+### Create Lead and Task (Quote Sent)
 
-**Response (201):**
-```json
-{
-  "id": 1,
-  "title": "New Construction Project",
-  "description": "Building renovation project",
-  "userId": 123,
-  "createdAt": "2025-01-01T00:00:00.000Z"
-}
-```
+```typescript
+import { createTrafficLeadAndTaskWithJwt } from './traffic-integration';
 
-**Our Function:** `createProjectWithJwt(jwtToken, title, companyName)`
-
-**Status:** ✅ Implemented
-
----
-
-### Get Projects
-
-**Endpoint:** `GET /api/v1/external/projects`
-
-**Description:** Lists all projects the user has access to.
-
-**Response (200):**
-```json
-[
+const result = await createTrafficLeadAndTaskWithJwt(
+  jwtToken,
+  projectId,
   {
-    "id": 1,
-    "title": "Project Name",
-    "description": "Description",
-    "status": "active"
-  }
-]
-```
-
-**Our Function:** `getProjectsWithJwt(jwtToken)`
-
-**Status:** ✅ Implemented
-
----
-
-## Lead Endpoints
-
-### Get Project Leads
-
-**Endpoint:** `GET /api/v1/external/projects/:projectId/leads`
-
-**Description:** Retrieves all leads for a specific project.
-
-**Query Parameters:**
-- `email` (optional) - Filter by email address
-
-**Response (200):**
-```json
-[
+    name: 'John Smith',
+    email: 'john@example.com',
+    company: 'Smith Builders'
+  },
   {
-    "id": 1,
-    "projectId": 51,
-    "name": "John Doe",
-    "company": "Acme Corp",
-    "email": "john@acme.com",
-    "phone": "+1-555-0123",
-    "status": "qualified",
-    "priority": "high",
-    "estimatedValue": "50000.00",
-    "source": "referral",
-    "notes": "Interested in Q1 2026 project",
-    "createdAt": "2025-11-18T04:00:00.000Z"
+    id: 'quote-123',
+    number: 'Q-001',
+    title: 'Kitchen Renovation',
+    total: '15000'
+  },
+  'quote'
+);
+
+// Returns: { projectId, leadId, taskId, leadWasExisting }
+```
+
+### Update Task Status (Quote Viewed)
+
+```typescript
+import { updateTaskStatusWithJwt } from './traffic-integration';
+
+await updateTaskStatusWithJwt(
+  jwtToken,
+  taskId,
+  'quote_viewed',
+  'Client opened quote at 2:30 PM'
+);
+```
+
+### Update Lead Status (Deal Won)
+
+```typescript
+import { updateLeadWithJwt } from './traffic-integration';
+
+await updateLeadWithJwt(jwtToken, leadId, {
+  status: 'won',
+  notes: 'Quote #Q-001 accepted on 2025-01-15',
+  estimatedValue: '75000'
+});
+```
+
+### Create Subtask (Activity Tracking)
+
+```typescript
+import { createSubtaskWithJwt } from './traffic-integration';
+
+await createSubtaskWithJwt(jwtToken, parentTaskId, {
+  title: 'Client signed e-signature',
+  description: 'E-signature completed at 3:45 PM',
+  status: 'completed'
+});
+```
+
+### Bulk Create Tasks (Project Setup)
+
+```typescript
+import { bulkCreateTasksWithJwt } from './traffic-integration';
+
+await bulkCreateTasksWithJwt(jwtToken, projectId, [
+  {
+    title: 'Phase 1: Planning',
+    children: [
+      { title: 'Site survey' },
+      { title: 'Permits application' }
+    ]
+  },
+  {
+    title: 'Phase 2: Construction',
+    children: [
+      { title: 'Foundation' },
+      { title: 'Framing' }
+    ]
   }
-]
+], true); // skipDuplicates = true
 ```
-
-**Our Function:** Not implemented
-
-**Status:** ❌ Missing
 
 ---
 
-### Create Lead
+## Quote Lifecycle Integration
 
-**Endpoint:** `POST /api/v1/external/projects/:projectId/leads`
+When quotes/proposals progress through their lifecycle:
 
-**Description:** Creates a new lead for a project. Returns 409 Conflict if duplicate email exists.
+| Event | Traffic Update |
+|-------|----------------|
+| Quote created | Lead created (if new client) |
+| Quote sent | Task created with status `quote_sent` |
+| Client views quote | Task status -> `quote_viewed`, subtask created |
+| Client signs | Subtask created for signature |
+| Payment received | Task status -> `paid`, Lead status -> `won` |
+| Quote rejected | Task status -> `lost`, Lead status -> `lost` |
+| Quote expired | Task status -> `expired` |
 
-**Request Body:**
-```json
-{
-  "name": "string (required)",
-  "company": "string (optional)",
-  "email": "string (optional)",
-  "phone": "string (optional)",
-  "status": "new (default)",
-  "priority": "medium (default)",
-  "estimatedValue": 50000,
-  "source": "quoteforce",
-  "notes": "string (optional)",
-  "metadata": [
-    { "key": "industry", "value": "Technology" }
-  ]
+---
+
+## Database Fields
+
+### Users Table
+- `trafficUserId` - User's ID in Traffic CRM
+- `trafficProjectId` - User's dedicated project in Traffic
+
+### Quotes/Proposals Table
+- `trafficProjectId` - Associated project
+- `trafficLeadId` - Associated lead
+- `trafficTaskId` - Associated task
+
+### Clients Table
+- `trafficLeadId` - Corresponding lead in Traffic
+
+---
+
+## Error Handling
+
+All functions return a result object:
+
+```typescript
+interface Result {
+  success: boolean;
+  error?: string;
+  // ... additional fields per function
 }
 ```
 
-**Status Values:** `new`, `contacted`, `qualified`, `proposal`, `negotiation`, `won`, `lost`
-
-**Priority Values:** `low`, `medium`, `high`, `urgent`
-
-**Source Values:** `website`, `referral`, `cold_call`, `email`, `event`, `social_media`, `other`
-
-**Response (201):**
-```json
-{
-  "id": 2,
-  "projectId": 51,
-  "name": "Jane Smith",
-  "company": "Tech Solutions Inc",
-  "email": "jane@techsolutions.com",
-  "status": "new",
-  "createdAt": "2025-11-18T04:15:00.000Z"
-}
-```
-
-**Duplicate Response (409):**
-```json
-{
-  "error": {
-    "code": "DUPLICATE",
-    "details": {
-      "existingId": 5
-    }
-  }
-}
-```
-
-**Our Function:** `createLeadWithJwt(jwtToken, projectId, leadData)`
-
-**Status:** ✅ Implemented (with duplicate detection)
-
----
-
-### Get Lead by ID
-
-**Endpoint:** `GET /api/v1/external/leads/:id`
-
-**Description:** Retrieves a specific lead by ID.
-
-**Response (200):**
-```json
-{
-  "id": 1,
-  "projectId": 51,
-  "name": "John Doe",
-  "company": "Acme Corp",
-  "email": "john@acme.com",
-  "status": "qualified",
-  "priority": "high",
-  "estimatedValue": "50000.00"
-}
-```
-
-**Our Function:** Not implemented
-
-**Status:** ❌ Missing
-
----
-
-### Update Lead
-
-**Endpoint:** `PUT /api/v1/external/leads/:id`
-
-**Description:** Updates an existing lead. Use this to change status when quote is accepted/rejected.
-
-**Request Body (all optional):**
-```json
-{
-  "name": "string",
-  "company": "string",
-  "email": "string",
-  "phone": "string",
-  "status": "won",
-  "priority": "high",
-  "estimatedValue": 55000,
-  "notes": "Updated notes"
-}
-```
-
-**Response (200):**
-```json
-{
-  "id": 1,
-  "status": "won",
-  "updatedAt": "2025-11-18T05:30:00.000Z"
-}
-```
-
-**Our Function:** `updateTrafficLeadStatus(leadId, status, notes)` - STUB ONLY
-
-**Status:** ⚠️ Stub (needs implementation)
-
----
-
-### Delete Lead
-
-**Endpoint:** `DELETE /api/v1/external/leads/:id`
-
-**Description:** Deletes a lead.
-
-**Response (200):**
-```json
-{
-  "message": "Lead deleted successfully"
-}
-```
-
-**Our Function:** Not implemented
-
-**Status:** ❌ Missing
-
----
-
-## Task Endpoints
-
-### Create Task
-
-**Endpoint:** `POST /api/v1/external/tasks`
-
-**Description:** Creates a new task linked to a project.
-
-**Request Body:**
-```json
-{
-  "projectId": 51,
-  "title": "Task Title (required)",
-  "description": "Task description (optional)",
-  "dueOn": "2025-01-15",
-  "priority": "medium",
-  "status": "quote sent",
-  "portalAssigneeId": "user-uuid (optional)",
-  "cost": "5000.00 (optional)"
-}
-```
-
-**Response (201):**
-```json
-{
-  "id": 1,
-  "projectId": 51,
-  "title": "Client Name - Quote Sent",
-  "status": "quote sent",
-  "createdAt": "2025-01-01T00:00:00.000Z"
-}
-```
-
-**Our Function:** `createTaskWithJwt(jwtToken, projectId, taskData)`
-
-**Status:** ✅ Implemented
-
----
-
-### Update Task Status
-
-**Endpoint:** `PUT /api/v1/external/tasks/:id`
-
-**Description:** Updates a task's status or other fields.
-
-**Request Body:**
-```json
-{
-  "status": "completed",
-  "notes": "Quote was accepted"
-}
-```
-
-**Our Function:** `updateTrafficTaskStatus(taskId, status, notes)` - STUB ONLY
-
-**Status:** ⚠️ Stub (needs implementation)
-
----
-
-### Create Subtask
-
-**Endpoint:** `POST /api/v1/external/tasks/:taskId/subtasks`
-
-**Description:** Creates a subtask under an existing task.
-
-**Request Body:**
-```json
-{
-  "title": "Subtask Title (required)",
-  "description": "Subtask description (optional)",
-  "dueOn": "2025-01-10",
-  "priority": "medium"
-}
-```
-
-**Our Function:** Not implemented
-
-**Status:** ❌ Missing
-
----
-
-## Member Endpoints
-
-### Add Project Member
-
-**Endpoint:** `POST /api/v1/external/projects/:projectId/members`
-
-**Description:** Adds a user to a project as a member.
-
-**Request Body:**
-```json
-{
-  "userId": 123,
-  "role": "member"
-}
-```
-
-**Note:** The v1/external API does NOT support `hexagonPosition` parameter. Members won't appear in the hexagon grid until this is added on the Traffic API side.
-
-**Our Function:** Not implemented (removed due to hexagon limitation)
-
-**Status:** ❌ Missing (API limitation)
-
----
-
-## Implementation Status Summary
-
-| Category | Endpoint | Function | Status |
-|----------|----------|----------|--------|
-| **Projects** | Create Project | `createProjectWithJwt` | ✅ Working |
-| **Projects** | Get Projects | `getProjectsWithJwt` | ✅ Working |
-| **Leads** | Get Project Leads | - | ❌ Missing |
-| **Leads** | Create Lead | `createLeadWithJwt` | ✅ Working |
-| **Leads** | Get Lead by ID | - | ❌ Missing |
-| **Leads** | Update Lead | `updateTrafficLeadStatus` | ⚠️ Stub |
-| **Leads** | Delete Lead | - | ❌ Missing |
-| **Tasks** | Create Task | `createTaskWithJwt` | ✅ Working |
-| **Tasks** | Update Task | `updateTrafficTaskStatus` | ⚠️ Stub |
-| **Tasks** | Create Subtask | - | ❌ Missing |
-| **Members** | Add Member | - | ❌ Missing (API limitation) |
-
----
-
-## Combined Functions
-
-### createTrafficLeadAndTaskWithJwt
-
-**Description:** High-level function that creates/finds a lead and creates a task in one call. Used when sending quotes/proposals.
-
-**Parameters:**
-- `jwtToken` - PanelX JWT token
-- `projectId` - Traffic project ID
-- `client` - Client information (name, email, phone, company, trafficLeadId)
-- `quoteOrProposal` - Quote/proposal details (id, number, title, total)
-- `type` - 'quote' or 'proposal'
-
-**Flow:**
-1. Check if client already has a `trafficLeadId` → reuse it
-2. Otherwise create new lead (handles duplicates via 409)
-3. Create task linked to the project
-4. Return all IDs for storage
-
-**Status:** ✅ Implemented
-
----
-
-## Auto-Project Creation Flow
-
-When a user sends their first quote/proposal:
-
-1. System checks if user has `trafficProjectId` in their record
-2. If not, creates a new project via `createProjectWithJwt`
-3. Stores the project ID on the user record for future use
-4. Creates lead and task in that project
-
-This ensures each user has their own dedicated Traffic project.
-
----
-
-## Known Limitations
-
-1. **Hexagon Position:** v1/external member endpoint doesn't support `hexagonPosition` - project creators won't appear in hexagon grid
-
-2. **Status Updates:** Task and lead status updates are currently stubs - require proper implementation
-
-3. **No Delete/Update Functions:** Lead/task deletion and full updates not implemented yet
-
----
-
-## Environment Variables
-
-```bash
-TRAFFIC_BASE_URL=https://traffic-ai.replit.app  # Traffic CRM base URL
-PANELX_BASE_URL=https://incodee-panelx.replit.app  # PanelX for JWT tokens
-PANELX_API_KEY=xxx  # System API key for PanelX
-```
+Common error codes from Traffic API:
+- `401` - Invalid/expired JWT token
+- `404` - Resource not found
+- `409` - Duplicate detected (includes `existingId`)
+- `422` - Validation error
 
 ---
 
 ## File Location
 
-All Traffic integration code is in: `server/traffic-integration.ts`
+**Implementation**: `server/traffic-integration.ts`
+
+**Exported Functions**:
+- `getPanelXJwtToken`
+- `createProjectWithJwt`
+- `getProjectsWithJwt`
+- `getProjectWithJwt`
+- `createLeadWithJwt`
+- `getLeadWithJwt`
+- `updateLeadWithJwt`
+- `deleteLeadWithJwt`
+- `createTaskWithJwt`
+- `updateTaskStatusWithJwt`
+- `updateTaskWithJwt`
+- `assignTaskWithJwt`
+- `createSubtaskWithJwt`
+- `bulkCreateTasksWithJwt`
+- `addMemberWithJwt`
+- `inviteMemberWithJwt`
+- `createTrafficLeadAndTaskWithJwt`
+- `updateTrafficTaskStatus` (legacy wrapper)
+- `updateTrafficLeadStatus` (legacy wrapper)
+
+---
+
+## Related Documentation
+
+- [PanelX Integration](./PANELX_INTEGRATION.md) - JWT authentication
+- [SSO Callback Integration](./SSO_CALLBACK_INTEGRATION.md) - Cross-app SSO
