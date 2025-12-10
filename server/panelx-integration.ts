@@ -63,6 +63,26 @@ interface PanelXAccessResult {
   error?: string;
 }
 
+export interface SsoVerifyResult {
+  valid: boolean;
+  user?: {
+    id: string;
+    username: string;
+    email: string | null;
+    firstName: string | null;
+    lastName: string | null;
+  };
+  sourceApp?: {
+    id: string;
+    code: string;
+    name: string;
+  };
+  tenantId?: string;
+  redirectPath?: string;
+  expiresAt?: string;
+  error?: string;
+}
+
 /**
  * Get decrypted PanelX API key for a user
  * @param encryptedApiKey - The encrypted API key from database
@@ -384,4 +404,95 @@ export async function authenticateViaPanelX(
   }
 
   return loginUserViaPanelX(apiKey, baseUrl, username, password);
+}
+
+/**
+ * Verify an SSO token with PanelX
+ * Used for cross-app SSO callback authentication
+ * 
+ * @param token - The SSO token from the callback URL
+ * @returns SSO verification result with user info and redirect path
+ */
+export async function verifySsoToken(token: string): Promise<SsoVerifyResult> {
+  try {
+    const { apiKey, baseUrl } = await getSystemPanelXConfig();
+    
+    if (!apiKey) {
+      return { valid: false, error: "PanelX API key not configured" };
+    }
+    
+    console.log(`🔐 Verifying SSO token with PanelX`);
+    
+    const response = await fetch(`${baseUrl}/api/sso/verify`, {
+      method: "POST",
+      headers: {
+        "X-API-Key": apiKey,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ token }),
+    });
+    
+    const data = await response.json();
+    
+    if (!response.ok) {
+      console.error(`❌ SSO token verification failed: ${response.status}`);
+      return {
+        valid: false,
+        error: data.error || data.message || "SSO verification failed",
+      };
+    }
+    
+    if (!data.valid) {
+      console.warn(`⚠️ SSO token invalid or expired`);
+      return {
+        valid: false,
+        error: data.error || "Token invalid or expired",
+      };
+    }
+    
+    console.log(`✅ SSO token verified for user: ${data.user?.username} from ${data.sourceApp?.name}`);
+    
+    return {
+      valid: true,
+      user: data.user,
+      sourceApp: data.sourceApp,
+      tenantId: data.tenantId,
+      redirectPath: data.redirectPath,
+      expiresAt: data.expiresAt,
+    };
+  } catch (error) {
+    console.error("❌ SSO token verification error:", error);
+    return {
+      valid: false,
+      error: error instanceof Error ? error.message : "Unknown error during SSO verification",
+    };
+  }
+}
+
+/**
+ * Get system PanelX configuration
+ * Helper to retrieve API key and base URL from environment or database
+ * Note: Decrypted API key is returned but should be used immediately and not stored
+ */
+async function getSystemPanelXConfig(): Promise<{ apiKey: string | null; baseUrl: string }> {
+  let apiKey: string | null = null;
+  const baseUrl = process.env.PANELX_BASE_URL || DEFAULT_PANELX_BASE_URL;
+  
+  // Try environment variable first
+  if (process.env.PANELX_API_KEY) {
+    apiKey = process.env.PANELX_API_KEY;
+  } else {
+    // Fallback to database
+    try {
+      const { storage } = await import("./storage.js");
+      const apiKeySetting = await storage.getSystemSetting("panelx_api_key");
+      if (apiKeySetting?.value) {
+        apiKey = decrypt(apiKeySetting.value);
+      }
+    } catch {
+      // Silently fail - caller will handle null apiKey
+    }
+  }
+  
+  return { apiKey, baseUrl: baseUrl.replace(/\/$/, "") };
 }

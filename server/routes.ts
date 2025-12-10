@@ -1982,6 +1982,105 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // SSO Callback Endpoint - Cross-App Single Sign-On
+  // Allows users from other Portal apps (ProspectIQ, Traffic) to authenticate into Quote Force
+  app.get("/portal/sso/callback", async (req, res) => {
+    const { token } = req.query;
+    
+    // Validate token parameter
+    if (!token || typeof token !== 'string') {
+      console.warn('[SSO] Missing or invalid token parameter');
+      return res.redirect('/login?error=invalid_sso_token');
+    }
+
+    try {
+      // Verify token with PanelX
+      const { verifySsoToken } = await import('./panelx-integration.js');
+      const verification = await verifySsoToken(token);
+      
+      if (!verification.valid || !verification.user) {
+        console.warn('[SSO] Token verification failed:', verification.error);
+        return res.redirect('/login?error=sso_verification_failed');
+      }
+
+      // Find existing user by PanelX ID
+      let user = await storage.getUserByPanelxUserId(verification.user.id);
+      
+      if (!user) {
+        // Try to find by email
+        if (verification.user.email) {
+          user = await storage.getUserByEmail(verification.user.email);
+          if (user && !user.panelxUserId) {
+            // Link existing user to PanelX
+            await storage.updateUser(user.id, { panelxUserId: verification.user.id });
+            user.panelxUserId = verification.user.id;
+            console.log(`[SSO] Linked existing user ${user.username} to PanelX ID: ${verification.user.id}`);
+          }
+        }
+      }
+      
+      if (!user) {
+        // Try to find by username as last resort
+        const existingByUsername = await storage.getUserByUsername(verification.user.username);
+        if (existingByUsername) {
+          // Link existing user to PanelX (username match)
+          if (!existingByUsername.panelxUserId) {
+            await storage.updateUser(existingByUsername.id, { panelxUserId: verification.user.id });
+            console.log(`[SSO] Linked existing user ${existingByUsername.username} to PanelX ID: ${verification.user.id}`);
+          }
+          user = existingByUsername;
+          user.panelxUserId = verification.user.id;
+        }
+      }
+      
+      if (!user) {
+        // Auto-provision new user from PanelX data
+        console.log(`[SSO] Provisioning new user from ${verification.sourceApp?.name}: ${verification.user.username}`);
+        
+        // Generate a secure random password (user won't need it - they'll use SSO)
+        const crypto = await import('crypto');
+        const randomPassword = crypto.randomBytes(32).toString('hex');
+        const hashedPassword = await bcrypt.hash(randomPassword, 10);
+        
+        // Generate unique username if collision exists (edge case - shouldn't happen after above checks)
+        let finalUsername = verification.user.username;
+        const usernameCheck = await storage.getUserByUsername(finalUsername);
+        if (usernameCheck) {
+          finalUsername = `${verification.user.username}_${crypto.randomBytes(4).toString('hex')}`;
+          console.log(`[SSO] Username collision detected, using: ${finalUsername}`);
+        }
+        
+        user = await storage.createUser({
+          username: finalUsername,
+          email: verification.user.email || `${finalUsername}@sso.local`,
+          password: hashedPassword,
+          role: 'user',
+          panelxUserId: verification.user.id,
+        });
+        
+        console.log(`[SSO] Auto-provisioned user: ${user.username} (panelxUserId: ${verification.user.id})`);
+      }
+
+      // Create session
+      req.session.userId = user.id;
+      (req.session as any).panelxUserId = verification.user.id;
+      
+      // Store the SSO source app for audit trail
+      (req.session as any).ssoSource = verification.sourceApp?.code;
+      
+      // Audit log
+      console.log(`[SSO] User ${user.username} authenticated via SSO from ${verification.sourceApp?.name || 'unknown app'}`);
+
+      // Redirect to final destination
+      const redirectPath = verification.redirectPath || '/';
+      return res.redirect(redirectPath);
+      
+    } catch (error: any) {
+      console.error('[SSO] Callback error:', error.message);
+      return res.redirect('/login?error=sso_error');
+    }
+  });
+
   app.post("/api/auth/logout", (req, res) => {
     if (!req.session) {
       return res.json({ success: true });
