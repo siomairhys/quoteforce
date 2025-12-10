@@ -1,0 +1,817 @@
+Traffic.ai External API Documentation
+Overview
+Traffic.ai provides a RESTful API for external applications to integrate with its project management capabilities. This document covers authentication, available endpoints, request/response schemas, and webhook integration.
+
+Base URL: https://traffic-ai.replit.app
+
+API Version: v1
+
+Table of Contents
+Authentication
+PanelX Portal User Resolution
+De-duplication
+API Endpoints
+Projects
+Tasks
+Members
+Leads
+Webhooks
+Error Handling
+Rate Limiting
+Examples
+Authentication
+All API requests require authentication via PanelX portal JWT tokens.
+
+Getting a Token
+POST https://incodee-panelx.replit.app/api/auth/login
+Content-Type: application/json
+
+{
+  "username": "your-email@example.com",
+  "password": "your-password"
+}
+Response:
+
+{
+  "token": "eyJhbGciOiJIUzI1NiIs...",
+  "user": {
+    "id": "portal-user-id",
+    "email": "your-email@example.com",
+    "username": "your-email@example.com"
+  }
+}
+Using the Token
+Include the JWT token in the Authorization header for all API requests:
+
+Authorization: Bearer <your-jwt-token>
+Token Validation
+Traffic.ai validates your token with PanelX portal on every request: 1. Verifies token signature and expiry 2. Checks subscription status for Traffic.ai access 3. Auto-creates or finds your user account in Traffic.ai
+
+Alternative: Project Access Keys
+For project-scoped API access without full user authentication:
+
+X-Access-Key: <project-access-key>
+Access keys can be generated per-project and limit access to that project's resources only.
+
+PanelX Portal User Resolution
+Many endpoints support specifying user ownership or assignment using PanelX portal user IDs. This allows external applications to operate on behalf of users who may not have logged into Traffic.ai yet.
+
+Supported Portal User Parameters
+Endpoint	Portal Parameter	Local Parameter	Description
+Create Project	portalOwnerId	ownerId	Set the project owner
+Create Task	portalAssigneeId	assignedUserId	Assign task to user
+Bulk Create Tasks	portalAssigneeId	assignedUserId	Assign tasks to users
+Assign Task	portalUserId	userId	Reassign task to user
+Add Member	portalUserId	userId	Add project member
+Create Lead	portalCreatedById	createdById	Set lead creator
+Create Webhook	portalOwnerId	ownerId	Set webhook owner
+Resolution Rules
+Portal ID takes precedence: When both portal and local IDs are provided, the portal ID is used
+User must exist: The portal user must have logged into Traffic.ai at least once to be resolved
+Default behavior: If neither parameter is provided, the authenticated user is used
+Error Handling
+If a portal user ID is provided but the user hasn't logged into Traffic.ai:
+
+{
+  "success": false,
+  "error": {
+    "code": "NOT_FOUND",
+    "message": "User with this PanelX portal ID has not yet logged into Traffic.ai. Have them log in first or use the local user ID."
+  }
+}
+Best Practices
+New users: Use the invite-by-email endpoint for members who haven't logged in yet
+Existing portal users: Use portalUserId parameters for reliable cross-app user resolution
+Local operations: Use local userId parameters when operating within Traffic.ai context
+De-duplication
+The External API implements automatic de-duplication to prevent creating duplicate records. When a duplicate is detected, the API returns a 409 Conflict response with details about the existing record.
+
+De-duplication Rules
+Entity	Unique Key	Inactive/Deleted Exception
+Projects	title (case-insensitive) per user	Status is cancelled or decommissioned
+Tasks	title + parentId (case-insensitive) per project	Status is cancelled or archived = true
+Leads	email (case-insensitive) OR name + company per project	Status is unqualified, lost, or closed
+Members	userId + projectId	Status is inactive or removed
+Webhooks	url per user	active = false
+Duplicate Response Format
+{
+  "success": false,
+  "error": {
+    "code": "DUPLICATE",
+    "message": "A project with the title \"My Project\" already exists",
+    "details": {
+      "existingId": 123
+    }
+  }
+}
+Bulk Create Behavior
+For bulk task creation, you can optionally set skipDuplicates: true to skip duplicate tasks instead of failing:
+
+{
+  "projectId": 123,
+  "skipDuplicates": true,
+  "tasks": [...]
+}
+When skipDuplicates is enabled: - Duplicate tasks are silently skipped - The response includes a skipped array listing which tasks were skipped - Processing continues for non-duplicate tasks
+
+API Endpoints
+Projects
+Create Project
+POST /api/v1/external/projects
+Request Body:
+
+{
+  "title": "New Construction Project",
+  "description": "A new residential building project",
+  "type": "residential",
+  "startOn": "2025-01-15T00:00:00Z",
+  "dueOn": "2025-12-31T00:00:00Z",
+  "enableBudgeting": true,
+  "enableBidding": false
+}
+Required Fields: - title (string): Project name
+
+Optional Fields: - description (string): Project description - type (string): Project type (e.g., "residential", "commercial", "infrastructure") - startOn (ISO 8601 date): Project start date - dueOn (ISO 8601 date): Project due date - enableBudgeting (boolean): Enable budget tracking (default: false) - enableBidding (boolean): Enable task bidding (default: false) - ownerId (number): Local user ID to set as project owner (default: authenticated user) - portalOwnerId (string): PanelX portal user ID to set as project owner (takes precedence over ownerId)
+
+Response (201 Created):
+
+{
+  "success": true,
+  "data": {
+    "id": 123,
+    "title": "New Construction Project",
+    "description": "A new residential building project",
+    "type": "residential",
+    "status": "",
+    "startOn": "2025-01-15T00:00:00.000Z",
+    "dueOn": "2025-12-31T00:00:00.000Z",
+    "enableBudgeting": true,
+    "enableBidding": false,
+    "userId": 456,
+    "createdAt": "2025-01-10T12:00:00.000Z"
+  }
+}
+Get Project
+GET /api/v1/external/projects/:projectId
+Response (200 OK):
+
+{
+  "success": true,
+  "data": {
+    "id": 123,
+    "title": "New Construction Project",
+    "description": "A new residential building project",
+    "members": [...],
+    "tasks": [...]
+  }
+}
+List Projects
+GET /api/v1/external/projects
+Query Parameters: - limit (number): Max results (default: 50, max: 100) - offset (number): Pagination offset (default: 0)
+
+Response (200 OK):
+
+{
+  "success": true,
+  "data": [...],
+  "pagination": {
+    "total": 25,
+    "limit": 50,
+    "offset": 0
+  }
+}
+Tasks
+Create Task
+POST /api/v1/external/tasks
+Request Body (using local user ID):
+
+{
+  "projectId": 123,
+  "title": "Complete foundation work",
+  "description": "Pour concrete foundation for main building",
+  "dueOn": "2025-02-15T00:00:00Z",
+  "priority": "high",
+  "assignedUserId": 456,
+  "parentId": null,
+  "cost": "15000",
+  "laborCost": "8000",
+  "materialsCost": "5000",
+  "equipmentCost": "2000"
+}
+Request Body (using PanelX portal user ID for assignee):
+
+{
+  "projectId": 123,
+  "title": "Complete foundation work",
+  "portalAssigneeId": "panelx-user-uuid"
+}
+Required Fields: - projectId (number): Project ID - title (string): Task title
+
+Optional Fields: - description (string): Task description - dueOn (ISO 8601 date): Due date - priority (string): Priority level - assignedUserId (number): Local Traffic.ai user ID to assign task to - portalAssigneeId (string): PanelX portal user ID to assign task to (alternative to assignedUserId) - parentId (number): Parent task ID for subtasks - cost (string): Total estimated cost - laborCost (string): Labor cost breakdown - materialsCost (string): Materials cost breakdown - equipmentCost (string): Equipment cost breakdown - consultingCost (string): Consulting cost breakdown
+
+Note: For PanelX users, the user must have logged into Traffic.ai at least once via PanelX authentication before they can be assigned to tasks.
+
+Response (201 Created):
+
+{
+  "success": true,
+  "data": {
+    "id": 789,
+    "projectId": 123,
+    "title": "Complete foundation work",
+    "status": "pending",
+    "priority": "high",
+    "assignedUserId": 456,
+    "createdAt": "2025-01-10T12:00:00.000Z"
+  }
+}
+Bulk Create Tasks
+POST /api/v1/external/tasks/bulk
+Request Body:
+
+{
+  "projectId": 123,
+  "tasks": [
+    {
+      "title": "Phase 1: Planning",
+      "assignedUserId": 456,
+      "children": [
+        { "title": "Site survey" },
+        { "title": "Permits application" }
+      ]
+    },
+    {
+      "title": "Phase 2: Construction",
+      "portalAssigneeId": "panelx-user-uuid",
+      "children": [
+        { "title": "Foundation" },
+        { "title": "Framing", "portalAssigneeId": "another-panelx-user-uuid" }
+      ]
+    }
+  ]
+}
+Task Fields: - title (string, required): Task title - description (string): Task description - assignedUserId (number): Local Traffic.ai user ID to assign task to - portalAssigneeId (string): PanelX portal user ID to assign task to (alternative to assignedUserId) - cost (string): Estimated cost - dueOn (ISO 8601 date): Due date - children (array): Child tasks (same structure, recursive)
+
+Note: Each task in the hierarchy can have its own assignee. You can mix assignedUserId and portalAssigneeId in the same request. PanelX users must have logged in at least once before they can be assigned.
+
+Response (201 Created):
+
+{
+  "success": true,
+  "message": "Created 6 tasks successfully",
+  "data": [...]
+}
+Assign Task
+PATCH /api/v1/external/tasks/:taskId/assign
+Request Body (using local user ID):
+
+{
+  "userId": 456
+}
+Request Body (using PanelX portal user ID):
+
+{
+  "portalUserId": "panelx-user-uuid"
+}
+Fields: - userId (number): Local Traffic.ai user ID - use this for users who have logged into Traffic.ai - portalUserId (string): PanelX portal user ID - use this for users who have logged in via PanelX authentication
+
+Note: For PanelX users, the user must have logged into Traffic.ai at least once via PanelX authentication before they can be assigned to tasks. If the user hasn't logged in yet, you'll receive a USER_NOT_FOUND error with a helpful message.
+
+Response (200 OK):
+
+{
+  "success": true,
+  "data": {
+    "id": 789,
+    "assignedUserId": 456,
+    "assignedAt": "2025-01-10T12:00:00.000Z"
+  }
+}
+Update Task Status
+PATCH /api/v1/external/tasks/:taskId/status
+Request Body:
+
+{
+  "status": "in_progress",
+  "notes": "Started working on this task",
+  "completedAt": "2025-01-15T10:00:00.000Z"
+}
+Fields: - status (string, required): New task status - notes (string, optional): Notes about the status change (updates task description) - completedAt (ISO 8601 date, optional): Completion timestamp (auto-set if status is completed)
+
+Valid Statuses: - pending - Not started - open - Open for bidding (if bidding enabled) - to_do - To do - in_progress - Work in progress - completed - Task completed - cancelled - Task cancelled - on_hold - Task paused - rejected - Task rejected - won - Quote/proposal won - lost - Quote/proposal lost - expired - Quote/proposal expired - quote_sent - Quote sent to client - quote_viewed - Client viewed quote - paid - Payment received
+
+Response (200 OK):
+
+{
+  "success": true,
+  "data": {
+    "id": 789,
+    "status": "completed",
+    "completedAt": "2025-01-15T10:00:00.000Z",
+    "updatedAt": "2025-01-15T10:00:00.000Z"
+  }
+}
+Update Task (Full)
+PUT /api/v1/external/tasks/:taskId
+Request Body:
+
+{
+  "title": "Updated Task Title",
+  "description": "Updated description",
+  "status": "in_progress",
+  "priority": "high",
+  "startOn": "2025-01-15T00:00:00Z",
+  "dueOn": "2025-02-15T00:00:00Z",
+  "cost": "15000",
+  "laborCost": "8000",
+  "materialsCost": "5000",
+  "equipmentCost": "2000",
+  "assignedUserId": 456,
+  "completedAt": "2025-01-20T10:00:00Z"
+}
+Optional Fields: - title (string): Task title - description (string): Task description - status (string): Task status - priority (string): Priority level - startOn (ISO 8601 date): Start date - dueOn (ISO 8601 date): Due date - cost (string): Total estimated cost - laborCost (string): Labor cost - materialsCost (string): Materials cost - equipmentCost (string): Equipment cost - consultingCost (string): Consulting cost - assignedUserId (number): Local user ID to assign - portalAssigneeId (string): PanelX portal user ID to assign - completedAt (ISO 8601 date): Completion timestamp - notes (string): Additional notes
+
+Response (200 OK):
+
+{
+  "success": true,
+  "data": {
+    "id": 789,
+    "title": "Updated Task Title",
+    "status": "in_progress",
+    "updatedAt": "2025-01-15T10:00:00.000Z"
+  }
+}
+Create Subtask
+POST /api/v1/external/tasks/:taskId/subtasks
+Request Body:
+
+{
+  "title": "Quote viewed by client",
+  "description": "Client opened quote link at 2:30 PM",
+  "dueOn": "2025-01-20",
+  "priority": "medium",
+  "assignedUserId": 456
+}
+Required Fields: - title (string): Subtask title
+
+Optional Fields: - description (string): Subtask description - status (string): Initial status (default: pending) - priority (string): Priority level - startOn (ISO 8601 date): Start date - dueOn (ISO 8601 date): Due date - cost (string): Estimated cost - assignedUserId (number): Local user ID to assign - portalAssigneeId (string): PanelX portal user ID to assign
+
+Response (201 Created):
+
+{
+  "success": true,
+  "data": {
+    "id": 790,
+    "parentId": 789,
+    "projectId": 123,
+    "title": "Quote viewed by client",
+    "status": "pending",
+    "createdAt": "2025-01-15T10:00:00.000Z"
+  }
+}
+Members
+Add Member to Project
+POST /api/v1/external/projects/:projectId/members
+Request Body (using local user ID):
+
+{
+  "userId": 456,
+  "role": "member"
+}
+Request Body (using PanelX portal user ID):
+
+{
+  "portalUserId": "panelx-user-uuid",
+  "role": "member"
+}
+Fields: - userId (number): Local Traffic.ai user ID - use this for users who have logged into Traffic.ai - portalUserId (string): PanelX portal user ID - use this for users who have logged in via PanelX authentication - role (string): Member role (see below)
+
+Note: Either userId or portalUserId is required. For PanelX users who have never logged into Traffic.ai, use the invite endpoint with their email instead.
+
+Roles: - owner - Full access, can manage project - manager - Can manage tasks and members - member - Can view and work on assigned tasks - viewer - Read-only access
+
+Response (201 Created):
+
+{
+  "success": true,
+  "data": {
+    "id": 101,
+    "projectId": 123,
+    "userId": 456,
+    "role": "member",
+    "status": "pending",
+    "createdAt": "2025-01-10T12:00:00.000Z"
+  }
+}
+Add Member by Email (Recommended for PanelX Users)
+POST /api/v1/external/projects/:projectId/members/invite
+Request Body:
+
+{
+  "email": "newmember@example.com",
+  "role": "member"
+}
+This endpoint will: 1. Find or create the user by email 2. Add them to the project with pending status 3. Send an invitation notification
+
+Best for PanelX users: Use this endpoint when inviting users who exist in PanelX but have not yet logged into Traffic.ai. The system will create a placeholder account that gets linked when they first authenticate via PanelX.
+
+Leads
+Create Lead
+POST /api/v1/external/projects/:projectId/leads
+Request Body:
+
+{
+  "name": "John Smith",
+  "email": "john.smith@example.com",
+  "phone": "+1-555-123-4567",
+  "company": "Smith Construction",
+  "status": "new",
+  "priority": "high",
+  "estimatedValue": "50000",
+  "source": "ProspectIQ",
+  "notes": "Interested in commercial renovation",
+  "metadata": [
+    { "key": "industry", "value": "construction" },
+    { "key": "referral_source", "value": "website" },
+    { "key": "budget_range", "value": "$50k-100k" }
+  ]
+}
+Required Fields: - name (string): Lead name
+
+Optional Fields: - email (string): Email address - phone (string): Phone number - company (string): Company name - status (string): Lead status (new, contacted, qualified, proposal, negotiation, won, lost) - priority (string): Priority level (low, medium, high, urgent) - estimatedValue (string): Estimated deal value - source (string): Lead source - notes (string): Additional notes - metadata (array): Up to 25 custom key-value pairs - createdById (number): Local user ID to set as lead creator (default: authenticated user) - portalCreatedById (string): PanelX portal user ID to set as lead creator (takes precedence over createdById)
+
+Response (201 Created):
+
+{
+  "success": true,
+  "data": {
+    "id": 201,
+    "projectId": 123,
+    "name": "John Smith",
+    "email": "john.smith@example.com",
+    "status": "new",
+    "priority": "high",
+    "metadata": [...],
+    "createdAt": "2025-01-10T12:00:00.000Z"
+  }
+}
+List Project Leads
+GET /api/v1/external/projects/:projectId/leads
+Query Parameters: - email (string): Filter by email (partial match, case-insensitive) - name (string): Filter by name (partial match, case-insensitive) - company (string): Filter by company (partial match, case-insensitive) - status (string): Filter by exact status
+
+Example:
+
+GET /api/v1/external/projects/123/leads?email=john@example.com
+GET /api/v1/external/projects/123/leads?status=qualified
+GET /api/v1/external/projects/123/leads?name=Smith&company=Construction
+Response (200 OK):
+
+{
+  "success": true,
+  "data": [
+    {
+      "id": 201,
+      "projectId": 123,
+      "name": "John Smith",
+      "email": "john.smith@example.com",
+      "status": "qualified",
+      "priority": "high",
+      "metadata": [...],
+      "metadataMap": { "industry": "construction" }
+    }
+  ]
+}
+Get Lead by ID
+GET /api/v1/external/leads/:leadId
+Response (200 OK):
+
+{
+  "success": true,
+  "data": {
+    "id": 201,
+    "projectId": 123,
+    "name": "John Smith",
+    "email": "john.smith@example.com",
+    "phone": "+1-555-123-4567",
+    "company": "Smith Construction",
+    "status": "qualified",
+    "priority": "high",
+    "estimatedValue": "50000",
+    "source": "ProspectIQ",
+    "notes": "Interested in commercial renovation",
+    "metadata": [...],
+    "metadataMap": { "industry": "construction", "referral_source": "website" }
+  }
+}
+Update Lead
+PATCH /api/v1/external/leads/:leadId
+Request Body:
+
+{
+  "status": "won",
+  "notes": "Quote #Q-001 accepted on 2025-01-15",
+  "estimatedValue": "75000",
+  "metadata": [
+    { "key": "closed_date", "value": "2025-01-15" },
+    { "key": "payment_terms", "value": "net-30" }
+  ]
+}
+Updatable Fields: - name (string): Lead name - email (string): Email address - phone (string): Phone number - company (string): Company name - status (string): Lead status - priority (string): Priority level - source (string): Lead source - estimatedValue (string): Estimated deal value - notes (string): Additional notes - metadata (array): Custom key-value pairs (replaces existing)
+
+Response (200 OK):
+
+{
+  "success": true,
+  "data": {
+    "id": 201,
+    "status": "won",
+    "estimatedValue": "75000",
+    "notes": "Quote #Q-001 accepted on 2025-01-15",
+    "metadata": [...],
+    "metadataMap": { "closed_date": "2025-01-15" },
+    "updatedAt": "2025-01-15T10:00:00.000Z"
+  }
+}
+Delete Lead
+DELETE /api/v1/external/leads/:leadId
+Response (200 OK):
+
+{
+  "success": true,
+  "data": {
+    "message": "Lead deleted successfully",
+    "id": 201
+  }
+}
+Webhooks
+Webhooks allow your application to receive real-time notifications when events occur in Traffic.ai.
+
+Registering a Webhook
+POST /api/v1/external/webhooks
+Request Body:
+
+{
+  "url": "https://your-app.com/webhooks/traffic",
+  "events": ["project.created", "task.created", "task.assigned", "lead.created"],
+  "secret": "your-webhook-secret"
+}
+Required Fields: - url (string): The URL to receive webhook events - events (array): List of events to subscribe to - secret (string): Secret key for webhook signature verification
+
+Optional Fields: - description (string): Description of the webhook - ownerId (number): Local user ID to set as webhook owner (default: authenticated user) - portalOwnerId (string): PanelX portal user ID to set as webhook owner (takes precedence over ownerId)
+
+Available Events: | Event | Description | |-------|-------------| | project.created | New project created | | project.updated | Project details updated | | project.deleted | Project deleted | | task.created | New task created | | task.updated | Task details updated | | task.assigned | Task assigned to user | | task.status_changed | Task status changed | | task.completed | Task marked complete | | member.added | Member added to project | | member.removed | Member removed from project | | lead.created | New lead created | | lead.updated | Lead details updated |
+
+Response (201 Created):
+
+{
+  "success": true,
+  "data": {
+    "id": "webhook-id",
+    "url": "https://your-app.com/webhooks/traffic",
+    "events": ["project.created", "task.created"],
+    "active": true,
+    "createdAt": "2025-01-10T12:00:00.000Z"
+  }
+}
+Webhook Payload
+When an event occurs, Traffic.ai sends a POST request to your webhook URL:
+
+{
+  "id": "evt_abc123",
+  "event": "task.created",
+  "timestamp": "2025-01-10T12:00:00.000Z",
+  "data": {
+    "id": 789,
+    "projectId": 123,
+    "title": "New Task",
+    "status": "pending"
+  }
+}
+Verifying Webhook Signatures
+Each webhook request includes a signature header for verification:
+
+X-Traffic-Signature: sha256=abc123...
+Verification (Node.js example):
+
+const crypto = require('crypto');
+
+function verifyWebhookSignature(payload, signature, secret) {
+  const expectedSignature = 'sha256=' + 
+    crypto.createHmac('sha256', secret)
+      .update(JSON.stringify(payload))
+      .digest('hex');
+  
+  return crypto.timingSafeEqual(
+    Buffer.from(signature),
+    Buffer.from(expectedSignature)
+  );
+}
+Managing Webhooks
+List Webhooks:
+
+GET /api/v1/external/webhooks
+Update Webhook:
+
+PATCH /api/v1/external/webhooks/:webhookId
+Delete Webhook:
+
+DELETE /api/v1/external/webhooks/:webhookId
+Test Webhook:
+
+POST /api/v1/external/webhooks/:webhookId/test
+Error Handling
+All errors follow a consistent format:
+
+{
+  "success": false,
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Invalid request data",
+    "details": [
+      { "field": "title", "message": "Title is required" }
+    ]
+  }
+}
+Error Codes
+HTTP Status	Code	Description
+400	VALIDATION_ERROR	Invalid request data
+401	UNAUTHORIZED	Missing or invalid authentication
+403	FORBIDDEN	No access to requested resource
+403	SUBSCRIPTION_REQUIRED	No active Traffic.ai subscription
+404	NOT_FOUND	Resource not found
+409	CONFLICT	Resource already exists
+429	RATE_LIMITED	Too many requests
+500	INTERNAL_ERROR	Server error
+503	SERVICE_UNAVAILABLE	Portal service unavailable
+Rate Limiting
+API requests are rate limited per user:
+
+Standard: 100 requests per minute
+Bulk operations: 10 requests per minute
+Rate limit headers are included in responses:
+
+X-RateLimit-Limit: 100
+X-RateLimit-Remaining: 95
+X-RateLimit-Reset: 1704902400
+Examples
+Complete Integration Example (Node.js)
+const axios = require('axios');
+
+class TrafficClient {
+  constructor(portalToken) {
+    this.client = axios.create({
+      baseURL: 'https://traffic-ai.replit.app/api/v1/external',
+      headers: {
+        'Authorization': `Bearer ${portalToken}`,
+        'Content-Type': 'application/json'
+      }
+    });
+  }
+
+  // Projects
+  async createProject(data) {
+    const response = await this.client.post('/projects', data);
+    return response.data;
+  }
+
+  async getProjects() {
+    const response = await this.client.get('/projects');
+    return response.data;
+  }
+
+  // Tasks
+  async createTask(data) {
+    const response = await this.client.post('/tasks', data);
+    return response.data;
+  }
+
+  async assignTask(taskId, userId) {
+    const response = await this.client.patch(`/tasks/${taskId}/assign`, { userId });
+    return response.data;
+  }
+
+  // Members
+  async addMember(projectId, userId, role = 'member') {
+    const response = await this.client.post(`/projects/${projectId}/members`, { userId, role });
+    return response.data;
+  }
+
+  // Leads
+  async createLead(projectId, data) {
+    const response = await this.client.post(`/projects/${projectId}/leads`, data);
+    return response.data;
+  }
+
+  // Webhooks
+  async registerWebhook(url, events, secret) {
+    const response = await this.client.post('/webhooks', { url, events, secret });
+    return response.data;
+  }
+}
+
+// Usage
+async function main() {
+  // 1. Get token from PanelX
+  const loginResponse = await axios.post('https://incodee-panelx.replit.app/api/auth/login', {
+    username: 'your-email@example.com',
+    password: 'your-password'
+  });
+  
+  const client = new TrafficClient(loginResponse.data.token);
+
+  // 2. Create a project
+  const project = await client.createProject({
+    title: 'New Project from External App',
+    description: 'Created via API'
+  });
+  console.log('Created project:', project.data.id);
+
+  // 3. Create tasks
+  const task = await client.createTask({
+    projectId: project.data.id,
+    title: 'First Task',
+    description: 'Do something important'
+  });
+  console.log('Created task:', task.data.id);
+
+  // 4. Create a lead
+  const lead = await client.createLead(project.data.id, {
+    name: 'John Doe',
+    email: 'john@example.com',
+    status: 'new'
+  });
+  console.log('Created lead:', lead.data.id);
+
+  // 5. Register webhook for notifications
+  await client.registerWebhook(
+    'https://your-app.com/webhooks/traffic',
+    ['task.created', 'task.completed', 'lead.created'],
+    'your-secret-key'
+  );
+}
+
+main().catch(console.error);
+Python Example
+import requests
+import hmac
+import hashlib
+
+class TrafficClient:
+    def __init__(self, portal_token):
+        self.base_url = 'https://traffic-ai.replit.app/api/v1/external'
+        self.headers = {
+            'Authorization': f'Bearer {portal_token}',
+            'Content-Type': 'application/json'
+        }
+    
+    def create_project(self, title, description=None, **kwargs):
+        data = {'title': title, 'description': description, **kwargs}
+        response = requests.post(f'{self.base_url}/projects', json=data, headers=self.headers)
+        response.raise_for_status()
+        return response.json()
+    
+    def create_task(self, project_id, title, **kwargs):
+        data = {'projectId': project_id, 'title': title, **kwargs}
+        response = requests.post(f'{self.base_url}/tasks', json=data, headers=self.headers)
+        response.raise_for_status()
+        return response.json()
+    
+    def create_lead(self, project_id, name, **kwargs):
+        data = {'name': name, **kwargs}
+        response = requests.post(f'{self.base_url}/projects/{project_id}/leads', json=data, headers=self.headers)
+        response.raise_for_status()
+        return response.json()
+
+# Webhook signature verification
+def verify_webhook(payload, signature, secret):
+    expected = 'sha256=' + hmac.new(
+        secret.encode(),
+        payload.encode(),
+        hashlib.sha256
+    ).hexdigest()
+    return hmac.compare_digest(signature, expected)
+
+# Usage
+if __name__ == '__main__':
+    # Get token from PanelX
+    login_response = requests.post(
+        'https://incodee-panelx.replit.app/api/auth/login',
+        json={'username': 'your-email@example.com', 'password': 'your-password'}
+    )
+    token = login_response.json()['token']
+    
+    client = TrafficClient(token)
+    
+    # Create project
+    project = client.create_project('New Project', 'Created via Python API')
+    print(f"Created project: {project['data']['id']}")
+Support
+For API support, contact: - Email: support@traffic-ai.com - Documentation: https://traffic-ai.replit.app/docs
+
+Changelog
+v1.0.0 (2025-01-10)
+Initial release
+Projects, Tasks, Members, Leads endpoints
+Webhook support
+PanelX portal authentication
