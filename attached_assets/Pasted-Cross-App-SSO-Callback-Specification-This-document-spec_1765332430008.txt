@@ -1,0 +1,305 @@
+Cross-App SSO Callback Specification
+This document specifies how Portal-connected applications should implement SSO callback endpoints to accept users from other apps in the Portal ecosystem (e.g., ProspectIQ, TRAFFIC, QuoteForce).
+
+Overview
+When a user clicks a cross-app launch button in a source app (e.g., ProspectIQ), the flow is:
+
+Source App requests an SSO token from Portal for the target app
+Portal mints a short-lived, single-use token and returns a redirect URL
+User is redirected to the target app's SSO callback endpoint with the token
+Target App verifies the token with Portal and creates a local session
+User is now logged in to the target app
+Portal SSO Endpoints
+Request SSO Token (Source App)
+POST /api/sso/token
+Headers:
+
+X-API-Key: <source-app-api-key>
+Content-Type: application/json
+Request Body:
+
+{
+  "targetAppCode": "quote-force",
+  "userId": "<portal-user-id>",
+  "tenantId": "<optional-portal-tenant-id>",
+  "redirectPath": "/quotes"
+}
+Response:
+
+{
+  "success": true,
+  "token": "sso_abc123...",
+  "expiresAt": "2025-12-08T15:30:00Z",
+  "redirectUrl": "https://quote-force.example.com/portal/sso/callback?token=sso_abc123..."
+}
+Verify SSO Token (Target App)
+POST /api/sso/verify
+Headers:
+
+X-API-Key: <target-app-api-key>
+Content-Type: application/json
+Request Body:
+
+{
+  "token": "sso_abc123..."
+}
+Response:
+
+{
+  "valid": true,
+  "user": {
+    "id": "<portal-user-id>",
+    "username": "john.smith",
+    "email": "john@example.com",
+    "firstName": "John",
+    "lastName": "Smith"
+  },
+  "sourceApp": {
+    "id": "<app-id>",
+    "code": "prospectiq",
+    "name": "ProspectIQ"
+  },
+  "tenantId": "<portal-tenant-id-if-provided>",
+  "redirectPath": "/quotes",
+  "expiresAt": "2025-12-08T15:30:00Z"
+}
+Target App Implementation
+SSO Callback Endpoint
+The target app must implement an SSO callback endpoint at:
+
+GET /portal/sso/callback
+Query Parameters: - token (required): The SSO token from Portal
+
+Implementation Steps
+1. Receive the Token
+// routes/sso.ts
+app.get('/portal/sso/callback', async (req, res) => {
+  const { token } = req.query;
+  
+  if (!token || typeof token !== 'string') {
+    return res.redirect('/login?error=invalid_sso_token');
+  }
+2. Verify with Portal
+  try {
+    const portalApi = await getPortalApi();
+    const verification = await portalApi.verifySsoToken(token);
+    
+    if (!verification.valid) {
+      return res.redirect('/login?error=sso_verification_failed');
+    }
+3. Find or Create Local User
+    // Look up user by Portal ID
+    let user = await storage.getUserByPortalId(verification.user.id);
+    
+    if (!user) {
+      // Auto-provision user from Portal data
+      user = await storage.createUser({
+        portalUserId: verification.user.id,
+        username: verification.user.username,
+        email: verification.user.email,
+        firstName: verification.user.firstName,
+        lastName: verification.user.lastName,
+        // Set appropriate defaults for new users
+      });
+      
+      console.log(`[SSO] Auto-provisioned user ${user.username} from ${verification.sourceApp.name}`);
+    }
+4. Handle Tenant/Company Context
+    // If tenant context was provided, ensure user has access
+    if (verification.tenantId) {
+      const company = await storage.getCompanyByPortalTenantId(verification.tenantId);
+      
+      if (company && user.companyId !== company.id) {
+        // Either switch context or deny access based on your multi-tenant model
+        // Option A: Switch to tenant context
+        await ensureUserInCompany(user.id, company.id);
+      }
+    }
+5. Create Session
+    // Establish session
+    req.session.userId = user.id;
+    req.session.companyId = user.companyId;
+    req.session.portalUserId = verification.user.id;
+    req.session.ssoSource = verification.sourceApp.code;
+    
+    // Log for audit trail
+    console.log(`[SSO] User ${user.username} logged in via SSO from ${verification.sourceApp.name}`);
+6. Redirect to Final Destination
+    // Redirect to requested path or default
+    const redirectPath = verification.redirectPath || '/';
+    return res.redirect(redirectPath);
+    
+  } catch (error) {
+    console.error('[SSO] Callback failed:', error);
+    return res.redirect('/login?error=sso_error');
+  }
+});
+Complete Example
+// server/routes/sso.ts
+import { Router } from 'express';
+import { getPortalApi } from '../services/portalApi';
+import { storage } from '../storage';
+
+const router = Router();
+
+router.get('/portal/sso/callback', async (req, res) => {
+  const { token } = req.query;
+  
+  // Validate token parameter
+  if (!token || typeof token !== 'string') {
+    console.warn('[SSO] Missing or invalid token parameter');
+    return res.redirect('/login?error=invalid_sso_token');
+  }
+
+  try {
+    // Verify token with Portal
+    const portalApi = await getPortalApi();
+    const verification = await portalApi.verifySsoToken(token);
+    
+    if (!verification.valid) {
+      console.warn('[SSO] Token verification failed');
+      return res.redirect('/login?error=sso_verification_failed');
+    }
+
+    // Find existing user by Portal ID
+    let user = await storage.getUserByPortalId(verification.user.id);
+    
+    if (!user) {
+      // Auto-provision new user
+      console.log(`[SSO] Provisioning new user from ${verification.sourceApp.name}: ${verification.user.username}`);
+      
+      // Get or create company from tenant context
+      let companyId = null;
+      if (verification.tenantId) {
+        const company = await storage.getCompanyByPortalTenantId(verification.tenantId);
+        if (company) {
+          companyId = company.id;
+        }
+      }
+      
+      user = await storage.createUser({
+        companyId,
+        portalUserId: verification.user.id,
+        username: verification.user.username,
+        email: verification.user.email,
+        firstName: verification.user.firstName,
+        lastName: verification.user.lastName,
+      });
+    }
+
+    // Create session
+    req.session.userId = user.id;
+    req.session.companyId = user.companyId;
+    req.session.portalUserId = verification.user.id;
+    
+    // Audit log
+    console.log(`[SSO] User ${user.username} authenticated via SSO from ${verification.sourceApp.name}`);
+
+    // Redirect to final destination
+    const redirectPath = verification.redirectPath || '/dashboard';
+    return res.redirect(redirectPath);
+    
+  } catch (error: any) {
+    console.error('[SSO] Callback error:', error.message);
+    return res.redirect('/login?error=sso_error');
+  }
+});
+
+export default router;
+Security Considerations
+Token Security
+Short-lived: SSO tokens expire within 5 minutes of issuance
+Single-use: Tokens are invalidated immediately after successful verification
+App-scoped: Tokens are only valid for the target app specified at creation
+Signed: Portal signs tokens to prevent tampering
+Implementation Security
+HTTPS Only: All SSO redirects must use HTTPS
+Validate Origin: Check that the source app is a known Portal app
+No Token in Logs: Never log the full SSO token
+Session Security: Apply standard session security (HttpOnly, Secure cookies)
+Rate Limiting: Limit SSO callback attempts to prevent brute force
+Error Handling
+Never expose detailed error messages to users. Use generic error codes:
+
+Error Code	Meaning
+invalid_sso_token	Token missing, malformed, or expired
+sso_verification_failed	Portal rejected the token
+sso_error	Internal error during SSO process
+Testing
+Manual Testing
+Log in to source app (ProspectIQ)
+Click an SSO launch button for target app
+Verify redirect to target app's callback endpoint
+Verify session is created and user is logged in
+Verify redirect to correct final destination
+Automated Testing
+describe('SSO Callback', () => {
+  it('should create session for valid SSO token', async () => {
+    // Mock Portal verification response
+    jest.spyOn(portalApi, 'verifySsoToken').mockResolvedValue({
+      valid: true,
+      user: { id: 'portal-123', username: 'test', email: 'test@example.com' },
+      sourceApp: { code: 'prospectiq', name: 'ProspectIQ' },
+      redirectPath: '/dashboard',
+    });
+
+    const response = await request(app)
+      .get('/portal/sso/callback?token=valid-token')
+      .expect(302);
+
+    expect(response.headers.location).toBe('/dashboard');
+  });
+
+  it('should redirect to login for invalid token', async () => {
+    jest.spyOn(portalApi, 'verifySsoToken').mockRejectedValue(
+      new Error('Invalid token')
+    );
+
+    const response = await request(app)
+      .get('/portal/sso/callback?token=invalid')
+      .expect(302);
+
+    expect(response.headers.location).toContain('error=sso_error');
+  });
+});
+Portal API Client Methods
+The target app needs these methods in their Portal API client:
+
+// services/portalApi.ts
+
+interface SsoVerifyResponse {
+  valid: boolean;
+  user: {
+    id: string;
+    username: string;
+    email: string | null;
+    firstName: string | null;
+    lastName: string | null;
+  };
+  sourceApp: {
+    id: string;
+    code: string;
+    name: string;
+  };
+  tenantId?: string;
+  redirectPath?: string;
+  expiresAt: string;
+}
+
+async verifySsoToken(token: string): Promise<SsoVerifyResponse> {
+  return this.request<SsoVerifyResponse>('/api/sso/verify', {
+    method: 'POST',
+    body: JSON.stringify({ token }),
+  });
+}
+Checklist for Implementation
+[ ] SSO callback endpoint at /portal/sso/callback
+[ ] Portal API client method verifySsoToken()
+[ ] User lookup by Portal ID
+[ ] User auto-provisioning from Portal data
+[ ] Session creation with Portal context
+[ ] Error handling with user-friendly redirects
+[ ] Audit logging for SSO events
+[ ] HTTPS enforcement
+[ ] Rate limiting on callback endpoint
+[ ] Integration tests
