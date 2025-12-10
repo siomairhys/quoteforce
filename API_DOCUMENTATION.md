@@ -10,6 +10,9 @@
 7. [API Key Management](#api-key-management)
 8. [External API (CRM Integration)](#external-api-crm-integration)
 9. [Admin Endpoints](#admin-endpoints)
+10. [PanelX Integration](#panelx-integration-centralized-authentication)
+11. [SSO Callback](#sso-callback-cross-app-authentication)
+12. [Traffic CRM Integration](#traffic-crm-integration)
 
 ---
 
@@ -1158,6 +1161,396 @@ Updates a pricing rule (admin only).
 ```json
 {
   "pricingRule": { /* updated rule */ }
+}
+```
+
+---
+
+## PanelX Integration (Centralized Authentication)
+
+PanelX provides centralized authentication across Incodee apps. All PanelX endpoints require the `X-API-Key` header.
+
+### PanelX Settings (Admin)
+**GET** `/admin/panelx-settings`
+
+Returns system-wide PanelX configuration (admin only).
+
+**Response (200):**
+```json
+{
+  "settings": {
+    "baseUrl": "https://incodee-panelx.replit.app",
+    "keyName": "Quote Force System Key",
+    "hasApiKey": true
+  }
+}
+```
+
+---
+
+### Save PanelX Settings (Admin)
+**PUT** `/admin/panelx-settings`
+
+Saves system-wide PanelX configuration (admin only).
+
+**Request Body:**
+```json
+{
+  "baseUrl": "https://incodee-panelx.replit.app",
+  "keyName": "Quote Force System Key",
+  "apiKey": "pk_xxxxxxxxxxxx"
+}
+```
+
+**Response (200):**
+```json
+{
+  "message": "PanelX settings saved successfully"
+}
+```
+
+---
+
+### Get User PanelX Settings
+**GET** `/panelx-settings`
+
+Returns per-user PanelX API key configuration.
+
+**Response (200):**
+```json
+{
+  "settings": {
+    "keyName": "My PanelX Key",
+    "hasApiKey": true
+  }
+}
+```
+
+---
+
+### Check PanelX Status
+**GET** `/panelx-status`
+
+Checks if the current user has an active PanelX subscription for Quote Force.
+
+**Response (200):**
+```json
+{
+  "hasAccess": true,
+  "subscription": {
+    "status": "active",
+    "plan": "premium",
+    "expiresAt": "2026-01-01T00:00:00.000Z"
+  }
+}
+```
+
+---
+
+## SSO Callback (Cross-App Authentication)
+
+### SSO Callback Endpoint
+**GET** `/portal/sso/callback`
+
+Receives SSO redirects from other Incodee apps (ProspectIQ, Traffic CRM).
+
+**Query Parameters:**
+- `token` - Single-use SSO token from PanelX
+
+**Flow:**
+1. User in another app clicks "Open in Quote Force"
+2. That app requests SSO token from PanelX
+3. User redirected to `/portal/sso/callback?token=xxx`
+4. Quote Force verifies token with PanelX
+5. Auto-provisions user if needed
+6. Creates session, redirects to target page
+
+**Success:** Redirects to requested page (logged in)
+
+**Error:** Redirects to `/login?error=sso_verification_failed`
+
+---
+
+## Traffic CRM Integration
+
+Traffic CRM integration uses JWT tokens from PanelX for authentication. These are internal functions called by Quote Force, not direct API endpoints.
+
+### Authentication
+All Traffic API calls use JWT tokens in the Authorization header:
+```
+Authorization: Bearer <jwt-token>
+```
+
+**Base URL:** `https://traffic-ai.replit.app/api/v1/external`
+
+---
+
+### Project Endpoints
+
+#### Create Project
+**Function:** `createProjectWithJwt(jwtToken, title, companyName)`
+
+Creates a new project in Traffic CRM.
+
+**Traffic Endpoint:** `POST /projects`
+
+**Returns:**
+```json
+{
+  "success": true,
+  "projectId": 123,
+  "projectTitle": "Client Projects 2025"
+}
+```
+
+---
+
+#### Get Projects
+**Function:** `getProjectsWithJwt(jwtToken)`
+
+Lists all projects for the authenticated user.
+
+**Traffic Endpoint:** `GET /projects`
+
+---
+
+#### Get Project by ID
+**Function:** `getProjectWithJwt(jwtToken, projectId)`
+
+Gets a single project with members and tasks.
+
+**Traffic Endpoint:** `GET /projects/:id`
+
+---
+
+### Lead Endpoints
+
+#### Create Lead
+**Function:** `createLeadWithJwt(jwtToken, projectId, leadData)`
+
+Creates a new lead. Handles duplicates via 409 response.
+
+**Traffic Endpoint:** `POST /projects/:id/leads`
+
+**Lead Data:**
+```json
+{
+  "name": "John Smith",
+  "email": "john@example.com",
+  "phone": "+1-555-0123",
+  "company": "Smith Industries",
+  "status": "new",
+  "priority": "medium",
+  "estimatedValue": 50000,
+  "source": "quoteforce",
+  "notes": "From Quote Force"
+}
+```
+
+**Lead Statuses:** `new`, `contacted`, `qualified`, `proposal`, `negotiation`, `won`, `lost`
+
+---
+
+#### Get Lead
+**Function:** `getLeadWithJwt(jwtToken, leadId)`
+
+Gets a single lead by ID.
+
+**Traffic Endpoint:** `GET /leads/:id`
+
+---
+
+#### Update Lead
+**Function:** `updateLeadWithJwt(jwtToken, leadId, updates)`
+
+Updates lead status, notes, value, etc.
+
+**Traffic Endpoint:** `PATCH /leads/:id`
+
+**Update Fields:**
+```json
+{
+  "status": "won",
+  "notes": "Quote accepted",
+  "estimatedValue": "75000"
+}
+```
+
+---
+
+#### Delete Lead
+**Function:** `deleteLeadWithJwt(jwtToken, leadId)`
+
+Deletes a lead.
+
+**Traffic Endpoint:** `DELETE /leads/:id`
+
+---
+
+### Task Endpoints
+
+#### Create Task
+**Function:** `createTaskWithJwt(jwtToken, projectId, taskData)`
+
+Creates a new task linked to a project.
+
+**Traffic Endpoint:** `POST /tasks`
+
+**Task Data:**
+```json
+{
+  "title": "Client Name - Quote Sent",
+  "description": "Quote details here",
+  "dueOn": "2025-01-15",
+  "priority": "high",
+  "status": "quote_sent",
+  "cost": "15000"
+}
+```
+
+---
+
+#### Update Task Status
+**Function:** `updateTaskStatusWithJwt(jwtToken, taskId, status, notes)`
+
+Updates task status (e.g., when quote is viewed or accepted).
+
+**Traffic Endpoint:** `PATCH /tasks/:id/status`
+
+**Task Statuses:** `pending`, `to_do`, `in_progress`, `quote_sent`, `quote_viewed`, `won`, `lost`, `paid`, `completed`, `cancelled`, `on_hold`, `expired`
+
+---
+
+#### Update Task (Full)
+**Function:** `updateTaskWithJwt(jwtToken, taskId, updates)`
+
+Full task update including title, description, costs, assignee.
+
+**Traffic Endpoint:** `PUT /tasks/:id`
+
+**Update Fields:**
+```json
+{
+  "title": "Updated Title",
+  "description": "Updated description",
+  "status": "in_progress",
+  "priority": "high",
+  "cost": "20000",
+  "laborCost": "10000",
+  "materialsCost": "8000",
+  "equipmentCost": "2000"
+}
+```
+
+---
+
+#### Assign Task
+**Function:** `assignTaskWithJwt(jwtToken, taskId, assignee)`
+
+Reassigns a task to a different user.
+
+**Traffic Endpoint:** `PATCH /tasks/:id/assign`
+
+**Assignee Options:**
+```json
+{
+  "userId": 456
+}
+```
+or
+```json
+{
+  "portalUserId": "panelx-user-uuid"
+}
+```
+
+---
+
+#### Create Subtask
+**Function:** `createSubtaskWithJwt(jwtToken, parentTaskId, subtaskData)`
+
+Creates a subtask under an existing task.
+
+**Traffic Endpoint:** `POST /tasks/:id/subtasks`
+
+**Subtask Data:**
+```json
+{
+  "title": "Client viewed quote",
+  "description": "Viewed at 2:30 PM",
+  "status": "completed"
+}
+```
+
+---
+
+#### Bulk Create Tasks
+**Function:** `bulkCreateTasksWithJwt(jwtToken, projectId, tasks, skipDuplicates)`
+
+Creates multiple tasks at once with hierarchy support.
+
+**Traffic Endpoint:** `POST /tasks/bulk`
+
+**Request:**
+```json
+{
+  "projectId": 123,
+  "skipDuplicates": true,
+  "tasks": [
+    {
+      "title": "Phase 1",
+      "children": [
+        { "title": "Subtask 1" },
+        { "title": "Subtask 2" }
+      ]
+    }
+  ]
+}
+```
+
+---
+
+### Member Endpoints
+
+#### Add Member
+**Function:** `addMemberWithJwt(jwtToken, projectId, member)`
+
+Adds a user to a project.
+
+**Traffic Endpoint:** `POST /projects/:id/members`
+
+**Member Roles:** `owner`, `manager`, `member`, `viewer`
+
+---
+
+#### Invite Member by Email
+**Function:** `inviteMemberWithJwt(jwtToken, projectId, email, role)`
+
+Invites a user by email (best for PanelX users who haven't logged into Traffic).
+
+**Traffic Endpoint:** `POST /projects/:id/members/invite`
+
+---
+
+### Combined Functions
+
+#### Create Lead and Task (Quote Sent)
+**Function:** `createTrafficLeadAndTaskWithJwt(jwtToken, projectId, client, quoteOrProposal, type)`
+
+High-level function that creates/finds a lead and creates a task when sending quotes or proposals.
+
+**Parameters:**
+- `client` - Client information (name, email, company, trafficLeadId)
+- `quoteOrProposal` - Quote details (id, number, title, total)
+- `type` - 'quote' or 'proposal'
+
+**Returns:**
+```json
+{
+  "projectId": 123,
+  "leadId": 456,
+  "taskId": 789,
+  "leadWasExisting": false
 }
 ```
 

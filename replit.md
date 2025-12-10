@@ -24,28 +24,22 @@ The frontend is built with React 18, TypeScript, and Vite, utilizing Radix UI co
 -   **Payment System**: Supports Stripe Elements for card payments, QuickBooks for PCI-compliant card tokenization and ACH payments, and PayPal for various payment methods. Includes server-side payment verification and cryptographically secure payment tokens.
 -   **PDF Generation**: Separate server-side (PDFKit) for quotes and client-side (browser-based) for proposals. Both generate Letter-sized PDFs with specific formatting.
 -   **Traffic CRM Integration**: 
+    -   **Authentication**: All Traffic API calls use JWT tokens from PanelX via `Authorization: Bearer` header
     -   **Cross-System Duplicate Prevention**: Email-based lead matching detects leads from ProspectIQ, quoting system, or any other system
     -   **Three-Tier Lead Checking**: (1) Cached trafficLeadId, (2) Traffic API email search, (3) Create new if none found
     -   **Automatic Lead & Task Creation**: Creates/reuses leads and tasks when sending quotes or proposals
-    -   **Project Creation via X-Access-Key**: 
-        -   Creates dedicated projects for users with `createProjectForUser(trafficUserId, title, companyName)`
-        -   No password storage required - only needs user's Traffic ID
-        -   Users added as owner with top-center hexagon position (0,-5)
-        -   **Known limitation**: System admin (X-Access-Key owner) is automatically added as project owner by Traffic API and cannot be removed
+    -   **Full API Coverage** (v1/external endpoints):
+        -   **Projects**: Create, List, Get by ID
+        -   **Tasks**: Create, Update Status, Full Update, Assign, Create Subtask, Bulk Create
+        -   **Leads**: Create, Get, Update, Delete, Search by email
+        -   **Members**: Add by user ID, Invite by email
     -   **Database Fields**: 
         -   Users: `trafficUserId` (their Traffic CRM user ID), `trafficProjectId` (their dedicated project)
         -   Quotes/Proposals: `trafficProjectId`, `trafficLeadId`, `trafficTaskId`
         -   Clients: `trafficLeadId`
-    -   **Authentication Methods**: 
-        -   All operations: `X-Access-Key` header (preferred - no password storage)
-        -   Task creation: API key in request body
-        -   Task updates: **NOT SUPPORTED** - Requires authenticated user session
-    -   **X-Access-Key Capabilities**: Create projects, add/position members, create leads/tasks, remove regular members
-    -   **Known Limitations**: 
-        -   Task status updates require manual action in Traffic CRM
-        -   Project owners (including auto-added system admin) cannot be removed via API
-        -   Project deletion requires manual action in Traffic CRM
+    -   **Quote Lifecycle Sync**: Task status updates when quotes are viewed, accepted, or paid
     -   **Implementation**: `server/traffic-integration.ts` with comprehensive logging and graceful error handling
+    -   **Documentation**: `docs/TRAFFIC_API_INTEGRATION.md`
 -   **Subscription Tiers**: Free, Premium, and VIP tiers with feature restrictions (e.g., quote limits, API access) enforced by payment tier.
 -   **API Key Management**: Secure storage of encrypted API credentials (Stripe, QuickBooks, PayPal) per user in the database using AES-256-CBC, with environment variable fallback.
 -   **Incodee PanelX Integration**: 
@@ -73,8 +67,10 @@ The frontend is built with React 18, TypeScript, and Vite, utilizing Radix UI co
         -   `PUT /api/panelx-settings`: Save per-user PanelX API key (encrypted)
         -   `DELETE /api/panelx-settings`: Remove per-user PanelX API key
         -   `GET /api/panelx-status`: Check PanelX subscription status for current user
-    -   **Implementation**: `server/panelx-integration.ts` with functions for register, login, verify, and validate-access
+    -   **SSO Callback**: `GET /portal/sso/callback?token=xxx` enables cross-app navigation from ProspectIQ/Traffic to Quote Force
+    -   **Implementation**: `server/panelx-integration.ts` with functions for register, login, verify, validate-access, and verifySsoToken
     -   **Graceful Degradation**: If PanelX is not configured or fails, local authentication still works
+    -   **Documentation**: `docs/PANELX_INTEGRATION.md`, `docs/SSO_CALLBACK_INTEGRATION.md`
 
 ### System Design Choices
 -   Separate client and server components for a full-stack architecture.
