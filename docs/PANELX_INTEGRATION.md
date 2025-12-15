@@ -225,6 +225,80 @@ Authorization: Bearer jwt-token-here
 | Login User | `loginUserViaPanelX` | ✅ Working |
 | Verify Token | `verifyTokenWithPanelX` | ✅ Working |
 | Validate Access | `validateUserAccess` | ✅ Working |
+| JWT API Auth | `verifyPanelXJwt` middleware | ✅ Working |
+
+---
+
+## JWT API Authentication
+
+External applications can use PanelX JWT tokens to authenticate with QuoteForce APIs. This enables seamless integration with other Incodee apps like ProspectIQ and Traffic CRM.
+
+### How It Works
+
+1. **Get JWT Token** - Login via PanelX to get a JWT token
+2. **Use Bearer Auth** - Include the token in API requests: `Authorization: Bearer <token>`
+3. **Automatic Verification** - QuoteForce verifies the token with PanelX
+4. **Subscription Check** - User must have an active QuoteForce subscription in PanelX
+5. **Auto-Provisioning** - New users are automatically created in QuoteForce on first access
+
+### Usage Example
+
+```bash
+# Step 1: Login to PanelX to get a JWT token
+TOKEN=$(curl -X POST https://incodee-panelx.replit.app/api/auth/login \
+  -H "X-API-Key: $PANELX_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"username": "user@example.com", "password": "password"}' \
+  | jq -r '.token')
+
+# Step 2: Use the token to access QuoteForce APIs
+curl https://quoteforce.example.com/api/quotes \
+  -H "Authorization: Bearer $TOKEN"
+
+# Create a quote
+curl -X POST https://quoteforce.example.com/api/quotes \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "clientId": "client-uuid",
+    "title": "Office Renovation",
+    "lineItems": [
+      {"description": "Labor", "quantity": 10, "unitPrice": 100, "unit": "hours"}
+    ]
+  }'
+
+# Get proposals
+curl https://quoteforce.example.com/api/proposals \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+### Supported Endpoints
+
+All authenticated API endpoints support JWT authentication:
+
+| Category | Endpoints |
+|----------|-----------|
+| **Quotes** | GET/POST/PUT/DELETE `/api/quotes`, `/api/quotes/:id`, `/api/quotes/:id/pdf` |
+| **Proposals** | GET/POST/PUT/DELETE `/api/proposals`, `/api/proposals/:id`, `/api/proposals/:id/pdf` |
+| **Clients** | GET/POST/PUT/DELETE `/api/clients`, `/api/clients/:id` |
+| **Company** | GET/POST/PUT `/api/company`, `/api/company/:id` |
+| **Line Items** | POST/PUT/DELETE `/api/quotes/:id/line-items`, `/api/line-items/:id` |
+
+### Error Responses
+
+| Status | Error | Description |
+|--------|-------|-------------|
+| 401 | `Invalid or expired JWT token` | Token verification failed |
+| 403 | `No active QuoteForce subscription` | User doesn't have QuoteForce access in PanelX |
+| 409 | `Account linking required` | Email matches existing account - user must link via web |
+| 503 | `Authentication service unavailable` | PanelX is unreachable |
+
+### Security Features
+
+- **Stateless Authentication** - JWT tokens don't create persistent sessions
+- **Subscription Verification** - Users must have active QuoteForce subscription
+- **No Auto-Linking** - Existing accounts with matching email must be linked manually via web
+- **Username Collision Handling** - Auto-provisioned users get unique usernames if collision occurs
 
 ---
 

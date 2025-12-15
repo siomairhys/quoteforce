@@ -1168,7 +1168,61 @@ Updates a pricing rule (admin only).
 
 ## PanelX Integration (Centralized Authentication)
 
-PanelX provides centralized authentication across Incodee apps. All PanelX endpoints require the `X-API-Key` header.
+PanelX provides centralized authentication across Incodee apps.
+
+### JWT Bearer Token Authentication
+
+External applications can use PanelX JWT tokens to authenticate with all QuoteForce APIs.
+
+**How to Use:**
+
+1. Login to PanelX to get a JWT token
+2. Include the token in the `Authorization` header: `Bearer <token>`
+3. QuoteForce verifies the token with PanelX and checks subscription access
+
+**Example:**
+```bash
+# Get JWT token from PanelX
+TOKEN=$(curl -X POST https://incodee-panelx.replit.app/api/auth/login \
+  -H "X-API-Key: $PANELX_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"username": "user@example.com", "password": "password"}' \
+  | jq -r '.token')
+
+# Use JWT token to access QuoteForce APIs
+curl https://quoteforce.example.com/api/quotes \
+  -H "Authorization: Bearer $TOKEN"
+
+# Create a quote with JWT auth
+curl -X POST https://quoteforce.example.com/api/quotes \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"clientId": "uuid", "title": "Project", "lineItems": [...]}'
+```
+
+**Supported Endpoints:**
+All authenticated endpoints (`/api/quotes`, `/api/proposals`, `/api/clients`, `/api/company`, `/api/line-items`, etc.) accept JWT Bearer token authentication.
+
+**JWT-Specific Error Responses:**
+
+| Status | Error | Description |
+|--------|-------|-------------|
+| 401 | `Invalid or expired JWT token` | Token verification failed with PanelX |
+| 403 | `No active QuoteForce subscription` | User doesn't have QuoteForce access in PanelX |
+| 409 | `Account linking required` | Email matches existing account - must link via web |
+| 503 | `Authentication service unavailable` | PanelX is unreachable |
+
+**Security Notes:**
+- JWT authentication is stateless (doesn't create persistent sessions)
+- Users must have an active QuoteForce subscription in PanelX
+- New users are auto-provisioned on first JWT access
+- Existing accounts with matching email must be linked manually via web login
+
+---
+
+### Admin PanelX Settings
+
+All PanelX admin endpoints require the `X-API-Key` header.
 
 ### PanelX Settings (Admin)
 **GET** `/admin/panelx-settings`

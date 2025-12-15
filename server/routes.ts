@@ -14,7 +14,7 @@ import OAuthClient from "intuit-oauth";
 import { z } from "zod";
 import { nanoid } from "nanoid";
 import { createTrafficLeadAndTaskWithJwt, updateTrafficTaskStatus, updateTrafficLeadStatus, createProjectWithJwt, TrafficClient, TrafficQuoteOrProposal } from "./traffic-integration";
-import { registerUserInPanelX, loginUserViaPanelX, validateUserAccess } from "./panelx-integration.js";
+import { registerUserInPanelX, loginUserViaPanelX, validateUserAccess, verifyTokenWithPanelX } from "./panelx-integration.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -30,8 +30,15 @@ declare global {
   namespace Express {
     interface Request {
       session: session.Session & Partial<session.SessionData>;
+      userId?: string; // Unified user ID - set by requireAuth from JWT, session, or API key
       apiUserId?: string;
       isMasterKey?: boolean;
+      jwtUser?: {
+        id: string;
+        username: string;
+        email?: string;
+        panelxUserId: string;
+      };
     }
   }
 }
@@ -1671,24 +1678,162 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   }));
 
-  // Auth middleware
+  // JWT verification middleware for PanelX tokens
+  // This authenticates per-request without creating sessions (stateless auth)
+  const verifyPanelXJwt = async (req: any, res: any, next: any) => {
+    const authHeader = req.headers.authorization;
+    
+    // Skip if no Bearer token (fall through to session auth)
+    if (!authHeader?.startsWith('Bearer ')) {
+      return next();
+    }
+    
+    const token = authHeader.substring(7);
+    
+    try {
+      // Get system PanelX settings
+      const panelxBaseUrlSetting = await storage.getSystemSetting('panelx_base_url');
+      const panelxApiKeyEncryptedSetting = await storage.getSystemSetting('panelx_api_key');
+      
+      // Fall back to environment variables if system settings not configured
+      const baseUrl = (panelxBaseUrlSetting?.value) || process.env.PANELX_BASE_URL;
+      let apiKey: string | undefined;
+      
+      if (panelxApiKeyEncryptedSetting?.value) {
+        const { decrypt } = await import('./crypto.js');
+        try {
+          apiKey = decrypt(panelxApiKeyEncryptedSetting.value);
+        } catch (e) {
+          console.error('Failed to decrypt PanelX API key from system settings');
+        }
+      }
+      
+      if (!apiKey) {
+        apiKey = process.env.PANELX_API_KEY;
+      }
+      
+      if (!baseUrl || !apiKey) {
+        console.log('PanelX not configured, skipping JWT verification');
+        return next();
+      }
+      
+      // Verify the JWT token with PanelX
+      const verifyResult = await verifyTokenWithPanelX(apiKey, baseUrl, token);
+      
+      if (!verifyResult.valid || !verifyResult.user) {
+        return res.status(401).json({ error: 'Invalid or expired JWT token' });
+      }
+      
+      // Verify subscription access with PanelX - require explicit active status
+      const accessResult = await validateUserAccess(apiKey, baseUrl, verifyResult.user.id);
+      
+      // Strict validation: must have hasAccess=true AND active subscription status
+      if (!accessResult.hasAccess || accessResult.hasAccess !== true) {
+        return res.status(403).json({ 
+          error: 'No active QuoteForce subscription',
+          message: 'Please subscribe to QuoteForce via PanelX to access this API'
+        });
+      }
+      
+      // Check subscription status is explicitly active (not paused, expired, trial, etc.)
+      if (!accessResult.subscription || accessResult.subscription.status !== 'active') {
+        return res.status(403).json({ 
+          error: 'Subscription not active',
+          message: `Your subscription status is "${accessResult.subscription?.status || 'unknown'}". Please renew via PanelX.`
+        });
+      }
+      
+      // Find existing user by PanelX ID only (no auto-linking by email for security)
+      let localUser = await storage.getUserByPanelxUserId(verifyResult.user.id);
+      
+      if (!localUser) {
+        // Check for existing account with same email - refuse auto-link for security
+        if (verifyResult.user.email) {
+          const existingByEmail = await storage.getUserByEmail(verifyResult.user.email);
+          if (existingByEmail && !existingByEmail.panelxUserId) {
+            // Existing account not linked to PanelX - don't auto-link
+            return res.status(409).json({ 
+              error: 'Account linking required',
+              message: 'An account with this email exists. Please log in via web to link your PanelX account.'
+            });
+          }
+        }
+        
+        // Auto-provision new user from PanelX (no existing account)
+        console.log(`🔄 Auto-provisioning user from PanelX JWT: ${verifyResult.user.username}`);
+        
+        // Check for username collision
+        let username = verifyResult.user.username;
+        const existingByUsername = await storage.getUserByUsername(username);
+        if (existingByUsername) {
+          // Generate unique username with random suffix
+          const suffix = Math.random().toString(36).substring(2, 8);
+          username = `${verifyResult.user.username}_${suffix}`;
+          console.log(`Username collision detected, using: ${username}`);
+        }
+        
+        // Create new user
+        localUser = await storage.createUser({
+          username,
+          email: verifyResult.user.email || `${username}@panelx.local`,
+          password: null, // No password for PanelX-only users
+          role: 'user',
+          subscriptionTier: 'free',
+          panelxUserId: verifyResult.user.id
+        });
+        console.log(`✅ Created new user from PanelX JWT: ${localUser.username}`);
+      }
+      
+      // Set JWT user on request (per-request auth, no session mutation)
+      req.jwtUser = {
+        id: localUser.id,
+        username: localUser.username,
+        email: localUser.email || undefined,
+        panelxUserId: verifyResult.user.id
+      };
+      
+      // DO NOT set req.session.userId - JWT auth is stateless per-request
+      // This prevents JWT tokens from creating persistent sessions
+      
+      console.log(`✅ JWT authentication successful for user ${localUser.username}`);
+      next();
+    } catch (error) {
+      console.error('❌ JWT verification error:', error);
+      return res.status(503).json({ error: 'Authentication service unavailable' });
+    }
+  };
+  
+  // Apply JWT verification middleware to all API routes
+  app.use('/api', verifyPanelXJwt);
+
+  // Auth middleware - now supports session, JWT, and API key authentication
+  // Sets req.userId as a unified accessor for downstream routes
   const requireAuth = (req: any, res: any, next: any) => {
+    // Check for JWT-authenticated user first (stateless - no session mutation)
+    if (req.jwtUser) {
+      console.log(`JWT authentication active for user ${req.jwtUser.username}`);
+      // Set unified req.userId - no session mutation for stateless auth
+      req.userId = req.jwtUser.id;
+      return next();
+    }
+    
     console.log(`Auth check for ${req.method} ${req.path}: session exists=${!!req.session}, userId=${req.session?.userId}, sessionId=${req.session?.id}`);
-    console.log(`Session data:`, req.session);
 
     if (!req.session || !req.session.userId) {
       console.log("Authentication failed: No session or userId");
       return res.status(401).json({ message: "Authentication required" });
     }
 
-    console.log(`Authentication successful for user ${req.session.userId}`);
+    // Set unified req.userId for session-based auth too
+    req.userId = req.session.userId;
+    console.log(`Authentication successful for user ${req.userId}`);
     next();
   };
 
   // PanelX subscription validation middleware (optional - doesn't block if PanelX not configured)
   const validatePanelXAccess = async (req: any, res: any, next: any) => {
     try {
-      const user = await storage.getUser(req.session.userId);
+      const user = await storage.getUser(req.userId);
       
       // Skip if user doesn't have PanelX configured
       if (!user?.panelxApiKey || !user?.panelxBaseUrl || !user?.panelxUserId) {
@@ -2099,7 +2244,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // User routes
   app.get("/api/auth/me", requireAuth, validatePanelXAccess, async (req: any, res) => {
     try {
-      const user = await storage.getUser(req.session.userId!);
+      const user = await storage.getUser(req.userId!);
       if (!user) {
         return res.status(404).json({ message: "User not found" });
       }
@@ -2119,7 +2264,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.put("/api/auth/profile", requireAuth, async (req, res) => {
     try {
       const { username, email, fullName, age, currentPassword, newPassword } = req.body;
-      const userId = req.session.userId!;
+      const userId = req.userId!;
 
       const user = await storage.getUser(userId);
       if (!user) {
@@ -2166,7 +2311,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Incodee PanelX API Key routes
   app.get("/api/panelx-settings", requireAuth, async (req, res) => {
     try {
-      const user = await storage.getUser(req.session.userId!);
+      const user = await storage.getUser(req.userId!);
       if (!user) {
         return res.status(404).json({ message: "User not found" });
       }
@@ -2187,7 +2332,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.put("/api/panelx-settings", requireAuth, async (req, res) => {
     try {
       const { keyName, apiKey, baseUrl } = req.body;
-      const userId = req.session.userId!;
+      const userId = req.userId!;
 
       if (!keyName || keyName.trim() === "") {
         return res.status(400).json({ message: "API key name is required" });
@@ -2235,7 +2380,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.delete("/api/panelx-settings", requireAuth, async (req, res) => {
     try {
-      const userId = req.session.userId!;
+      const userId = req.userId!;
 
       // Clear the PanelX API key settings
       const updatedUser = await storage.updateUser(userId, {
@@ -2262,7 +2407,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Admin: Get system-level PanelX configuration
   app.get("/api/admin/panelx-settings", requireAuth, async (req, res) => {
     try {
-      const currentUser = await storage.getUser(req.session.userId!);
+      const currentUser = await storage.getUser(req.userId!);
       if (currentUser?.role !== "admin") {
         return res.status(403).json({ message: "Admin access required" });
       }
@@ -2286,7 +2431,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Admin: Save system-level PanelX configuration
   app.put("/api/admin/panelx-settings", requireAuth, async (req, res) => {
     try {
-      const currentUser = await storage.getUser(req.session.userId!);
+      const currentUser = await storage.getUser(req.userId!);
       if (currentUser?.role !== "admin") {
         return res.status(403).json({ message: "Admin access required" });
       }
@@ -2309,13 +2454,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const cleanBaseUrl = baseUrl.trim()
         .replace(/\/apps\/?$/, '') // Remove /apps or /apps/ suffix
         .replace(/\/$/, ''); // Remove trailing slash
-      await storage.updateSystemSetting('panelx_base_url', cleanBaseUrl, req.session.userId!);
-      await storage.updateSystemSetting('panelx_key_name', keyName.trim(), req.session.userId!);
+      await storage.updateSystemSetting('panelx_base_url', cleanBaseUrl, req.userId!);
+      await storage.updateSystemSetting('panelx_key_name', keyName.trim(), req.userId!);
       
       // Only update API key if provided
       if (apiKey && apiKey.trim() !== "") {
         const encryptedKey = encrypt(apiKey.trim());
-        await storage.updateSystemSetting('panelx_api_key', encryptedKey, req.session.userId!);
+        await storage.updateSystemSetting('panelx_api_key', encryptedKey, req.userId!);
       }
 
       console.log(`[ADMIN] System PanelX settings updated by: ${currentUser.username}`);
@@ -2336,15 +2481,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Admin: Delete system-level PanelX configuration
   app.delete("/api/admin/panelx-settings", requireAuth, async (req, res) => {
     try {
-      const currentUser = await storage.getUser(req.session.userId!);
+      const currentUser = await storage.getUser(req.userId!);
       if (currentUser?.role !== "admin") {
         return res.status(403).json({ message: "Admin access required" });
       }
 
       // Clear system PanelX settings
-      await storage.updateSystemSetting('panelx_base_url', '', req.session.userId!);
-      await storage.updateSystemSetting('panelx_key_name', '', req.session.userId!);
-      await storage.updateSystemSetting('panelx_api_key', '', req.session.userId!);
+      await storage.updateSystemSetting('panelx_base_url', '', req.userId!);
+      await storage.updateSystemSetting('panelx_key_name', '', req.userId!);
+      await storage.updateSystemSetting('panelx_api_key', '', req.userId!);
 
       console.log(`[ADMIN] System PanelX settings cleared by: ${currentUser.username}`);
 
@@ -2454,7 +2599,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Check PanelX subscription status for current user
   app.get("/api/panelx-status", requireAuth, async (req, res) => {
     try {
-      const user = await storage.getUser(req.session.userId!);
+      const user = await storage.getUser(req.userId!);
       if (!user) {
         return res.status(404).json({ message: "User not found" });
       }
@@ -2504,7 +2649,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Subscription routes
   app.get("/api/subscription", requireAuth, validatePanelXAccess, async (req: any, res) => {
     try {
-      const user = await storage.getUser(req.session.userId!);
+      const user = await storage.getUser(req.userId!);
       if (!user) {
         return res.status(404).json({ message: "User not found" });
       }
@@ -2526,7 +2671,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.put("/api/subscription", requireAuth, async (req, res) => {
     try {
       const { tier, paymentIntentId, name, email } = req.body;
-      const userId = req.session.userId!;
+      const userId = req.userId!;
 
       if (!["free", "premium", "vip"].includes(tier)) {
         return res.status(400).json({ message: "Invalid subscription tier" });
@@ -2830,7 +2975,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         amount: amounts[tier],
         currency: "usd",
         metadata: {
-          userId: req.session.userId!,
+          userId: req.userId!,
           tier: tier,
         },
       };
@@ -2854,13 +2999,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Check quote limit for current user
   app.get("/api/subscription/quote-limit", requireAuth, async (req, res) => {
     try {
-      const user = await storage.getUser(req.session.userId!);
+      const user = await storage.getUser(req.userId!);
       if (!user) {
         return res.status(404).json({ message: "User not found" });
       }
 
       // Get all quotes for the user
-      const quotes = await storage.getQuotesByUserId(req.session.userId!);
+      const quotes = await storage.getQuotesByUserId(req.userId!);
       
       // Count quotes created this month
       const now = new Date();
@@ -2899,7 +3044,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Payment Settings routes
   app.get("/api/payment-settings", requireAuth, async (req, res) => {
     try {
-      const settings = await storage.getPaymentSettings(req.session.userId!);
+      const settings = await storage.getPaymentSettings(req.userId!);
       
       // Check if API keys are configured in database (or fall back to environment variables for backwards compatibility)
       const hasStripeKeys = !!(settings?.stripeSecretKey && settings?.stripePublishableKey) || 
@@ -2956,7 +3101,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { stripeEnabled, stripeSecretKey, stripePublishableKey, quickbooksEnabled, quickbooksClientId, quickbooksClientSecret, paypalEnabled, paypalClientId, paypalClientSecret } = validation.data;
       
       // Get current settings to check existing keys
-      const currentSettings = await storage.getPaymentSettings(req.session.userId!);
+      const currentSettings = await storage.getPaymentSettings(req.userId!);
       
       // Determine if keys are available (database keys take priority, fall back to environment)
       const hasStripeKeys = !!(stripeSecretKey && stripePublishableKey) ||
@@ -2988,7 +3133,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         paypalClientSecret,
       };
       
-      const updated = await storage.updatePaymentSettings(req.session.userId!, finalSettings);
+      const updated = await storage.updatePaymentSettings(req.userId!, finalSettings);
       
       res.json({ 
         settings: updated,
@@ -3024,7 +3169,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { stripeSecretKey, stripePublishableKey, quickbooksClientId, quickbooksClientSecret, paypalClientId, paypalClientSecret } = validation.data;
 
       // Update the payment settings with encrypted keys
-      const updated = await storage.updatePaymentSettings(req.session.userId!, {
+      const updated = await storage.updatePaymentSettings(req.userId!, {
         stripeSecretKey: stripeSecretKey || undefined,
         stripePublishableKey: stripePublishableKey || undefined,
         quickbooksClientId: quickbooksClientId || undefined,
@@ -3160,12 +3305,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get("/api/quickbooks/connect", requireAuth, async (req, res) => {
     try {
-      const oauthClient = await createQuickBooksOAuthClient(req.session.userId!, req.headers.host);
+      const oauthClient = await createQuickBooksOAuthClient(req.userId!, req.headers.host);
       
       // Generate authorization URL with payment and accounting scopes
       const authUri = oauthClient.authorizeUri({
         scope: [OAuthClient.scopes.Payment, OAuthClient.scopes.Accounting],
-        state: req.session.userId, // Use userId as state for verification in callback
+        state: req.userId, // Use userId as state for verification in callback
       });
       
       res.json({ authUrl: authUri });
@@ -3225,7 +3370,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/quickbooks/disconnect", requireAuth, async (req, res) => {
     try {
       // Clear QuickBooks tokens from database
-      await storage.updatePaymentSettings(req.session.userId!, {
+      await storage.updatePaymentSettings(req.userId!, {
         quickbooksEnabled: false,
         quickbooksAccessToken: null,
         quickbooksRefreshToken: null,
@@ -4199,7 +4344,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Notification routes
   app.get("/api/notifications", requireAuth, async (req, res) => {
     try {
-      const notifications = await storage.getNotificationsByUserId(req.session.userId!);
+      const notifications = await storage.getNotificationsByUserId(req.userId!);
       res.json({ notifications });
     } catch (error) {
       console.error("Error fetching notifications:", error);
@@ -4209,7 +4354,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.patch("/api/notifications/:id/read", requireAuth, async (req, res) => {
     try {
-      const notification = await storage.markNotificationAsRead(req.params.id, req.session.userId!);
+      const notification = await storage.markNotificationAsRead(req.params.id, req.userId!);
       if (!notification) {
         return res.status(404).json({ message: "Notification not found" });
       }
@@ -4222,7 +4367,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.patch("/api/notifications/:id/pin", requireAuth, async (req, res) => {
     try {
-      const notification = await storage.toggleNotificationPin(req.params.id, req.session.userId!);
+      const notification = await storage.toggleNotificationPin(req.params.id, req.userId!);
       if (!notification) {
         return res.status(404).json({ message: "Notification not found" });
       }
@@ -4235,7 +4380,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.delete("/api/notifications/:id", requireAuth, async (req, res) => {
     try {
-      const success = await storage.deleteNotification(req.params.id, req.session.userId!);
+      const success = await storage.deleteNotification(req.params.id, req.userId!);
       if (!success) {
         return res.status(404).json({ message: "Notification not found" });
       }
@@ -4249,7 +4394,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Proposal Template routes
   app.get("/api/proposal-templates", requireAuth, async (req, res) => {
     try {
-      const templates = await storage.getProposalTemplatesByUserId(req.session.userId!);
+      const templates = await storage.getProposalTemplatesByUserId(req.userId!);
       res.json({ templates });
     } catch (error) {
       console.error("Error fetching proposal templates:", error);
@@ -4259,7 +4404,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get("/api/proposal-templates/default", requireAuth, async (req, res) => {
     try {
-      const template = await storage.getDefaultProposalTemplate(req.session.userId!);
+      const template = await storage.getDefaultProposalTemplate(req.userId!);
       res.json({ template });
     } catch (error) {
       console.error("Error fetching default proposal template:", error);
@@ -4272,7 +4417,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { insertProposalTemplateSchema } = await import("@shared/schema");
       const templateData = insertProposalTemplateSchema.parse({
         ...req.body,
-        userId: req.session.userId!
+        userId: req.userId!
       });
       const template = await storage.createProposalTemplate(templateData);
       res.json({ template });
@@ -4286,7 +4431,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { updateProposalTemplateSchema } = await import("@shared/schema");
       const templateData = updateProposalTemplateSchema.parse(req.body);
-      const template = await storage.updateProposalTemplate(req.params.id, templateData, req.session.userId!);
+      const template = await storage.updateProposalTemplate(req.params.id, templateData, req.userId!);
       if (!template) {
         return res.status(404).json({ message: "Proposal template not found" });
       }
@@ -4299,7 +4444,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get("/api/proposal-templates/:id", requireAuth, async (req, res) => {
     try {
-      const template = await storage.getProposalTemplate(req.params.id, req.session.userId!);
+      const template = await storage.getProposalTemplate(req.params.id, req.userId!);
       if (!template) {
         return res.status(404).json({ message: "Proposal template not found" });
       }
@@ -4312,7 +4457,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/proposal-templates/:id/clone", requireAuth, async (req, res) => {
     try {
-      const clonedTemplate = await storage.cloneProposalTemplate(req.params.id, req.session.userId!);
+      const clonedTemplate = await storage.cloneProposalTemplate(req.params.id, req.userId!);
       if (!clonedTemplate) {
         return res.status(404).json({ message: "Proposal template not found" });
       }
@@ -4325,7 +4470,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.delete("/api/proposal-templates/:id", requireAuth, async (req, res) => {
     try {
-      const success = await storage.deleteProposalTemplate(req.params.id, req.session.userId!);
+      const success = await storage.deleteProposalTemplate(req.params.id, req.userId!);
       if (!success) {
         return res.status(404).json({ message: "Proposal template not found" });
       }
@@ -4342,7 +4487,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { name, description, terms, lineItems, laborRate, materialMarkup, taxRate, industry } = req.body;
       
       const template = await storage.createQuoteTemplate({
-        userId: req.session.userId!,
+        userId: req.userId!,
         name,
         description: description || null,
         industry: industry || null,
@@ -4368,7 +4513,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get quote templates endpoint
   app.get("/api/quote-templates", requireAuth, async (req, res) => {
     try {
-      const templates = await storage.getQuoteTemplatesByUserId(req.session.userId!);
+      const templates = await storage.getQuoteTemplatesByUserId(req.userId!);
       // Parse line items JSON for each template
       const parsedTemplates = templates.map(t => ({
         ...t,
@@ -4384,7 +4529,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Temporary route to promote user to admin (remove in production)
   app.post("/api/auth/promote-to-admin", requireAuth, async (req, res) => {
     try {
-      const user = await storage.promoteToAdmin(req.session.userId!);
+      const user = await storage.promoteToAdmin(req.userId!);
       if (!user) {
         return res.status(404).json({ message: "User not found" });
       }
@@ -4398,7 +4543,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Company routes
   app.get("/api/company", requireAuth, async (req, res) => {
     try {
-      const company = await storage.getCompanyByUserId(req.session.userId!);
+      const company = await storage.getCompanyByUserId(req.userId!);
       res.json({ company });
     } catch (error: any) {
       console.error("Get company error:", error);
@@ -4410,7 +4555,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const companyData = insertCompanySchema.parse({
         ...req.body,
-        userId: req.session.userId!
+        userId: req.userId!
       });
 
       const company = await storage.createCompany(companyData);
@@ -4424,7 +4569,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.put("/api/company/:id", requireAuth, async (req, res) => {
     try {
       const updateData = updateCompanySchema.parse(req.body);
-      const company = await storage.updateCompany(req.params.id, updateData, req.session.userId!);
+      const company = await storage.updateCompany(req.params.id, updateData, req.userId!);
       if (!company) {
         return res.status(404).json({ message: "Company not found" });
       }
@@ -4463,7 +4608,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Logo file size must be less than 2MB" });
       }
 
-      const company = await storage.uploadCompanyLogo(req.session.userId!, logoData);
+      const company = await storage.uploadCompanyLogo(req.userId!, logoData);
       if (!company) {
         return res.status(404).json({ message: "Company not found" });
       }
@@ -4477,7 +4622,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Client routes
   app.get("/api/clients", requireAuth, async (req, res) => {
     try {
-      const clients = await storage.getClientsByUserId(req.session.userId!);
+      const clients = await storage.getClientsByUserId(req.userId!);
       res.json({ clients });
     } catch (error: any) {
       console.error("Get clients error:", error);
@@ -4489,7 +4634,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const clientData = insertClientSchema.parse({
         ...req.body,
-        userId: req.session.userId!
+        userId: req.userId!
       });
 
       const client = await storage.createClient(clientData);
@@ -4503,7 +4648,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.put("/api/clients/:id", requireAuth, async (req, res) => {
     try {
       const updateData = updateClientSchema.parse(req.body);
-      const client = await storage.updateClient(req.params.id, updateData, req.session.userId!);
+      const client = await storage.updateClient(req.params.id, updateData, req.userId!);
       if (!client) {
         return res.status(404).json({ message: "Client not found" });
       }
@@ -4516,7 +4661,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.delete("/api/clients/:id", requireAuth, async (req, res) => {
     try {
-      const success = await storage.deleteClient(req.params.id, req.session.userId!);
+      const success = await storage.deleteClient(req.params.id, req.userId!);
       if (!success) {
         return res.status(404).json({ message: "Client not found" });
       }
@@ -4530,7 +4675,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Quote routes
   app.get("/api/quotes", requireAuth, async (req, res) => {
     try {
-      const quotes = await storage.getQuotesByUserId(req.session.userId!);
+      const quotes = await storage.getQuotesByUserId(req.userId!);
       res.json({ quotes });
     } catch (error: any) {
       console.error("Get quotes error:", error);
@@ -4540,7 +4685,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get("/api/quotes/:id", requireAuth, async (req, res) => {
     try {
-      const quote = await storage.getQuote(req.params.id, req.session.userId!);
+      const quote = await storage.getQuote(req.params.id, req.userId!);
       if (!quote) {
         return res.status(404).json({ message: "Quote not found" });
       }
@@ -4571,12 +4716,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // PDF generation endpoint
   app.get("/api/quotes/:id/pdf", requireAuth, async (req, res) => {
     try {
-      const quote = await storage.getQuote(req.params.id, req.session.userId!);
+      const quote = await storage.getQuote(req.params.id, req.userId!);
       if (!quote) {
         return res.status(404).json({ message: "Quote not found" });
       }
 
-      const company = await storage.getCompanyByUserId(req.session.userId!);
+      const company = await storage.getCompanyByUserId(req.userId!);
       if (!company) {
         return res.status(400).json({ message: "Company setup required" });
       }
@@ -4625,7 +4770,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/quotes", requireAuth, async (req, res) => {
     try {
       // Check quote limit for free tier users
-      const user = await storage.getUser(req.session.userId!);
+      const user = await storage.getUser(req.userId!);
       if (!user) {
         return res.status(404).json({ message: "User not found" });
       }
@@ -4633,7 +4778,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const tier = user.subscriptionTier || "free";
       if (tier === "free") {
         // Get all quotes for the user
-        const quotes = await storage.getQuotesByUserId(req.session.userId!);
+        const quotes = await storage.getQuotesByUserId(req.userId!);
         
         // Count quotes created this month
         const now = new Date();
@@ -4666,7 +4811,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!clientId && requestData.clientData && requestData.clientData.name) {
         const clientData = {
           ...requestData.clientData,
-          userId: req.session.userId!
+          userId: req.userId!
         };
 
         const client = await storage.createClient(clientData);
@@ -4678,10 +4823,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Generate quote number unique to this client
-      const number = await storage.getNextQuoteNumber(req.session.userId!, clientId);
+      const number = await storage.getNextQuoteNumber(req.userId!, clientId);
 
       // Get user information for provider contact
-      const currentUser = await storage.getUser(req.session.userId!);
+      const currentUser = await storage.getUser(req.userId!);
       const providerContactName = currentUser?.fullName || currentUser?.username || "";
 
       // Clean up shipping data
@@ -4690,7 +4835,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const quoteData = insertQuoteSchema.parse({
         ...requestData,
-        userId: req.session.userId!,
+        userId: req.userId!,
         clientId,
         number,
         // Set provider contact to user's name if not provided
@@ -4727,7 +4872,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             total: item.total || "0",
             unit: item.unit || "ea",
             sortOrder: i
-          }, req.session.userId!);
+          }, req.userId!);
         }
       }
 
@@ -4747,10 +4892,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Get old quote to check status change and provider contact
-      const oldQuote = await storage.getQuote(req.params.id, req.session.userId!);
+      const oldQuote = await storage.getQuote(req.params.id, req.userId!);
       
       // Get user information for provider contact if not provided
-      const currentUser = await storage.getUser(req.session.userId!);
+      const currentUser = await storage.getUser(req.userId!);
       const providerContactName = currentUser?.fullName || currentUser?.username || "";
 
       // Handle shipping data updates
@@ -4778,17 +4923,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
         shippedToSameAsClient: hasShipping ? Boolean(shippingData.shippedToSameAsClient) : true,
       });
       
-      const quote = await storage.updateQuote(req.params.id, updateData, req.session.userId!);
+      const quote = await storage.updateQuote(req.params.id, updateData, req.userId!);
       if (!quote) {
         return res.status(404).json({ message: "Quote not found" });
       }
 
       // Create notification when quote status changes to pending
       if (oldQuote && oldQuote.status !== "pending" && quote.status === "pending") {
-        const quoteWithDetails = await storage.getQuote(quote.id, req.session.userId!);
+        const quoteWithDetails = await storage.getQuote(quote.id, req.userId!);
         if (quoteWithDetails) {
           await storage.createNotification({
-            userId: req.session.userId!,
+            userId: req.userId!,
             type: "quote-pending",
             title: "Quote Sent for Approval",
             message: `Quote #${quoteWithDetails.number} for ${quoteWithDetails.client.name} has been sent for approval`,
@@ -4802,7 +4947,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Handle line items updates if provided
       if (requestData.lineItems && Array.isArray(requestData.lineItems)) {
         // Delete existing line items and recreate
-        await storage.deleteLineItemsByQuoteId(req.params.id, req.session.userId!);
+        await storage.deleteLineItemsByQuoteId(req.params.id, req.userId!);
 
         for (let i = 0; i < requestData.lineItems.length; i++) {
           const item = requestData.lineItems[i];
@@ -4815,7 +4960,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             total: item.total || "0",
             unit: item.unit || "ea",
             sortOrder: i
-          }, req.session.userId!);
+          }, req.userId!);
         }
       }
 
@@ -4828,7 +4973,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.delete("/api/quotes/:id", requireAuth, async (req, res) => {
     try {
-      const success = await storage.deleteQuote(req.params.id, req.session.userId!);
+      const success = await storage.deleteQuote(req.params.id, req.userId!);
       if (!success) {
         return res.status(404).json({ message: "Quote not found" });
       }
@@ -4843,7 +4988,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const itemType = "Quote";
       
-      const quote = await storage.getQuote(req.params.id, req.session.userId!);
+      const quote = await storage.getQuote(req.params.id, req.userId!);
       if (!quote) {
         return res.status(404).json({ message: "Quote not found" });
       }
@@ -4857,8 +5002,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log(`📋 Processing Traffic integration for quote: ${quote.number}`);
       
       const jwtToken = (req.session as any).panelxJwtToken;
-      const user = await storage.getUser(req.session.userId!);
-      const company = await storage.getCompanyByUserId(req.session.userId!);
+      const user = await storage.getUser(req.userId!);
+      const company = await storage.getCompanyByUserId(req.userId!);
       let userProjectId = user?.trafficProjectId;
       
       let trafficResult = { projectId: null as number | null, leadId: null as number | null, taskId: null as number | null, leadWasExisting: false };
@@ -4876,7 +5021,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           if (projectResult.success && projectResult.projectId) {
             userProjectId = projectResult.projectId;
             // Store the project ID on the user record for future use
-            await storage.updateUser(req.session.userId!, { trafficProjectId: userProjectId });
+            await storage.updateUser(req.userId!, { trafficProjectId: userProjectId });
             console.log(`✅ Created and saved Traffic project ID: ${userProjectId}`);
           }
         }
@@ -4902,7 +5047,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           trafficProjectId: trafficResult.projectId,
           trafficLeadId: trafficResult.leadId,
           trafficTaskId: trafficResult.taskId
-        }, req.session.userId!);
+        }, req.userId!);
         
         console.log(`✅ Saved Traffic IDs to quote:`, {
           projectId: trafficResult.projectId,
@@ -4916,14 +5061,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (trafficResult.leadId && quote.client.id) {
         await storage.updateClient(quote.client.id, {
           trafficLeadId: trafficResult.leadId
-        }, req.session.userId!);
+        }, req.userId!);
         console.log(`✅ Saved Traffic lead ID to client record`);
       }
 
       // Send email to client with PDF attachment
       if (quote.client.email) {
         try {
-          const company = await storage.getCompanyByUserId(req.session.userId!);
+          const company = await storage.getCompanyByUserId(req.userId!);
           const { sendEmail } = await import("./email");
           const totalAmount = typeof quote.total === 'string' ? parseFloat(quote.total) : (quote.total || 0);
           
@@ -4982,7 +5127,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Create notification
       await storage.createNotification({
-        userId: req.session.userId!,
+        userId: req.userId!,
         type: "proposal-sent",
         title: `${itemType} Sent to Client`,
         message: `${itemType} #${quote.number} for ${quote.client.name} has been sent to client and submitted to Traffic CRM`,
@@ -5072,6 +5217,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Attach user ID and key type to request
       req.apiUserId = keyData.userId;
+      req.userId = keyData.userId; // Set unified accessor for compatibility
       req.apiKeyType = keyData.type || 'default';
       req.isMasterKey = keyData.type === 'master';
       
@@ -5082,14 +5228,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   };
 
-  // Admin middleware
+  // Admin middleware - supports session and JWT authentication
   const requireAdmin = (req: any, res: any, next: any) => {
-    if (!req.session.userId) {
+    // Get user ID from unified accessor or session
+    const userId = req.userId || req.session?.userId;
+    if (!userId) {
       return res.status(401).json({ message: "Authentication required" });
     }
 
     // Check if user is admin (we'll need to fetch user from storage)
-    storage.getUser(req.session.userId).then(user => {
+    storage.getUser(userId).then(user => {
       if (!user || user.role !== "admin") {
         return res.status(403).json({ message: "Admin access required" });
       }
@@ -5128,14 +5276,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Admin routes
   app.get("/api/admin/quotes", requireAuth, async (req, res) => {
-    if (req.session.userId) {
-      const currentUser = await storage.getUser(req.session.userId); // Use storage.getUser
+    if (req.userId) {
+      const currentUser = await storage.getUser(req.userId);
 
       if (currentUser?.role !== "admin") {
         return res.status(403).json({ message: "Admin access required" });
       }
 
-      const quotes = await storage.getAllQuotes(); // Use storage.getAllQuotes
+      const quotes = await storage.getAllQuotes();
 
       return res.json({ quotes });
     }
@@ -5145,11 +5293,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Admin: Get all users
   app.get("/api/admin/users", requireAuth, async (req, res) => {
     try {
-      if (!req.session.userId) {
+      if (!req.userId) {
         return res.status(401).json({ message: "Not authenticated" });
       }
 
-      const currentUser = await storage.getUser(req.session.userId);
+      const currentUser = await storage.getUser(req.userId);
 
       if (currentUser?.role !== "admin") {
         return res.status(403).json({ message: "Admin access required" });
@@ -5172,11 +5320,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Admin: Get all subscriptions
   app.get("/api/admin/subscriptions", requireAuth, async (req, res) => {
     try {
-      if (!req.session.userId) {
+      if (!req.userId) {
         return res.status(401).json({ message: "Not authenticated" });
       }
 
-      const currentUser = await storage.getUser(req.session.userId);
+      const currentUser = await storage.getUser(req.userId);
 
       if (currentUser?.role !== "admin") {
         return res.status(403).json({ message: "Admin access required" });
@@ -5211,11 +5359,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Admin: Get all subscription tiers pricing configuration
   app.get("/api/admin/subscription-tiers", requireAuth, async (req, res) => {
     try {
-      if (!req.session.userId) {
+      if (!req.userId) {
         return res.status(401).json({ message: "Not authenticated" });
       }
 
-      const currentUser = await storage.getUser(req.session.userId);
+      const currentUser = await storage.getUser(req.userId);
 
       if (currentUser?.role !== "admin") {
         return res.status(403).json({ message: "Admin access required" });
@@ -5232,11 +5380,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Admin: Update subscription tier pricing configuration
   app.put("/api/admin/subscription-tiers/:tier", requireAuth, async (req, res) => {
     try {
-      if (!req.session.userId) {
+      if (!req.userId) {
         return res.status(401).json({ message: "Not authenticated" });
       }
 
-      const currentUser = await storage.getUser(req.session.userId);
+      const currentUser = await storage.getUser(req.userId);
 
       if (currentUser?.role !== "admin") {
         return res.status(403).json({ message: "Admin access required" });
@@ -5267,11 +5415,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Admin: Get system setting (processing fee percentage)
   app.get("/api/admin/settings/:key", requireAuth, async (req, res) => {
     try {
-      if (!req.session.userId) {
+      if (!req.userId) {
         return res.status(401).json({ message: "Not authenticated" });
       }
 
-      const currentUser = await storage.getUser(req.session.userId);
+      const currentUser = await storage.getUser(req.userId);
 
       if (currentUser?.role !== "admin") {
         return res.status(403).json({ message: "Admin access required" });
@@ -5295,11 +5443,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Admin: Update system setting (processing fee percentage)
   app.put("/api/admin/settings/:key", requireAuth, async (req, res) => {
     try {
-      if (!req.session.userId) {
+      if (!req.userId) {
         return res.status(401).json({ message: "Not authenticated" });
       }
 
-      const currentUser = await storage.getUser(req.session.userId);
+      const currentUser = await storage.getUser(req.userId);
 
       if (currentUser?.role !== "admin") {
         return res.status(403).json({ message: "Admin access required" });
@@ -5311,7 +5459,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Value is required" });
       }
 
-      const updatedSetting = await storage.updateSystemSetting(req.params.key, value.toString(), req.session.userId);
+      const updatedSetting = await storage.updateSystemSetting(req.params.key, value.toString(), req.userId);
 
       if (!updatedSetting) {
         return res.status(404).json({ message: "Setting not found" });
@@ -5329,11 +5477,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Admin: Update user
   app.put("/api/admin/users/:id", requireAuth, async (req, res) => {
     try {
-      if (!req.session.userId) {
+      if (!req.userId) {
         return res.status(401).json({ message: "Not authenticated" });
       }
 
-      const currentUser = await storage.getUser(req.session.userId);
+      const currentUser = await storage.getUser(req.userId);
 
       if (currentUser?.role !== "admin") {
         return res.status(403).json({ message: "Admin access required" });
@@ -5343,7 +5491,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = req.params.id;
 
       // Prevent admin from deactivating themselves
-      if (userId === req.session.userId && isActive === false) {
+      if (userId === req.userId && isActive === false) {
         return res.status(400).json({ message: "You cannot deactivate your own account" });
       }
 
@@ -5728,7 +5876,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // API Key management routes
   app.get("/api/api-keys", requireAuth, async (req, res) => {
     try {
-      const keys = await storage.getApiKeysByUserId(req.session.userId!);
+      const keys = await storage.getApiKeysByUserId(req.userId!);
       res.json({ apiKeys: keys });
     } catch (error: any) {
       console.error("Get API keys error:", error);
@@ -5739,7 +5887,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Create default API key for existing user (if they don't have one)
   app.post("/api/api-keys/generate-default", requireAuth, async (req, res) => {
     try {
-      const existingKeys = await storage.getApiKeysByUserId(req.session.userId!);
+      const existingKeys = await storage.getApiKeysByUserId(req.userId!);
 
       if (existingKeys.length > 0) {
         return res.status(400).json({ message: "User already has API keys" });
@@ -5749,7 +5897,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const key = `qf_${crypto.randomBytes(32).toString('hex')}`;
 
       const apiKey = await storage.createApiKey({
-        userId: req.session.userId!,
+        userId: req.userId!,
         name: "Default API Key",
         key,
         isActive: true,
@@ -5775,7 +5923,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const key = `qf_${crypto.randomBytes(32).toString('hex')}`;
 
       const apiKey = await storage.createApiKey({
-        userId: req.session.userId!,
+        userId: req.userId!,
         name,
         key,
         isActive: true,
@@ -5791,7 +5939,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.delete("/api/api-keys/:id", requireAuth, async (req, res) => {
     try {
-      await storage.deleteApiKey(req.params.id, req.session.userId!);
+      await storage.deleteApiKey(req.params.id, req.userId!);
       res.json({ success: true });
     } catch (error: any) {
       console.error("Delete API key error:", error);
@@ -5807,7 +5955,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         quoteId: req.params.quoteId
       });
 
-      const lineItem = await storage.createLineItem(lineItemData, req.session.userId!);
+      const lineItem = await storage.createLineItem(lineItemData, req.userId!);
       res.json({ lineItem });
     } catch (error: any) {
       console.error("Create line item error:", error);
@@ -5818,7 +5966,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.put("/api/line-items/:id", requireAuth, async (req, res) => {
     try {
       const updateData = updateLineItemSchema.parse(req.body);
-      const lineItem = await storage.updateLineItem(req.params.id, updateData, req.session.userId!);
+      const lineItem = await storage.updateLineItem(req.params.id, updateData, req.userId!);
       if (!lineItem) {
         return res.status(404).json({ message: "Line item not found" });
       }
@@ -5831,7 +5979,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.delete("/api/line-items/:id", requireAuth, async (req, res) => {
     try {
-      const success = await storage.deleteLineItem(req.params.id, req.session.userId!);
+      const success = await storage.deleteLineItem(req.params.id, req.userId!);
       if (!success) {
         return res.status(404).json({ message: "Line item not found" });
       }
@@ -5903,7 +6051,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         userMessage += `\n\nCurrent content (for reference or improvement):\n${currentContent}`;
       }
 
-      console.log(`AI Generation Request: fieldType=${fieldType}, user=${req.session.userId}`);
+      console.log(`AI Generation Request: fieldType=${fieldType}, user=${req.userId}`);
 
       // Call OpenAI API
       const completion = await openai.chat.completions.create({
@@ -5949,7 +6097,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get all proposals for user
   app.get("/api/proposals", requireAuth, async (req, res) => {
     try {
-      const userId = req.session.userId!;
+      const userId = req.userId!;
       const proposals = await storage.getProposalsByUserId(userId);
       res.json(proposals);
     } catch (error) {
@@ -5962,7 +6110,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/proposals/:id", requireAuth, async (req, res) => {
     try {
       const { id } = req.params;
-      const userId = req.session.userId!;
+      const userId = req.userId!;
       const proposal = await storage.getProposal(id, userId);
 
       if (!proposal) {
@@ -5979,12 +6127,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Generate Proposal PDF
   app.get("/api/proposals/:id/pdf", requireAuth, async (req, res) => {
     try {
-      const proposal = await storage.getProposal(req.params.id, req.session.userId!);
+      const proposal = await storage.getProposal(req.params.id, req.userId!);
       if (!proposal) {
         return res.status(404).json({ message: "Proposal not found" });
       }
 
-      const company = await storage.getCompanyByUserId(req.session.userId!);
+      const company = await storage.getCompanyByUserId(req.userId!);
       if (!company) {
         return res.status(400).json({ message: "Company setup required" });
       }
@@ -6006,7 +6154,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Create proposal
   app.post("/api/proposals", requireAuth, async (req, res) => {
     try {
-      const userId = req.session.userId!;
+      const userId = req.userId!;
       const user = await storage.getUser(userId);
 
       if (!user) {
@@ -6092,7 +6240,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.put("/api/proposals/:id", requireAuth, async (req, res) => {
     try {
       const { id } = req.params;
-      const userId = req.session.userId!;
+      const userId = req.userId!;
       const { lineItems: lineItemsData, ...proposalData } = req.body;
 
       console.log("=== UPDATING PROPOSAL ===");
@@ -6139,7 +6287,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.delete("/api/proposals/:id", requireAuth, async (req, res) => {
     try {
       const { id } = req.params;
-      const userId = req.session.userId!;
+      const userId = req.userId!;
 
       const deleted = await storage.deleteProposal(id, userId);
 
@@ -6158,7 +6306,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/proposals/:id/send", requireAuth, async (req, res) => {
     try {
       const { id } = req.params;
-      const userId = req.session.userId!;
+      const userId = req.userId!;
 
       const proposal = await storage.getProposal(id, userId);
       if (!proposal) {
@@ -6253,7 +6401,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/proposals/:id/generate-signing-link", requireAuth, async (req, res) => {
     try {
       const { id } = req.params;
-      const userId = req.session.userId!;
+      const userId = req.userId!;
 
       const proposal = await storage.getProposal(id, userId);
       if (!proposal) {
@@ -6387,7 +6535,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/quotes/:id/generate-proposal", requireAuth, async (req, res) => {
     try {
       const { id } = req.params;
-      const userId = req.session.userId!;
+      const userId = req.userId!;
 
       const newProposal = await storage.generateProposalFromQuote(id, userId);
       
@@ -6407,7 +6555,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/proposals/:id/generate-quote", requireAuth, async (req, res) => {
     try {
       const { id } = req.params;
-      const userId = req.session.userId!;
+      const userId = req.userId!;
 
       const newQuote = await storage.generateQuoteFromProposal(id, userId);
       
@@ -6431,7 +6579,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/quotes/:id/generate-signing-link", requireAuth, async (req, res) => {
     try {
       const { id } = req.params;
-      const userId = req.session.userId!;
+      const userId = req.userId!;
 
       const quote = await storage.getQuote(id, userId);
       if (!quote) {
@@ -6698,7 +6846,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/quotes/:id/form-fields", requireAuth, async (req, res) => {
     try {
       const { id } = req.params;
-      const userId = req.session.userId!;
+      const userId = req.userId!;
 
       // Verify quote belongs to user
       const quote = await storage.getQuote(id, userId);
@@ -6718,7 +6866,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/quotes/:id/form-fields", requireAuth, async (req, res) => {
     try {
       const { id } = req.params;
-      const userId = req.session.userId!;
+      const userId = req.userId!;
 
       // Verify quote belongs to user
       const quote = await storage.getQuote(id, userId);
@@ -6770,7 +6918,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/quotes/:id/form-responses", requireAuth, async (req, res) => {
     try {
       const { id } = req.params;
-      const userId = req.session.userId!;
+      const userId = req.userId!;
 
       // Verify quote belongs to user
       const quote = await storage.getQuote(id, userId);
