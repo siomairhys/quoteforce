@@ -1218,6 +1218,30 @@ All authenticated endpoints (`/api/quotes`, `/api/proposals`, `/api/clients`, `/
 - New users are auto-provisioned on first JWT access
 - Existing accounts with matching email must be linked manually via web login
 
+**Implementation Details:**
+
+The JWT verification happens via the `verifyPanelXJwt` middleware in `server/routes.ts`:
+
+```typescript
+// Applied to all /api routes
+app.use('/api', verifyPanelXJwt);
+
+// Middleware flow:
+// 1. Extract Bearer token from Authorization header
+// 2. Verify token with PanelX /api/auth/verify
+// 3. Check subscription status via /api/auth/validate-access
+// 4. Find or create local user by panelxUserId
+// 5. Set req.jwtUser (stateless - no session mutation)
+// 6. requireAuth sets req.userId from req.jwtUser.id
+```
+
+All route handlers use `req.userId` as the unified user identifier, which works for:
+- JWT authentication (from `req.jwtUser.id`)
+- Session authentication (from `req.session.userId`)
+- API key authentication (from `req.apiUserId`)
+
+See `docs/PANELX_INTEGRATION.md` for full implementation code.
+
 ---
 
 ### Admin PanelX Settings

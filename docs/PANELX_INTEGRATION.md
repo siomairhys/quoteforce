@@ -300,6 +300,148 @@ All authenticated API endpoints support JWT authentication:
 - **No Auto-Linking** - Existing accounts with matching email must be linked manually via web
 - **Username Collision Handling** - Auto-provisioned users get unique usernames if collision occurs
 
+### Implementation
+
+**File:** `server/routes.ts`
+
+**Type Declaration:**
+```typescript
+declare global {
+  namespace Express {
+    interface Request {
+      userId?: string; // Unified user ID - set by requireAuth from JWT, session, or API key
+      jwtUser?: {
+        id: string;
+        username: string;
+        email?: string;
+        panelxUserId: string;
+      };
+    }
+  }
+}
+```
+
+**JWT Verification Middleware:**
+```typescript
+// JWT verification middleware for PanelX tokens
+// Authenticates per-request without creating sessions (stateless auth)
+const verifyPanelXJwt = async (req: any, res: any, next: any) => {
+  const authHeader = req.headers.authorization;
+  
+  // Skip if no Bearer token (fall through to session auth)
+  if (!authHeader?.startsWith('Bearer ')) {
+    return next();
+  }
+  
+  const token = authHeader.substring(7);
+  
+  try {
+    // Get system PanelX settings (or fall back to env vars)
+    const baseUrl = panelxBaseUrlSetting?.value || process.env.PANELX_BASE_URL;
+    const apiKey = decrypt(panelxApiKeyEncryptedSetting?.value) || process.env.PANELX_API_KEY;
+    
+    if (!baseUrl || !apiKey) {
+      return next(); // PanelX not configured, skip JWT verification
+    }
+    
+    // Verify the JWT token with PanelX
+    const verifyResult = await verifyTokenWithPanelX(apiKey, baseUrl, token);
+    
+    if (!verifyResult.valid || !verifyResult.user) {
+      return res.status(401).json({ error: 'Invalid or expired JWT token' });
+    }
+    
+    // Verify subscription access - require explicit active status
+    const accessResult = await validateUserAccess(apiKey, baseUrl, verifyResult.user.id);
+    
+    if (!accessResult.hasAccess || accessResult.hasAccess !== true) {
+      return res.status(403).json({ 
+        error: 'No active QuoteForce subscription',
+        message: 'Please subscribe to QuoteForce via PanelX to access this API'
+      });
+    }
+    
+    if (!accessResult.subscription || accessResult.subscription.status !== 'active') {
+      return res.status(403).json({ 
+        error: 'Subscription not active',
+        message: `Your subscription status is "${accessResult.subscription?.status}". Please renew via PanelX.`
+      });
+    }
+    
+    // Find existing user by PanelX ID only (no auto-linking by email for security)
+    let localUser = await storage.getUserByPanelxUserId(verifyResult.user.id);
+    
+    if (!localUser) {
+      // Check for existing account with same email - refuse auto-link for security
+      if (verifyResult.user.email) {
+        const existingByEmail = await storage.getUserByEmail(verifyResult.user.email);
+        if (existingByEmail && !existingByEmail.panelxUserId) {
+          return res.status(409).json({ 
+            error: 'Account linking required',
+            message: 'An account with this email exists. Please log in via web to link your PanelX account.'
+          });
+        }
+      }
+      
+      // Auto-provision new user from PanelX
+      let username = verifyResult.user.username;
+      const existingByUsername = await storage.getUserByUsername(username);
+      if (existingByUsername) {
+        // Generate unique username with random suffix
+        const suffix = Math.random().toString(36).substring(2, 8);
+        username = `${verifyResult.user.username}_${suffix}`;
+      }
+      
+      localUser = await storage.createUser({
+        username,
+        email: verifyResult.user.email || `${username}@panelx.local`,
+        password: null, // No password for PanelX-only users
+        role: 'user',
+        subscriptionTier: 'free',
+        panelxUserId: verifyResult.user.id
+      });
+    }
+    
+    // Set JWT user on request (per-request auth, no session mutation)
+    req.jwtUser = {
+      id: localUser.id,
+      username: localUser.username,
+      email: localUser.email || undefined,
+      panelxUserId: verifyResult.user.id
+    };
+    
+    // DO NOT set req.session.userId - JWT auth is stateless per-request
+    next();
+  } catch (error) {
+    return res.status(503).json({ error: 'Authentication service unavailable' });
+  }
+};
+
+// Apply JWT verification middleware to all API routes
+app.use('/api', verifyPanelXJwt);
+```
+
+**Updated requireAuth Middleware:**
+```typescript
+// Auth middleware - supports session, JWT, and API key authentication
+// Sets req.userId as a unified accessor for downstream routes
+const requireAuth = (req: any, res: any, next: any) => {
+  // Check for JWT-authenticated user first (stateless - no session mutation)
+  if (req.jwtUser) {
+    req.userId = req.jwtUser.id;
+    return next();
+  }
+  
+  if (!req.session || !req.session.userId) {
+    return res.status(401).json({ message: "Authentication required" });
+  }
+
+  // Set unified req.userId for session-based auth too
+  req.userId = req.session.userId;
+  next();
+};
+```
+
 ---
 
 ## Helper Functions
