@@ -723,106 +723,9 @@ function PaymentProcessorsTab() {
 
 export default function SettingsPage() {
   const [activeTab, setActiveTab] = useState("profile");
-  const [isEmailTemplateModalOpen, setIsEmailTemplateModalOpen] = useState(false);
   const [isSignatureModalOpen, setIsSignatureModalOpen] = useState(false);
   const providerSignatureRef = useRef<SignatureCanvas | null>(null);
   const [uploadedSignature, setUploadedSignature] = useState<string>("");
-  const [emailTemplate, setEmailTemplate] = useState(
-    `CLIENT / OWNER: {{client_name}} / {{client_company}}
-PROPERTY: {{project_address}}
-ATTENTION: {{client_contact}} / {{client_email}}
-PROJECT TITLE: {{project_title}}
-DATE OF ISSUE: {{issue_date}}
-FORMAL QUOTATION / PROPOSAL: {{project_name}}
-
-Executive Summary
-We are pleased to submit this proposal for your consideration regarding the project: {{project_title}}.
-
-Our objective is to provide a high-quality solution through our proven system and approach, ensuring long-term value and performance. Below is your Quotation Summary.
-
-I. Project Scope
-This proposal covers the comprehensive plan for:
-Project: {{project_name}}
-Scope Includes:
-{{scope_item_1}}
-
-{{scope_item_2}}
-
-{{scope_item_3}}
-
-III. Proposed Solution
-System/Service: {{solution_name}}
-Implementation Stages:
-Stage 1: {{stage_1_details}}
-
-Stage 2: {{stage_2_details}}
-
-(Optional future stages as applicable)
-
-IV. Project Logistics and Schedule
-Target Start Date: {{start_date}}
-Target Completion Date: {{completion_date}}
-Dependencies: {{dependencies}}
-
-V. Financial Summary
-Total Project Quote: {{total_cost}}
-
-VI. Quote Validity Notice
-Please note that this quotation remains valid for 30 calendar days from the date of issuance. After this period, pricing and availability may vary and will require a new quotation request.
-
-Validity Period: {{validity_period}}
-
-Quotation Terms and Conditions
-
-Validity Period
-All quotations issued by {{company_name}} are valid for 30 days from the date of issuance unless otherwise stated. After this period, pricing, availability, and service terms may be subject to revision without prior notice.
-
-Scope of Quotation
-The quotation covers only the products and services explicitly listed. Any additional work, materials, or services requested beyond the original scope will require a separate quotation or change order.
-
-Acceptance of Quote
-Acceptance of a quotation must be made in writing (via email or online confirmation). Once accepted, the quotation becomes a binding agreement subject to {{company_name}}'s payment terms and project schedule.
-
-Pricing and Taxes
-All quoted prices are in {{currency}} and are exclusive of applicable taxes unless stated otherwise. Taxes, fees, and surcharges required by law will be added to the final invoice as applicable.
-
-Payment Terms
-Payment terms, including any required deposits or milestones, will be outlined in the final quotation or invoice. Failure to comply with the agreed payment schedule may result in delays or cancellation of the project.
-
-Changes and Revisions
-Any requested changes to scope, specifications, or timelines after acceptance of the quotation may result in adjusted pricing or extended delivery schedules. Revised quotes will be issued accordingly.
-
-Delivery and Schedule
-All timelines provided are estimates and subject to change based on material availability, site conditions, and client response times. {{company_name}} will make reasonable efforts to meet agreed schedules.
-
-Cancellation
-Cancellations after acceptance of the quotation may incur costs for materials, labor, or administrative fees already committed or incurred at the time of cancellation.
-
-Liability
-{{company_name}} shall not be liable for any indirect, incidental, or consequential damages arising from the use or delay of services. Liability is limited to the total amount paid by the client for the quoted services.
-
-Governing Law
-All quotations and subsequent agreements are governed by the laws of {{jurisdiction}}, and any disputes shall be subject to the exclusive jurisdiction of the courts in that region.
-
-VII. Acceptance
-
-AUTHORIZED AGENTS
-The undersigned parties, as authorized agents of their respective companies, acknowledge that they have read, understood, and agree to the terms and conditions of this Agreement, including this Proposal with attached Terms and Conditions.
-
-By signing below, both parties acknowledge agreement to the outlined scope, pricing, and terms.
-
-PROVIDER / CONTRACTOR
-Company: {{provider_company}}
-Contact: {{provider_contact}} / {{provider_email}}
-Signature: ___________________
-Date: ___________________
-
-CLIENT / OWNER
-Company: {{client_company}}
-Contact: {{client_contact}} / {{client_email}}
-Signature: ___________________
-Date: ___________________`
-  );
   const { toast } = useToast();
 
   const { data: userData } = useQuery({
@@ -1579,28 +1482,6 @@ Date: ___________________`
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-6">
-                {/* Automated Email Generation - Clickable Option */}
-                <div
-                  className="flex items-center justify-between p-4 border rounded-lg hover:bg-accent/50 cursor-pointer transition-colors"
-                  onClick={() => setIsEmailTemplateModalOpen(true)}
-                  data-testid="button-automated-email"
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center">
-                      <FileText className="h-5 w-5 text-primary" />
-                    </div>
-                    <div className="space-y-0.5">
-                      <Label className="cursor-pointer">Automated Email Generation</Label>
-                      <p className="text-sm text-muted-foreground">
-                        Configure email template for quote summaries
-                      </p>
-                    </div>
-                  </div>
-                  <ChevronRight className="h-5 w-5 text-muted-foreground" />
-                </div>
-
-                <Separator />
-
                 <div className="flex items-center justify-between">
                   <div className="space-y-0.5">
                     <Label>Email Notifications</Label>
@@ -2077,101 +1958,6 @@ Date: ___________________`
               >
                 <Save className="h-4 w-4 mr-2" />
                 Save Signature
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-
-        {/* Email Template Modal */}
-        <Dialog open={isEmailTemplateModalOpen} onOpenChange={setIsEmailTemplateModalOpen}>
-          <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
-            <DialogHeader>
-              <DialogTitle className="flex items-center gap-2">
-                <FileText className="h-5 w-5 text-primary" />
-                Automated Email Generation
-              </DialogTitle>
-              <DialogDescription>
-                Customize the formal quotation/proposal template that will be sent to clients when they submit or confirm a quote request.
-                Use double curly braces for placeholders (e.g., {"{{client_name}}"}, {"{{project_title}}"}).
-              </DialogDescription>
-            </DialogHeader>
-
-            <div className="space-y-4 py-4">
-              <div className="space-y-2">
-                <Label htmlFor="email-template">Email Template</Label>
-                <Textarea
-                  id="email-template"
-                  data-testid="input-email-template"
-                  value={emailTemplate}
-                  onChange={(e) => setEmailTemplate(e.target.value)}
-                  placeholder="Enter your formal quotation template..."
-                  className="min-h-[400px] font-mono text-sm"
-                />
-                <div className="text-xs text-muted-foreground space-y-1">
-                  <p className="font-medium">Available placeholders:</p>
-                  <p>Client: {"{{client_name}}"}, {"{{client_company}}"}, {"{{client_contact}}"}, {"{{client_email}}"}</p>
-                  <p>Project: {"{{project_title}}"}, {"{{project_name}}"}, {"{{project_address}}"}</p>
-                  <p>Dates: {"{{issue_date}}"}, {"{{start_date}}"}, {"{{completion_date}}"}, {"{{validity_period}}"}</p>
-                  <p>Scope: {"{{scope_item_1}}"}, {"{{scope_item_2}}"}, {"{{scope_item_3}}"}</p>
-                  <p>Solution: {"{{solution_name}}"}, {"{{stage_1_details}}"}, {"{{stage_2_details}}"}</p>
-                  <p>Financial: {"{{total_cost}}"}, {"{{currency}}"}, {"{{dependencies}}"}</p>
-                  <p>Provider: {"{{provider_company}}"}, {"{{provider_contact}}"}, {"{{provider_email}}"}</p>
-                  <p>Legal: {"{{company_name}}"}, {"{{jurisdiction}}"}</p>
-                </div>
-              </div>
-
-              <Separator />
-
-              <div className="space-y-2">
-                <Label className="text-sm font-medium">Preview (with sample data)</Label>
-                <div className="border rounded-lg p-4 bg-muted/30 whitespace-pre-wrap text-sm max-h-[300px] overflow-y-auto">
-                  {emailTemplate
-                    .replace(/\{\{client_name\}\}/g, 'John Doe')
-                    .replace(/\{\{client_company\}\}/g, 'ABC Corporation')
-                    .replace(/\{\{client_contact\}\}/g, 'Jane Smith')
-                    .replace(/\{\{client_email\}\}/g, 'jane@abccorp.com')
-                    .replace(/\{\{project_title\}\}/g, 'Office Renovation Project')
-                    .replace(/\{\{project_name\}\}/g, 'ABC Corp Office Renovation')
-                    .replace(/\{\{project_address\}\}/g, '123 Business Ave, Suite 100')
-                    .replace(/\{\{issue_date\}\}/g, new Date().toLocaleDateString())
-                    .replace(/\{\{start_date\}\}/g, '2025-11-01')
-                    .replace(/\{\{completion_date\}\}/g, '2025-12-15')
-                    .replace(/\{\{validity_period\}\}/g, '30 days')
-                    .replace(/\{\{scope_item_1\}\}/g, 'Complete interior renovation')
-                    .replace(/\{\{scope_item_2\}\}/g, 'Electrical and lighting upgrades')
-                    .replace(/\{\{scope_item_3\}\}/g, 'Furniture installation')
-                    .replace(/\{\{solution_name\}\}/g, 'Turnkey Renovation Solution')
-                    .replace(/\{\{stage_1_details\}\}/g, 'Demolition and preparation')
-                    .replace(/\{\{stage_2_details\}\}/g, 'Construction and finishing')
-                    .replace(/\{\{total_cost\}\}/g, '$75,000.00')
-                    .replace(/\{\{currency\}\}/g, 'USD')
-                    .replace(/\{\{dependencies\}\}/g, 'Client approval and permits')
-                    .replace(/\{\{provider_company\}\}/g, company?.name || 'Your Company')
-                    .replace(/\{\{provider_contact\}\}/g, user?.username || 'Provider Contact')
-                    .replace(/\{\{provider_email\}\}/g, company?.email || 'provider@company.com')
-                    .replace(/\{\{company_name\}\}/g, company?.name || 'Your Company')
-                    .replace(/\{\{jurisdiction\}\}/g, 'State/Country')}
-                </div>
-              </div>
-            </div>
-
-            <DialogFooter>
-              <Button
-                variant="outline"
-                onClick={() => setIsEmailTemplateModalOpen(false)}
-                data-testid="button-cancel-template"
-              >
-                Cancel
-              </Button>
-              <Button
-                onClick={() => {
-                  toast({ title: "Email template saved successfully" });
-                  setIsEmailTemplateModalOpen(false);
-                }}
-                data-testid="button-save-template"
-              >
-                <Save className="h-4 w-4 mr-2" />
-                Save Template
               </Button>
             </DialogFooter>
           </DialogContent>
