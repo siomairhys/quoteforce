@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -43,6 +43,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { PaymentProcessorCard } from "@/components/payment-processor-card";
 import { ApiKeysConfigModal } from "@/components/api-keys-config-modal";
+import { useUpload } from "@/hooks/use-upload";
 
 
 // API Key Display Component
@@ -726,7 +727,10 @@ export default function SettingsPage() {
   const [isSignatureModalOpen, setIsSignatureModalOpen] = useState(false);
   const providerSignatureRef = useRef<SignatureCanvas | null>(null);
   const [uploadedSignature, setUploadedSignature] = useState<string>("");
+  const profilePictureInputRef = useRef<HTMLInputElement | null>(null);
+  const [isUploadingProfilePicture, setIsUploadingProfilePicture] = useState(false);
   const { toast } = useToast();
+  const { uploadFile } = useUpload();
 
   const { data: userData } = useQuery({
     queryKey: ["/api/auth/me"],
@@ -934,6 +938,66 @@ export default function SettingsPage() {
     updateUserMutation.mutate(data);
   };
 
+  // Profile picture upload handler
+  const handleProfilePictureUpload = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    // Validate file type
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/gif'];
+    if (!allowedTypes.includes(file.type)) {
+      toast({
+        title: "Invalid file type",
+        description: "Please upload a JPG, PNG, or GIF image.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Validate file size (2MB max)
+    if (file.size > 2 * 1024 * 1024) {
+      toast({
+        title: "File too large",
+        description: "Please upload an image smaller than 2MB.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsUploadingProfilePicture(true);
+    try {
+      // Upload to object storage
+      const uploadResponse = await uploadFile(file);
+      if (!uploadResponse) {
+        throw new Error("Upload failed");
+      }
+
+      // Save the object path to the user's profile
+      const response = await apiRequest("POST", "/api/profile/picture", {
+        objectPath: uploadResponse.objectPath,
+      });
+      
+      if (!response.ok) {
+        throw new Error("Failed to save profile picture");
+      }
+
+      toast({ title: "Profile picture updated successfully" });
+      queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
+    } catch (error: any) {
+      toast({
+        title: "Error uploading profile picture",
+        description: error.message || "Failed to upload profile picture",
+        variant: "destructive",
+      });
+    } finally {
+      setIsUploadingProfilePicture(false);
+      // Reset the input so the same file can be selected again
+      if (profilePictureInputRef.current) {
+        profilePictureInputRef.current.value = "";
+      }
+    }
+  }, [uploadFile, toast]);
+
   const handlePasswordChangeSubmit = (data: PasswordChangeFormData) => {
     updatePasswordMutation.mutate(data);
   };
@@ -993,15 +1057,40 @@ export default function SettingsPage() {
                   <form onSubmit={userForm.handleSubmit(handleUserProfileSubmit)} className="space-y-6">
                     {/* Profile Picture */}
                     <div className="flex items-center space-x-6">
-                      <div className="w-20 h-20 bg-gradient-to-br from-indigo-600 to-purple-600 rounded-full flex items-center justify-center">
-                        <span className="text-white text-2xl font-semibold">
-                          {user?.username?.charAt(0).toUpperCase() || "U"}
-                        </span>
-                      </div>
+                      {user?.profilePicture ? (
+                        <img 
+                          src={user.profilePicture} 
+                          alt="Profile" 
+                          className="w-20 h-20 rounded-full object-cover border-2 border-gray-200"
+                        />
+                      ) : (
+                        <div className="w-20 h-20 bg-gradient-to-br from-indigo-600 to-purple-600 rounded-full flex items-center justify-center">
+                          <span className="text-white text-2xl font-semibold">
+                            {user?.username?.charAt(0).toUpperCase() || "U"}
+                          </span>
+                        </div>
+                      )}
                       <div className="flex-1">
-                        <Button type="button" variant="outline" size="sm">
-                          <Upload className="h-4 w-4 mr-2" />
-                          Upload Photo
+                        <input
+                          type="file"
+                          ref={profilePictureInputRef}
+                          accept="image/jpeg,image/png,image/gif"
+                          onChange={handleProfilePictureUpload}
+                          className="hidden"
+                        />
+                        <Button 
+                          type="button" 
+                          variant="outline" 
+                          size="sm"
+                          disabled={isUploadingProfilePicture}
+                          onClick={() => profilePictureInputRef.current?.click()}
+                        >
+                          {isUploadingProfilePicture ? (
+                            <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                          ) : (
+                            <Upload className="h-4 w-4 mr-2" />
+                          )}
+                          {isUploadingProfilePicture ? "Uploading..." : "Upload Photo"}
                         </Button>
                         <p className="text-xs text-muted-foreground mt-2">
                           JPG, PNG or GIF. Max size 2MB.

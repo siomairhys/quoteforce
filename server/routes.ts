@@ -15,6 +15,7 @@ import { z } from "zod";
 import { nanoid } from "nanoid";
 import { createTrafficLeadAndTaskWithJwt, updateTrafficTaskStatus, updateTrafficLeadStatus, createProjectWithJwt, TrafficClient, TrafficQuoteOrProposal } from "./traffic-integration";
 import { registerUserInPanelX, loginUserViaPanelX, validateUserAccess, verifyTokenWithPanelX } from "./panelx-integration.js";
+import { registerObjectStorageRoutes, ObjectStorageService } from "./replit_integrations/object_storage";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -6931,6 +6932,80 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error getting form responses:", error);
       res.status(500).json({ message: "Failed to load form responses" });
+    }
+  });
+
+  // Register object storage routes for file uploads with authentication
+  // Override the default upload route with one that requires auth
+  const objectStorageService = new ObjectStorageService();
+  
+  app.post("/api/uploads/request-url", requireAuth, async (req: any, res) => {
+    try {
+      const { name, size, contentType } = req.body;
+
+      if (!name) {
+        return res.status(400).json({
+          error: "Missing required field: name",
+        });
+      }
+
+      const uploadURL = await objectStorageService.getObjectEntityUploadURL();
+      const objectPath = objectStorageService.normalizeObjectEntityPath(uploadURL);
+
+      res.json({
+        uploadURL,
+        objectPath,
+        metadata: { name, size, contentType },
+      });
+    } catch (error) {
+      console.error("Error generating upload URL:", error);
+      res.status(500).json({ error: "Failed to generate upload URL" });
+    }
+  });
+
+  // Serve uploaded objects (public access for profile pictures)
+  app.get("/objects/:objectPath(*)", async (req, res) => {
+    try {
+      const { ObjectNotFoundError } = await import("./replit_integrations/object_storage");
+      const objectFile = await objectStorageService.getObjectEntityFile(req.path);
+      await objectStorageService.downloadObject(objectFile, res);
+    } catch (error: any) {
+      console.error("Error serving object:", error);
+      if (error.name === "ObjectNotFoundError") {
+        return res.status(404).json({ error: "Object not found" });
+      }
+      return res.status(500).json({ error: "Failed to serve object" });
+    }
+  });
+
+  // Profile picture upload endpoint
+  app.post("/api/profile/picture", requireAuth, async (req: any, res) => {
+    try {
+      const userId = req.userId!;
+      const { objectPath } = req.body;
+
+      if (!objectPath) {
+        return res.status(400).json({ message: "Object path is required" });
+      }
+
+      // Set ACL policy for the uploaded image (public so it can be displayed)
+      const objectStorageService = new ObjectStorageService();
+      const normalizedPath = await objectStorageService.trySetObjectEntityAclPolicy(objectPath, {
+        owner: userId,
+        visibility: "public",
+      });
+
+      // Update user's profile picture in database
+      await storage.updateUser(userId, { profilePicture: normalizedPath });
+
+      res.json({ 
+        success: true, 
+        profilePicture: normalizedPath,
+        message: "Profile picture updated successfully" 
+      });
+    } catch (error) {
+      console.error("Error updating profile picture:", error);
+      res.status(500).json({ message: "Failed to update profile picture" });
     }
   });
 

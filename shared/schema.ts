@@ -24,6 +24,7 @@ export const users = pgTable("users", {
   panelxApiKey: text("panelx_api_key"), // Encrypted API key from Incodee PanelX
   panelxBaseUrl: text("panelx_base_url"), // Base URL of the PanelX portal (e.g., "https://incodee-panelx.replit.app")
   panelxUserId: text("panelx_user_id"), // User's ID in Incodee PanelX (UUID from central auth system)
+  profilePicture: text("profile_picture"), // URL/path to user's profile picture in object storage
   createdAt: timestamp("created_at").defaultNow(),
 });
 
