@@ -44,18 +44,14 @@ export default function LandingPage() {
   const [, navigate] = useLocation();
   const { toast } = useToast();
 
-  // Show welcome popup on first visit (once per session)
+  // Show welcome popup every time the page loads
   useEffect(() => {
-    const hasSeenWelcome = sessionStorage.getItem("quoteforce_welcome_seen");
-    if (!hasSeenWelcome) {
-      const timer = setTimeout(() => setShowWelcomePopup(true), 1000);
-      return () => clearTimeout(timer);
-    }
+    const timer = setTimeout(() => setShowWelcomePopup(true), 1000);
+    return () => clearTimeout(timer);
   }, []);
 
   const handleCloseWelcomePopup = () => {
     setShowWelcomePopup(false);
-    sessionStorage.setItem("quoteforce_welcome_seen", "true");
   };
 
   const handleGetStarted = () => {
