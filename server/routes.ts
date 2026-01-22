@@ -4753,6 +4753,77 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Landing page chatbot endpoint (no auth required)
+  app.post("/api/landing-chat", async (req, res) => {
+    try {
+      const { message, history = [] } = req.body;
+
+      if (!message || typeof message !== 'string') {
+        return res.status(400).json({ message: "Message is required" });
+      }
+
+      // Dynamic import of OpenAI
+      const OpenAI = (await import("openai")).default;
+      const openai = new OpenAI({
+        apiKey: process.env.AI_INTEGRATIONS_OPENAI_API_KEY,
+        baseURL: process.env.AI_INTEGRATIONS_OPENAI_BASE_URL,
+      });
+
+      const systemPrompt = `You are Quote Force Assistant, a helpful AI assistant for Quote Force - a professional quoting and proposal management system.
+
+Key features of Quote Force:
+- Create professional quotes with line items, discounts, and custom branding
+- Generate beautiful proposals that impress clients
+- Track quote status from draft to accepted/paid
+- Client management with contact details and history
+- PDF export for quotes and proposals
+- E-signature support for proposals
+- Payment integration (Stripe, PayPal, QuickBooks)
+- CRM integration with Traffic CRM for lead/task tracking
+- Team collaboration features
+
+Be helpful, concise, and enthusiastic about Quote Force's capabilities. If asked about pricing, suggest they sign up for a free account to explore. Keep responses brief (2-3 sentences max) unless more detail is specifically requested.`;
+
+      const chatMessages = [
+        { role: "system" as const, content: systemPrompt },
+        ...history.map((m: { role: string; content: string }) => ({
+          role: m.role as "user" | "assistant",
+          content: m.content,
+        })),
+        { role: "user" as const, content: message },
+      ];
+
+      res.setHeader("Content-Type", "text/event-stream");
+      res.setHeader("Cache-Control", "no-cache");
+      res.setHeader("Connection", "keep-alive");
+
+      const stream = await openai.chat.completions.create({
+        model: "gpt-4o-mini",
+        messages: chatMessages,
+        stream: true,
+        max_completion_tokens: 500,
+      });
+
+      for await (const chunk of stream) {
+        const content = chunk.choices[0]?.delta?.content || "";
+        if (content) {
+          res.write(`data: ${JSON.stringify({ content })}\n\n`);
+        }
+      }
+
+      res.write(`data: ${JSON.stringify({ done: true })}\n\n`);
+      res.end();
+    } catch (error: any) {
+      console.error("Landing chat error:", error);
+      if (res.headersSent) {
+        res.write(`data: ${JSON.stringify({ error: "Chat error occurred" })}\n\n`);
+        res.end();
+      } else {
+        res.status(500).json({ message: error.message || "Chat failed" });
+      }
+    }
+  });
+
   // Quote routes
   app.get("/api/quotes", requireAuth, async (req, res) => {
     try {

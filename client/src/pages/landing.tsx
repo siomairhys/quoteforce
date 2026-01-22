@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
@@ -33,13 +33,35 @@ import {
   EyeOff
 } from "lucide-react";
 import { Link } from "wouter";
+import { WelcomePopup } from "@/components/landing/welcome-popup";
+import { ChatbotWidget } from "@/components/landing/chatbot-widget";
 
 export default function LandingPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [activeTab, setActiveTab] = useState("login"); // "login" or "register"
   const [showPassword, setShowPassword] = useState(false);
+  const [showWelcomePopup, setShowWelcomePopup] = useState(false);
   const [, navigate] = useLocation();
   const { toast } = useToast();
+
+  // Show welcome popup on first visit (once per session)
+  useEffect(() => {
+    const hasSeenWelcome = sessionStorage.getItem("quoteforce_welcome_seen");
+    if (!hasSeenWelcome) {
+      const timer = setTimeout(() => setShowWelcomePopup(true), 1000);
+      return () => clearTimeout(timer);
+    }
+  }, []);
+
+  const handleCloseWelcomePopup = () => {
+    setShowWelcomePopup(false);
+    sessionStorage.setItem("quoteforce_welcome_seen", "true");
+  };
+
+  const handleGetStarted = () => {
+    handleCloseWelcomePopup();
+    setIsModalOpen(true);
+  };
 
   const loginMutation = useMutation({
     mutationFn: async (variables: { email: string; password: string }) => {
@@ -132,17 +154,19 @@ export default function LandingPage() {
     },
   });
 
-  const handleLoginSubmit = (event) => {
+  const handleLoginSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const email = event.target.elements.email.value;
-    const password = event.target.elements.password.value;
+    const form = event.currentTarget;
+    const email = (form.elements.namedItem("email") as HTMLInputElement).value;
+    const password = (form.elements.namedItem("password") as HTMLInputElement).value;
     loginMutation.mutate({ email, password });
   };
 
-  const handleRegisterSubmit = (event) => {
+  const handleRegisterSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const email = event.target.elements.email.value;
-    const password = event.target.elements.password.value;
+    const form = event.currentTarget;
+    const email = (form.elements.namedItem("email") as HTMLInputElement).value;
+    const password = (form.elements.namedItem("password") as HTMLInputElement).value;
     registerMutation.mutate({ email, password });
   };
 
@@ -822,6 +846,17 @@ export default function LandingPage() {
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Welcome Popup */}
+      {showWelcomePopup && (
+        <WelcomePopup
+          onClose={handleCloseWelcomePopup}
+          onGetStarted={handleGetStarted}
+        />
+      )}
+
+      {/* AI Chatbot Widget */}
+      <ChatbotWidget />
     </div>
   );
 }
