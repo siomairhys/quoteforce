@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Link, useLocation } from "wouter";
+import { Loader2 } from "lucide-react";
 import {
   FileText,
   Users,
@@ -44,18 +45,61 @@ const navigationItems = [
   { href: "/templates", label: "Templates", icon: LayoutTemplate },
 ];
 
+interface SearchResult {
+  type: 'quote' | 'client' | 'proposal';
+  id: string;
+  title: string;
+  subtitle: string;
+  url: string;
+}
+
 export default function ScoroNavigation() {
   const [location, setLocation] = useLocation();
   const [isSearchExpanded, setIsSearchExpanded] = useState(false);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const [trafficModalOpen, setTrafficModalOpen] = useState(false);
   const [selectedTrafficCredentials, setSelectedTrafficCredentials] = useState<any>(null);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [searchResults, setSearchResults] = useState<SearchResult[]>([]);
+  const [isSearching, setIsSearching] = useState(false);
 
   const { data: userData } = useQuery({
     queryKey: ["/api/auth/me"],
   });
 
   const user = (userData as any)?.user;
+
+  // Debounced search function
+  useEffect(() => {
+    if (!searchQuery.trim()) {
+      setSearchResults([]);
+      return;
+    }
+
+    const timer = setTimeout(async () => {
+      setIsSearching(true);
+      try {
+        const response = await fetch(`/api/search?q=${encodeURIComponent(searchQuery)}`);
+        if (response.ok) {
+          const data = await response.json();
+          setSearchResults(data.results || []);
+        }
+      } catch (error) {
+        console.error("Search error:", error);
+      } finally {
+        setIsSearching(false);
+      }
+    }, 300);
+
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+
+  const handleSearchResultClick = useCallback((url: string) => {
+    setIsSearchExpanded(false);
+    setSearchQuery("");
+    setSearchResults([]);
+    setLocation(url);
+  }, [setLocation]);
 
   // Fetch notifications from API
   const { data: notificationsData, refetch: refetchNotifications } = useQuery({
@@ -215,11 +259,51 @@ export default function ScoroNavigation() {
                         className="pl-9 h-10 bg-background border-border"
                         data-testid="input-search"
                         autoFocus
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
                       />
+                      {isSearching && (
+                        <Loader2 className="absolute right-3 top-1/2 transform -translate-y-1/2 h-4 w-4 animate-spin text-muted-foreground" />
+                      )}
                     </div>
-                    <p className="text-xs text-muted-foreground mt-2">
-                      Search functionality coming soon
-                    </p>
+                    
+                    {/* Search Results */}
+                    {searchResults.length > 0 ? (
+                      <div className="mt-3 max-h-[300px] overflow-y-auto">
+                        {searchResults.map((result) => (
+                          <button
+                            key={`${result.type}-${result.id}`}
+                            onClick={() => handleSearchResultClick(result.url)}
+                            className="w-full flex items-center gap-3 p-3 hover:bg-muted rounded-md text-left transition-colors"
+                          >
+                            <div className="flex-shrink-0">
+                              {result.type === 'quote' && (
+                                <FileText className="h-4 w-4 text-blue-500" />
+                              )}
+                              {result.type === 'proposal' && (
+                                <FileText className="h-4 w-4 text-purple-500" />
+                              )}
+                              {result.type === 'client' && (
+                                <Users className="h-4 w-4 text-green-500" />
+                              )}
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <p className="text-sm font-medium truncate">{result.title}</p>
+                              <p className="text-xs text-muted-foreground truncate">{result.subtitle}</p>
+                            </div>
+                            <span className="text-xs text-muted-foreground capitalize">{result.type}</span>
+                          </button>
+                        ))}
+                      </div>
+                    ) : searchQuery.trim() && !isSearching ? (
+                      <p className="text-sm text-muted-foreground mt-3 text-center py-4">
+                        No results found for "{searchQuery}"
+                      </p>
+                    ) : !searchQuery.trim() ? (
+                      <p className="text-xs text-muted-foreground mt-2">
+                        Start typing to search across quotes, clients, and proposals
+                      </p>
+                    ) : null}
                   </div>
                 </PopoverContent>
               </Popover>

@@ -4673,6 +4673,86 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Global search endpoint - searches quotes, clients, and proposals
+  app.get("/api/search", requireAuth, async (req: any, res) => {
+    try {
+      const { q } = req.query;
+      const userId = req.userId!;
+      
+      if (!q || typeof q !== 'string' || q.trim().length === 0) {
+        return res.json({ results: [] });
+      }
+      
+      const searchTerm = q.trim().toLowerCase();
+      const results: Array<{
+        type: 'quote' | 'client' | 'proposal';
+        id: string;
+        title: string;
+        subtitle: string;
+        url: string;
+      }> = [];
+      
+      // Search quotes
+      const quotes = await storage.getQuotesByUserId(userId);
+      for (const quote of quotes) {
+        const titleMatch = quote.title?.toLowerCase().includes(searchTerm);
+        const numberMatch = quote.number?.toLowerCase().includes(searchTerm);
+        const descriptionMatch = quote.description?.toLowerCase().includes(searchTerm);
+        
+        if (titleMatch || numberMatch || descriptionMatch) {
+          results.push({
+            type: 'quote',
+            id: quote.id,
+            title: quote.title || `Quote ${quote.number}`,
+            subtitle: `#${quote.number} - ${quote.status}`,
+            url: `/quotes/${quote.id}`
+          });
+        }
+      }
+      
+      // Search clients
+      const clients = await storage.getClientsByUserId(userId);
+      for (const client of clients) {
+        const nameMatch = client.name?.toLowerCase().includes(searchTerm);
+        const emailMatch = client.email?.toLowerCase().includes(searchTerm);
+        const companyMatch = client.company?.toLowerCase().includes(searchTerm);
+        
+        if (nameMatch || emailMatch || companyMatch) {
+          results.push({
+            type: 'client',
+            id: client.id,
+            title: client.name,
+            subtitle: client.company || client.email || '',
+            url: `/clients?highlight=${client.id}`
+          });
+        }
+      }
+      
+      // Search proposals
+      const proposals = await storage.getProposalsByUserId(userId);
+      for (const proposal of proposals) {
+        const titleMatch = proposal.title?.toLowerCase().includes(searchTerm);
+        const numberMatch = proposal.number?.toLowerCase().includes(searchTerm);
+        
+        if (titleMatch || numberMatch) {
+          results.push({
+            type: 'proposal',
+            id: proposal.id,
+            title: proposal.title,
+            subtitle: `#${proposal.number} - ${proposal.status}`,
+            url: `/proposals/${proposal.id}`
+          });
+        }
+      }
+      
+      // Limit results
+      res.json({ results: results.slice(0, 20) });
+    } catch (error: any) {
+      console.error("Search error:", error);
+      res.status(500).json({ message: error.message || "Search failed" });
+    }
+  });
+
   // Quote routes
   app.get("/api/quotes", requireAuth, async (req, res) => {
     try {
