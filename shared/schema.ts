@@ -724,3 +724,6 @@ export const quotesFormFieldsRelations = relations(quotes, ({ many }) => ({
   formFields: many(quoteFormFields),
   formResponses: many(quoteFormResponses),
 }));
+
+// Chat models for AI integrations
+export * from "./models/chat";
