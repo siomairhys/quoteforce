@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Link, useLocation } from "wouter";
 import { Loader2 } from "lucide-react";
@@ -69,29 +69,53 @@ export default function ScoroNavigation() {
 
   const user = (userData as any)?.user;
 
-  // Debounced search function
+  // Debounced search function with proper cancellation
+  const abortControllerRef = useRef<AbortController | null>(null);
+  
   useEffect(() => {
+    // Cancel any in-flight request
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+      abortControllerRef.current = null;
+    }
+    
     if (!searchQuery.trim()) {
       setSearchResults([]);
+      setIsSearching(false);
       return;
     }
 
     const timer = setTimeout(async () => {
+      // Create new abort controller for this request
+      abortControllerRef.current = new AbortController();
       setIsSearching(true);
+      
       try {
-        const response = await fetch(`/api/search?q=${encodeURIComponent(searchQuery)}`);
+        const response = await fetch(
+          `/api/search?q=${encodeURIComponent(searchQuery)}`,
+          { signal: abortControllerRef.current.signal }
+        );
         if (response.ok) {
           const data = await response.json();
           setSearchResults(data.results || []);
         }
-      } catch (error) {
-        console.error("Search error:", error);
+      } catch (error: any) {
+        // Ignore abort errors
+        if (error.name !== 'AbortError') {
+          console.error("Search error:", error);
+        }
       } finally {
         setIsSearching(false);
       }
     }, 300);
 
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort();
+        abortControllerRef.current = null;
+      }
+    };
   }, [searchQuery]);
 
   const handleSearchResultClick = useCallback((url: string) => {
@@ -260,13 +284,7 @@ export default function ScoroNavigation() {
                         data-testid="input-search"
                         autoFocus
                         value={searchQuery}
-                        onChange={(e) => {
-                          const value = e.target.value;
-                          setSearchQuery(value);
-                          if (!value.trim()) {
-                            setSearchResults([]);
-                          }
-                        }}
+                        onChange={(e) => setSearchQuery(e.target.value)}
                       />
                       {isSearching && (
                         <Loader2 className="absolute right-3 top-1/2 transform -translate-y-1/2 h-4 w-4 animate-spin text-muted-foreground" />
