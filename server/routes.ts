@@ -4765,8 +4765,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Dynamic import of OpenAI
       const OpenAI = (await import("openai")).default;
       const openai = new OpenAI({
-        apiKey: process.env.AI_INTEGRATIONS_OPENAI_API_KEY,
-        baseURL: process.env.AI_INTEGRATIONS_OPENAI_BASE_URL,
+        apiKey: process.env.OPENAI_API_KEY,
       });
 
       const systemPrompt = `You are Quote Force Assistant, a helpful AI assistant for Quote Force - a professional quoting and proposal management system.
