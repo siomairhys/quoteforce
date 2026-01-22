@@ -211,20 +211,15 @@ export default function ScoroNavigation() {
                       <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                       <Input
                         type="text"
-                        placeholder="Type something to search from the site."
+                        placeholder="Search quotes, clients, proposals..."
                         className="pl-9 h-10 bg-background border-border"
                         data-testid="input-search"
                         autoFocus
                       />
                     </div>
-                    <div className="flex items-start gap-2 p-3 bg-muted rounded-md mt-3">
-                      <div className="w-4 h-4 rounded-full bg-muted0 flex items-center justify-center flex-shrink-0 mt-0.5">
-                        <span className="text-white text-xs font-bold">i</span>
-                      </div>
-                      <p className="text-sm text-muted-foreground">
-                        Type something to search from the site.
-                      </p>
-                    </div>
+                    <p className="text-xs text-muted-foreground mt-2">
+                      Search functionality coming soon
+                    </p>
                   </div>
                 </PopoverContent>
               </Popover>
