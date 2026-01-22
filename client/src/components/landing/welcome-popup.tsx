@@ -65,10 +65,10 @@ export function WelcomePopup({ onClose, onGetStarted }: WelcomePopupProps) {
             <Sparkles className="h-8 w-8 text-white" />
           </div>
           
-          <h2 className="text-2xl font-bold text-slate-800 mb-2">
+          <h2 className="text-3xl font-bold text-slate-800 mb-3">
             Welcome to Quote Force
           </h2>
-          <p className="text-slate-500 text-sm leading-relaxed">
+          <p className="text-slate-500 text-base leading-relaxed">
             Create professional quotes and proposals that win more business
           </p>
         </div>
@@ -86,10 +86,10 @@ export function WelcomePopup({ onClose, onGetStarted }: WelcomePopupProps) {
                   <feature.icon className="h-5 w-5 text-white" />
                 </div>
                 <div className="text-left">
-                  <h4 className="font-semibold text-slate-800 text-sm">
+                  <h4 className="font-semibold text-slate-800 text-base">
                     {feature.title}
                   </h4>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-sm text-slate-500">
                     {feature.description}
                   </p>
                 </div>
