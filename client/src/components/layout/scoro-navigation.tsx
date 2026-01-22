@@ -260,7 +260,13 @@ export default function ScoroNavigation() {
                         data-testid="input-search"
                         autoFocus
                         value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
+                        onChange={(e) => {
+                          const value = e.target.value;
+                          setSearchQuery(value);
+                          if (!value.trim()) {
+                            setSearchResults([]);
+                          }
+                        }}
                       />
                       {isSearching && (
                         <Loader2 className="absolute right-3 top-1/2 transform -translate-y-1/2 h-4 w-4 animate-spin text-muted-foreground" />
