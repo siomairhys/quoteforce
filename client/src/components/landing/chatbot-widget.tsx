@@ -18,6 +18,7 @@ const SUGGESTED_QUESTIONS = [
 
 export function ChatbotWidget() {
   const [isOpen, setIsOpen] = useState(false);
+  const [showLabel, setShowLabel] = useState(true);
   const [messages, setMessages] = useState<Message[]>([
     {
       id: "welcome",
@@ -127,12 +128,23 @@ export function ChatbotWidget() {
     <>
       {!isOpen && (
         <div className="fixed bottom-6 right-6 z-50 flex items-center gap-3">
-          <div className="bg-white px-4 py-2 rounded-full shadow-lg border border-gray-100 flex items-center gap-2 animate-pulse-subtle">
-            <span className="text-sm font-medium text-slate-700">Chat with Quote Force</span>
-            <span className="w-2 h-2 bg-indigo-500 rounded-full animate-pulse" />
-          </div>
+          {showLabel && (
+            <button
+              onClick={() => {
+                setShowLabel(false);
+                setIsOpen(true);
+              }}
+              className="bg-white px-4 py-2 rounded-full shadow-lg border border-gray-100 flex items-center gap-2 hover:shadow-xl transition-all"
+            >
+              <span className="text-sm font-medium text-slate-700">Chat with Quote Force</span>
+              <span className="w-2 h-2 bg-indigo-500 rounded-full animate-pulse" />
+            </button>
+          )}
           <button
-            onClick={() => setIsOpen(true)}
+            onClick={() => {
+              setShowLabel(false);
+              setIsOpen(true);
+            }}
             className="w-14 h-14 bg-indigo-600 hover:bg-indigo-700 text-white rounded-full shadow-lg flex items-center justify-center transition-all hover:scale-105 ring-4 ring-indigo-100"
           >
             <MessageCircle className="h-6 w-6" />
